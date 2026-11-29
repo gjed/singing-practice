@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -239,6 +239,45 @@ describe("vex lint", () => {
     expect(vex(["lint", "--root"]).code).toBe(2);
     expect(vex(["lint", "--format"]).code).toBe(2);
     expect(vex(["lint", "--format", "xml"]).code).toBe(2);
+  });
+});
+
+describe("vex lint of the UI strings", () => {
+  const i18n = path.join(here, "fixtures/i18n");
+
+  it("fails on a key that a language file lacks, naming the file and where the key goes", () => {
+    const result = vex(["lint"], i18n);
+    expect(result.lines).toContain('site/i18n/it.toml:3:1: error: missing key "count" (see site/i18n/en.toml:5)');
+    expect(result.code).toBe(1);
+  });
+
+  it("fails on an empty string, a line it cannot read and a key the reference lacks", () => {
+    const result = vex(["lint"], i18n);
+    expect(result.lines).toContain('site/i18n/it.toml:8:1: error: "last" is empty');
+    expect(result.lines).toContain("site/i18n/it.toml:12:1: error: expected a [key] header or a one-line `other = \"text\"` under one");
+    expect(result.lines).toContain('site/i18n/en.toml:13:1: error: missing key "extra" (see site/i18n/it.toml:10)');
+  });
+
+  it("fails on a language that is listed without a file, and on a file for a language that is not listed", () => {
+    mkdirSync(path.join(here, ".tmp-scratch"), { recursive: true });
+    const root = mkdtempSync(path.join(here, ".tmp-scratch/i18n-"));
+    cpSync(path.join(i18n, "site/data"), path.join(root, "site/data"), { recursive: true });
+    mkdirSync(path.join(root, "site/i18n"), { recursive: true });
+    cpSync(path.join(i18n, "site/i18n/en.toml"), path.join(root, "site/i18n/en.toml"));
+    cpSync(path.join(i18n, "site/i18n/en.toml"), path.join(root, "site/i18n/de.toml"));
+    expect(vex(["lint"], root).lines).toEqual([
+      'site/data/languages.yaml:1:1: error: language "it" has no site/i18n/it.toml',
+      'site/i18n/de.toml:1:1: error: language "de" is not listed in site/data/languages.yaml',
+    ]);
+  });
+
+  it("is silent for the repository's own strings", () => {
+    const result = vex(["lint"], repo);
+    expect(result.lines.filter((line) => line.startsWith("site/i18n/"))).toEqual([]);
+  });
+
+  it("checks nothing when only files are given", () => {
+    expect(vex(["lint", "exercises/range/01-clean.vex"]).lines).toEqual([]);
   });
 });
 

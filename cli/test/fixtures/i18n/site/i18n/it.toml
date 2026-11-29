@@ -1,0 +1,12 @@
+[title]
+other = "Libreria"
+
+[credit]
+other = "Campioni: {{ .Piano }}"
+
+[last]
+other = ""
+
+[extra]
+other = "Solo qui"
+this line is not toml

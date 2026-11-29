@@ -9,7 +9,8 @@ const USAGE = `usage: vex lint [--root dir] [--format text|github] [path...]
        vex build-data [--root dir]
        vex contrast [--root dir] [--format text|github]
 
-Lints exercises/**/*.vex and collections/*.yaml, or only the files given.
+Lints exercises/**/*.vex and collections/*.yaml, or only the files given. A run over everything also
+checks that every key of site/i18n/*.toml is in every language file.
 --root sets the repository root (default: this repository).
 --format github prints GitHub Actions ::error and ::warning annotations instead.
 Files outside exercises/ and collections/ are skipped.
