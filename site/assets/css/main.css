@@ -976,6 +976,16 @@ output {
   height: 28px;
 }
 
+/* Both marks are in the page; the one for the ground is shown. The light mark is for the light themes. */
+.made-by .mark-dark,
+:root[data-theme="dark"] .made-by .mark-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .made-by .mark-dark {
+  display: block;
+}
+
 @media (max-width: 719px) {
   .sheet > footer {
     margin: 0 16px;
