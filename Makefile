@@ -2,7 +2,7 @@ NPM ?= npm
 
 .PHONY: all test typecheck lint
 
-all: typecheck test
+all: typecheck lint test
 
 # Reinstall from the lockfile whenever it or package.json changes.
 node_modules: package.json package-lock.json
