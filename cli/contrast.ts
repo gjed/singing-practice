@@ -37,10 +37,13 @@ const TEXT_PAIRS = ["ink", "ink2"].flatMap((fg) =>
  * Derived from the token rules in site/assets/css/main.css:
  *
  * - `body`: ink on desk; the sheet (paper) and the boxes on it (card) carry ink and ink2 text and the 1.5px ink and
- *   ink2 borders, so the ink pairs below cover text (4.5:1, which also covers the 3:1 a border needs).
+ *   ink2 borders, so the ink pairs in the table cover text (4.5:1, which also covers the 3:1 a border needs).
  * - `a`, `.search > span`, `.link-button`: site as text on paper and card.
- * - `:where(a, button, ...):focus-visible`: a 2px site outline, around controls on the desk, paper and card.
- *   Text never sits on the desk (the masthead and the sheet cover it), so site on desk is chrome only.
+ * - `:where(a, button, ...):focus-visible`, `.mode input:focus-visible + span`, `.tile:has(...)`, `.search:has(...)`:
+ *   a 2px site outline. The controls sit inside `.sheet` (masthead, main and footer), so the ring is drawn on paper
+ *   or card, never on the desk; those pairs are in the table at 3:1 and the text rows above them already hold
+ *   them to 4.5:1. `.band a:focus-visible` is a band-accent ring on band.
+ * - `.tick`: sung ticks are ink fills, ticks to come are an ink2 outline (not `rule`), both on paper.
  * - `::selection`, `.chip[aria-pressed]`, `.facet-chip[aria-pressed]`: site-ink on a site fill. `.chip` (the tile
  *   label), `.controls button` and `.note[aria-current]`: site-ink on an `--accent` fill. `--accent` is also text
  *   and a 2px border on paper and card (`.player-head .label`, `.position`, `[data-status]`).
@@ -48,8 +51,9 @@ const TEXT_PAIRS = ["ink", "ink2"].flatMap((fg) =>
  * - `.band`, `.band .kicker`, `.band .lede`, `.band-link`: band-ink, band-accent and band-ink2 on band; the stamp
  *   border and the focus ring are band-accent on band and already need the text ratio.
  *
- * `rule` is not checked: it draws hairlines, dividers and the border of a disabled control (WCAG exempts it), and
- * the theme file says it carries no meaning. A boundary a singer has to find uses ink or ink2.
+ * `rule` is not checked: it draws only hairlines and dividers (the staff lines, the settings separators) and the
+ * border of a disabled control (WCAG exempts it). Anything that carries meaning, such as a tick still to come or a
+ * chip with no matches, is drawn in ink or ink2 at full strength, never faded with `opacity`.
  */
 export const PAIRS: Pair[] = [
   ...TEXT_PAIRS,
@@ -63,7 +67,10 @@ export const PAIRS: Pair[] = [
   { fg: "accent", bg: "paper", kind: "text", use: "category label and status on the sheet" },
   { fg: "accent", bg: "card", kind: "text", use: "category label on a tile" },
   { fg: "site-ink", bg: "accent", kind: "text", use: "text on a category-accent fill" },
-  { fg: "site", bg: "desk", kind: "chrome", use: "focus ring around a control on the desk" },
+  { fg: "site", bg: "paper", kind: "chrome", use: "focus ring on the sheet" },
+  { fg: "site", bg: "card", kind: "chrome", use: "focus ring around a box" },
+  { fg: "band-accent", bg: "band", kind: "chrome", use: "focus ring on the masthead band" },
+  { fg: "ink2", bg: "paper", kind: "chrome", use: "progress ticks still to come" },
 ];
 
 const HEX = /^#[0-9a-fA-F]{6}$/;

@@ -96,25 +96,33 @@ describe("checkContrast", () => {
   });
 
   it("flags a text pair under 4.5:1 at the token's line and column", () => {
-    const text = themeYaml({ ...LIGHT, ink2: "#a39a90" }, DARK);
+    const text = themeYaml({ ...LIGHT, ink2: "#857a6f" }, DARK);
     const findings = checkContrast(scratch("text", text)).findings;
-    const line = text.split("\n").findIndex((l) => l.includes('ink2: "#a39a90"')) + 1;
+    const line = text.split("\n").findIndex((l) => l.includes('ink2: "#857a6f"')) + 1;
     expect(findings.map((f) => `${f.file}:${f.line}:${f.column}`)).toEqual(Array(3).fill(`site/data/themes.yaml:${line}:13`));
     expect(findings.map((f) => f.message)).toEqual([
-      expect.stringContaining("sample light: ink2 #a39a90 on desk #e9e2d3 is 2.15:1, text needs 4.5:1"),
+      expect.stringContaining("sample light: ink2 #857a6f on desk #e9e2d3 is 3.25:1, text needs 4.5:1"),
       expect.stringContaining("on paper"),
       expect.stringContaining("on card"),
     ]);
     expect(findings.every((f) => f.severity === "error")).toBe(true);
   });
 
-  it("flags a chrome pair under 3:1: the focus ring on the desk", () => {
-    const text = themeYaml({ ...LIGHT, desk: "#c28c92" }, DARK);
+  it("flags a chrome pair under 3:1: the focus ring on the sheet, not on the desk", () => {
+    const text = themeYaml({ ...LIGHT, site: "#c9a3a8" }, DARK);
     const findings = checkContrast(scratch("chrome", text)).findings;
     const chrome = findings.filter((f) => f.message.includes("UI boundaries"));
-    expect(chrome).toHaveLength(1);
-    expect(chrome[0]?.message).toContain("sample light: site #8c2f39 on desk #c28c92");
-    expect(chrome[0]?.message).toContain("UI boundaries need 3:1");
+    expect(chrome.map((f) => f.message)).toEqual([
+      expect.stringContaining("sample light: site #c9a3a8 on paper #faf6ee is 2.10:1, UI boundaries need 3:1 (focus ring on the sheet)"),
+      expect.stringContaining("sample light: site #c9a3a8 on card #ffffff is 2.26:1, UI boundaries need 3:1 (focus ring around a box)"),
+    ]);
+    expect(findings.some((f) => f.message.includes("on desk"))).toBe(false);
+  });
+
+  it("holds the progress ticks to come to 3:1 as an ink2 outline on the paper", () => {
+    const text = themeYaml({ ...LIGHT, ink2: "#a39a90" }, DARK);
+    const chrome = checkContrast(scratch("ticks", text)).findings.filter((f) => f.message.includes("UI boundaries"));
+    expect(chrome.map((f) => f.message)).toEqual([expect.stringContaining("ink2 #a39a90 on paper #faf6ee is 2.57:1")]);
   });
 
   it("flags an accent too close to the site colour, at the override when there is one", () => {
@@ -136,7 +144,7 @@ describe("checkContrast", () => {
 
 describe("vex contrast", () => {
   it("prints annotations with --format github and exits 1", () => {
-    const root = scratch("cli", themeYaml({ ...LIGHT, ink2: "#a39a90" }, DARK));
+    const root = scratch("cli", themeYaml({ ...LIGHT, ink2: "#857a6f" }, DARK));
     const result = vex(root, ["contrast", "--format", "github"]);
     expect(result.code).toBe(1);
     expect(result.lines[0]).toMatch(/^::error file=site\/data\/themes\.yaml,line=\d+,col=\d+::sample light: ink2 /);
