@@ -1,11 +1,18 @@
-import { createPlayer, defaultSettings, expand, parse, toStrudelCode } from "@singing-practice/engine";
-import type { Event, GlideEvent, NoteEvent, Player } from "@singing-practice/engine";
+import { createPlayer, expand, parse, toStrudelCode } from "@singing-practice/engine";
+import type { Event, GlideEvent, NoteEvent, Player, Settings } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
+import { createPanel } from "./panel";
 
 /*
  * The player page. The page carries the exercise's `.vex` text and the URL of the sample map; everything
- * else happens here: parse, default settings, expand, then play through the engine's Strudel adapter.
+ * else happens here: parse, resolve the settings the panel shows, expand, then play through the engine's
+ * Strudel adapter.
+ *
+ * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
+ * and the next Play uses the new ones. While nothing plays, the roots, the notes and the Strudel code follow
+ * the panel at once.
+ *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
  *
@@ -35,13 +42,36 @@ function start(page: HTMLElement): void {
     return;
   }
   const { exercise } = parsed;
-  const settings = defaultSettings(exercise);
-  const events = expand(exercise, settings);
-  const roots = rootsOf(events);
-  const scale = scaleOf(settings);
-  code.textContent = toStrudelCode(events, settings);
 
-  const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
+  /** Everything one run needs, from one set of settings. */
+  const planOf = (settings: Settings) => {
+    const events = expand(exercise, settings);
+    return {
+      settings,
+      events,
+      roots: rootsOf(events),
+      scale: scaleOf(settings),
+      sung: events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide"),
+    };
+  };
+  type Plan = ReturnType<typeof planOf>;
+
+  // `next` is what the panel says now and what the next Play runs; `shown` is what the page displays.
+  let next: Plan;
+  let shown: Plan;
+  const panel = createPanel({
+    root: must<HTMLElement>(page, "[data-settings]"),
+    exercise,
+    ignoredText: text("textIgnored"),
+    onChange(settings) {
+      next = planOf(settings);
+      code.textContent = toStrudelCode(next.events, next.settings);
+      if (!playing) idle();
+    },
+  });
+  next = shown = planOf(panel.settings());
+  code.textContent = toStrudelCode(next.events, next.settings);
+
   const chips = new Map<Event, HTMLElement>();
   let mode = modeSelect.value as LabelMode;
   let repetition = 0;
@@ -49,9 +79,9 @@ function start(page: HTMLElement): void {
 
   function renderRoots(): void {
     const slots = [
-      ["previous", roots[repetition - 1]],
-      ["current", roots[repetition]],
-      ["next", roots[repetition + 1]],
+      ["previous", shown.roots[repetition - 1]],
+      ["current", shown.roots[repetition]],
+      ["next", shown.roots[repetition + 1]],
     ] as const;
     rootsView.replaceChildren(
       ...slots.map(([name, root]) => {
@@ -65,13 +95,13 @@ function start(page: HTMLElement): void {
 
   function renderNotes(): void {
     chips.clear();
-    const root = roots[repetition];
-    const items = sung
+    const root = shown.roots[repetition];
+    const items = shown.sung
       .filter((event) => event.repetition === repetition)
       .map((event) => {
         const item = document.createElement("li");
         item.className = "note";
-        item.textContent = root === undefined ? "" : eventLabel(event, root, scale, mode);
+        item.textContent = root === undefined ? "" : eventLabel(event, root, shown.scale, mode);
         if (event === current) item.setAttribute("aria-current", "true");
         chips.set(event, item);
         return item;
@@ -86,7 +116,12 @@ function start(page: HTMLElement): void {
     renderNotes();
   }
 
+  // Whether a run is going or loading, from Play to its end or Stop.
+  let playing = false;
+
   function idle(): void {
+    playing = false;
+    shown = next;
     playButton.disabled = false;
     stopButton.disabled = true;
     status.textContent = "";
@@ -123,6 +158,9 @@ function start(page: HTMLElement): void {
 
   playButton.addEventListener("click", async () => {
     const mine = ++run;
+    playing = true;
+    shown = next;
+    show(0);
     playButton.disabled = true;
     stopButton.disabled = false;
     status.textContent = text("textLoading");
@@ -130,7 +168,7 @@ function start(page: HTMLElement): void {
       const ready = await ensurePlayer();
       if (mine !== run) return;
       status.textContent = text("textPlaying");
-      await ready.play(events, settings);
+      await ready.play(shown.events, shown.settings);
     } catch (error) {
       console.error(error);
       if (mine !== run) return;
