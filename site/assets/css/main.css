@@ -829,24 +829,24 @@ output {
   gap: 4px;
 }
 
-/* The gjed mark: 28px tall (the minimum is 24px), never stretched, with clear space of a quarter of its height
-   (7px) on every side. See brand/gjed-logo-usage.md. */
+/* The gjed mark: 28px tall (the minimum is 24px), never stretched, alone with no typed wordmark, with clear
+   space of a quarter of its height (7px) on every side. See brand/gjed-logo-usage.md. */
 .made-by {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 7px 0;
-  text-decoration: none;
+}
+
+.made-by a {
+  display: block;
+  padding: 0 7px;
 }
 
 .made-by img {
   display: block;
   width: auto;
   height: 28px;
-}
-
-.made-by .name {
-  color: var(--ink);
 }
 
 @media (max-width: 719px) {
