@@ -16,9 +16,11 @@
 # 3:1 for chrome (the ink border, the site colour's focus ring and band-accent's stamp border, against the
 # surface each sits on). No text sits on the desk, so site only has to reach 3:1 there.
 #
-# Each mode may carry `accents:`, category-accent overrides keyed by category id. A theme uses one when the
-# category's own colour in `exercises/<id>/category.yaml` sits too close to the theme's site colour. The
-# per-theme derivation of every category accent is issue #13.
+# Each mode may carry `accents:`, category-accent overrides keyed by category id, for when the category's own
+# colour in `exercises/<id>/category.yaml` fails on that theme and mode, or sits too close to the theme's site
+# colour. A category's accent is drawn as text on the paper and the card (4.5:1) and carries site-ink text on
+# its fill (4.5:1), so every dark set overrides all five categories with a lighter shade of the same hue. The
+# general per-theme derivation of accents (an OKLCH lightness clamp) is issue #13.
 #
 # Light values for desk, paper, ink, site and the band come from the plan. Manuscript's dark desk, paper, ink
 # and site are drawn in the plan too. The rest are designed here: the dark variants keep each theme's hue,
@@ -55,6 +57,12 @@ themes:
       band-ink: "#f3ece2"
       band-ink2: "#d4c8b8"
       band-accent: "#f0a3a8"
+      accents:
+        warm-up: "#d27742"
+        range: "#5d90dd"
+        agility: "#539e6e"
+        intervals: "#ac7ad1"
+        breath: "#459ba8"
 
   - id: vermilion
     name: Vermilion
@@ -84,6 +92,12 @@ themes:
       band-ink: "#fde9df"
       band-ink2: "#e9c9bb"
       band-accent: "#ff9b80"
+      accents:
+        warm-up: "#d17541"
+        range: "#5c8edb"
+        agility: "#529c6c"
+        intervals: "#aa79cf"
+        breath: "#4299a6"
 
   - id: tangerine
     name: Tangerine
@@ -117,6 +131,10 @@ themes:
       band-accent: "#ffb26b"
       accents:
         warm-up: "#e0b04a"
+        range: "#5c8fdc"
+        agility: "#539d6d"
+        intervals: "#ab7ad0"
+        breath: "#439aa7"
 
   - id: tomato
     name: Tomato
@@ -146,6 +164,12 @@ themes:
       band-ink: "#fff4ef"
       band-ink2: "#ffdccf"
       band-accent: "#ffd3a8"
+      accents:
+        warm-up: "#d07440"
+        range: "#5b8dda"
+        agility: "#519b6b"
+        intervals: "#a978ce"
+        breath: "#4198a5"
 
   - id: blood-orange
     name: Blood orange
@@ -179,6 +203,10 @@ themes:
       band-accent: "#4a1205"
       accents:
         warm-up: "#e0b04a"
+        range: "#5b8dda"
+        agility: "#509b6b"
+        intervals: "#a978ce"
+        breath: "#4198a5"
 
   - id: songbooks-classic
     name: Songbooks classic
@@ -208,3 +236,9 @@ themes:
       band-ink: "#eef1f7"
       band-ink2: "#c2c9da"
       band-accent: "#5fd0d8"
+      accents:
+        warm-up: "#e18450"
+        range: "#6a9deb"
+        agility: "#61ab7a"
+        intervals: "#b987df"
+        breath: "#52a8b5"
