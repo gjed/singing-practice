@@ -172,7 +172,7 @@ other = "La nota più acuta non è un nome di nota. Usa un nome come C4 o F#4."
 other = "La nota più grave non può stare sopra la più acuta."
 
 [rangeStorage]
-other = "Questo browser non ha voluto salvare l'estensione."
+other = "Questo browser non è riuscito a salvare l'estensione."
 
 [keyboard]
 other = "Tastiera"
@@ -218,7 +218,7 @@ other = "Usa la mia estensione"
 other = "Nessuna estensione salvata. Impostala nella pagina La mia estensione."
 
 [loading]
-other = "Carico il pianoforte…"
+other = "Caricamento del pianoforte…"
 
 [playing]
 other = "In riproduzione"
