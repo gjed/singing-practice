@@ -21,7 +21,7 @@ const DIRECTIVES = new Set([
 const TRANSLATABLE = new Set(["title", "description"]);
 export const SETTINGS = new Set(["start", "end", "voice", "tempo", "step", "direction", "cue", "count-in"]);
 const SCALES = ["major", "minor", "harmonic-minor", "dorian"];
-const DIRECTIONS = ["up", "down", "up-down", "down-up"];
+export const DIRECTIONS = ["up", "down", "up-down", "down-up"] as const;
 
 function parseTextValue(s: string, start: number, end: number): string {
   let out = "";
@@ -141,7 +141,7 @@ function checkSetting(s: string, key: string, a: number, b: number): number | un
       checkEnum(s, a, b, VOICE_NAMES);
       return undefined;
     case "direction":
-      checkEnum(s, a, b, DIRECTIONS);
+      checkEnum(s, a, b, [...DIRECTIONS]);
       return undefined;
     case "cue":
       checkEnum(s, a, b, ["on", "off"]);

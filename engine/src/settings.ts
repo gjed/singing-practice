@@ -1,10 +1,10 @@
 import type { Exercise, Param } from "./ast.js";
-import { noteNameMidi } from "./directives.js";
+import { DIRECTIONS, noteNameMidi } from "./directives.js";
 import { VOICES, type Voice } from "./voices.js";
 
-export type Direction = "up" | "down" | "up-down" | "down-up";
+export type Direction = (typeof DIRECTIONS)[number];
 
-/** A full set of settings for one run. `expand` reads it; the layers that fill it are not part of the engine yet. */
+/** A full set of settings for one run. `expand` reads it; `resolveSettings` fills it from the layers. */
 export interface Settings {
   /** MIDI note of the lowest root. */
   start: number;
@@ -83,5 +83,157 @@ export function defaultSettings(exercise: Exercise): Settings {
         settings.params[key] = value;
     }
   }
+  return settings;
+}
+
+/**
+ * One layer of the resolution order as the text a singer or a link supplies: setting names (`start`, `end`,
+ * `voice`, `tempo`, `step`, `direction`, `cue`, `count-in`) and parameter names, each with a value in the
+ * syntax of the Settings table of docs/vex-format.md (`A2`, `90`, `+2`, `off`, `2bar`). Unknown keys and
+ * values that do not fit the syntax are ignored.
+ */
+export type SettingsLayer = Readonly<Record<string, string>>;
+
+/** The layers above `{defaults}`, lowest first: the saved range, the URL parameters, the control panel. */
+export interface SettingsLayers {
+  /** The singer's saved range. Only `start` and `end` are read from it. */
+  saved?: SettingsLayer;
+  url?: SettingsLayer;
+  panel?: SettingsLayer;
+}
+
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+/** The MIDI note of a note name such as `C3`, `Bb2` or `F#4`, or `undefined` when it does not fit the syntax. */
+export function parseNote(text: string): number | undefined {
+  try {
+    return noteNameMidi(text, 0, text.length);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The name of a MIDI note, sharps only: `C4` is 60. */
+export function formatNote(midi: number): string {
+  return `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+}
+
+const own = (layer: SettingsLayer, key: string): string | undefined =>
+  Object.hasOwn(layer, key) ? layer[key] : undefined;
+
+const integer = (text: string, min: number, max: number): number | undefined => {
+  if (!/^[0-9]+$/.test(text)) return undefined;
+  const n = Number(text);
+  return n >= min && n <= max ? n : undefined;
+};
+
+/** The value of one setting in the syntax of its row of the Settings table, or `undefined` when it does not fit. */
+function parseSetting(key: string, text: string): number | string | boolean | undefined {
+  switch (key) {
+    case "tempo":
+      return integer(text, 20, 300);
+    case "step":
+      return text.startsWith("+") ? integer(text.slice(1), 1, 12) : undefined;
+    case "direction":
+      return (DIRECTIONS as readonly string[]).includes(text) ? text : undefined;
+    case "cue":
+      return text === "on" ? true : text === "off" ? false : undefined;
+    case "count-in":
+      if (text === "off") return 0;
+      return /^[0-9]bar$/.test(text) ? integer(text.slice(0, 1), 1, 4) : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** The value of a declared parameter: a listed value, or an integer inside the range as plain digits. */
+function parseParam(param: Param, text: string): string | undefined {
+  if (param.kind === "options") return param.values.includes(text) ? text : undefined;
+  const n = integer(text, param.min, param.max);
+  return n === undefined ? undefined : String(n);
+}
+
+/** `start` and `end` a layer sets, after its `voice`: an explicit note wins over the preset. */
+function layerRange(layer: SettingsLayer, keys: readonly string[]): { start?: number; end?: number } {
+  const range: { start?: number; end?: number } = {};
+  const voiceName = keys.includes("voice") ? own(layer, "voice") : undefined;
+  if (voiceName !== undefined && Object.hasOwn(VOICES, voiceName)) {
+    const voice = VOICES[voiceName as Voice];
+    range.start = voice.lowest;
+    range.end = voice.highest;
+  }
+  for (const key of ["start", "end"] as const) {
+    const text = own(layer, key);
+    const midi = text === undefined ? undefined : parseNote(text);
+    if (midi !== undefined) range[key] = midi;
+  }
+  return range;
+}
+
+function applyLayer(exercise: Exercise, settings: Settings, layer: SettingsLayer, only?: readonly string[]): void {
+  const keys = only ?? Object.keys(layer);
+  const range = layerRange(layer, keys.filter((k) => k === "voice" || k === "start" || k === "end"));
+  const start = range.start ?? settings.start;
+  const end = range.end ?? settings.end;
+  if (start <= end) {
+    settings.start = start;
+    settings.end = end;
+  }
+  for (const key of keys) {
+    const text = own(layer, key);
+    if (text === undefined) continue;
+    switch (key) {
+      case "start":
+      case "end":
+      case "voice":
+        break;
+      case "tempo":
+      case "step": {
+        const value = parseSetting(key, text);
+        if (typeof value === "number") settings[key] = value;
+        break;
+      }
+      case "direction": {
+        const value = parseSetting(key, text);
+        if (typeof value === "string") settings.direction = value as Direction;
+        break;
+      }
+      case "cue": {
+        const value = parseSetting(key, text);
+        if (typeof value === "boolean") settings.cue = value;
+        break;
+      }
+      case "count-in": {
+        const value = parseSetting(key, text);
+        if (typeof value === "number") settings.countIn = value;
+        break;
+      }
+      default: {
+        const param = exercise.params.find((p) => p.name === key);
+        const value = param && parseParam(param, text);
+        if (value !== undefined) settings.params[key] = value;
+      }
+    }
+  }
+}
+
+/**
+ * The settings of a run: the exercise's `{defaults}`, then the saved range, the URL parameters and the control
+ * panel, each layer over the one below (the Resolution order of docs/vex-format.md).
+ *
+ * - Every setting resolves on its own: the highest layer with a valid value for it wins. A value that does not
+ *   fit the syntax of the Settings table, or a parameter value its declaration does not allow, is ignored and
+ *   the layer below applies. Keys that name nothing are ignored too, so a layer can carry whatever a link does.
+ * - A layer with `voice` sets `start` and `end` at that layer; an explicit `start` or `end` in the same layer
+ *   wins over the preset.
+ * - A layer's `start` and `end` go together: when they would leave `start` above `end` the pair is ignored and
+ *   the result of the layers below stays. The saved range sets only those two.
+ * - Nothing is ever evaluated: the layers are looked up by key and each value is parsed by its own syntax.
+ */
+export function resolveSettings(exercise: Exercise, layers: SettingsLayers = {}): Settings {
+  const settings = defaultSettings(exercise);
+  if (layers.saved) applyLayer(exercise, settings, layers.saved, ["start", "end"]);
+  if (layers.url) applyLayer(exercise, settings, layers.url);
+  if (layers.panel) applyLayer(exercise, settings, layers.panel);
   return settings;
 }
