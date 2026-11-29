@@ -1,6 +1,6 @@
 import { VOICES, defaultSettings, parse, resolveSettings } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { settingText, voiceOf } from "../assets/js/panel";
+import { settingText, settingsSummary, voiceOf } from "../assets/js/panel";
 
 const exercise = (() => {
   const result = parse("{title: T}\n{param: scale = major | minor}\n{param: speed = 1..3}\n1 3 5\n");
@@ -40,5 +40,11 @@ describe("voiceOf", () => {
     expect(voiceOf({ start: VOICES.tenor.lowest, end: VOICES.tenor.highest })).toBe("tenor");
     expect(voiceOf({ start: VOICES.tenor.lowest, end: VOICES.tenor.highest - 1 })).toBe("");
     expect(voiceOf({ start: 48, end: 60 })).toBe("");
+  });
+});
+
+describe("settingsSummary", () => {
+  it("is the range, the tempo and the direction on one line", () => {
+    expect(settingsSummary({ start: 45, end: 64, tempo: 100 }, "{n} bpm", "Up–down")).toBe("A2–E4 · 100 bpm · Up–down");
   });
 });
