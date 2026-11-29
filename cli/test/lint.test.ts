@@ -86,6 +86,63 @@ describe("vex lint", () => {
     ]);
   });
 
+  it("reports a category folder with no category.yaml", () => {
+    expect(vex(["lint", "exercises/no-category/category.yaml"])).toMatchObject({
+      lines: ["exercises/no-category/category.yaml:1:1: error: missing category.yaml: every folder under exercises/ needs one"],
+      code: 1,
+    });
+  });
+
+  it("requires name, description and accent in category.yaml", () => {
+    expect(vex(["lint", "exercises/bad-missing-key/category.yaml"])).toMatchObject({
+      lines: [
+        "exercises/bad-missing-key/category.yaml:1:1: error: missing description",
+        "exercises/bad-missing-key/category.yaml:1:1: error: missing accent",
+      ],
+      code: 1,
+    });
+  });
+
+  it("rejects unknown keys in category.yaml, including a translation of anything but name and description", () => {
+    const known = "known: name, description, accent, name.<lang>, description.<lang>";
+    expect(vex(["lint", "exercises/bad-unknown-key/category.yaml"]).lines).toEqual([
+      `exercises/bad-unknown-key/category.yaml:6:1: error: unknown key "colour" (${known})`,
+      `exercises/bad-unknown-key/category.yaml:7:1: error: unknown key "title.it" (${known})`,
+    ]);
+  });
+
+  it("requires accent to be a #rrggbb colour", () => {
+    expect(vex(["lint", "exercises/bad-accent/category.yaml"]).lines).toEqual([
+      'exercises/bad-accent/category.yaml:5:9: error: accent must be a quoted #rrggbb hex colour, such as "#2e7a4c"',
+    ]);
+  });
+
+  it("rejects a category language the site does not ship and a .en suffix", () => {
+    expect(vex(["lint", "exercises/bad-language/category.yaml"]).lines).toEqual([
+      'exercises/bad-language/category.yaml:3:1: error: language "fr" is not shipped by the site (en, it)',
+    ]);
+    expect(vex(["lint", "exercises/bad-en/category.yaml"]).lines).toEqual([
+      'exercises/bad-en/category.yaml:3:1: error: "name.en" is not allowed: the plain name is the English text',
+    ]);
+  });
+
+  it("warns about a missing category translation and still exits 0", () => {
+    expect(vex(["lint", "exercises/no-italian/category.yaml"])).toMatchObject({
+      lines: [
+        "exercises/no-italian/category.yaml:1:1: warning: missing name.it translation, the site falls back to English",
+        "exercises/no-italian/category.yaml:2:1: warning: missing description.it translation, the site falls back to English",
+      ],
+      code: 0,
+    });
+  });
+
+  it("lints a category's file once when given exercises from it", () => {
+    expect(vex(["lint", "exercises/no-category/category.yaml", "exercises/no-category/01-x.vex"]).lines).toEqual([
+      "exercises/no-category/01-x.vex:1:1: error: not a file",
+      "exercises/no-category/category.yaml:1:1: error: missing category.yaml: every folder under exercises/ needs one",
+    ]);
+  });
+
   it("reports YAML errors with their position", () => {
     // Written at run time: a committed file with a YAML error would fail the repository's check-yaml hook.
     const root = path.join(here, ".tmp-scratch");
@@ -103,6 +160,13 @@ describe("vex lint", () => {
     const files = new Set(result.lines.map((l) => l.split(":")[0]));
     expect(files).toEqual(
       new Set([
+        "exercises/bad-accent/category.yaml",
+        "exercises/bad-en/category.yaml",
+        "exercises/bad-language/category.yaml",
+        "exercises/bad-missing-key/category.yaml",
+        "exercises/bad-unknown-key/category.yaml",
+        "exercises/no-category/category.yaml",
+        "exercises/no-italian/category.yaml",
         "exercises/agility/01-twin.vex",
         "exercises/agility/02-twin.vex",
         "exercises/range/02-no-italian.vex",
@@ -152,6 +216,11 @@ describe("vex lint", () => {
     );
     expect(vex(["lint", "--format", "github", "exercises/range/02-no-italian.vex"]).code).toBe(0);
     expect(vex(["lint", "--format", "text", "exercises/range/01-clean.vex"]).lines).toEqual([]);
+    expect(vex(["lint", "--format", "github", "exercises/bad-accent/category.yaml", "exercises/no-italian/category.yaml"]).lines).toEqual([
+      '::error file=exercises/bad-accent/category.yaml,line=5,col=9::accent must be a quoted #rrggbb hex colour, such as "#2e7a4c"',
+      "::warning file=exercises/no-italian/category.yaml,line=1,col=1::missing name.it translation, the site falls back to English",
+      "::warning file=exercises/no-italian/category.yaml,line=2,col=1::missing description.it translation, the site falls back to English",
+    ]);
   });
 
   it("prints usage and exits 2 for anything but lint", () => {

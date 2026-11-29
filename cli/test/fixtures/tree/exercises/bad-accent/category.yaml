@@ -1,0 +1,5 @@
+name: Bad accent
+name.it: Colore sbagliato
+description: A category whose accent is not a colour.
+description.it: Una categoria con un colore non valido.
+accent: green

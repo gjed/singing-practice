@@ -262,6 +262,81 @@ function lintExerciseFile(file: string, text: string, vocabulary: Vocabulary, id
   if (result.ok) lintExerciseSemantics(result.exercise, text, vocabulary, library, add);
 }
 
+/** The problem with the `<base>.<language>` key of a translatable field, or undefined when it is fine. */
+function translationKeyProblem(key: string, base: string, language: string, vocabulary: Vocabulary): string | undefined {
+  if (language === "en") return `"${key}" is not allowed: the plain ${base} is the English text`;
+  if (!vocabulary.languages.includes(language)) {
+    return `language "${language}" is not shipped by the site (${vocabulary.languages.join(", ")})`;
+  }
+  return undefined;
+}
+
+const ACCENT = /^#[0-9a-fA-F]{6}$/;
+const CATEGORY_TEXT = ["name", "description"] as const;
+const CATEGORY_KEYS = [...CATEGORY_TEXT, "accent"];
+
+function lintCategoryFile(text: string | undefined, vocabulary: Vocabulary, add: Add): void {
+  if (text === undefined) {
+    add(1, 1, "error", "missing category.yaml: every folder under exercises/ needs one");
+    return;
+  }
+  const parsed = parseYaml(text, add);
+  if (!parsed) return;
+  const { doc, lc } = parsed;
+  const report = (node: Node | null | undefined, severity: Finding["severity"], message: string) => {
+    const { line, column } = yamlPosition(lc, node);
+    add(line, column, severity, message);
+  };
+  if (!isMap(doc.contents)) {
+    add(1, 1, "error", "a category.yaml is a map with a name, a description and an accent");
+    return;
+  }
+  const keys = new Map<string, { key: Node; value: Node | null }>();
+  for (const pair of doc.contents.items) {
+    const key = isScalar(pair.key) ? pair.key.value : undefined;
+    const keyNode = pair.key as Node;
+    const value = pair.value as Node | null;
+    if (typeof key !== "string") {
+      report(keyNode, "error", "keys must be text");
+      continue;
+    }
+    keys.set(key, { key: keyNode, value });
+    if (CATEGORY_KEYS.includes(key)) continue;
+    const translation = /^(name|description)\.(.*)$/.exec(key);
+    if (!translation) {
+      report(keyNode, "error", `unknown key "${key}" (known: ${CATEGORY_KEYS.join(", ")}, name.<lang>, description.<lang>)`);
+      continue;
+    }
+    const [, base, language] = translation as unknown as [string, string, string];
+    const problem = translationKeyProblem(key, base, language, vocabulary);
+    if (problem) report(keyNode, "error", problem);
+    else if (!isNonEmptyString(isScalar(value) ? value.value : undefined)) report(value ?? keyNode, "error", `${key} must be non-empty text`);
+  }
+
+  for (const name of CATEGORY_TEXT) {
+    const entry = keys.get(name);
+    if (!entry) {
+      add(1, 1, "error", `missing ${name}`);
+      continue;
+    }
+    if (!isNonEmptyString(isScalar(entry.value) ? entry.value.value : undefined)) {
+      report(entry.value ?? entry.key, "error", `${name} must be non-empty text`);
+    }
+    for (const language of vocabulary.languages) {
+      if (language !== "en" && !keys.has(`${name}.${language}`)) {
+        report(entry.key, "warning", `missing ${name}.${language} translation, the site falls back to English`);
+      }
+    }
+  }
+
+  const accent = keys.get("accent");
+  if (!accent) {
+    add(1, 1, "error", "missing accent");
+  } else if (!ACCENT.test(String(isScalar(accent.value) ? accent.value.value : ""))) {
+    report(accent.value ?? accent.key, "error", 'accent must be a quoted #rrggbb hex colour, such as "#2e7a4c"');
+  }
+}
+
 function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<string>, add: Add): void {
   const parsed = parseYaml(text, add);
   if (!parsed) return;
@@ -288,12 +363,11 @@ function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<strin
     const translation = /^([a-z]+)\.(.*)$/.exec(key);
     if (!translation) continue;
     const [, base, language] = translation as unknown as [string, string, string];
+    const problem = translationKeyProblem(key, base, language, vocabulary);
     if (!(TRANSLATABLE as readonly string[]).includes(base)) {
       report(keyNode, "error", `only title and description can be translated, not "${base}"`);
-    } else if (language === "en") {
-      report(keyNode, "error", `"${key}" is not allowed: the plain ${base} is the English text`);
-    } else if (!vocabulary.languages.includes(language)) {
-      report(keyNode, "error", `language "${language}" is not shipped by the site (${vocabulary.languages.join(", ")})`);
+    } else if (problem) {
+      report(keyNode, "error", problem);
     } else if (!isText(pair.value as Node | null)) {
       report((pair.value as Node | null) ?? keyNode, "error", `${key} must be non-empty text`);
     }
@@ -363,27 +437,48 @@ function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<strin
 
 interface Target {
   file: string;
-  kind: "exercise" | "collection";
+  kind: "exercise" | "collection" | "category";
+}
+
+function listCategories(root: string): string[] {
+  const dir = path.join(root, "exercises");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
 }
 
 function discover(root: string): Target[] {
   const exercises = listFiles(path.join(root, "exercises"), (n) => n.endsWith(".vex"));
   const collections = listFiles(path.join(root, "collections"), (n) => /\.ya?ml$/.test(n));
   return [
+    ...listCategories(root).map((c): Target => ({ file: `exercises/${c}/category.yaml`, kind: "category" })),
     ...exercises.map((f): Target => ({ file: `exercises/${f}`, kind: "exercise" })),
     ...collections.map((f): Target => ({ file: `collections/${f}`, kind: "collection" })),
   ];
 }
 
-/** Resolves the files to lint. A path that is neither under `exercises/` nor a collection file is skipped. */
+/**
+ * Resolves the files to lint. A path under `exercises/<category>/` also lints that category's category.yaml.
+ * A path that is neither under `exercises/` nor a collection file is skipped.
+ */
 function select(options: LintOptions, findings: Finding[]): Target[] {
   const { root, paths } = options;
   if (paths === undefined || paths.length === 0) return discover(root);
   const cwd = options.cwd ?? process.cwd();
   const targets: Target[] = [];
+  const categories = new Set<string>();
   for (const given of paths) {
     const absolute = path.resolve(cwd, given);
     const file = toPosix(path.relative(root, absolute));
+    const category = /^exercises\/([^/]+)\//.exec(file)?.[1];
+    const categoryFile = category === undefined ? undefined : `exercises/${category}/category.yaml`;
+    if (category !== undefined && categoryFile !== undefined && existsSync(path.join(root, "exercises", category)) && !categories.has(category)) {
+      categories.add(category);
+      targets.push({ file: categoryFile, kind: "category" });
+    }
+    if (file === categoryFile && !existsSync(absolute)) continue;
     if (!existsSync(absolute) || !statSync(absolute).isFile()) {
       findings.push({ file: toPosix(given), line: 1, column: 1, severity: "error", message: "not a file" });
     } else if (/^exercises\/.+\.vex$/.test(file)) {
@@ -413,9 +508,10 @@ export function lint(options: LintOptions): Finding[] {
   for (const { file, kind } of targets) {
     const own: Finding[] = [];
     const add: Add = (line, column, severity, message) => own.push({ file, line, column, severity, message });
-    const text = readFileSync(path.join(root, file), "utf8");
-    if (kind === "exercise") lintExerciseFile(file, text, vocabulary, ids, add);
-    else lintCollectionFile(text, vocabulary, idSet, add);
+    const text = readOptional(root, file);
+    if (kind === "category") lintCategoryFile(text, vocabulary, add);
+    else if (kind === "exercise") lintExerciseFile(file, text ?? "", vocabulary, ids, add);
+    else lintCollectionFile(text ?? "", vocabulary, idSet, add);
     findings.push(...own.sort((a, b) => a.line - b.line || a.column - b.column));
   }
   return findings;
