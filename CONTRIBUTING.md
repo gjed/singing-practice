@@ -69,6 +69,11 @@ files under `exercises/` for working examples.
 - A PR closes zero or more issues. Put `Closes #N` in the PR body for each
   issue it closes, when there are any.
 - Open PRs against `main`.
+- Every PR runs the PR check. `make all` (typecheck and tests) runs when the
+  engine, the CLI or the build files change, and the full `make lint` runs when
+  exercises, collections, the facet and language vocabularies, the CLI or the
+  engine change. Findings show up as annotations on the changed files. Run both
+  locally first.
 
 Releases will be cut by semantic-release on `main`: `feat` is a minor release,
 `fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everything else
