@@ -52,7 +52,7 @@ export function exerciseId(relativeToExercises: string): string | undefined {
   return `${category}/${slug}`;
 }
 
-function yamlPosition(lc: LineCounter, node: Node | null | undefined): { line: number; column: number } {
+export function yamlPosition(lc: LineCounter, node: Node | null | undefined): { line: number; column: number } {
   const offset = node?.range?.[0];
   if (offset === undefined) return { line: 1, column: 1 };
   const { line, col } = lc.linePos(offset);

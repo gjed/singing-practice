@@ -2,9 +2,9 @@ NPM ?= npm
 HUGO ?= hugo
 HUGO_PORT ?= 1313
 
-.PHONY: all test typecheck lint site site-serve
+.PHONY: all test typecheck lint contrast site site-serve
 
-all: typecheck lint test
+all: typecheck lint contrast test
 
 # Reinstall from the lockfile whenever it or package.json changes.
 node_modules: package.json package-lock.json
@@ -18,6 +18,10 @@ typecheck: node_modules
 #   make lint FILES="exercises/range/01-major-arpeggio.vex"
 lint: node_modules
 	$(NPM) run --silent vex -- lint $(FILES)
+
+# Check the contrast of every theme in site/data/themes.yaml, in both modes.
+contrast: node_modules
+	$(NPM) run --silent vex -- contrast
 
 # Regenerate golden fixtures with: UPDATE_GOLDEN=1 make test
 test: node_modules
