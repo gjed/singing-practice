@@ -74,8 +74,9 @@ files under `exercises/` for working examples.
 - Every PR runs the PR check. The Engine tests job runs `make typecheck test`
   when the engine, the CLI or the build files change, and the lint job runs the
   full `make lint` when exercises, collections, the facet and language
-  vocabularies, the CLI or the engine change. Findings show up as annotations
-  on the changed files. `make all` runs all three locally, so run it first.
+  vocabularies, the CLI, the engine or the build files change. Findings show
+  up as annotations on the changed files. `make all` runs all three locally, so
+  run it first.
 
 Releases will be cut by semantic-release on `main`: `feat` is a minor release,
 `fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everything else
