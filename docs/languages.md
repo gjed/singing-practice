@@ -8,11 +8,11 @@ Hugo builds every page once per language: the library, a player page for each
 exercise and My range. `defaultContentLanguageInSubdir` is `false`, so Italian is
 at the site root and English under `/en/`:
 
-| Page | Italian | English |
-| --- | --- | --- |
-| Library | `/` | `/en/` |
+| Page        | Italian                  | English                     |
+| ----------- | ------------------------ | --------------------------- |
+| Library     | `/`                      | `/en/`                      |
 | An exercise | `/range/major-arpeggio/` | `/en/range/major-arpeggio/` |
-| My range | `/my-range/` | `/en/my-range/` |
+| My range    | `/my-range/`             | `/en/my-range/`             |
 
 The root keeps the paths the site had when it was English only, so the
 `baseURL` and the GitHub Pages path do not change. Links on a page stay in
@@ -29,20 +29,31 @@ controls (the player moves the one element). Each page also carries
 The choice is stored on the device, in `localStorage` under the key
 `singing-practice.language` (`it` or `en`). It is not sent anywhere.
 
-A script in the page head runs before the first paint:
+A script in the page head (`site/assets/js/language-init.ts`, rules in
+`language.ts`) runs before the first paint:
 
-1. A page under `/en/` never redirects, so a link to an English page stays
-   English.
-2. A page at the root (Italian) goes to the same page under `/en/` when the
-   language is English. The language is the stored one; when nothing is
-   stored, it is the first of `navigator.languages` that the site ships
-   (`en`, `en-US`, `en-GB` and so on), and anything else stays Italian. That
-   first answer is stored, so the browser language is read once.
-3. Following a link of the language switcher stores its language, so a
-   later visit to a root page goes to the language chosen.
+1. Only the home page of the default language, the bare root `/`, can
+   redirect, and only to the same page under `/en/`. Every other page, such as
+   an Italian exercise link that was shared or bookmarked, stays as linked, and
+   so does every page under `/en/`. So there is no loop.
+1. The root does not redirect a visit that follows a link inside the site (the
+   brand link, the language switcher, "open in a new tab" on either), which
+   it recognises by the referrer. Every page asks the browser to send that
+   referrer to the same origin only (`<meta name="referrer" content="same-origin">`), so nothing leaves the site.
+1. The language wanted is the stored one when the site ships it; otherwise the
+   first of `navigator.languages`, in the visitor's order, that is English or
+   Italian (`["de-DE", "en-US"]` gives English, `["de-DE", "it-IT"]`
+   Italian), and Italian when none is. The root stores that first answer, so
+   the browser language is read once.
+1. Following a link of the language switcher stores its language, so a later
+   visit to the bare root goes to the language chosen.
 
-The redirect keeps the query and the hash. Because only a root page can
-redirect, and always to `/en/`, it cannot loop.
+The redirect keeps the query and the hash. When the browser blocks storage,
+nothing is remembered and the root decides from the browser language each
+time; a click on the switcher still works, because the page it leads to
+sees the site as its referrer. The one case left is opening a bare root address
+from outside the site, such as a pasted link, which follows the stored or the
+browser language: that is what a visit to the root means.
 
 ## UI strings
 
@@ -70,7 +81,8 @@ An exercise's `{title.it: …}` and `{description.it: …}`, a collection's
 `description.it` are used on Italian pages. When a translation is missing the
 page falls back to English, and `vex lint` warns about it without failing.
 The facet chips take their labels from `site/data/facets.yaml` in the language
-of the page.
+of the page, and the Theme select takes the theme names from `name.it` in
+`site/data/themes.yaml`, falling back to `name`.
 
 ## Adding a language
 
