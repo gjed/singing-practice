@@ -35,7 +35,8 @@ The view follows the run through the player's `onEvent`:
   A note's height is its scale step above the root of its repetition, so the
   lines are the degrees 1, 3, 5, 7 and 9 whatever the key, and a note below the
   root or above the top line hangs on ledger lines. A flat or sharp degree
-  (`b3`) sits where its degree does; its label tells which. A note is as wide
+  (`b3`) sits where its degree does, and its label is spelled to match (see
+  Note labels). A note is as wide
   as its duration, and a glide is one tall box from its first pitch to its
   last. The staff has the same size for every repetition of a run. The cue chord
   is its own dashed box at the left, shown when the cue is on; it lights while
@@ -46,7 +47,14 @@ The view follows the run through the player's `onEvent`:
 - **Vowel.** The syllable of the sounding note (the `{vowel}` unless the
   pattern gives one), or of the first note while nothing sounds yet.
 - **Note labels** are three chip buttons (`1 3 5`, `do mi sol`, `C E G`). They
-  change what the notes and roots say, never the settings.
+  change what the notes and roots say, never the settings. In the letter and
+  solfège modes a note is spelled following its degree: a flat degree gets a flat
+  name and a sharp degree a sharp one (`b3` at C is `Eb` or `MIb`, `b7` at D is
+  `C`), and a natural degree is spelled the way its scale is from the root. A
+  root with a black key is written as the flat or the sharp that gives its
+  scale the fewer accidentals, the sharp when they tie: `Bb`, `Eb`, `Ab` and
+  `Db` for a major scale, `C#` for a minor one, so in Bb major the notes are
+  `Bb C D Eb F G A`.
 
 ### On a phone
 

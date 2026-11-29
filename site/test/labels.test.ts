@@ -1,5 +1,6 @@
 import { defaultSettings, expand, parse, SCALES } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
+import type { NoteEvent } from "@singing-practice/engine";
 import { degreeLabel, eventLabel, rootLabel, rootsOf, scaleOf } from "../assets/js/labels";
 
 const exercise = (source: string) => {
@@ -11,7 +12,7 @@ const exercise = (source: string) => {
 describe("rootLabel", () => {
   it("names a root with its octave, middle C being C4", () => {
     expect(rootLabel(60, "letters")).toBe("C4");
-    expect(rootLabel(49, "letters")).toBe("C#3");
+    expect(rootLabel(49, "letters")).toBe("Db3");
     expect(rootLabel(55, "solfege")).toBe("SOL3");
     expect(rootLabel(48, "degrees")).toBe("C3");
   });
@@ -77,5 +78,58 @@ describe("eventLabel", () => {
   it("labels a glide with both ends", () => {
     expect(eventLabel(glide!, 48, scale, "degrees")).toBe("1→8");
     expect(eventLabel(glide!, 48, scale, "solfege")).toBe("DO→DO");
+  });
+});
+
+describe("spelling follows the degree", () => {
+  const major = SCALES["major"] as number[];
+  const minor = SCALES["minor"] as number[];
+  const at = (root: number, offsets: number[], scale: number[], mode: "letters" | "solfege") =>
+    offsets.map((offset) => {
+      const event: NoteEvent = { kind: "note", time: 0, duration: 1, midi: root + offset, repetition: 0, root };
+      return eventLabel(event, root, scale, mode);
+    });
+
+  it("names the minor triad at C with a flat third", () => {
+    expect(at(48, [0, 3, 7, 3, 0], major, "letters")).toEqual(["C", "Eb", "G", "Eb", "C"]);
+    expect(at(48, [0, 3, 7, 3, 0], major, "solfege")).toEqual(["DO", "MIb", "SOL", "MIb", "DO"]);
+  });
+
+  it("names a chromatic step at C with a flat for each degree lowered", () => {
+    const names = at(48, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], major, "letters");
+    expect(names).toEqual(["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]);
+    expect(degreeLabel(6, major)).toBe("b5");
+  });
+
+  it("names a sharp degree with a sharp", () => {
+    expect(degreeLabel(11, minor)).toBe("#7");
+    expect(at(57, [10, 11], minor, "letters")).toEqual(["G", "G#"]);
+    expect(at(57, [11], minor, "solfege")).toEqual(["SOL#"]);
+  });
+
+  it("lowers the seventh at D to a C", () => {
+    expect(at(50, [11, 10], major, "letters")).toEqual(["C#", "C"]);
+    expect(at(50, [10], major, "solfege")).toEqual(["DO"]);
+  });
+
+  it("spells a major scale from a flat root with flats", () => {
+    expect(at(58, [0, 2, 4, 5, 7, 9, 11], major, "letters")).toEqual(["Bb", "C", "D", "Eb", "F", "G", "A"]);
+    expect(at(51, [0, 2, 4, 5, 7, 9, 11], major, "letters")).toEqual(["Eb", "F", "G", "Ab", "Bb", "C", "D"]);
+    expect(at(49, [0, 2, 4, 5, 7, 9, 11], major, "solfege")).toEqual(["REb", "MIb", "FA", "SOLb", "LAb", "SIb", "DO"]);
+    expect(rootLabel(58, "letters", major)).toBe("Bb3");
+    expect(rootLabel(58, "solfege", major)).toBe("SIb3");
+  });
+
+  it("spells a major scale from a sharp root with sharps", () => {
+    expect(at(54, [0, 2, 4, 5, 7, 9, 11], major, "letters")).toEqual(["F#", "G#", "A#", "B", "C#", "D#", "E#"]);
+    expect(rootLabel(54, "letters", major)).toBe("F#3");
+    expect(at(64, [0, 2, 4, 5, 7, 9, 11], major, "letters")).toEqual(["E", "F#", "G#", "A", "B", "C#", "D#"]);
+  });
+
+  it("picks the spelling of a black-key root from the scale", () => {
+    expect(rootLabel(49, "letters", major)).toBe("Db3");
+    expect(rootLabel(49, "letters", minor)).toBe("C#3");
+    expect(at(49, [0, 2, 3, 5, 7, 8, 10], minor, "letters")).toEqual(["C#", "D#", "E", "F#", "G#", "A", "B"]);
+    expect(rootLabel(70, "letters", major)).toBe("Bb4");
   });
 });

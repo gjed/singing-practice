@@ -4,7 +4,8 @@ import { degreePosition } from "./labels";
 /*
  * The staff of the player page, as numbers. A note's height is its scale step above the root of its
  * repetition (degree 1 is step 0, degree 3 step 2), so the five lines are steps 0, 2, 4, 6 and 8: the degrees 1 3 5 7
- * and 9, whatever the key. A flat or sharp degree sits on the place of its degree, and the label says which.
+ * and 9, whatever the key. A flat or sharp degree sits on the place of its degree, and its label is spelled with
+ * the flat or sharp (labels.ts).
  * A note below the root or above the top line hangs on ledger lines, so the staff grows to fit the exercise
  * and stays the same size for every repetition of a run. Nothing here touches the page: the player turns
  * these numbers into elements.

@@ -121,7 +121,7 @@ function start(page: HTMLElement): void {
       ...slots.map(([name, root]) => {
         const item = document.createElement("span");
         item.className = `root root-${name}`;
-        item.textContent = root === undefined ? "" : rootLabel(root, mode);
+        item.textContent = root === undefined ? "" : rootLabel(root, mode, shown.scale);
         return item;
       }),
     );
@@ -186,7 +186,7 @@ function start(page: HTMLElement): void {
         const tick = element("span", "tick");
         tick.dataset["state"] = state;
         const root = shown.roots[index];
-        if (root !== undefined) tick.title = rootLabel(root, mode);
+        if (root !== undefined) tick.title = rootLabel(root, mode, shown.scale);
         return tick;
       }),
     );
