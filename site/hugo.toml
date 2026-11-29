@@ -15,3 +15,28 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
 # The player imports the engine and Strudel, which live in the npm workspace above site/.
 [security.node.permissions]
   allowRead = [".", "../engine", "../node_modules"]
+
+# The gjed mark in the footer is read from brand/ (the one copy), so brand/ is mounted under assets/. Declaring
+# a mount replaces Hugo's defaults, so those are repeated.
+[module]
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = "content"
+    target = "content"
+  [[module.mounts]]
+    source = "data"
+    target = "data"
+  [[module.mounts]]
+    source = "i18n"
+    target = "i18n"
+  [[module.mounts]]
+    source = "layouts"
+    target = "layouts"
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  [[module.mounts]]
+    source = "../brand"
+    target = "assets/brand"

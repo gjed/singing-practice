@@ -768,6 +768,11 @@ output {
 /* ── 8. Footer ─────────────────────────────────────────────────────────── */
 
 .sheet > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin: 0 52px;
   padding: 16px 0 28px;
   border-top: 1.5px solid var(--ink);
@@ -778,6 +783,37 @@ output {
 
 .sheet > footer a {
   color: var(--ink2);
+}
+
+.sheet > footer a:hover {
+  color: var(--ink);
+}
+
+.credits {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The gjed mark: 28px tall (the minimum is 24px), never stretched, with clear space of a quarter of its height
+   (7px) on every side. See brand/gjed-logo-usage.md. */
+.made-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 0;
+  text-decoration: none;
+}
+
+.made-by img {
+  display: block;
+  width: auto;
+  height: 28px;
+}
+
+.made-by .name {
+  color: var(--ink);
 }
 
 @media (max-width: 719px) {
