@@ -1,0 +1,121 @@
+import { chipCount, emptyFilters, FACETS, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
+import type { FacetId, Filters, Item } from "./filters";
+import { loadRange } from "./range";
+
+/*
+ * The library page's filter bar. Hugo renders every tile with its facet values in data attributes, so the page
+ * is complete without this script; the script reveals the bar and hides the tiles that do not match. The
+ * filters live in the URL hash and are read back on load, on back and forward, and when the hash is edited.
+ * Nothing here evaluates text: values only ever select elements or compare as strings.
+ */
+
+function must<T extends Element>(parent: ParentNode, selector: string): T {
+  const element = parent.querySelector<T>(selector);
+  if (!element) throw new Error(`library markup is missing ${selector}`);
+  return element;
+}
+
+const listOf = (text: string | undefined): string[] => (text ? text.split(",") : []);
+
+function start(bar: HTMLElement): void {
+  const text = (name: string) => bar.dataset[name] ?? "";
+  const search = must<HTMLInputElement>(bar, "[data-search]");
+  const status = must<HTMLElement>(bar, "[data-status]");
+  const fitsGroup = must<HTMLElement>(bar, "[data-fits-group]");
+  const fitsChip = must<HTMLButtonElement>(fitsGroup, "[data-fits]");
+  const clears = document.querySelectorAll<HTMLButtonElement>("[data-clear]");
+  const empty = must<HTMLElement>(document, "[data-empty]");
+  const categories = [...document.querySelectorAll<HTMLElement>("[data-category]")];
+  const chips = [...bar.querySelectorAll<HTMLButtonElement>("button[data-facet]")];
+
+  const tiles = [...document.querySelectorAll<HTMLElement>("[data-exercise]")].map((element) => {
+    const { dataset } = element;
+    const item: Item = {
+      facets: Object.fromEntries(FACETS.map((facet) => [facet, listOf(dataset[facet])])) as Record<FacetId, string[]>,
+      semitones: Number(dataset["semitones"]),
+      text: dataset["text"] ?? "",
+    };
+    return { element, item };
+  });
+  const items = tiles.map((tile) => tile.item);
+
+  const vocabulary = Object.fromEntries(FACETS.map((facet) => [facet, new Set(items.flatMap((item) => item.facets[facet]))])) as Record<FacetId, Set<string>>;
+  // A chip for a value no exercise has would only ever show 0, so it is left out, and a group with no chip too.
+  for (const chip of chips) chip.hidden = !vocabulary[chip.dataset["facet"] as FacetId].has(chip.dataset["value"] ?? "");
+  for (const group of bar.querySelectorAll<HTMLElement>("[data-group]")) group.hidden = [...group.querySelectorAll("button")].every((chip) => chip.hidden);
+
+  let range = loadRange();
+  let filters: Filters = emptyFilters();
+
+  const width = () => (range ? range.high - range.low : undefined);
+  const read = () => sanitize(parseHash(location.hash), vocabulary, range !== undefined);
+
+  const render = () => {
+    const w = width();
+    fitsGroup.hidden = range === undefined;
+    for (const chip of chips) {
+      const facet = chip.dataset["facet"] as FacetId;
+      const value = chip.dataset["value"] ?? "";
+      const count = chipCount(items, filters, w, facet, value);
+      chip.setAttribute("aria-pressed", String(filters.facets[facet]?.includes(value) ?? false));
+      chip.classList.toggle("is-zero", count === 0);
+      must(chip, "[data-count]").textContent = String(count);
+    }
+    if (w !== undefined) {
+      fitsChip.setAttribute("aria-pressed", String(filters.fits));
+      fitsChip.classList.toggle("is-zero", fitsCount(items, filters, w) === 0);
+      must(fitsChip, "[data-count]").textContent = String(fitsCount(items, filters, w));
+    }
+    if (search.value !== filters.query) search.value = filters.query;
+
+    let shown = 0;
+    for (const { element, item } of tiles) {
+      const visible = matches(item, filters, w);
+      element.hidden = !visible;
+      if (visible) shown++;
+    }
+    for (const category of categories) category.hidden = category.querySelector("[data-exercise]:not([hidden])") === null;
+    empty.hidden = shown > 0;
+    status.textContent = text("textCount").replace("{shown}", String(shown)).replace("{total}", String(tiles.length));
+    for (const clear of clears) clear.hidden = !isActive(filters);
+  };
+
+  /** Writes the filters to the URL and shows them. A chip press adds a history entry; typing in the search box replaces it. */
+  const commit = (next: Filters, mode: "push" | "replace") => {
+    filters = next;
+    const hash = formatHash(next);
+    const url = `${location.pathname}${location.search}${hash === "" ? "" : `#${hash}`}`;
+    if (url !== `${location.pathname}${location.search}${location.hash}`) history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
+    render();
+  };
+
+  const restore = () => {
+    range = loadRange();
+    filters = read();
+    render();
+  };
+
+  for (const chip of chips) {
+    chip.addEventListener("click", () => commit(toggled(filters, chip.dataset["facet"] as FacetId, chip.dataset["value"] ?? ""), "push"));
+  }
+  fitsChip.addEventListener("click", () => commit({ ...filters, fits: !filters.fits }, "push"));
+  search.addEventListener("input", () => commit({ ...filters, query: search.value.trim() === "" ? "" : search.value }, "replace"));
+  for (const clear of clears) {
+    clear.addEventListener("click", () => {
+      commit(emptyFilters(), "push");
+      search.focus();
+    });
+  }
+  window.addEventListener("popstate", restore);
+  window.addEventListener("hashchange", restore);
+  // Coming back from My range with the page cached: the saved range may have changed.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore();
+  });
+
+  bar.hidden = false;
+  restore();
+}
+
+const bar = document.querySelector<HTMLElement>("[data-filters]");
+if (bar) start(bar);

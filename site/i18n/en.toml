@@ -231,3 +231,42 @@ other = "Dark"
 
 [modeSystem]
 other = "System"
+
+[filters]
+other = "Filters"
+
+[searchExercises]
+other = "Search exercises"
+
+[searchPlaceholder]
+other = "search exercises"
+
+[filterCount]
+other = "{shown} of {total} exercises"
+
+[clearFilters]
+other = "Clear filters"
+
+[noMatch]
+other = "No exercise matches these filters."
+
+[facet-focus]
+other = "Focus"
+
+[facet-level]
+other = "Level"
+
+[facet-technique]
+other = "Technique"
+
+[facet-voice]
+other = "Voice"
+
+[facet-span]
+other = "Span"
+
+[facet-length]
+other = "Length"
+
+[fitsMyRange]
+other = "Fits my range"
