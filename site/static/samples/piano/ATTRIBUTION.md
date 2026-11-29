@@ -8,9 +8,11 @@ Holm and retuned by Markus Fiedler.
   credit the author and indicate any changes.
 - **Credit:** Alexander Holm, Salamander Grand Piano.
 - **Source of these files:** the MP3 renderings published by the Tone.js project at
-  <https://github.com/Tonejs/audio/tree/master/salamander>, copied unmodified.
-- **Changes:** only a selection was kept. The files are the notes sampled in minor thirds from A1 to C7
-  (A, C, D#, F#) at one velocity layer; the player pitch-shifts between them to reach every other note.
+  <https://github.com/Tonejs/audio/tree/master/salamander>, copied from there unmodified. The original work
+  is at <https://archive.org/details/SalamanderGrandPianoV3>.
+- **Changes:** the original recordings are 48 kHz 24-bit, so the Tone.js files are a lossy MP3 conversion of
+  them. Only a selection was kept: the notes sampled in minor thirds from A1 to C7 (A, C, D#, F#) at one
+  velocity layer; the player pitch-shifts between them to reach every other note.
 - **Size:** 22 files, about 1.4 MB.
 
 The code in this repository is licensed under AGPL-3.0. These samples are not covered by it: they stay under
