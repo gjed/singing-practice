@@ -216,3 +216,18 @@ other = "CC BY 3.0"
 
 [madeBy]
 other = "made by"
+
+[theme]
+other = "Theme"
+
+[colourMode]
+other = "Colour mode"
+
+[modeLight]
+other = "Light"
+
+[modeDark]
+other = "Dark"
+
+[modeSystem]
+other = "System"

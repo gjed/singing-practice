@@ -17,7 +17,12 @@
   <div class="sheet">
     <header class="masthead">
       <a class="brand" href="{{ "" | relURL }}">{{ i18n "siteTitle" }}</a>
+      {{ partial "appearance.html" . }}
     </header>
+    {{- /* Not deferred: it sets the controls from what is saved, and must do so before the page below is painted. */}}
+    {{ with resources.Get "js/theme.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+    {{ end }}
     <main>
       {{ block "main" . }}{{ end }}
     </main>
