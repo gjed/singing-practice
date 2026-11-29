@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{- /* The language script tells a visit that follows a link inside the site from one that does not, by the referrer. */}}
+  <meta name="referrer" content="same-origin">
   <link rel="icon" href="data:,">
   {{- $site := i18n "siteTitle" }}
   <title>{{ if .IsHome }}{{ $site }}{{ else }}{{ with .Params.titleKey }}{{ i18n . }}{{ else }}{{ .Title }}{{ end }} · {{ $site }}{{ end }}</title>
