@@ -22,11 +22,25 @@ export const rootLabel = (midi: number, mode: LabelMode): string => `${pitchClas
  * flat of the one above before a sharp of the one below.
  */
 export function degreeLabel(offset: number, scale: readonly number[]): string {
+  const { degree, accidental, octave } = degreePosition(offset, scale);
+  return `${accidental}${degree}${octave < 0 ? ",".repeat(-octave) : ""}`;
+}
+
+/**
+ * Where a pitch `offset` semitones above its root falls on the scale: the `degree` as the pattern writes it
+ * (above 7 for an octave up), the `accidental` (`b`, `#` or none) and the `octave` it is in. `step` counts
+ * scale degrees from the root, so degree 1 is step 0, degree 3 step 2, and an octave below the root is step -7.
+ * The staff places a note by `step`, whatever its accidental.
+ */
+export function degreePosition(
+  offset: number,
+  scale: readonly number[],
+): { degree: number; accidental: "" | "b" | "#"; octave: number; step: number } {
   const octave = Math.floor(offset / 12);
   const within = offset - 12 * octave;
   const find = (target: number) => scale.indexOf(target);
   let index = find(within);
-  let accidental = "";
+  let accidental: "" | "b" | "#" = "";
   if (index < 0) {
     index = find(within + 1);
     accidental = "b";
@@ -35,8 +49,7 @@ export function degreeLabel(offset: number, scale: readonly number[]): string {
     index = find(within - 1);
     accidental = "#";
   }
-  const degree = index + 1 + (octave > 0 ? 7 * octave : 0);
-  return `${accidental}${degree}${octave < 0 ? ",".repeat(-octave) : ""}`;
+  return { degree: index + 1 + (octave > 0 ? 7 * octave : 0), accidental, octave, step: index + 7 * octave };
 }
 
 /** The scale an exercise sings in under `settings`: its `scale` parameter, major without one. */
