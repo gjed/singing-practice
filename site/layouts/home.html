@@ -11,7 +11,7 @@
   {{ end }}
   {{ range hugo.Data.exercises.categories }}
     {{ $category := . }}
-    <section class="category" id="{{ .id }}" style="--accent: {{ .accent }}">
+    <section class="category" id="{{ .id }}" style="--accent: var(--accent-{{ .id }}, {{ .accent }})">
       <h2>{{ .name }}</h2>
       {{ with .description }}<p class="category-description">{{ . }}</p>{{ end }}
       <ul class="tiles">

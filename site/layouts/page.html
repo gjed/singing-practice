@@ -9,7 +9,7 @@
     </p>
     <article
       data-player
-      style="--accent: {{ $category.accent }}"
+      style="--accent: var(--accent-{{ $category.id }}, {{ $category.accent }})"
       data-source="{{ $exercise.source }}"
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
