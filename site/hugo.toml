@@ -1,0 +1,14 @@
+baseURL = "https://gjed.github.io/singing-practice/"
+locale = "en"
+title = "Vocal exercises"
+defaultContentLanguage = "en"
+enableRobotsTXT = false
+
+# One player page per exercise, made from site/data/exercises.json by content/_content.gotmpl. The category
+# folders (/range/) have no page of their own: the library page groups exercises by category.
+disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
+
+[minify.tdewolff.html]
+  keepQuotes = true
+  keepWhitespace = true
+

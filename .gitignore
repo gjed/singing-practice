@@ -3,3 +3,6 @@ dist/
 engine/test/.tmp-scratch/
 cli/test/.tmp-scratch/
 site/data/exercises.json
+site/public/
+site/resources/
+site/.hugo_build.lock

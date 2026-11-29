@@ -1,6 +1,8 @@
 NPM ?= npm
+HUGO ?= hugo
+HUGO_PORT ?= 1313
 
-.PHONY: all test typecheck lint
+.PHONY: all test typecheck lint site site-serve
 
 all: typecheck lint test
 
@@ -20,3 +22,15 @@ lint: node_modules
 # Regenerate golden fixtures with: UPDATE_GOLDEN=1 make test
 test: node_modules
 	$(NPM) test
+
+# Build the site into site/public. `vex build-data` lints the library and writes site/data/exercises.json
+# first; that file is generated and not committed.
+site: node_modules
+	$(NPM) run --silent vex -- build-data
+	$(HUGO) --source site --minify
+
+# Serve the site at http://localhost:$(HUGO_PORT)/. Hugo rebuilds when site/ changes, but not when an exercise
+# does: run `make site-serve` again to pick up edits to exercises/.
+site-serve: node_modules
+	$(NPM) run --silent vex -- build-data
+	$(HUGO) server --source site --port $(HUGO_PORT)

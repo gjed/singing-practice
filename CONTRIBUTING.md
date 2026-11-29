@@ -23,6 +23,16 @@ title, do not fail it, but fix them where you can. The facet values it accepts
 are listed in `site/data/facets.yaml` and the languages in
 `site/data/languages.yaml`.
 
+## Building and previewing the site
+
+`make site` builds the Hugo site into `site/public`. `make site-serve` serves it at
+<http://localhost:1313/singing-practice/>, or on another port with `HUGO_PORT=8080`.
+Both need [Hugo](https://gohugo.io/installation/) 0.161 or later and run
+`vex build-data` first. It lints the library and writes `site/data/exercises.json`,
+the exercise data the pages and the player read. That file is generated and not
+committed. It is rebuilt on every run, so restart `make site-serve` to see an edit
+to an exercise.
+
 ## Where exercises live
 
 Each exercise is one `.vex` file in a category folder:

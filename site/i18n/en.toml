@@ -1,0 +1,10 @@
+# Every English string of the pages. The player script gets its own from data attributes that the player
+# layout fills from here.
+[siteTitle]
+other = "Vocal exercises"
+
+[siteTagline]
+other = "Pick an exercise and press play. Each one runs in any key."
+
+[library]
+other = "Library"

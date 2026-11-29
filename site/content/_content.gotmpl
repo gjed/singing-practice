@@ -1,0 +1,4 @@
+{{/* One page per exercise, at its id: /range/major-arpeggio/. The data comes from `vex build-data`. */}}
+{{ range hugo.Data.exercises.exercises }}
+  {{ $.AddPage (dict "path" .id "title" .title "params" (dict "exercise" .)) }}
+{{ end }}
