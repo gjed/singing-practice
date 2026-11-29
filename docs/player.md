@@ -1,0 +1,74 @@
+# The player page
+
+How the settings panel on an exercise page behaves. What each setting means,
+and the order the layers apply in, is in [vex-format.md](vex-format.md#settings).
+
+## The panel
+
+The panel has start, end, voice preset, tempo, step, direction, cue and
+count-in, and one control for each `{param}` the exercise declares: a native
+dropdown for a list, a native slider for a range.
+
+- **Start and end** are text boxes taking a note name (`C3`, `Bb2`, `F#4`).
+  The value applies when you leave the box or press Enter. A value that does
+  not fit the syntax, or that would put start above end, is ignored: the box
+  goes back to the value in use and a line under the panel says so.
+- **Voice preset** fills start and end together. It shows a voice only while
+  the range is exactly that voice's range.
+- Every control applies the same way as any other layer, through
+  `resolveSettings` in `engine/src/settings.ts`.
+
+A change applies to the next Play. A run in progress is not interrupted, so
+the roots, notes and tempo you see belong to that run. While nothing plays,
+the roots, the notes and the Strudel code follow the panel at once.
+
+## URL parameters
+
+The query string is the URL layer, for example:
+
+```text
+/range/major-arpeggio/?tempo=90&start=A2&scale=minor
+```
+
+- Any setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`,
+  `cue`, `count-in`) and any parameter the exercise declares can be a key. The
+  values use the syntax of the Settings table: `step=%2B2`, `count-in=2bar`,
+  `cue=off`. A `+` in a query string means a space, so a bare `step=+2` is read
+  as `+2` for that one setting.
+- Unknown keys and values that do not fit are ignored. Nothing from the URL is
+  evaluated, and raw Strudel is never accepted from it.
+- The panel writes its values back into the query with `history.replaceState`,
+  so a reload or a copied address keeps the settings. It adds no history
+  entries and leaves other parameters alone.
+- The hash is not used here. It is kept for share links of user exercises.
+
+## Saved range
+
+The singer's saved range is the layer between `{defaults}` and the URL. The
+page reads it from `localStorage` under the key `singing-practice.range`:
+
+```json
+{ "start": "A2", "end": "E4" }
+```
+
+It sets only `start` and `end`. Nothing is saved by default, and the page has
+no control to set it yet.
+
+## Keyboard
+
+| Key                  | Does                                                      |
+| -------------------- | --------------------------------------------------------- |
+| Space                | Plays, or stops a run                                     |
+| Up and down arrows   | Tempo up or down by 5 beats per minute, within 20 to 300  |
+| Left and right arrows | Moves start and end together down or up by a semitone     |
+
+While a text box, dropdown, slider or checkbox has the focus, it keeps the key.
+Space on a button or a link presses it, as usual. A move that would leave the
+range outside MIDI 0 to 127 is ignored.
+
+## Screen wake lock
+
+While a run plays the page asks for a screen wake lock, so the screen does not
+sleep. It lets go on Stop and when the run ends, and asks again when the tab
+becomes visible while a run is still on. Browsers without the Wake Lock API,
+and requests they refuse, change nothing.
