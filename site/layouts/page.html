@@ -1,11 +1,12 @@
 {{ define "main" }}
   {{ $exercise := .Params.exercise }}
+  {{ $lang := site.Language.Lang }}
   {{ $category := index (where hugo.Data.exercises.categories "id" $exercise.category) 0 }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
     <p class="page-nav">
-      <a class="back" href="{{ "" | relURL }}">← {{ i18n "library" }}</a>
-      <a class="back" href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a>
+      <a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a>
+      <a class="back" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
     </p>
     <article
       data-player
@@ -13,20 +14,11 @@
       data-source="{{ $exercise.source }}"
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
-      data-text-loading="{{ i18n "loading" }}"
-      data-text-playing="{{ i18n "playing" }}"
-      data-text-failed="{{ i18n "failed" }}"
-      data-text-invalid="{{ i18n "invalid" }}"
-      data-text-ignored="{{ i18n "settingIgnored" }}"
-      data-text-bpm="{{ i18n "bpm" "{n}" }}"
-      data-text-position="{{ i18n "runPosition" }}"
-      data-text-cue="{{ i18n "cue" }}"
-      data-text-no-range="{{ i18n "noSavedRange" }}"
     >
       <header class="player-head">
-        <p class="label">{{ $category.name }}{{ with $exercise.facets.level }} · {{ . | title }}{{ end }}</p>
-        <h1>{{ $exercise.title }}</h1>
-        {{ with $exercise.description }}<p class="description">{{ . }}</p>{{ end }}
+        <p class="label">{{ partial "localise.html" (dict "item" $category "field" "name" "lang" $lang) }}{{ with $exercise.facets.level }} · {{ partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}</p>
+        <h1>{{ .Title }}</h1>
+        {{ with .Description }}<p class="description">{{ . }}</p>{{ end }}
       </header>
 
       <section class="practice" aria-labelledby="practice-heading">
@@ -46,9 +38,9 @@
         <p class="vowel-row"><span class="chip-label">{{ i18n "vowel" }}</span> <span class="vowel" data-vowel></span></p>
         <div class="labels" role="group" aria-labelledby="note-labels">
           <span id="note-labels" class="chip-label">{{ i18n "noteLabels" }}</span>
-          <button type="button" class="chip" data-label-mode="degrees" aria-pressed="true" aria-label="{{ i18n "labelDegrees" }}">{{ i18n "labelChipDegrees" }}</button>
-          <button type="button" class="chip" data-label-mode="solfege" aria-pressed="false" aria-label="{{ i18n "labelSolfege" }}">{{ i18n "labelChipSolfege" }}</button>
-          <button type="button" class="chip" data-label-mode="letters" aria-pressed="false" aria-label="{{ i18n "labelLetters" }}">{{ i18n "labelChipLetters" }}</button>
+          <button type="button" class="chip" data-label-mode="degrees" aria-pressed="{{ eq (i18n "defaultNoteLabels") "degrees" }}" aria-label="{{ i18n "labelDegrees" }}">{{ i18n "labelChipDegrees" }}</button>
+          <button type="button" class="chip" data-label-mode="solfege" aria-pressed="{{ eq (i18n "defaultNoteLabels") "solfege" }}" aria-label="{{ i18n "labelSolfege" }}">{{ i18n "labelChipSolfege" }}</button>
+          <button type="button" class="chip" data-label-mode="letters" aria-pressed="{{ eq (i18n "defaultNoteLabels") "letters" }}" aria-label="{{ i18n "labelLetters" }}">{{ i18n "labelChipLetters" }}</button>
         </div>
       </section>
 
@@ -114,7 +106,7 @@
                   <select id="setting-count-in" data-setting="count-in">
                     <option value="off">{{ i18n "countInOff" }}</option>
                     <option value="1bar">{{ i18n "countInOne" }}</option>
-                    {{ range seq 2 4 }}<option value="{{ . }}bar">{{ i18n "countInMany" . }}</option>{{ end }}
+                    {{ range seq 2 4 }}<option value="{{ . }}bar">{{ replace (i18n "countInMany") "{n}" (string .) }}</option>{{ end }}
                   </select>
                 </p>
                 <p class="field field-check">

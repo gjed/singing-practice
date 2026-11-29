@@ -1,5 +1,6 @@
 import { chipCount, emptyFilters, FACETS, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
 import type { FacetId, Filters, Item } from "./filters";
+import { t } from "./i18n";
 import { loadRange } from "./range";
 
 /*
@@ -18,7 +19,6 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
 const listOf = (text: string | undefined): string[] => (text ? text.split(",") : []);
 
 function start(bar: HTMLElement): void {
-  const text = (name: string) => bar.dataset[name] ?? "";
   const search = must<HTMLInputElement>(bar, "[data-search]");
   const status = must<HTMLElement>(bar, "[data-status]");
   const fitsGroup = must<HTMLElement>(bar, "[data-fits-group]");
@@ -77,7 +77,7 @@ function start(bar: HTMLElement): void {
     }
     for (const category of categories) category.hidden = category.querySelector("[data-exercise]:not([hidden])") === null;
     empty.hidden = shown > 0;
-    status.textContent = text("textCount").replace("{shown}", String(shown)).replace("{total}", String(tiles.length));
+    status.textContent = t("filterCount", { shown, total: tiles.length });
     for (const clear of clears) clear.hidden = !isActive(filters);
   };
 

@@ -1,0 +1,6 @@
+{{- /* The strings of the page language, as the JSON bundle the scripts read (assets/js/i18n.ts). It is made from the same site/i18n/<lang>.toml file that the `i18n` function reads, so a page and its scripts cannot disagree; `vex lint` checks that every language has every key. */ -}}
+{{- $bundle := dict -}}
+{{- with resources.Get (printf "i18n/%s.toml" site.Language.Lang) | transform.Unmarshal -}}
+  {{- range $key, $entry := . }}{{ $bundle = merge $bundle (dict $key $entry.other) }}{{ end -}}
+{{- end -}}
+<script type="application/json" id="strings">{{ $bundle | jsonify | safeJS }}</script>

@@ -1,0 +1,4 @@
+{{- /* The label of facet value `value` (such as "beginner" of "level") in the page language `lang`, from site/data/facets.yaml; English when that language has none. */ -}}
+{{- $facet := index (where hugo.Data.exercises.facets "id" .facet) 0 -}}
+{{- $value := index (where $facet.values "id" .value) 0 -}}
+{{- return (or (index $value.labels .lang) $value.labels.en) -}}

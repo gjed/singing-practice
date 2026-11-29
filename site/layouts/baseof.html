@@ -4,8 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  {{- $site := i18n "siteTitle" }}
+  <title>{{ if .IsHome }}{{ $site }}{{ else }}{{ with .Params.titleKey }}{{ i18n . }}{{ else }}{{ .Title }}{{ end }} · {{ $site }}{{ end }}</title>
+  {{ partial "language-init.html" . }}
   {{ partial "theme-init.html" . }}
+  {{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">
+  {{ end }}
   {{ with resources.Get "css/themes.tmpl.css" | resources.ExecuteAsTemplate "css/themes.css" . | minify | fingerprint }}
   <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
   {{ end }}
@@ -16,9 +20,10 @@
 <body>
   <div class="sheet">
     <header class="masthead">
-      <a class="brand" href="{{ "" | relURL }}">{{ i18n "siteTitle" }}</a>
+      <a class="brand" href="{{ "" | relLangURL }}">{{ i18n "siteTitle" }}</a>
       {{ partial "appearance.html" . }}
     </header>
+    {{ partial "strings.html" . }}
     {{- /* Not deferred: it sets the controls from what is saved, and must do so before the page below is painted. */}}
     {{ with resources.Get "js/theme.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>

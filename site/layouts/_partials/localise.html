@@ -1,0 +1,8 @@
+{{- /* The `field` ("title", "description", "name") of `item` in the page language: its translation when it has one, the English text otherwise. `item` is an exercise or a category of site/data/exercises.json; `lang` is the language of the page being made, which the content adapter passes in because `site` is not the page's there. */ -}}
+{{- $text := index .item .field -}}
+{{- with .item.translations -}}
+  {{- with index . $.field -}}
+    {{- with index . $.lang }}{{ $text = . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $text -}}

@@ -1,7 +1,8 @@
 import { createPlayer, expand, parse, toStrudelCode } from "@singing-practice/engine";
 import type { Event, GlideEvent, NoteEvent, Player, Settings } from "@singing-practice/engine";
-import { eventLabel, rootLabel, rootsOf, scaleOf } from "./labels";
+import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
+import { t } from "./i18n";
 import { keyBelongsTo, nudge } from "./keys";
 import { savedRange, searchWith, urlLayer } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
@@ -57,7 +58,7 @@ function start(page: HTMLElement): void {
 
   const parsed = parse(page.dataset["source"] ?? "");
   if (!parsed.ok) {
-    status.textContent = text("textInvalid");
+    status.textContent = t("invalid");
     playButton.disabled = true;
     return;
   }
@@ -79,7 +80,7 @@ function start(page: HTMLElement): void {
     root: must<HTMLElement>(page, "[data-settings]"),
     exercise,
     below: { saved: savedRange(), url: urlLayer(location.search) },
-    ignoredText: text("textIgnored"),
+    ignoredText: t("settingIgnored"),
     onChange(settings, layer) {
       next = planOf(settings);
       code.textContent = toStrudelCode(next.events, next.settings);
@@ -101,13 +102,15 @@ function start(page: HTMLElement): void {
   /** The collapsed bottom sheet's one line: the range, the tempo and the direction now in the panel. */
   function showSummary(settings: Settings): void {
     const direction = page.querySelector('[data-setting="direction"] [aria-pressed="true"]')?.textContent ?? settings.direction;
-    summaryView.textContent = settingsSummary(settings, text("textBpm"), direction);
+    summaryView.textContent = settingsSummary(settings, t("bpm"), direction);
   }
   showSummary(next.settings);
 
   const chips = new Map<Event, HTMLElement>();
   let cueBox: HTMLElement | undefined;
-  let mode: LabelMode = "degrees";
+  // The page language says how notes are named until a chip is pressed: solfège in Italian, letters in English.
+  let mode: LabelMode = labelModeOf(t("defaultNoteLabels"));
+  for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset["labelMode"] === mode));
   let repetition = 0;
   let current: Event | undefined;
 
@@ -172,7 +175,7 @@ function start(page: HTMLElement): void {
     cueBox = undefined;
     if (hasCue && exercise.cue) {
       cueBox = element("div", "cue");
-      cueBox.textContent = `${text("textCue")} [${exercise.cue.numeral}${exercise.cue.quality}]`;
+      cueBox.textContent = `${t("cue")} [${exercise.cue.numeral}${exercise.cue.quality}]`;
       if (current && isCue(current)) cueBox.setAttribute("aria-current", "true");
       decoration.push(cueBox);
     }
@@ -196,7 +199,7 @@ function start(page: HTMLElement): void {
     progressView.setAttribute("aria-valuenow", String(repetition + 1));
     progressView.setAttribute(
       "aria-valuetext",
-      text("textPosition").replace("{n}", String(repetition + 1)).replace("{total}", String(total)),
+      t("runPosition", { n: repetition + 1, total }),
     );
   }
 
@@ -256,7 +259,7 @@ function start(page: HTMLElement): void {
   useRangeButton.addEventListener("click", () => {
     const saved = loadRange();
     if (saved) panel.apply({ start: saved.start, end: saved.end });
-    else settingsStatus.textContent = text("textNoRange");
+    else settingsStatus.textContent = t("noSavedRange");
   });
 
   const setSheet = (open: boolean) => {
@@ -315,18 +318,18 @@ function start(page: HTMLElement): void {
     playButton.disabled = true;
     stopButton.disabled = false;
     if (toStop) stopButton.focus();
-    status.textContent = text("textLoading");
+    status.textContent = t("loading");
     try {
       const ready = await ensurePlayer();
       if (mine !== run) return;
-      status.textContent = text("textPlaying");
+      status.textContent = t("playing");
       await ready.play(plan.events, plan.settings);
       if (mine === run && playing) awake.on();
     } catch (error) {
       console.error(error);
       if (mine !== run) return;
       idle();
-      status.textContent = text("textFailed");
+      status.textContent = t("failed");
     }
   }
 

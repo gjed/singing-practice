@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { clearRange, loadRange, saveRange } from "./range";
 
 /*
@@ -12,7 +13,6 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
 }
 
 function start(page: HTMLElement): void {
-  const text = (name: string) => page.dataset[name] ?? "";
   const form = must<HTMLFormElement>(page, "[data-range-form]");
   const low = must<HTMLInputElement>(page, "[data-range-start]");
   const high = must<HTMLInputElement>(page, "[data-range-end]");
@@ -21,17 +21,17 @@ function start(page: HTMLElement): void {
   const status = must<HTMLElement>(page, "[data-range-status]");
 
   const errors = {
-    "invalid-start": text("textInvalidStart"),
-    "invalid-end": text("textInvalidEnd"),
-    "start-above-end": text("textStartAboveEnd"),
-    storage: text("textStorage"),
+    "invalid-start": t("rangeInvalidStart"),
+    "invalid-end": t("rangeInvalidEnd"),
+    "start-above-end": t("rangeStartAboveEnd"),
+    storage: t("rangeStorage"),
   };
 
   const show = () => {
     const range = loadRange();
     current.textContent = range
-      ? text("textCurrent").replace("{start}", range.start).replace("{end}", range.end)
-      : text("textNone");
+      ? t("rangeCurrent", { start: range.start, end: range.end })
+      : t("rangeNone");
     clear.disabled = range === undefined;
     return range;
   };
@@ -51,7 +51,7 @@ function start(page: HTMLElement): void {
     }
     low.value = result.range.start;
     high.value = result.range.end;
-    status.textContent = text("textSaved");
+    status.textContent = t("rangeSaved");
     show();
   });
 
@@ -62,7 +62,7 @@ function start(page: HTMLElement): void {
     }
     low.value = "";
     high.value = "";
-    status.textContent = text("textCleared");
+    status.textContent = t("rangeCleared");
     show();
   });
 }

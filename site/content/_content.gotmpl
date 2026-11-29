@@ -1,4 +1,9 @@
-{{/* One page per exercise, at its id: /range/major-arpeggio/. The data comes from `vex build-data`. */}}
-{{ range hugo.Data.exercises.exercises }}
-  {{ $.AddPage (dict "path" .id "title" .title "params" (dict "exercise" .)) }}
+{{/* One page per exercise and language, at its id: /range/major-arpeggio/ in Italian, /en/range/major-arpeggio/ in English. The title and description are in the language of the page, English when the exercise has no translation. The data comes from `vex build-data`. */}}
+{{ range $exercise := hugo.Data.exercises.exercises }}
+  {{ range hugo.Sites }}
+    {{ $lang := .Language.Lang }}
+    {{ $title := partial "localise.html" (dict "item" $exercise "field" "title" "lang" $lang) }}
+    {{ $description := partial "localise.html" (dict "item" $exercise "field" "description" "lang" $lang) }}
+    {{ $.AddPage (dict "path" $exercise.id "title" $title "description" $description "params" (dict "exercise" $exercise) "sites" (dict "matrix" (dict "languages" (slice $lang)))) }}
+  {{ end }}
 {{ end }}

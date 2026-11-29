@@ -1,16 +1,16 @@
 {{ define "main" }}
+  {{ $lang := site.Language.Lang }}
   <section class="band">
     <p class="kicker">{{ i18n "heroKicker" }}</p>
     <h1>{{ i18n "heroTitle" }}</h1>
     <p class="lede">{{ i18n "siteTagline" }}</p>
-    <p><a class="band-link" href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
+    <p><a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a></p>
   </section>
   <section
     class="filters"
     data-filters
     hidden
     aria-label="{{ i18n "filters" }}"
-    data-text-count="{{ i18n "filterCount" }}"
   >
     <div class="filter-top">
       <label class="search">
@@ -28,7 +28,7 @@
           <span class="filter-name" id="facet-{{ .id }}">{{ i18n (printf "facet-%s" .id) }}</span>
           {{ range .values }}
             <button type="button" class="facet-chip" aria-pressed="false" data-facet="{{ $facet.id }}" data-value="{{ .id }}">
-              <span>{{ or (index .labels site.Language.Lang) .labels.en }}</span>
+              <span>{{ or (index .labels $lang) .labels.en }}</span>
               <span class="facet-count" data-count></span>
             </button>
           {{ end }}
@@ -49,12 +49,18 @@
   {{ end }}
   {{ range hugo.Data.exercises.categories }}
     {{ $category := . }}
+    {{ $categoryName := partial "localise.html" (dict "item" . "field" "name" "lang" $lang) }}
+    {{ $categoryDescription := partial "localise.html" (dict "item" . "field" "description" "lang" $lang) }}
     <section class="category" id="{{ .id }}" data-category style="--accent: var(--accent-{{ .id }}, {{ .accent }})">
-      <h2>{{ .name }}</h2>
-      {{ with .description }}<p class="category-description">{{ . }}</p>{{ end }}
+      <h2>{{ $categoryName }}</h2>
+      {{ with $categoryDescription }}<p class="category-description">{{ . }}</p>{{ end }}
       <ul class="tiles">
         {{ range where hugo.Data.exercises.exercises "category" $category.id }}
           {{ $page := index $pages .id }}
+          {{ $title := $page.Title }}
+          {{ $description := $page.Description }}
+          {{ $level := "" }}
+          {{ with .facets.level }}{{ $level = partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}
           <li
             class="tile"
             data-exercise
@@ -66,14 +72,14 @@
             data-length="{{ .computed.length }}"
             data-lowest="{{ .computed.lowest }}"
             data-highest="{{ .computed.highest }}"
-            data-text="{{ .title }} {{ .description }}"
+            data-text="{{ $title }} {{ $description }}"
           >
-            <span class="label">{{ $category.name }}{{ with .facets.level }} · {{ . | title }}{{ end }}</span>
-            <a class="tile-title" href="{{ $page.RelPermalink }}">{{ .title }}</a>
-            {{ with .description }}<span class="description">{{ . }}</span>{{ end }}
+            <span class="label">{{ $categoryName }}{{ with $level }} · {{ . }}{{ end }}</span>
+            <a class="tile-title" href="{{ $page.RelPermalink }}">{{ $title }}</a>
+            {{ with $description }}<span class="description">{{ . }}</span>{{ end }}
             <span class="tile-foot">
               <span class="chip" aria-hidden="true">{{ i18n "sing" }} ▸</span>
-              {{ with .defaults.tempo }}<span class="tempo">{{ i18n "bpm" . }}</span>{{ end }}
+              {{ with .defaults.tempo }}<span class="tempo">{{ replace (i18n "bpm") "{n}" (string .) }}</span>{{ end }}
             </span>
           </li>
         {{ end }}
