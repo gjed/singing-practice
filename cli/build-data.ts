@@ -1,0 +1,146 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { parse } from "@singing-practice/engine";
+import type { Exercise } from "@singing-practice/engine";
+import { parse as parseYaml } from "yaml";
+import { exerciseId, lint } from "./lint.js";
+import type { Finding } from "./lint.js";
+
+/** Where `vex build-data` writes, relative to the repository root. Hugo reads it as `site.Data.exercises`. */
+export const OUTPUT = "site/data/exercises.json";
+
+type Translations = Record<string, Record<string, string>>;
+
+export interface SiteCategory {
+  id: string;
+  name: string;
+  description: string;
+  accent: string;
+  /** `translations.name.it`, `translations.description.it`, … */
+  translations: Translations;
+}
+
+export type SiteParam =
+  | { name: string; kind: "options"; values: string[] }
+  | { name: string; kind: "range"; min: number; max: number };
+
+export interface SiteExercise {
+  /** The file path minus the number prefix and extension: `range/major-arpeggio`. */
+  id: string;
+  category: string;
+  title: string;
+  description?: string;
+  translations: Exercise["translations"];
+  facets: Exercise["facets"];
+  /** The `{defaults}` pairs as written, `{ start: "C3", tempo: "100" }`. */
+  defaults: Record<string, string>;
+  params: SiteParam[];
+  /** The raw `.vex` text. The player parses it in the browser, so the page and the linter cannot disagree. */
+  source: string;
+}
+
+export interface SiteData {
+  /** In the order of the focus vocabulary of `site/data/facets.yaml`, then alphabetical. */
+  categories: SiteCategory[];
+  /** Grouped by category in `categories` order, then by file name inside a category. */
+  exercises: SiteExercise[];
+}
+
+export type BuildResult = { ok: true; data: SiteData; findings: Finding[] } | { ok: false; findings: Finding[] };
+
+const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+
+function readYaml(root: string, file: string): unknown {
+  return parseYaml(readFileSync(path.join(root, file), "utf8"));
+}
+
+/** Splits `name.it`-style keys of a YAML map into `{ name.it }` translations of the base key. */
+function translationsOf(map: Record<string, unknown>, bases: string[]): Translations {
+  const out: Translations = Object.fromEntries(bases.map((base) => [base, {}]));
+  for (const [key, value] of Object.entries(map)) {
+    const [base, lang] = key.split(".") as [string, string | undefined];
+    if (lang !== undefined && base in out && isNonEmptyString(value)) out[base]![lang] = value;
+  }
+  return out;
+}
+
+/** Reads a category.yaml. `lint` has already checked it, so name, description and accent are all there. */
+function loadCategory(root: string, id: string): SiteCategory {
+  const fields = readYaml(root, `exercises/${id}/category.yaml`) as Record<string, string>;
+  const { name, description, accent } = fields as { name: string; description: string; accent: string };
+  return { id, name, description, accent, translations: translationsOf(fields, ["name", "description"]) };
+}
+
+function sortedDirs(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Category folders in the order of the `focus` vocabulary, so the library starts with warm-up. */
+function categoryOrder(root: string, folders: string[]): string[] {
+  const facets = readYaml(root, "site/data/facets.yaml") as { focus?: Record<string, unknown> } | null;
+  const focus = Object.keys(facets?.focus ?? {});
+  const rank = (id: string) => (focus.includes(id) ? focus.indexOf(id) : focus.length);
+  return [...folders].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function siteParams(exercise: Exercise): SiteParam[] {
+  return exercise.params.map((param) =>
+    param.kind === "options"
+      ? { name: param.name, kind: "options", values: param.values }
+      : { name: param.name, kind: "range", min: param.min, max: param.max },
+  );
+}
+
+/**
+ * Reads every exercise and category under `root` into the site data. It lints the library first, because the
+ * page has to be built from files that pass: any lint error stops it, and warnings come back in `findings`.
+ * The result depends only on the files, so two runs give the same bytes.
+ */
+export function buildData(root: string): BuildResult {
+  const findings = lint({ root });
+  if (findings.some((f) => f.severity === "error")) return { ok: false, findings };
+
+  const exercisesDir = path.join(root, "exercises");
+  const folders = existsSync(exercisesDir) ? sortedDirs(exercisesDir) : [];
+  const categories = categoryOrder(root, folders).map((id) => loadCategory(root, id));
+
+  const exercises: SiteExercise[] = [];
+  for (const { id: category } of categories) {
+    const files = readdirSync(path.join(exercisesDir, category))
+      .filter((name) => name.endsWith(".vex"))
+      .sort();
+    for (const name of files) {
+      const id = exerciseId(`${category}/${name}`);
+      const source = readFileSync(path.join(exercisesDir, category, name), "utf8");
+      const result = parse(source);
+      // lint passed, so both hold; the checks narrow the types
+      if (id === undefined || !result.ok) continue;
+      const { exercise } = result;
+      exercises.push({
+        id,
+        category,
+        title: exercise.title,
+        ...(exercise.description === undefined ? {} : { description: exercise.description }),
+        translations: exercise.translations,
+        facets: exercise.facets,
+        defaults: Object.fromEntries(exercise.defaults.map((pair) => [pair.key, pair.value])),
+        params: siteParams(exercise),
+        source,
+      });
+    }
+  }
+  return { ok: true, data: { categories, exercises }, findings };
+}
+
+export const serialize = (data: SiteData): string => `${JSON.stringify(data, null, 2)}\n`;
+
+/** Writes `site/data/exercises.json` under `root`. */
+export function writeData(root: string, data: SiteData): string {
+  const file = path.join(root, OUTPUT);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, serialize(data));
+  return OUTPUT;
+}

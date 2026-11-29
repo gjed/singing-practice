@@ -1,0 +1,133 @@
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { buildData, OUTPUT, serialize } from "../build-data.js";
+import type { SiteData } from "../build-data.js";
+import { run } from "../vex.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(here, "../..");
+const fixture = path.join(here, "fixtures/build-data");
+
+function vex(argv: string[], root: string) {
+  let stdout = "";
+  let stderr = "";
+  const code = run(argv, { root, cwd: root, stdout: (t) => (stdout += t), stderr: (t) => (stderr += t) });
+  return { code, lines: stdout.split("\n").filter(Boolean), stderr };
+}
+
+/** A fresh copy of the fixture library that a test may write to and break. */
+function scratch(name: string): string {
+  const root = path.join(here, ".tmp-scratch", name);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(path.dirname(root), { recursive: true });
+  cpSync(fixture, root, { recursive: true });
+  return root;
+}
+
+describe("buildData", () => {
+  const result = buildData(fixture);
+  if (!result.ok) throw new Error(JSON.stringify(result.findings));
+  const { data } = result;
+
+  it("orders categories by the focus vocabulary and exercises by file name", () => {
+    expect(data.categories.map((c) => c.id)).toEqual(["warm-up", "range", "misc"]);
+    expect(data.exercises.map((e) => e.id)).toEqual(["warm-up/siren", "range/first", "range/second", "misc/lonely"]);
+  });
+
+  it("takes the category name, accent and translations from category.yaml", () => {
+    expect(data.categories[0]).toEqual({
+      id: "warm-up",
+      name: "Warm-up",
+      description: "Gentle exercises.",
+      accent: "#a14a0c",
+      translations: { name: { it: "Riscaldamento" }, description: {} },
+    });
+    expect(data.categories[1]?.translations).toEqual({ name: {}, description: { it: "Arpeggi e salti." } });
+    expect(data.categories[2]).toEqual({ id: "misc", name: "Misc", description: "Anything else.", accent: "#444444", translations: { name: {}, description: {} } });
+  });
+
+  it("carries titles, facets, defaults, params and the raw source of an exercise", () => {
+    const second = data.exercises.find((e) => e.id === "range/second");
+    expect(second).toEqual({
+      id: "range/second",
+      category: "range",
+      title: "Second",
+      description: "Listed after the first",
+      translations: { title: { it: "Secondo" }, description: { it: "Dopo il primo" } },
+      facets: { focus: ["range", "warm-up"], technique: ["legato"], level: "beginner", voice: "any" },
+      defaults: { tempo: "90", scale: "minor" },
+      params: [
+        { name: "scale", kind: "options", values: ["major", "minor"] },
+        { name: "reps", kind: "range", min: 1, max: 3 },
+      ],
+      source: readFileSync(path.join(fixture, "exercises/range/02-second.vex"), "utf8"),
+    });
+  });
+
+  it("leaves out a description the exercise does not have", () => {
+    const first = data.exercises.find((e) => e.id === "range/first");
+    expect(first).not.toHaveProperty("description");
+    expect(first?.defaults).toEqual({});
+  });
+});
+
+describe("vex build-data", () => {
+  it("writes site/data/exercises.json and reports the counts", () => {
+    const root = scratch("build-data-ok");
+    const result = vex(["build-data"], root);
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe("wrote site/data/exercises.json: 4 exercises in 3 categories\n");
+    const built = buildData(root);
+    if (!built.ok) throw new Error("fixture does not build");
+    expect(readFileSync(path.join(root, OUTPUT), "utf8")).toBe(serialize(built.data));
+  });
+
+  it("refuses to write when the library has a lint error", () => {
+    const root = scratch("build-data-lint-error");
+    writeFileSync(path.join(root, "exercises/range/03-broken.vex"), "{title: Broken}\n{focus: range}\n[I] 11\n");
+    const result = vex(["build-data"], root);
+    expect(result.code).toBe(1);
+    expect(result.lines.filter((line) => line.includes(": error:"))).toEqual(["exercises/range/03-broken.vex:3:5: error: a degree is 1 to 10 without leading zeros"]);
+    expect(() => readFileSync(path.join(root, OUTPUT))).toThrow();
+  });
+
+  it("refuses to write when a category has no category.yaml", () => {
+    const root = scratch("build-data-no-category");
+    rmSync(path.join(root, "exercises/misc/category.yaml"));
+    const result = vex(["build-data"], root);
+    expect(result.code).toBe(1);
+    expect(result.lines.filter((line) => line.includes(": error:"))).toEqual([
+      "exercises/misc/category.yaml:1:1: error: missing category.yaml: every folder under exercises/ needs one",
+    ]);
+    expect(() => readFileSync(path.join(root, OUTPUT))).toThrow();
+  });
+
+  it("rejects extra arguments", () => {
+    expect(vex(["build-data", "range"], fixture).code).toBe(2);
+  });
+});
+
+describe("the real library", () => {
+  const build = () => {
+    const result = buildData(repo);
+    if (!result.ok) throw new Error(JSON.stringify(result.findings));
+    return serialize(result.data);
+  };
+
+  it("builds the same bytes every time", () => {
+    expect(build()).toBe(build());
+  });
+
+  it("has every exercise under its category and a parseable id", () => {
+    const { categories, exercises } = JSON.parse(build()) as SiteData;
+    const known = new Set(categories.map((c) => c.id));
+    expect(exercises.length).toBeGreaterThan(0);
+    for (const exercise of exercises) {
+      expect(known.has(exercise.category)).toBe(true);
+      expect(exercise.id.startsWith(`${exercise.category}/`)).toBe(true);
+      expect(exercise.source).toContain("{title:");
+    }
+  });
+});
