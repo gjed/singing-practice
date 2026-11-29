@@ -22,6 +22,7 @@ jobs:
       engine: ${{ steps.filter.outputs.engine }}
       lint: ${{ steps.filter.outputs.lint }}
       site: ${{ steps.filter.outputs.site }}
+      contrast: ${{ steps.filter.outputs.contrast }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +63,14 @@ jobs:
             echo "site=false" >> "$GITHUB_OUTPUT"
           fi
 
+          # The palette, the stylesheet that draws it, the category accents it is checked
+          # against, and the checker with its pair table.
+          if echo "$CHANGED" | grep -qE '^(site/data/themes\.yaml$|site/assets/css/main\.css$|exercises/[^/]+/category\.yaml$|cli/|package\.json$|package-lock\.json$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+            echo "contrast=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "contrast=false" >> "$GITHUB_OUTPUT"
+          fi
+
   engine-tests:
     name: Engine tests
     needs: changes
@@ -99,6 +108,26 @@ jobs:
       # annotations. The exit code is the CLI's: 1 on any error.
       - name: Lint every exercise and collection
         run: npm run --silent vex -- lint --format github
+
+  contrast:
+    name: Contrast
+    needs: changes
+    if: needs.changes.outputs.contrast == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Same as `make contrast`, with findings printed as ::error annotations
+      # on site/data/themes.yaml. The exit code is the CLI's: 1 on any finding.
+      - name: Check the contrast of every theme
+        run: npm run --silent vex -- contrast --format github
 
   site-build:
     name: Site build
