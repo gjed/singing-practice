@@ -57,6 +57,7 @@ describe("buildData", () => {
       description: "Listed after the first",
       translations: { title: { it: "Secondo" }, description: { it: "Dopo il primo" } },
       facets: { focus: ["range", "warm-up"], technique: ["legato"], level: "beginner", voice: "any" },
+      computed: { span: "fifth", length: "short", semitones: 7, seconds: 35 },
       defaults: { tempo: "90", scale: "minor" },
       params: [
         { name: "scale", kind: "options", values: ["major", "minor"] },
@@ -64,6 +65,18 @@ describe("buildData", () => {
       ],
       source: readFileSync(path.join(fixture, "exercises/range/02-second.vex"), "utf8"),
     });
+  });
+
+  it("computes span and length per exercise", () => {
+    const computed = Object.fromEntries(data.exercises.map((e) => [e.id, e.computed]));
+    expect(computed["warm-up/siren"]).toMatchObject({ span: "octave", length: "short", semitones: 12, seconds: 64 });
+    expect(computed["misc/lonely"]).toMatchObject({ span: "third", length: "short", semitones: 0 });
+  });
+
+  it("lists the filter vocabulary in the order of facets.yaml", () => {
+    expect(data.facets.map((f) => f.id)).toEqual(["focus", "level", "technique", "voice", "span", "length"]);
+    expect(data.facets[0]?.values.map((v) => v.id)).toEqual(["warm-up", "range", "misc"]);
+    expect(data.facets[4]?.values[0]).toEqual({ id: "third", labels: { en: "Within a 3rd", it: "Entro una terza" } });
   });
 
   it("leaves out a description the exercise does not have", () => {

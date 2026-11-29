@@ -204,6 +204,8 @@ describe("vex lint", () => {
       'site/data/facets.yaml:2:3: error: "range" has no it label',
       'site/data/facets.yaml:3:46: error: "fr" is not a shipped language',
       'site/data/facets.yaml:1:1: error: missing facet "voice": expected a map of values to labels',
+      'site/data/facets.yaml:1:1: error: missing facet "span": expected a map of values to labels',
+      'site/data/facets.yaml:1:1: error: missing facet "length": expected a map of values to labels',
     ]);
     expect(result.code).toBe(1);
   });

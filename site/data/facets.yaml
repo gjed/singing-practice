@@ -1,6 +1,12 @@
 # The facet vocabulary: the values `{focus}`, `{technique}`, `{level}` and `{voice}` may take.
 # `vex lint` rejects any value that is not listed here. Every value needs a label for each language in
-# languages.yaml. The key is the value as written in a .vex file.
+# languages.yaml. The key is the value as written in a .vex file. The order here is the order of the
+# filter chips on the library page.
+#
+# `span` and `length` are computed by `vex build-data`, never written in a .vex file; they are listed so
+# they carry labels. Span is the distance from the lowest to the highest sung note of the pattern
+# (within 4 semitones, 7, 12, or more). Length is a run at the exercise's default settings, count-in
+# included (under 120 seconds, up to 300, or over).
 
 focus:
   warm-up:
@@ -81,3 +87,28 @@ voice:
   bass:
     en: Bass
     it: Basso
+
+span:
+  third:
+    en: Within a 3rd
+    it: Entro una terza
+  fifth:
+    en: Within a 5th
+    it: Entro una quinta
+  octave:
+    en: Within an octave
+    it: Entro un'ottava
+  beyond:
+    en: Beyond an octave
+    it: Oltre l'ottava
+
+length:
+  short:
+    en: Under 2 min
+    it: Meno di 2 min
+  medium:
+    en: 2–5 min
+    it: 2–5 min
+  long:
+    en: Over 5 min
+    it: Oltre 5 min

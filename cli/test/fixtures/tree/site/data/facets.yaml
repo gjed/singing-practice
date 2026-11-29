@@ -8,3 +8,12 @@ level:
   beginner: { en: Beginner, it: Principiante }
 voice:
   any: { en: Any voice, it: Qualsiasi voce }
+span:
+  third: { en: Within a 3rd, it: Entro una terza }
+  fifth: { en: Within a 5th, it: Entro una quinta }
+  octave: { en: Within an octave, it: Entro un'ottava }
+  beyond: { en: Beyond an octave, it: Oltre l'ottava }
+length:
+  short: { en: Under 2 min, it: Meno di 2 min }
+  medium: { en: 2–5 min, it: 2–5 min }
+  long: { en: Over 5 min, it: Oltre 5 min }
