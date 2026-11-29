@@ -1,6 +1,6 @@
 {{ define "main" }}
   {{ $exercise := .Params.exercise }}
-  <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a></p>
+  <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a> · <a href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <article
     data-player
