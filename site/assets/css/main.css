@@ -34,9 +34,10 @@
 
 /* ── 2. Tokens ─────────────────────────────────────────────────────────── */
 
-/* The only place a colour is written. Components read these custom properties and nothing else, so a palette
-   or the dark mode is one more block of values here (`:root[data-palette="…"]`, `[data-theme="dark"]`) and
-   never touches the component rules below.
+/* The only place a colour is written. Components read these custom properties and nothing else, so a theme
+   never touches the component rules below. Themes are data in the plan: `site/data/themes.yaml` will generate
+   the `:root[data-palette="…"]` and `[data-theme="dark"]` blocks (#12), so none is written by hand here.
+   Until then this block holds the default theme.
 
    Values are the default theme, Manuscript (light). The plan fixes desk, paper, ink, site and the band's
    three colours; the rest are derived the way songbooks derives them:
