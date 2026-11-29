@@ -32,7 +32,8 @@ function start(bar: HTMLElement): void {
     const { dataset } = element;
     const item: Item = {
       facets: Object.fromEntries(FACETS.map((facet) => [facet, listOf(dataset[facet])])) as Record<FacetId, string[]>,
-      semitones: Number(dataset["semitones"]),
+      lowest: Number(dataset["lowest"]),
+      highest: Number(dataset["highest"]),
       text: dataset["text"] ?? "",
     };
     return { element, item };

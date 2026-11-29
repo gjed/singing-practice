@@ -64,7 +64,8 @@
             data-voice="{{ .facets.voice | default "any" }}"
             data-span="{{ .computed.span }}"
             data-length="{{ .computed.length }}"
-            data-semitones="{{ .computed.semitones }}"
+            data-lowest="{{ .computed.lowest }}"
+            data-highest="{{ .computed.highest }}"
             data-text="{{ .title }} {{ .description }}"
           >
             <span class="label">{{ $category.name }}{{ with .facets.level }} · {{ . | title }}{{ end }}</span>

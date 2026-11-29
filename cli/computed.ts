@@ -16,6 +16,9 @@ export interface ComputedFacets {
   length: LengthFacet;
   /** Semitones from the lowest to the highest sung note of the pattern, 0 for a single pitch or none. */
   semitones: number;
+  /** The lowest and highest sung note as semitones from the root, negative below it; both 0 without a sung note. */
+  lowest: number;
+  highest: number;
   /** Seconds of a run at the exercise's default settings, count-in included. */
   seconds: number;
 }
@@ -32,18 +35,18 @@ export function lengthFacet(seconds: number): LengthFacet {
 }
 
 /**
- * The distance from the lowest to the highest sung pitch, measured from each repetition's root so it does not
- * depend on the start and end. Cue and pattern chords do not count: the singer does not sing them. One run
- * from a root with room above and below holds the whole pattern.
+ * The lowest and highest sung pitch, in semitones from each repetition's root so they do not depend on the
+ * start and end. Cue and pattern chords do not count: the singer does not sing them. One run from a root with
+ * room above and below holds the whole pattern.
  */
-export function semitonesOf(exercise: Exercise): number {
+export function offsetsOf(exercise: Exercise): { lowest: number; highest: number } {
   const settings = { ...defaultSettings(exercise), start: 48, end: 108, step: 12, direction: "up" as const, cue: false, countIn: 0 };
   const offsets: number[] = [];
   for (const event of expand(exercise, settings)) {
     if (event.kind === "note") offsets.push(event.midi - event.root);
     else if (event.kind === "glide") offsets.push(event.midi[0] - event.root, event.midi[1] - event.root);
   }
-  return offsets.length === 0 ? 0 : Math.max(...offsets) - Math.min(...offsets);
+  return offsets.length === 0 ? { lowest: 0, highest: 0 } : { lowest: Math.min(...offsets), highest: Math.max(...offsets) };
 }
 
 /** The length of a run at default settings: the end of the last event, in beats, at the default tempo. Unrounded. */
@@ -54,7 +57,8 @@ export function secondsOf(exercise: Exercise): number {
 }
 
 export function computeFacets(exercise: Exercise): ComputedFacets {
-  const semitones = semitonesOf(exercise);
+  const { lowest, highest } = offsetsOf(exercise);
+  const semitones = highest - lowest;
   const seconds = secondsOf(exercise);
-  return { span: spanFacet(semitones), length: lengthFacet(seconds), semitones, seconds: Math.round(seconds) };
+  return { span: spanFacet(semitones), length: lengthFacet(seconds), semitones, lowest, highest, seconds: Math.round(seconds) };
 }
