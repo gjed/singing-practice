@@ -1,0 +1,6 @@
+{{/* Shown on every page: the piano samples need this credit wherever they can play (see static/samples/piano/ATTRIBUTION.md). */}}
+{{ $piano := printf `<a href="https://archive.org/details/SalamanderGrandPianoV3" rel="noopener">%s</a>` (i18n "pianoName") | safeHTML }}
+{{ $licence := printf `<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">%s</a>` (i18n "pianoLicence") | safeHTML }}
+<footer>
+  <p>{{ i18n "pianoCredit" (dict "Piano" $piano "Licence" $licence) | safeHTML }}</p>
+</footer>

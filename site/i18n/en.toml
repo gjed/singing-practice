@@ -1,5 +1,5 @@
-# Every English string of the pages. The player script gets its own from data attributes that the player
-# layout fills from here.
+# Every English string of the pages and the player script. The script reads its own strings from data
+# attributes that the player layout fills from here.
 [siteTitle]
 other = "Vocal exercises"
 
@@ -50,3 +50,13 @@ other = "Show Strudel code"
 
 [strudelCodeNote]
 other = "For reading and copying into the Strudel REPL. The player does not run this text."
+
+# {{ .Piano }} and {{ .Licence }} are the links, made by the footer partial.
+[pianoCredit]
+other = "Piano samples: {{ .Piano }} by Alexander Holm, {{ .Licence }}. Changes: lossy MP3 conversion, 22 of the notes kept."
+
+[pianoName]
+other = "Salamander Grand Piano V3"
+
+[pianoLicence]
+other = "CC BY 3.0"
