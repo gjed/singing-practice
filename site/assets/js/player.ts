@@ -1,4 +1,4 @@
-import { createPlayer, defaultSettings, expand, loadStrudelRuntime, parse, toStrudelCode } from "@singing-practice/engine";
+import { createPlayer, defaultSettings, expand, parse, toStrudelCode } from "@singing-practice/engine";
 import type { Event, GlideEvent, NoteEvent, Player } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
@@ -6,7 +6,8 @@ import type { LabelMode } from "./labels";
 /*
  * The player page. The page carries the exercise's `.vex` text and the URL of the sample map; everything
  * else happens here: parse, default settings, expand, then play through the engine's Strudel adapter.
- * Strudel loads on the first click, so a page that is only read never fetches it or the piano samples.
+ * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
+ * never fetches it or the piano samples.
  *
  * Nothing here evaluates text. The Strudel code shown on the page is `toStrudelCode`'s output set as text.
  */
@@ -103,6 +104,7 @@ function start(page: HTMLElement): void {
 
   async function ensurePlayer(): Promise<Player> {
     if (player) return player;
+    const { loadStrudelRuntime } = (await import(text("runtime"))) as typeof import("./runtime");
     const runtime = await loadStrudelRuntime({ samples: text("samples") });
     const created = createPlayer(runtime);
     created.onEvent((event) => {

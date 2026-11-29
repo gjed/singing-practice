@@ -1,10 +1,12 @@
 {{ define "main" }}
   {{ $exercise := .Params.exercise }}
   <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a></p>
+  {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <article
     data-player
     data-source="{{ $exercise.source }}"
     data-samples="{{ "samples/strudel.json" | relURL }}"
+    data-runtime="{{ $runtime.RelPermalink }}"
     data-text-loading="{{ i18n "loading" }}"
     data-text-playing="{{ i18n "playing" }}"
     data-text-failed="{{ i18n "failed" }}"
