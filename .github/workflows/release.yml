@@ -1,0 +1,99 @@
+name: Release
+
+# Every push to main runs the checks and semantic-release. Only a push that
+# publishes a release builds the site and deploys it to GitHub Pages.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One release at a time, and never cancel a running one half way through.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Semantic release and site build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub release
+      issues: write # comment on the issues a release closes
+      pull-requests: write # comment on the PRs a release includes
+      pages: read # actions/configure-pages reads the Pages site
+    outputs:
+      published: ${{ steps.release.outputs.new_release_published }}
+      tag: ${{ steps.release.outputs.new_release_git_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # semantic-release reads the tags and the full history
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck, lint and test
+        run: make all
+
+      - name: Semantic release
+        id: release
+        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
+        with:
+          semantic_version: 24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Hugo
+        if: steps.release.outputs.new_release_published == 'true'
+        env:
+          # renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.+)$
+          HUGO_VERSION: 0.170.0
+        run: |
+          set -euo pipefail
+          curl -fsSL -o hugo.tar.gz \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz"
+          tar -xzf hugo.tar.gz hugo
+          sudo mv hugo /usr/local/bin/
+          hugo version
+
+      - name: Configure Pages
+        id: pages
+        if: steps.release.outputs.new_release_published == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      # HUGO_RELEASE_VERSION is read by the footer partial; HUGO_BASEURL
+      # overrides baseURL in site/hugo.toml with the Pages URL.
+      - name: Build the site
+        if: steps.release.outputs.new_release_published == 'true'
+        env:
+          HUGO_RELEASE_VERSION: ${{ steps.release.outputs.new_release_git_tag }}
+          HUGO_BASEURL: ${{ steps.pages.outputs.base_url }}/
+        run: make site
+
+      - name: Upload the Pages artifact
+        if: steps.release.outputs.new_release_published == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/public
+
+  deploy-site:
+    name: Deploy site to GitHub Pages
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
