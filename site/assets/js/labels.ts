@@ -3,6 +3,9 @@ import type { Event, Settings } from "@singing-practice/engine";
 
 export type LabelMode = "degrees" | "solfege" | "letters";
 
+/** A mode from its name in the page's strings; an unknown name is `degrees`, the mode that needs no language. */
+export const labelModeOf = (name: string): LabelMode => (name === "solfege" || name === "letters" ? name : "degrees");
+
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"] as const;
 const SOLFEGE = ["DO", "RE", "MI", "FA", "SOL", "LA", "SI"] as const;
 /** Semitones of each natural note above C, indexed like `LETTERS`. */

@@ -1,0 +1,6 @@
+{{- /* One link per language to the same page in that language, so switching keeps you where you are. The script in language-init.html remembers the choice when a link is followed. */ -}}
+<div class="language" data-language-switch role="group" aria-label="{{ i18n "language" }}">
+  {{- range .AllTranslations.ByLanguage }}
+  <a href="{{ .RelPermalink }}" lang="{{ .Language.Lang }}" hreflang="{{ .Language.Lang }}" data-language="{{ .Language.Lang }}"{{ if eq .Language.Lang site.Language.Lang }} aria-current="true"{{ end }}>{{ .Language.Label }}</a>
+  {{- end }}
+</div>

@@ -243,6 +243,46 @@ p {
   outline-offset: 2px;
 }
 
+/* The language switcher: one link per language, drawn like the colour-mode segments. The current one is filled. */
+.language {
+  display: inline-flex;
+  border: 1.5px solid var(--ink);
+}
+
+.language a {
+  display: flex;
+  align-items: center;
+  min-height: 33px;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.language a + a {
+  border-left: 1.5px solid var(--ink);
+}
+
+.language a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.language a:focus-visible {
+  outline: 2px solid var(--site);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .language a[aria-current] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 @media (max-width: 719px) {
   .sheet {
     margin: 14px 10px;
@@ -269,6 +309,17 @@ p {
 
   .field-theme {
     flex: 1 1 auto;
+  }
+
+  .language {
+    display: flex;
+    flex: 1 1 100%;
+  }
+
+  .language a {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
   }
 
   .mode {

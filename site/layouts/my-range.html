@@ -1,17 +1,9 @@
 {{ define "main" }}
   <div class="page">
-    <p class="page-nav"><a class="back" href="{{ "" | relURL }}">← {{ i18n "library" }}</a></p>
+    <p class="page-nav"><a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a></p>
     <article
       data-my-range
       style="--accent: var(--site)"
-      data-text-current="{{ i18n "rangeCurrent" }}"
-      data-text-none="{{ i18n "rangeNone" }}"
-      data-text-saved="{{ i18n "rangeSaved" }}"
-      data-text-cleared="{{ i18n "rangeCleared" }}"
-      data-text-invalid-start="{{ i18n "rangeInvalidStart" }}"
-      data-text-invalid-end="{{ i18n "rangeInvalidEnd" }}"
-      data-text-start-above-end="{{ i18n "rangeStartAboveEnd" }}"
-      data-text-storage="{{ i18n "rangeStorage" }}"
     >
       <header class="player-head">
         <h1>{{ i18n "myRange" }}</h1>

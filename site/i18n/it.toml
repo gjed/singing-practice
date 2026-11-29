@@ -1,0 +1,306 @@
+# Every Italian string of the pages and the scripts: the same keys as en.toml, which explains how they are used.
+[siteTitle]
+other = "Esercizi di canto"
+
+[siteTagline]
+other = "Scegli un esercizio e premi Avvia. Ognuno funziona in qualsiasi tonalità."
+
+[heroKicker]
+other = "Scegli · imposta la tua estensione · canta"
+
+[heroTitle]
+other = "Esercizi di canto, su misura per la tua voce"
+
+[sing]
+other = "Canta"
+
+[bpm]
+other = "{n} bpm"
+
+[library]
+other = "Libreria"
+
+[myRange]
+other = "La mia estensione"
+
+[play]
+other = "Avvia"
+
+[stop]
+other = "Ferma"
+
+[noteLabels]
+other = "Nomi delle note"
+
+[labelChipDegrees]
+other = "1 3 5"
+
+[labelChipSolfege]
+other = "do mi sol"
+
+[labelChipLetters]
+other = "C E G"
+
+[labelDegrees]
+other = "Gradi (1 3 5)"
+
+[labelSolfege]
+other = "Solfeggio (DO MI SOL)"
+
+[labelLetters]
+other = "Lettere (C E G)"
+
+# The label mode a page opens with: degrees, solfege or letters. The chips of the player override it.
+[defaultNoteLabels]
+other = "solfege"
+
+[settings]
+other = "Impostazioni"
+
+[settingStart]
+other = "Inizio (tonica più bassa)"
+
+[settingEnd]
+other = "Fine (nota più acuta)"
+
+[noteHint]
+other = "Un nome di nota in lettere, come C3 o Bb2."
+
+[settingVoice]
+other = "Voce predefinita"
+
+[voiceNone]
+other = "Nessuna"
+
+[voiceSoprano]
+other = "Soprano"
+
+[voiceMezzo]
+other = "Mezzosoprano"
+
+[voiceAlto]
+other = "Contralto"
+
+[voiceTenor]
+other = "Tenore"
+
+[voiceBaritone]
+other = "Baritono"
+
+[voiceBass]
+other = "Basso"
+
+[settingTempo]
+other = "Tempo (battiti al minuto)"
+
+[settingStep]
+other = "Passo (semitoni tra le ripetizioni)"
+
+[settingDirection]
+other = "Direzione"
+
+[directionUp]
+other = "Su"
+
+[directionDown]
+other = "Giù"
+
+[directionUpDown]
+other = "Su–giù"
+
+[directionDownUp]
+other = "Giù–su"
+
+[settingCue]
+other = "Suona l'accordo guida prima di ogni ripetizione"
+
+[settingCountIn]
+other = "Battute d'attacco"
+
+[countInOff]
+other = "Nessuna"
+
+[countInOne]
+other = "1 battuta"
+
+[countInMany]
+other = "{n} battute"
+
+[settingIgnored]
+other = "Questo valore non è stato usato: non è compatibile con le altre impostazioni. Per esempio, l'inizio non può stare sopra la fine."
+
+[settingsNote]
+other = "Le modifiche valgono dal prossimo Avvia. L'esercizio in corso non viene interrotto."
+
+[rangeIntro]
+other = "Imposta la nota più grave e quella più acuta che canti con comodità. Ogni esercizio parte e finisce dentro questi limiti, a meno che un link o il pannello delle impostazioni dica altro."
+
+[rangeLowest]
+other = "Nota più grave comoda"
+
+[rangeHighest]
+other = "Nota più acuta comoda"
+
+[rangeSave]
+other = "Salva la mia estensione"
+
+[rangeClear]
+other = "Cancella la mia estensione"
+
+[rangeStored]
+other = "La tua estensione resta su questo dispositivo. Non viene inviato nulla."
+
+[rangeCurrent]
+other = "Estensione salvata: da {start} a {end}."
+
+[rangeNone]
+other = "Nessuna estensione salvata. Ogni esercizio usa il proprio inizio e la propria fine."
+
+[rangeSaved]
+other = "Salvata."
+
+[rangeCleared]
+other = "Cancellata. Ogni esercizio usa di nuovo il proprio inizio e la propria fine."
+
+[rangeInvalidStart]
+other = "La nota più grave non è un nome di nota. Usa un nome come C3 o Bb2."
+
+[rangeInvalidEnd]
+other = "La nota più acuta non è un nome di nota. Usa un nome come C4 o F#4."
+
+[rangeStartAboveEnd]
+other = "La nota più grave non può stare sopra la più acuta."
+
+[rangeStorage]
+other = "Questo browser non ha voluto salvare l'estensione."
+
+[keyboard]
+other = "Tastiera"
+
+[keySpace]
+other = "Spazio: avvia o ferma."
+
+[keyTempo]
+other = "Frecce su e giù: tempo, di 5 battiti al minuto alla volta."
+
+[keyRange]
+other = "Frecce sinistra e destra: sposta tutta l'estensione di un semitono in giù o in su."
+
+[keyScope]
+other = "Se un campo di un modulo ha il focus, i tasti agiscono su quel campo. Su un pulsante o un link, Spazio lo preme."
+
+[currentRoot]
+other = "Tonica"
+
+[notes]
+other = "Note di questa ripetizione"
+
+[nowSinging]
+other = "Stai cantando"
+
+[runProgress]
+other = "Avanzamento"
+
+# {n} is the repetition being sung and {total} the number of repetitions in the run.
+[runPosition]
+other = "{n} di {total}"
+
+[vowel]
+other = "Vocale"
+
+[cue]
+other = "Guida"
+
+[useMyRange]
+other = "Usa la mia estensione"
+
+[noSavedRange]
+other = "Nessuna estensione salvata. Impostala nella pagina La mia estensione."
+
+[loading]
+other = "Carico il pianoforte…"
+
+[playing]
+other = "In riproduzione"
+
+[failed]
+other = "Impossibile avviare il suono. Controlla la console e riprova."
+
+[invalid]
+other = "Impossibile leggere questo esercizio."
+
+[showStrudelCode]
+other = "Mostra il codice Strudel"
+
+[strudelCodeNote]
+other = "Da leggere e da copiare nel REPL di Strudel. Il player non esegue questo testo."
+
+# {{ .Piano }} and {{ .Licence }} are the links, made by the footer partial.
+[pianoCredit]
+other = "Campioni di pianoforte: {{ .Piano }} di Alexander Holm, {{ .Licence }}. Modifiche: conversione MP3 con perdita, 22 note conservate."
+
+[pianoName]
+other = "Salamander Grand Piano V3"
+
+[pianoLicence]
+other = "CC BY 3.0"
+
+[madeBy]
+other = "creato da"
+
+[language]
+other = "Lingua"
+
+[theme]
+other = "Tema"
+
+[colourMode]
+other = "Modalità colore"
+
+[modeLight]
+other = "Chiaro"
+
+[modeDark]
+other = "Scuro"
+
+[modeSystem]
+other = "Sistema"
+
+[filters]
+other = "Filtri"
+
+[searchExercises]
+other = "Cerca esercizi"
+
+[searchPlaceholder]
+other = "cerca esercizi"
+
+[filterCount]
+other = "{shown} di {total} esercizi"
+
+[clearFilters]
+other = "Azzera i filtri"
+
+[noMatch]
+other = "Nessun esercizio corrisponde a questi filtri."
+
+[facet-focus]
+other = "Obiettivo"
+
+[facet-level]
+other = "Livello"
+
+[facet-technique]
+other = "Tecnica"
+
+[facet-voice]
+other = "Voce"
+
+[facet-span]
+other = "Ampiezza"
+
+[facet-length]
+other = "Durata"
+
+[fitsMyRange]
+other = "Nella mia estensione"

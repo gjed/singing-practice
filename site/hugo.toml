@@ -1,12 +1,23 @@
 baseURL = "https://gjed.github.io/singing-practice/"
-locale = "en"
 title = "Vocal exercises"
-defaultContentLanguage = "en"
+defaultContentLanguage = "it"
+defaultContentLanguageInSubdir = false
 enableRobotsTXT = false
 
 # One player page per exercise, made from site/data/exercises.json by content/_content.gotmpl. The category
 # folders (/range/) have no page of their own: the library page groups exercises by category.
 disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
+
+# Italian is the default and lives at the site root; English lives under /en/. The root URLs are the ones
+# that existed before the site had a second language, so existing links keep working.
+[languages.it]
+  label = "Italiano"
+  locale = "it"
+  weight = 1
+[languages.en]
+  label = "English"
+  locale = "en"
+  weight = 2
 
 [minify.tdewolff.html]
   keepQuotes = true
@@ -25,12 +36,18 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
   [[module.mounts]]
     source = "content"
     target = "content"
+    [module.mounts.sites.matrix]
+      languages = ["**"]
   [[module.mounts]]
     source = "data"
     target = "data"
   [[module.mounts]]
     source = "i18n"
     target = "i18n"
+  # The same files again as assets, so layouts/_partials/strings.html can turn them into the JSON bundle.
+  [[module.mounts]]
+    source = "i18n"
+    target = "assets/i18n"
   [[module.mounts]]
     source = "layouts"
     target = "layouts"

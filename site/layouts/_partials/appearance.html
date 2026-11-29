@@ -1,5 +1,6 @@
 {{- /* The two appearance controls, together so a settings sheet can take the whole group. assets/js/theme.ts sets their state from what is saved and applies changes. A native select and native radios keep the keyboard, screen readers and mobile pickers working without code. */ -}}
 <div class="appearance" data-appearance>
+  {{ partial "language-switch.html" . }}
   <p class="field-theme">
     <label for="theme-select">{{ i18n "theme" }}</label>
     <select id="theme-select" data-palette-select data-default="{{ hugo.Data.themes.default }}">

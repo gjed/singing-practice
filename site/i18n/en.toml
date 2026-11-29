@@ -1,5 +1,7 @@
-# Every English string of the pages and the player script. The script reads its own strings from data
-# attributes that the player layout fills from here.
+# Every English string of the pages and the scripts. The pages read them with `i18n`; the scripts read the same
+# keys from the JSON bundle that layouts/_partials/strings.html writes into every page. A `{name}` in a value is a
+# placeholder that the page or the script fills in. Every key must exist in every site/i18n/*.toml: `vex lint`
+# fails when one is missing.
 [siteTitle]
 other = "Vocal exercises"
 
@@ -16,7 +18,7 @@ other = "Vocal exercises, set to your voice"
 other = "Sing"
 
 [bpm]
-other = "{{ . }} bpm"
+other = "{n} bpm"
 
 [library]
 other = "Library"
@@ -50,6 +52,10 @@ other = "Solfège (DO MI SOL)"
 
 [labelLetters]
 other = "Letter names (C E G)"
+
+# The label mode a page opens with: degrees, solfege or letters. The chips of the player override it.
+[defaultNoteLabels]
+other = "letters"
 
 [settings]
 other = "Settings"
@@ -121,7 +127,7 @@ other = "Off"
 other = "1 bar"
 
 [countInMany]
-other = "{{ . }} bars"
+other = "{n} bars"
 
 [settingIgnored]
 other = "That value was not used: it does not fit the settings around it. A start, for one, cannot be above the end."
@@ -244,6 +250,9 @@ other = "CC BY 3.0"
 
 [madeBy]
 other = "made by"
+
+[language]
+other = "Language"
 
 [theme]
 other = "Theme"
