@@ -1,0 +1,402 @@
+import * as core from "@strudel/core";
+import { describe, expect, it } from "vitest";
+import type { Event } from "../src/index.js";
+import { buildPattern, createPlayer, toStrudelCode } from "../src/strudel.js";
+import type { PlayerRuntime, StrudelCore, StrudelHap } from "../src/strudel.js";
+import { MAJOR_ARPEGGIO, SIREN, fakeRuntime, runOf } from "./strudel-helpers.js";
+
+const strudel = core as unknown as StrudelCore;
+
+const micro = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** A hap as the tests read it: its place in the run in seconds at the tempo, and its value. */
+const heard = (hap: StrudelHap, cps: number) => ({
+  start: micro(Number(hap.whole!.begin) / cps),
+  length: micro((Number(hap.whole!.end) - Number(hap.whole!.begin)) / cps),
+  value: hap.value,
+  event: hap.context["event"] as number,
+  tone: hap.context["tone"] as number,
+});
+
+const sounding = (events: Event[], tempo: number) => {
+  const { pattern, cps } = buildPattern(strudel, events, { ...runOf(SIREN).settings, tempo });
+  return pattern
+    .queryArc(0, 1)
+    .map((hap) => heard(hap, cps))
+    .sort((a, b) => a.start - b.start || a.event - b.event || a.tone - b.tone);
+};
+
+const PIANO = { s: "piano", release: 0.25 };
+const CLICK = { s: "square", note: 84, attack: 0.001, decay: 0.03, sustain: 0, release: 0.01, gain: 0.8 };
+
+describe("event to pattern mapping", () => {
+  it("maps warm-up/02-siren at its defaults: clicks, a cue chord and two glides, in seconds", () => {
+    // 60 bpm, so a beat is a second. 4 count-in clicks, then the 2-beat cue chord on C3, then the pattern:
+    // the C major chord held for its 12 beats, and the two 4-beat glides C3 to C4 and back over it. The
+    // 4-beat rest at the end of the pattern is a gap in the glides and sounds nothing.
+    const { events, settings } = runOf(SIREN);
+    expect(settings.tempo).toBe(60);
+    const chord = (note: number) => ({ ...PIANO, note, gain: 0.5 });
+    const glide = (note: number, penv: number) => ({
+      ...PIANO,
+      note,
+      penv,
+      pattack: 4,
+      psustain: 1,
+      panchor: 0,
+      prelease: 10,
+      label: "ng",
+    });
+    expect(sounding(events, settings.tempo).map(({ start, length, value }) => ({ start, length, value }))).toEqual([
+      { start: 0, length: 1, value: CLICK },
+      { start: 1, length: 1, value: CLICK },
+      { start: 2, length: 1, value: CLICK },
+      { start: 3, length: 1, value: CLICK },
+      { start: 4, length: 2, value: chord(48) },
+      { start: 4, length: 2, value: chord(52) },
+      { start: 4, length: 2, value: chord(55) },
+      { start: 6, length: 12, value: chord(48) },
+      { start: 6, length: 12, value: chord(52) },
+      { start: 6, length: 12, value: chord(55) },
+      { start: 6, length: 4, value: glide(48, 12) },
+      { start: 10, length: 4, value: glide(60, -12) },
+    ]);
+  });
+
+  it("maps range/major-arpeggio at its defaults: notes with syllables, a held chord and rest gaps", () => {
+    const { events, settings } = runOf(MAJOR_ARPEGGIO);
+    expect(settings).toMatchObject({ start: 48, end: 67, tempo: 100, step: 1, direction: "up-down", countIn: 1 });
+    const beat = 60 / settings.tempo;
+    const at = (beats: number) => micro(beats * beat);
+    const voices = sounding(events, settings.tempo);
+    const forEvent = (index: number) => voices.filter((v) => v.event === index);
+
+    // 13 roots up and 12 back make 25 repetitions of 10 beats after 4 clicks, and the last chord ends at 254.
+    expect(micro(Math.max(...voices.map((v) => v.start + v.length)))).toBe(at(254));
+    expect(voices.filter((v) => v.value["s"] === "square")).toHaveLength(4);
+
+    // Repetition 0 on C3 starts at beat 4: the cue chord, then the pattern from beat 6.
+    const first = events.flatMap((e) => (e.kind !== "click" && e.repetition === 0 ? [e] : []));
+    const place = first.map((e) => [e.kind, e.time, e.duration, e.midi] as const);
+    expect(place).toEqual([
+      ["chord", 4, 2, [48, 52, 55]],
+      ["chord", 6, 8, [48, 52, 55]],
+      ["note", 6, 1, 48],
+      ["note", 7, 1, 52],
+      ["note", 8, 1, 55],
+      ["note", 9, 1, 52],
+      ["note", 10, 2, 48],
+    ]);
+    const note = (index: number) => forEvent(events.indexOf(first[index]!));
+    expect(note(2)).toEqual([
+      { start: at(6), length: at(1), value: { ...PIANO, note: 48, label: "ah" }, event: events.indexOf(first[2]!), tone: 0 },
+    ]);
+    expect(note(6)[0]).toMatchObject({ start: at(10), length: at(2), value: { note: 48, label: "ah" } });
+    expect(note(1).map((v) => v.value["note"])).toEqual([48, 52, 55]);
+    expect(note(1).every((v) => v.length === at(8) && v.value["gain"] === 0.5)).toBe(true);
+
+    // The 2-beat rest at the end of the repetition is a gap in the sung line: the next sung note is the root
+    // of repetition 1, after the rest and its 2-beat cue.
+    const sung = voices.filter((v) => ["note", "glide"].includes(events[v.event]!.kind));
+    expect(sung[4]).toMatchObject({ start: at(10), length: at(2) });
+    expect(sung[5]).toMatchObject({ start: at(16), value: { note: 49 } });
+  });
+
+  it("maps every voice back to the event it came from", () => {
+    const { events, settings } = runOf(MAJOR_ARPEGGIO);
+    const beat = 60 / settings.tempo;
+    const voices = sounding(events, settings.tempo);
+    expect(voices).toHaveLength(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : 1), 0));
+    for (const voice of voices) {
+      const event = events[voice.event]!;
+      expect(voice.start).toBeCloseTo(event.time * beat, 6);
+      expect(voice.length).toBeCloseTo(event.duration * beat, 6);
+      if (event.kind === "chord") expect(voice.value["note"]).toBe(event.midi[voice.tone]);
+      else expect(voice.tone).toBe(0);
+    }
+  });
+
+  it("scales every time with the tempo", () => {
+    const { events } = runOf(SIREN);
+    const slow = sounding(events, 30);
+    const fast = sounding(events, 120);
+    expect(slow.map((v) => v.start / 4)).toEqual(fast.map((v) => v.start * 1));
+    expect(slow[10]).toMatchObject({ start: 12, length: 8, value: { pattack: 8 } });
+    expect(fast[10]).toMatchObject({ start: 3, length: 2, value: { pattack: 2 } });
+  });
+
+  it("gives each hap its own copy of the value", () => {
+    const { events, settings } = runOf(SIREN);
+    const { pattern } = buildPattern(strudel, events, settings);
+    const [first] = pattern.queryArc(0, 1);
+    first!.value["duration"] = 99;
+    expect(pattern.queryArc(0, 1)[0]!.value["duration"]).toBeUndefined();
+  });
+
+  it("makes an empty pattern from no events and rejects a tempo that is not above 0", () => {
+    const { settings } = runOf(SIREN);
+    expect(buildPattern(strudel, [], settings).pattern.queryArc(0, 1)).toEqual([]);
+    expect(() => buildPattern(strudel, [], { ...settings, tempo: 0 })).toThrow(RangeError);
+  });
+});
+
+describe("player", () => {
+  const playToEnd = async (source: string) => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(source);
+    const fired: { event: Event; at: number }[] = [];
+    let ended: number[] = [];
+    player.onEvent((event) => fired.push({ event, at: fake.clock.now }));
+    player.onEnd(() => ended.push(fake.clock.now));
+    await player.play(events, settings);
+    const last = Math.max(...events.map((e) => e.time + e.duration));
+    fake.clock.advanceTo(last * (60 / settings.tempo) + 5);
+    return { fake, player, events, settings, fired, ended, last };
+  };
+
+  it("fires onEvent once per event, in order, at the audio time of the event", async () => {
+    const { fake, events, settings, fired } = await playToEnd(MAJOR_ARPEGGIO);
+    const beat = 60 / settings.tempo;
+    expect(fired.map((f) => f.event)).toHaveLength(events.length);
+    expect(fired.every((f, i) => f.event === events[i])).toBe(true);
+
+    // The run starts a little after play, once the scheduler has looked ahead. Every event then sounds at its
+    // own beat after that start, and the callback runs at that moment, not before and not later.
+    const start = fired[0]!.at - events[0]!.time * beat;
+    expect(start).toBeGreaterThan(0);
+    for (const { event, at } of fired) expect(at).toBeCloseTo(start + event.time * beat, 6);
+
+    // The time handed to the output is the time the callback ran at.
+    const leads = fake.played.filter((p) => p.hap.context["tone"] === 0);
+    expect(leads.map((p) => p.time)).toEqual(fired.map((f) => f.at));
+  });
+
+  it("sends every voice to the output once, ahead of the time it sounds, and never repeats the run", async () => {
+    const { fake, events, settings, last } = await playToEnd(SIREN);
+    expect(fake.played).toHaveLength(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : 1), 0));
+    expect(fake.played.every((p) => p.cps === settings.tempo / 60 / last)).toBe(true);
+    // The scheduler looks ahead: each voice is handed over before it sounds, never after.
+    expect(fake.played.every((p) => p.calledAt < p.time)).toBe(true);
+    const before = fake.played.length;
+    fake.clock.advanceTo(fake.clock.now + 600);
+    expect(fake.played).toHaveLength(before);
+    expect(fake.errors).toEqual([]);
+  });
+
+  it("calls onEnd once, when the last sound has finished, and stops the scheduler", async () => {
+    const { fake, ended, fired, last, settings } = await playToEnd(SIREN);
+    const start = fired[0]!.at;
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toBeCloseTo(start + last * (60 / settings.tempo), 6);
+    expect(fake.clock.pending()).toBe(0);
+    expect(fake.silenced).toBe(0);
+  });
+
+  it("fires nothing after stop and schedules nothing new", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(MAJOR_ARPEGGIO);
+    const fired: Event[] = [];
+    let ended = 0;
+    player.onEvent((event) => fired.push(event));
+    player.onEnd(() => ended++);
+    await player.play(events, settings);
+
+    fake.clock.advanceTo(20);
+    const heardSoFar = fired.length;
+    expect(heardSoFar).toBeGreaterThan(5);
+    expect(heardSoFar).toBeLessThan(events.length);
+    player.stop();
+    expect(fake.silenced).toBe(1);
+    const sent = fake.played.length;
+
+    fake.clock.advanceTo(1000);
+    expect(fired).toHaveLength(heardSoFar);
+    expect(fake.played).toHaveLength(sent);
+    expect(ended).toBe(0);
+    expect(fake.clock.pending()).toBe(0);
+  });
+
+  it("does not start when stop runs while the sounds are still loading", async () => {
+    const fake = fakeRuntime();
+    const release = fake.hold();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(SIREN);
+    const fired: Event[] = [];
+    player.onEvent((event) => fired.push(event));
+    const started = player.play(events, settings);
+    player.stop();
+    release();
+    await started;
+    fake.clock.advanceTo(100);
+    expect(fired).toEqual([]);
+    expect(fake.played).toEqual([]);
+    expect(fake.clock.pending()).toBe(0);
+  });
+
+  it("replaces the run in progress when play is called again", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const arpeggio = runOf(MAJOR_ARPEGGIO);
+    const siren = runOf(SIREN);
+    const fired: Event[] = [];
+    player.onEvent((event) => fired.push(event));
+    await player.play(arpeggio.events, arpeggio.settings);
+    fake.clock.advanceTo(10);
+    const fromFirst = fired.length;
+    await player.play(siren.events, siren.settings);
+    fake.clock.advanceTo(1000);
+    expect(fired.slice(fromFirst)).toEqual(siren.events);
+    expect(fired.slice(fromFirst).every((e, i) => e === siren.events[i])).toBe(true);
+  });
+
+  it("stops calling a listener that unsubscribed, and keeps going when a listener throws", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(SIREN);
+    const kept: Event[] = [];
+    const dropped: Event[] = [];
+    const off = player.onEvent((event) => dropped.push(event));
+    player.onEvent(() => {
+      throw new Error("listener failed");
+    });
+    player.onEvent((event) => kept.push(event));
+    off();
+    await player.play(events, settings);
+    fake.clock.advanceTo(100);
+    expect(dropped).toEqual([]);
+    expect(kept).toHaveLength(events.length);
+    expect(fake.errors).toHaveLength(events.length);
+  });
+
+  it("ends at once when there is nothing to play", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    let ended = 0;
+    player.onEnd(() => ended++);
+    await player.play([], runOf(SIREN).settings);
+    expect(ended).toBe(1);
+    expect(fake.clock.pending()).toBe(0);
+  });
+});
+
+describe("security: syllables are data", () => {
+  const nasty = [
+    'say "hi"',
+    "back`tick`",
+    "${globalThis.pwned = 1}",
+    '");alert(1);//',
+    "\\\"); alert(1); //",
+    "line\nbreak\u2028sep",
+    "</script><img onerror=alert(1)>",
+    "bd*8 [a b] <c d>",
+  ];
+  const noteWith = (syllable: string, index: number): Event => ({
+    kind: "note",
+    time: index,
+    duration: 1,
+    midi: 60 + index,
+    syllable,
+    repetition: 0,
+  });
+  const events = nasty.map(noteWith);
+  const { settings } = runOf(SIREN);
+  const globals = globalThis as unknown as Record<string, unknown>;
+
+  it("reaches Strudel as a string value and is never evaluated", async () => {
+    const calls: unknown[] = [];
+    globals["alert"] = (...args: unknown[]) => calls.push(args);
+    globals["pwned"] = undefined;
+    try {
+      const fake = fakeRuntime();
+      const player = createPlayer(fake.runtime);
+      await player.play(events, settings);
+      fake.clock.advanceTo(100);
+
+      expect(fake.played.map((p) => p.hap.value["label"])).toEqual(nasty);
+      for (const { hap } of fake.played) {
+        expect(Object.keys(hap.value).sort()).toEqual(["label", "note", "release", "s"]);
+        expect(typeof hap.value["label"]).toBe("string");
+      }
+      expect(calls).toEqual([]);
+      expect(globals["pwned"]).toBeUndefined();
+    } finally {
+      delete globals["alert"];
+      delete globals["pwned"];
+    }
+  });
+
+  it("only calls the pattern API of Strudel", async () => {
+    const used = new Set<string>();
+    const watched = new Proxy(core, {
+      get(target, name, receiver) {
+        used.add(String(name));
+        return Reflect.get(target, name, receiver);
+      },
+    }) as unknown as PlayerRuntime["core"];
+    const fake = fakeRuntime(watched);
+    const player = createPlayer(fake.runtime);
+    await player.play(events, settings);
+    fake.clock.advanceTo(100);
+    expect([...used].sort()).toEqual(["Cyclist", "pure", "stack"]);
+  });
+
+  it("is escaped in the displayed code, which keeps every syllable inside its own string", () => {
+    const code = toStrudelCode(events, settings);
+    expect(code).not.toMatch(/[`<>&\u2028\u2029]/);
+    expect(code).not.toContain("${");
+    // Strings are the only place user text can be. Take them out and what is left is the fixed code.
+    const literals = [...code.matchAll(/label: ("(?:[^"\\]|\\.)*")/g)].map((m) => JSON.parse(m[1]!) as string);
+    expect(literals).toEqual(nasty);
+    const rest = code.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    expect(rest).not.toMatch(/alert|pwned|script|onerror/);
+    expect(rest.split("\n").filter((line) => line.startsWith("  pure(")).length).toBe(nasty.length);
+    for (const line of rest.split("\n").filter((l) => l.startsWith("  pure("))) {
+      expect(line).toMatch(/^ {2}pure\(\{ s: "", note: \d+, release: 0\.25, label: "" \}\)\.compress\([\d./ ]+, [\d./ ]+\),$/);
+    }
+  });
+
+  it("has no path from text to evaluation in the adapter", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (name: string) =>
+      readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+    for (const name of ["strudel.ts", "strudel-web.ts"]) {
+      expect(read(name), name).not.toMatch(/\beval\s*\(|new\s+Function|\bevaluate\b|transpil|@strudel\/(mini|transpiler)|setStringParser/);
+    }
+    // The core of the engine never loads Strudel up front: only the browser runtime does, behind import().
+    expect(read("strudel.ts")).not.toMatch(/from\s+["']@strudel/);
+    expect(read("index.ts")).not.toMatch(/from\s+["']@strudel/);
+    expect(read("strudel-web.ts")).not.toMatch(/^import .* from\s+["']@strudel/m);
+  });
+});
+
+describe("toStrudelCode", () => {
+  it("writes the pattern of warm-up/02-siren as readable code", () => {
+    const { events, settings } = runOf(SIREN);
+    const click = '{ s: "square", note: 84, attack: 0.001, decay: 0.03, sustain: 0, release: 0.01, gain: 0.8 }';
+    const chord = (note: number) => `{ s: "piano", note: ${note}, release: 0.25, gain: 0.5 }`;
+    const glide = (note: number, penv: number) =>
+      `{ s: "piano", note: ${note}, release: 0.25, penv: ${penv}, pattack: 4, psustain: 1, panchor: 0, prelease: 10, label: "ng" }`;
+    const line = (value: string, from: number, to: number) => `  pure(${value}).compress(${from} / 18, ${to} / 18),`;
+    expect(toStrudelCode(events, settings).split("\n")).toEqual([
+      "// Display only: the player builds this pattern through Strudel's API and never runs this text.",
+      "// One cycle is the whole run, 18 beats, so cycles per second is bpm / 60 / beats.",
+      "setcps(60 / 60 / 18)",
+      "stack(",
+      ...[0, 1, 2, 3].map((beat) => line(click, beat, beat + 1)),
+      ...[48, 52, 55].map((note) => line(chord(note), 4, 6)),
+      ...[48, 52, 55].map((note) => line(chord(note), 6, 18)),
+      line(glide(48, 12), 6, 10),
+      line(glide(60, -12), 10, 14),
+      ")",
+      "",
+    ]);
+  });
+
+  it("shows silence for no events", () => {
+    expect(toStrudelCode([], runOf(SIREN).settings)).toContain("\nsilence\n");
+  });
+});
