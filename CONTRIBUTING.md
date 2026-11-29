@@ -33,6 +33,10 @@ the exercise data the pages and the player read. That file is generated and not
 committed. It is rebuilt on every run, so restart `make site-serve` to see an edit
 to an exercise.
 
+The footer shows the release version when the `HUGO_RELEASE_VERSION` environment
+variable is set, for example `HUGO_RELEASE_VERSION=v1.2.0 make site`. It is unset
+locally, so a local build shows no version. The release workflow sets it.
+
 ## Where exercises live
 
 Each exercise is one `.vex` file in a category folder:
@@ -85,13 +89,17 @@ files under `exercises/` for working examples.
   when the engine, the CLI or the build files change, and the lint job runs the
   full `make lint` when exercises, collections, the facet and language
   vocabularies, the CLI, the engine or the build files change. Findings show
-  up as annotations on the changed files. `make all` runs all three locally, so
-  run it first.
+  up as annotations on the changed files. The Site build job runs `make site`
+  when the site, the engine, the CLI, the exercises, the collections or the build
+  files change. `make all` runs the first three locally, so run it first.
 
-Releases will be cut by semantic-release on `main`: `feat` is a minor release,
-`fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everything else
-none. These are the semantic-release defaults; once `.releaserc.json` lands it
-is authoritative. Choose the commit type with that in mind.
+Every push to `main` runs the Release workflow. It runs `make all`, then
+semantic-release reads the commits since the last `v*` tag: `feat` is a minor
+release, `fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everything
+else none. Choose the commit type with that in mind. When a release is published,
+the workflow builds the site with the new tag in the footer and deploys it to
+GitHub Pages in a separate job; a push that publishes nothing deploys nothing.
+`.releaserc.json` is authoritative.
 
 ## Security
 
