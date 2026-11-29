@@ -46,7 +46,7 @@ jobs:
           # Always the full library, never only the changed files: a full run
           # catches deleted or renamed files and collections that still
           # reference a removed id.
-          if echo "$CHANGED" | grep -qE '^(exercises/|collections/|site/data/facets\.yaml$|site/data/languages\.yaml$|cli/|engine/|\.github/workflows/pr-check\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(exercises/|collections/|site/data/facets\.yaml$|site/data/languages\.yaml$|cli/|engine/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "lint=true" >> "$GITHUB_OUTPUT"
           else
             echo "lint=false" >> "$GITHUB_OUTPUT"
