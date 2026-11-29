@@ -214,6 +214,29 @@ p {
   line-height: 1.6;
 }
 
+/* The link to the My range page: an outlined stamp, tilted a little, in the band's accent. */
+.band-link {
+  display: inline-block;
+  padding: 7px 11px;
+  border: 2px solid var(--band-accent);
+  color: var(--band-accent);
+  font-size: 11.5px;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+
+.band-link:hover {
+  border-color: var(--band-ink);
+  color: var(--band-ink);
+}
+
+.band a:focus-visible {
+  outline-color: var(--band-accent);
+}
+
 /* ── 6. Library: categories and tiles ──────────────────────────────────── */
 
 .category {
@@ -383,7 +406,8 @@ p {
   color: var(--ink);
 }
 
-[data-player] {
+[data-player],
+[data-my-range] {
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -484,7 +508,8 @@ p {
   text-transform: uppercase;
 }
 
-[data-status] {
+[data-status],
+.status {
   min-height: 1.5em;
   color: var(--accent);
   font-size: 11px;
@@ -624,6 +649,13 @@ legend {
   color: var(--ink2);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.range-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 420px;
 }
 
 .field,
