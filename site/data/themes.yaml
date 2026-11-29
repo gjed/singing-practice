@@ -1,5 +1,5 @@
-# The themes. Each has a light and a dark token set over the same 12 tokens, and `site/layouts/themes.css`
-# renders them into :root[data-palette="<id>"] and :root[data-palette="<id>"][data-theme="dark"] blocks.
+# The themes. Each has a light and a dark token set over the same 12 tokens, and `site/assets/css/themes.tmpl.css`
+# renders them (as `css/themes.css`) into :root[data-palette="<id>"] and :root[data-palette="<id>"][data-theme="dark"] blocks.
 # Components read only these tokens, so adding a theme is one entry here with no CSS. Hugo fails the build
 # when an entry lacks a token or a mode.
 #
