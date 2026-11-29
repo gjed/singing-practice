@@ -1269,6 +1269,13 @@ output {
     display: flex;
   }
 
+  /* The appearance controls arrive here from the masthead (player.ts). */
+  .settings-body .appearance {
+    flex: none;
+    padding-top: 8px;
+    border-top: 1px dotted var(--rule);
+  }
+
   /* The Settings bar already says it; the legend keeps the fieldset's name for screen readers only. */
   .legend-row {
     justify-content: flex-end;
