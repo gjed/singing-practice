@@ -422,3 +422,10 @@ export function lint(options: LintOptions): Finding[] {
 }
 
 export const format = (f: Finding) => `${f.file}:${f.line}:${f.column}: ${f.severity}: ${f.message}`;
+
+const escapeData = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+const escapeProperty = (s: string) => escapeData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+
+/** A GitHub Actions workflow command, which the runner shows as an annotation on the file. */
+export const formatGithub = (f: Finding) =>
+  `::${f.severity} file=${escapeProperty(f.file)},line=${f.line},col=${f.column}::${escapeData(f.message)}`;
