@@ -66,8 +66,8 @@ function took(settings: Settings, key: string, value: string): boolean {
   return settingText(settings, key) === value;
 }
 
-/** `c3` is meant as `C3`; the engine reads note names exactly, so the panel fixes the first letter. */
-const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+/** `c3` is meant as `C3` and a phone's `BB2` as `Bb2`; the engine reads note names exactly, so the panel fixes the case. */
+const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 
 function paramControl(param: Param, id: string): { control: HTMLElement; field: Field } {
   const label = document.createElement("label");
