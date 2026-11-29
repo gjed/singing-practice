@@ -1,10 +1,13 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildData, writeData } from "./build-data.js";
+import { checkContrast, ACCENT_MIN_DISTANCE, CHROME_MIN, TEXT_MIN } from "./contrast.js";
 import { format, formatGithub, lint } from "./lint.js";
+import type { Finding } from "./lint.js";
 
 const USAGE = `usage: vex lint [--root dir] [--format text|github] [path...]
        vex build-data [--root dir]
+       vex contrast [--root dir] [--format text|github]
 
 Lints exercises/**/*.vex and collections/*.yaml, or only the files given.
 --root sets the repository root (default: this repository).
@@ -15,6 +18,10 @@ Exits 1 when there is any error, 0 otherwise (warnings do not fail).
 
 build-data lints the whole library, then writes site/data/exercises.json for the Hugo site.
 It prints the findings like lint and writes nothing when there is any error.
+
+contrast checks site/data/themes.yaml, every theme in both modes: text pairs at ${TEXT_MIN}:1, UI boundaries
+at ${CHROME_MIN}:1, and a category accent at least ${ACCENT_MIN_DISTANCE} OKLab units (x100) from the site colour.
+It prints findings like lint, the lowest ratios per theme and mode on stderr, and exits 1 on any finding.
 `;
 
 export interface Io {
@@ -42,6 +49,7 @@ export function run(argv: string[], io: Io): number {
     if (name === "github") print = formatGithub;
     else if (name !== "text") rest.push("--format");
   }
+  if (command === "contrast") return contrastCommand(root, rest, print, io);
   const paths = rest;
   if (command !== "lint" || paths.some((p) => p.startsWith("-"))) {
     io.stderr(USAGE);
@@ -52,6 +60,20 @@ export function run(argv: string[], io: Io): number {
   const errors = findings.filter((f) => f.severity === "error").length;
   io.stderr(`${errors} error${errors === 1 ? "" : "s"}, ${findings.length - errors} warning${findings.length - errors === 1 ? "" : "s"}\n`);
   return errors > 0 ? 1 : 0;
+}
+
+function contrastCommand(root: string, args: string[], print: (f: Finding) => string, io: Io): number {
+  if (args.length > 0) {
+    io.stderr(USAGE);
+    return 2;
+  }
+  const { findings, minimums } = checkContrast(root);
+  for (const finding of findings) io.stdout(`${print(finding)}\n`);
+  for (const m of minimums) {
+    io.stderr(`${m.theme} ${m.mode}: lowest ${m.kind} ${m.ratio.toFixed(2)}:1 (${m.pair})\n`);
+  }
+  io.stderr(`${findings.length} contrast problem${findings.length === 1 ? "" : "s"}\n`);
+  return findings.length > 0 ? 1 : 0;
 }
 
 function buildDataCommand(root: string, args: string[], io: Io): number {
