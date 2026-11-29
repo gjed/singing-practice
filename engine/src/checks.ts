@@ -1,6 +1,7 @@
 import type { DefaultPair, ErrorCode, Param, ParseError } from "./ast.js";
 import { SETTINGS, noteNameMidi } from "./directives.js";
 import { addError, type State } from "./state.js";
+import { VOICES, type Voice } from "./voices.js";
 
 /** Position order of codes in the spec's tables, used to order errors at the same position. */
 const CODE_ORDER: ErrorCode[] = [
@@ -64,10 +65,12 @@ export function fileLevelErrors(st: State): void {
     }
     const start = first.get("start");
     const end = first.get("end");
-    if (first.has("voice") || (!start && !end)) continue;
+    if (!start && !end) continue;
+    // A `voice` pair fills the bound that is not set; with no voice, the built-in value does.
+    const voice = VOICES[first.get("voice")?.value as Voice];
     const midi = (pair: DefaultPair | undefined, fallback: number) =>
       pair ? noteNameMidi(pair.value, 0, pair.value.length) : fallback;
-    if (midi(start, BUILT_IN.start) > midi(end, BUILT_IN.end)) {
+    if (midi(start, voice?.lowest ?? BUILT_IN.start) > midi(end, voice?.highest ?? BUILT_IN.end)) {
       const where = (end ?? start)?.keySpan;
       if (where) at("range-order", where.line, where.column, "start is above end");
     }
