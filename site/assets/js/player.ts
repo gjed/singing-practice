@@ -70,12 +70,17 @@ function start(page: HTMLElement): void {
     below: { saved: savedRange(), url: urlLayer(location.search) },
     ignoredText: text("textIgnored"),
     onChange(settings, layer) {
-      // The address follows the panel, so a reload or a shared link keeps the settings. No history entry.
-      const query = searchWith(location.search, layer);
-      history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
       next = planOf(settings);
       code.textContent = toStrudelCode(next.events, next.settings);
       if (!playing) idle();
+      // The address follows the panel, so a reload or a shared link keeps the settings. No history entry. Safari
+      // throws once `replaceState` runs too often, and the run must not depend on the address.
+      try {
+        const query = searchWith(location.search, layer);
+        history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
+      } catch {
+        // The settings are in force; only the address misses this change.
+      }
     },
   });
   next = shown = planOf(panel.settings());
