@@ -3,7 +3,8 @@
 How to add or fix a vocal exercise, and how PRs are handled in this repo.
 
 The engine, CLI and site are still being built. Run `make all` before you open
-a PR: it type-checks, lints every exercise and collection, and runs the tests.
+a PR: it type-checks, lints every exercise and collection, checks the theme
+contrast and runs the tests.
 Other commands are documented by the changes that introduce them.
 
 ## Checking your changes
@@ -22,6 +23,16 @@ command fails when there is any error. Warnings, such as a missing Italian
 title, do not fail it, but fix them where you can. The facet values it accepts
 are listed in `site/data/facets.yaml` and the languages in
 `site/data/languages.yaml`.
+
+## Checking theme contrast
+
+`make contrast` checks `site/data/themes.yaml`: every theme, light and dark, at
+4.5:1 for text and 3:1 for UI boundaries (the WCAG ratios), and that no category
+accent sits closer than 8 OKLab units (times 100) to the theme's site colour.
+The pairs it checks are one table in `cli/contrast.ts`, taken from how
+`site/assets/css/main.css` uses the tokens, so a new theme needs no code change.
+A finding is `file:line:column: message` at the token to change. Fix an accent
+that fails by overriding it under the mode's `accents:` in `themes.yaml`.
 
 ## Building and previewing the site
 
@@ -91,7 +102,9 @@ files under `exercises/` for working examples.
   vocabularies, the CLI, the engine or the build files change. Findings show
   up as annotations on the changed files. The Site build job runs `make site`
   when the site, the engine, the CLI, the exercises, the collections or the build
-  files change. `make all` runs the first three locally, so run it first.
+  files change. The Contrast job runs `make contrast` when `themes.yaml`, `main.css`,
+  a category's `category.yaml`, the CLI or the build files change. `make all` runs the
+  commands of the Engine tests, lint and Contrast jobs locally, so run it first.
 
 Every push to `main` runs the Release workflow. It runs `make all`, then
 semantic-release reads the commits since the last `v*` tag: `feat` is a minor
