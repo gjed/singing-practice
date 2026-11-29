@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "engine",
-    "cli"
+    "cli",
+    "site"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",

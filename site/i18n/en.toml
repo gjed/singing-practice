@@ -8,3 +8,45 @@ other = "Pick an exercise and press play. Each one runs in any key."
 
 [library]
 other = "Library"
+
+[play]
+other = "Play"
+
+[stop]
+other = "Stop"
+
+[noteLabels]
+other = "Note labels"
+
+[labelDegrees]
+other = "Degrees (1 3 5)"
+
+[labelSolfege]
+other = "Solfège (DO MI SOL)"
+
+[labelLetters]
+other = "Letter names (C E G)"
+
+[currentRoot]
+other = "Root"
+
+[notes]
+other = "Notes of this repetition"
+
+[loading]
+other = "Loading the piano…"
+
+[playing]
+other = "Playing"
+
+[failed]
+other = "The sound could not start. Check the console and try again."
+
+[invalid]
+other = "This exercise could not be read."
+
+[showStrudelCode]
+other = "Show Strudel code"
+
+[strudelCodeNote]
+other = "For reading and copying into the Strudel REPL. The player does not run this text."
