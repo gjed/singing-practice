@@ -162,7 +162,195 @@ p {
   }
 }
 
-/* ── 5. Footer ─────────────────────────────────────────────────────────── */
+/* ── 5. Masthead band (home page) ──────────────────────────────────────── */
+
+.band {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 46px 52px 44px;
+  background: var(--band);
+  color: var(--band-ink);
+}
+
+/* Five faint staff lines behind the heading: 1px lines 24px apart, from the top of the band's text block. */
+.band::before {
+  content: "";
+  position: absolute;
+  top: 34px;
+  left: 0;
+  right: 0;
+  height: 97px;
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--band-ink) 9%, transparent) 0 1px,
+    transparent 1px 24px
+  );
+  pointer-events: none;
+}
+
+.band > * {
+  position: relative;
+  max-width: 620px;
+}
+
+.band .kicker {
+  color: var(--band-accent);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.band h1 {
+  font-size: 56px;
+  line-height: 1.02;
+}
+
+.band .lede {
+  max-width: 52ch;
+  color: var(--band-ink2);
+  line-height: 1.6;
+}
+
+/* ── 6. Library: categories and tiles ──────────────────────────────────── */
+
+.category {
+  padding: 30px 52px 36px;
+}
+
+.category + .category {
+  padding-top: 6px;
+}
+
+.category h2 {
+  display: inline-block;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--accent);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.category-description {
+  margin-top: 8px;
+  color: var(--ink2);
+  font-size: 14.5px;
+  line-height: 1.6;
+  max-width: 56ch;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 34px 30px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A square-cornered card with a hard shadow in the category colour. The title link stretches over the whole
+   tile, so the tile is one target. */
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+
+.tile:hover {
+  box-shadow: 7px 7px 0 var(--accent);
+  transform: translate(-1px, -1px);
+}
+
+.label,
+.chip,
+.tempo {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tile .label {
+  color: var(--accent);
+}
+
+.tile-title {
+  color: var(--ink);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.22;
+  text-decoration: none;
+}
+
+.tile-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.tile-title:focus-visible {
+  outline: none;
+}
+
+.tile:has(.tile-title:focus-visible) {
+  outline: 2px solid var(--site);
+  outline-offset: 4px;
+}
+
+.description {
+  display: block;
+  color: var(--ink2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tile-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 7px;
+  background: var(--accent);
+  color: var(--site-ink);
+}
+
+.tempo {
+  color: var(--ink2);
+}
+
+@media (max-width: 719px) {
+  .band {
+    padding: 32px 20px 30px;
+  }
+
+  .band h1 {
+    font-size: 34px;
+  }
+
+  .category {
+    padding: 24px 16px 28px;
+  }
+
+  .tiles {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+/* ── 7. Footer ─────────────────────────────────────────────────────────── */
 
 .sheet > footer {
   margin: 0 52px;
