@@ -346,14 +346,18 @@ describe("security: syllables are data", () => {
     const code = toStrudelCode(events, settings);
     expect(code).not.toMatch(/[`<>&\u2028\u2029]/);
     expect(code).not.toContain("${");
-    // Strings are the only place user text can be. Take them out and what is left is the fixed code.
-    const literals = [...code.matchAll(/label: ("(?:[^"\\]|\\.)*")/g)].map((m) => JSON.parse(m[1]!) as string);
+    // Strings are the only place user text can be, and they are single-quoted: the Strudel REPL turns
+    // every double-quoted string into mini-notation. Take them out and what is left is the fixed code.
+    const literals = [...code.matchAll(/label: ('(?:[^'\\]|\\.)*')/g)].map((m) => JSON.parse(`"${m[1]!.slice(1, -1)}"`) as string);
     expect(literals).toEqual(nasty);
-    const rest = code.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    const fixed = code.split("\n").filter((line) => !line.startsWith("//"));
+    const rest = fixed.join("\n").replace(/'(?:[^'\\]|\\.)*'/g, "''");
     expect(rest).not.toMatch(/alert|pwned|script|onerror/);
-    expect(rest.split("\n").filter((line) => line.startsWith("  pure(")).length).toBe(nasty.length);
-    for (const line of rest.split("\n").filter((l) => l.startsWith("  pure("))) {
-      expect(line).toMatch(/^ {2}pure\(\{ s: "", note: \d+, release: 0\.25, label: "" \}\)\.compress\([\d./ ]+, [\d./ ]+\),$/);
+    expect(rest).not.toContain('"');
+    const lines = rest.split("\n").filter((line) => line.startsWith("  pure("));
+    expect(lines).toHaveLength(nasty.length);
+    for (const line of lines) {
+      expect(line).toMatch(/^ {2}pure\(\{ s: '', note: \d+, release: 0\.25, label: '' \}\)\.compress\([\d./ ]+, [\d./ ]+\),$/);
     }
   });
 
@@ -376,10 +380,10 @@ describe("security: syllables are data", () => {
 describe("toStrudelCode", () => {
   it("writes the pattern of warm-up/02-siren as readable code", () => {
     const { events, settings } = runOf(SIREN);
-    const click = '{ s: "square", note: 84, attack: 0.001, decay: 0.03, sustain: 0, release: 0.01, gain: 0.8 }';
-    const chord = (note: number) => `{ s: "piano", note: ${note}, release: 0.25, gain: 0.5 }`;
+    const click = "{ s: 'square', note: 84, attack: 0.001, decay: 0.03, sustain: 0, release: 0.01, gain: 0.8 }";
+    const chord = (note: number) => `{ s: 'piano', note: ${note}, release: 0.25, gain: 0.5 }`;
     const glide = (note: number, penv: number) =>
-      `{ s: "piano", note: ${note}, release: 0.25, penv: ${penv}, pattack: 4, psustain: 1, panchor: 0, prelease: 10, label: "ng" }`;
+      `{ s: 'piano', note: ${note}, release: 0.25, penv: ${penv}, pattack: 4, psustain: 1, panchor: 0, prelease: 10, label: 'ng' }`;
     const line = (value: string, from: number, to: number) => `  pure(${value}).compress(${from} / 18, ${to} / 18),`;
     expect(toStrudelCode(events, settings).split("\n")).toEqual([
       "// Display only: the player builds this pattern through Strudel's API and never runs this text.",
