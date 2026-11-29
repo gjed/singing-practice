@@ -86,7 +86,7 @@ files under `exercises/` for working examples.
   issue it closes, when there are any.
 - Open PRs against `main`.
 - Every PR runs the PR check. The Engine tests job runs `make typecheck test`
-  when the engine, the CLI or the build files change, and the lint job runs the
+  when the engine, the CLI, the site or the build files change, and the lint job runs the
   full `make lint` when exercises, collections, the facet and language
   vocabularies, the CLI, the engine or the build files change. Findings show
   up as annotations on the changed files. The Site build job runs `make site`
