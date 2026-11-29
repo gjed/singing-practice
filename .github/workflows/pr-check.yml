@@ -38,7 +38,7 @@ jobs:
           echo "$CHANGED"
 
           # The workflow itself is in both lists: changing it re-runs everything.
-          if echo "$CHANGED" | grep -qE '^(engine/|cli/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(engine/|cli/|site/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "engine=true" >> "$GITHUB_OUTPUT"
           else
             echo "engine=false" >> "$GITHUB_OUTPUT"
