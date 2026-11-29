@@ -1,0 +1,379 @@
+import type { Event } from "./expand.js";
+import type { Settings } from "./settings.js";
+
+/*
+ * The Strudel adapter: the event list of `expand` in, sound out.
+ *
+ * Nothing here imports Strudel or touches a browser. The pieces of Strudel the adapter needs, and the audio
+ * output, come in through a `PlayerRuntime`, so the UI never imports Strudel and Node tests can play a run
+ * against a fake clock. `strudel-web.ts` builds the real runtime in the browser.
+ *
+ * ## Security
+ *
+ * Syllables come from user `.vex` text. The pattern is built only by calling Strudel's JavaScript API
+ * (`pure`, `stack`, `_compress`, `Cyclist`) with plain objects as values, so a syllable is a string inside a
+ * value and never reaches a parser or an evaluator. Nothing in this module builds source text and runs it:
+ * no `eval`, no `new Function`, no Strudel `evaluate` or transpiler. `toStrudelCode` makes text for the user
+ * to read, escapes every string in it, and is not an input to anything.
+ *
+ * ## Timing
+ *
+ * Events carry `time` and `duration` in beats. The pattern has one cycle for the whole run, so a voice at
+ * beat `t` for `d` beats is `pure(value).compress(t / total, (t + d) / total)` and the scheduler's cycles
+ * per second is `tempo / 60 / total`. Seconds follow from the beats and the tempo; nothing rounds a beat to a
+ * grid.
+ *
+ * ## Sync
+ *
+ * Highlighting follows the audio clock. Strudel's `Cyclist` scheduler calls the trigger a little ahead of
+ * each hap with the AudioContext time the sound will start. The adapter hands that time to
+ * `runtime.at(time, callback)`, which the browser runtime backs with a scheduled Web Audio node that ends at
+ * that time. The `onEvent` callback therefore runs when the sound does, and a late timer cannot push later
+ * events further and further behind: every callback is placed from the audio time of its own hap.
+ */
+
+export type SoundValue = Record<string, string | number>;
+
+/** A Strudel `Fraction`: all the adapter needs is its number. */
+interface Fraction {
+  valueOf(): number;
+}
+
+export interface StrudelHap {
+  whole: { begin: Fraction; end: Fraction } | undefined;
+  value: SoundValue;
+  context: Record<string, unknown>;
+}
+
+export interface StrudelPattern {
+  withValue(func: (value: SoundValue) => SoundValue): StrudelPattern;
+  setContext(context: Record<string, unknown>): StrudelPattern;
+  _compress(begin: number, end: number): StrudelPattern;
+  queryArc(begin: number, end: number): StrudelHap[];
+}
+
+/** What the scheduler calls for each hap; the signature of `@strudel/webaudio`'s `webaudioOutput`. */
+export type Trigger = (
+  hap: StrudelHap,
+  deadline: number,
+  duration: number,
+  cps: number,
+  time: number,
+) => void | Promise<void>;
+
+export interface StrudelScheduler {
+  setCps(cps: number): void;
+  setPattern(pattern: StrudelPattern, autostart?: boolean): Promise<void>;
+  stop(): void;
+}
+
+export interface SchedulerOptions {
+  getTime(): number;
+  onTrigger: Trigger;
+  setInterval?: (callback: () => void, milliseconds: number) => unknown;
+  clearInterval?: (handle: unknown) => void;
+}
+
+/** The exports of `@strudel/core` that the adapter uses. */
+export interface StrudelCore {
+  pure(value: SoundValue): StrudelPattern;
+  stack(...patterns: StrudelPattern[]): StrudelPattern;
+  Cyclist: new (options: SchedulerOptions) => StrudelScheduler;
+}
+
+/** Everything the player needs from the outside world. */
+export interface PlayerRuntime {
+  core: StrudelCore;
+  /** The audio clock in seconds, the one the times given to `at` and `output` are on. */
+  now(): number;
+  /** Runs `callback` when the audio clock reaches `time`, at once when it already has. */
+  at(time: number, callback: () => void): void;
+  /** Makes a hap audible at `time`. */
+  output: Trigger;
+  /** Gets every error the player cannot throw: a failed output, a listener that threw. */
+  onError(error: unknown): void;
+  /** Called once per `play`, before the scheduler starts: resume the audio context, load the sounds. */
+  prepare?(): Promise<void>;
+  /** Cuts off everything still sounding. Called by `stop`. */
+  silence?(): void;
+  /** The scheduler's timers. The global ones are used when this is left out. */
+  timers?: Pick<SchedulerOptions, "setInterval" | "clearInterval">;
+}
+
+export interface Player {
+  /**
+   * Plays a run from its start, stopping the one in progress. Resolves once the scheduler is running, which
+   * is after the sounds are ready. It resolves without starting anything when `stop` ran in the meantime.
+   */
+  play(events: readonly Event[], settings: Settings): Promise<void>;
+  /** Stops now. After it returns, no `onEvent` callback runs and nothing new is scheduled. */
+  stop(): void;
+  /** Subscribes to the events as they sound, in order. Returns the function that unsubscribes. */
+  onEvent(callback: (event: Event) => void): () => void;
+  /** Subscribes to the end of a run that played to its end. `stop` does not call it. */
+  onEnd(callback: () => void): () => void;
+}
+
+/** One sound of the pattern: an event gives one, or one per tone for a chord. Times are in beats. */
+interface Voice {
+  event: number;
+  tone: number;
+  begin: number;
+  end: number;
+  value: SoundValue;
+}
+
+export interface BuiltPattern {
+  pattern: StrudelPattern;
+  /** Cycles per second for the scheduler. */
+  cps: number;
+  /** Length of the one cycle in beats: the end of the last event. */
+  cycleBeats: number;
+}
+
+const PIANO = "piano";
+/** A built-in Strudel synth, used for the count-in click so it needs no sample file. */
+const CLICK = "square";
+const CLICK_NOTE = 84;
+/** Seconds a piano note takes to fade after its duration, so a cut note does not click. */
+const NOTE_RELEASE = 0.25;
+const CHORD_GAIN = 0.5;
+const CLICK_GAIN = 0.8;
+/** Seconds. The pitch release of a glide: long, so the pitch holds its end while the note fades. */
+const GLIDE_PITCH_RELEASE = 10;
+
+const round = (n: number): number => Math.round(n * 1e6) / 1e6;
+
+/**
+ * The pattern values of one event. A string is only ever a value in this object.
+ *
+ * - **Note.** The piano sound at `midi`, held for the duration plus `NOTE_RELEASE`.
+ * - **Chord.** One piano sound per tone, at half gain so the sung note stands out. The tones share the
+ *   event's time, so they sound together.
+ * - **Glide.** A pitch envelope on the sample, Strudel's `penv`: the note starts at `midi[0]` and bends by
+ *   `midi[1] - midi[0]` semitones, `pattack` seconds long, which is the duration. `panchor: 0` starts the
+ *   bend at the note itself and `psustain: 1` holds its end. The envelope is linear in cents, so the slide
+ *   is even in pitch. `prelease` is long so the pitch does not swing back while the note fades.
+ * - **Click.** The built-in `square` synth at a high note with a short decay.
+ * - **Rest.** No value: a rest is the gap between two voices.
+ */
+function sounds(event: Event, tempo: number): SoundValue[] {
+  switch (event.kind) {
+    case "click":
+      return [
+        { s: CLICK, note: CLICK_NOTE, attack: 0.001, decay: 0.03, sustain: 0, release: 0.01, gain: CLICK_GAIN },
+      ];
+    case "note":
+      return [
+        {
+          s: PIANO,
+          note: event.midi,
+          release: NOTE_RELEASE,
+          ...(event.syllable === undefined ? {} : { label: event.syllable }),
+        },
+      ];
+    case "glide": {
+      const [from, to] = event.midi;
+      return [
+        {
+          s: PIANO,
+          note: from,
+          release: NOTE_RELEASE,
+          penv: to - from,
+          pattack: round((event.duration * 60) / tempo),
+          psustain: 1,
+          panchor: 0,
+          prelease: GLIDE_PITCH_RELEASE,
+          ...(event.syllable === undefined ? {} : { label: event.syllable }),
+        },
+      ];
+    }
+    case "chord":
+      return event.midi.map((note) => ({ s: PIANO, note, release: NOTE_RELEASE, gain: CHORD_GAIN }));
+  }
+}
+
+function voicesOf(events: readonly Event[], tempo: number): Voice[] {
+  if (!(tempo > 0)) throw new RangeError(`tempo must be above 0, got ${tempo}`);
+  return events.flatMap((event, index) =>
+    event.duration > 0
+      ? sounds(event, tempo).map((value, tone) => ({
+          event: index,
+          tone,
+          begin: event.time,
+          end: event.time + event.duration,
+          value,
+        }))
+      : [],
+  );
+}
+
+const cycleBeatsOf = (voices: readonly Voice[]): number => voices.reduce((end, v) => Math.max(end, v.end), 0);
+
+/**
+ * The Strudel pattern of a run, built only by calling the API of `core`. Each voice is tagged in its hap
+ * context with the index of its event (`event`) and the tone of the chord it belongs to (`tone`), so the
+ * player can report an event from the hap that sounds it.
+ */
+export function buildPattern(core: StrudelCore, events: readonly Event[], settings: Settings): BuiltPattern {
+  const voices = voicesOf(events, settings.tempo);
+  const cycleBeats = cycleBeatsOf(voices);
+  const pattern = core.stack(
+    ...voices.map((voice) =>
+      core
+        .pure(voice.value)
+        // superdough writes the hap duration into the value it plays, so each hap gets its own copy
+        .withValue((value) => ({ ...value }))
+        .setContext({ event: voice.event, tone: voice.tone })
+        ._compress(voice.begin / cycleBeats, voice.end / cycleBeats),
+    ),
+  );
+  return { pattern, cps: settings.tempo / 60 / Math.max(cycleBeats, 1), cycleBeats };
+}
+
+/** Characters that stay out of a displayed string whatever they are: they are written as `\uXXXX`. */
+const ALWAYS_ESCAPED = /[`$<>&\u2028\u2029]/g;
+
+/**
+ * A JavaScript string literal for `text`, safe to show and to paste anywhere. `JSON.stringify` quotes it and
+ * escapes quotes, backslashes and control characters; the characters that open a template placeholder, a
+ * template, a tag or an entity are then escaped as well, so no text can end the literal or start code.
+ */
+export function stringLiteral(text: string): string {
+  return JSON.stringify(text).replace(
+    ALWAYS_ESCAPED,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
+function literal(value: string | number): string {
+  if (typeof value === "string") return stringLiteral(value);
+  if (!Number.isFinite(value)) throw new RangeError(`cannot show ${value}`);
+  return String(round(value));
+}
+
+/**
+ * The Strudel code of a run, for the user to read and to copy into the Strudel REPL. It is the pattern that
+ * `buildPattern` makes, written out: one `pure({...}).compress(begin / total, end / total)` per sound.
+ *
+ * **Display only.** Nothing parses or runs this text, here or in the player. Every string in it is escaped
+ * by `stringLiteral`, so a syllable cannot break out of its literal, and it is the only user text in it.
+ * It leaves out the hap context and the copy of the value, which the player adds for its own bookkeeping.
+ */
+export function toStrudelCode(events: readonly Event[], settings: Settings): string {
+  const voices = voicesOf(events, settings.tempo);
+  const total = cycleBeatsOf(voices);
+  const lines = [
+    "// Display only: the player builds this pattern through Strudel's API and never runs this text.",
+    `// One cycle is the whole run, ${round(total)} beats, so cycles per second is bpm / 60 / beats.`,
+  ];
+  if (voices.length === 0) return [...lines, "silence", ""].join("\n");
+  const at = (beat: number) => `${round(beat)} / ${round(total)}`;
+  const items = voices.map((voice) => {
+    const fields = Object.entries(voice.value).map(([key, value]) => `${key}: ${literal(value)}`);
+    return `  pure({ ${fields.join(", ")} }).compress(${at(voice.begin)}, ${at(voice.end)}),`;
+  });
+  return [...lines, `setcps(${round(settings.tempo)} / 60 / ${round(total)})`, "stack(", ...items, ")", ""].join("\n");
+}
+
+interface Run {
+  scheduler?: StrudelScheduler;
+  /** Audio time the run ends, once the first hap has shown where the clock is. */
+  endsAt?: number;
+}
+
+export function createPlayer(runtime: PlayerRuntime): Player {
+  const eventListeners = new Set<(event: Event) => void>();
+  const endListeners = new Set<() => void>();
+  let current: Run | undefined;
+
+  const notify = <A extends unknown[]>(listeners: ReadonlySet<(...args: A) => void>, ...args: A) => {
+    for (const listener of [...listeners]) {
+      try {
+        listener(...args);
+      } catch (error) {
+        runtime.onError(error);
+      }
+    }
+  };
+
+  const stop = () => {
+    const run = current;
+    current = undefined;
+    if (!run) return;
+    run.scheduler?.stop();
+    runtime.silence?.();
+  };
+
+  const play = async (events: readonly Event[], settings: Settings): Promise<void> => {
+    stop();
+    const list = [...events];
+    const { pattern, cps } = buildPattern(runtime.core, list, settings);
+    if (!list.some((event) => event.duration > 0)) {
+      notify(endListeners);
+      return;
+    }
+
+    const run: Run = {};
+    current = run;
+
+    const finish = () => {
+      if (current !== run) return;
+      current = undefined;
+      run.scheduler?.stop();
+      notify(endListeners);
+    };
+
+    const trigger: Trigger = (hap, deadline, duration, hapCps, time) => {
+      if (current !== run) return;
+      const begin = hap.whole?.begin.valueOf();
+      // the pattern repeats every cycle, a run does not
+      if (begin === undefined || begin >= 1) return;
+      if (run.endsAt === undefined) {
+        run.endsAt = time + (1 - begin) / hapCps;
+        runtime.at(run.endsAt, finish);
+      }
+      try {
+        const out = runtime.output(hap, deadline, duration, hapCps, time);
+        if (out instanceof Promise) out.catch(runtime.onError);
+      } catch (error) {
+        runtime.onError(error);
+      }
+      if (hap.context["tone"] !== 0) return;
+      const event = list[hap.context["event"] as number];
+      if (event === undefined) return;
+      runtime.at(time, () => {
+        if (current === run) notify(eventListeners, event);
+      });
+    };
+
+    try {
+      await runtime.prepare?.();
+      if (current !== run) return;
+      const scheduler = new runtime.core.Cyclist({
+        getTime: () => runtime.now(),
+        onTrigger: trigger,
+        ...runtime.timers,
+      });
+      run.scheduler = scheduler;
+      scheduler.setCps(cps);
+      await scheduler.setPattern(pattern, true);
+    } catch (error) {
+      if (current === run) current = undefined;
+      throw error;
+    }
+  };
+
+  return {
+    play,
+    stop,
+    onEvent(callback) {
+      eventListeners.add(callback);
+      return () => void eventListeners.delete(callback);
+    },
+    onEnd(callback) {
+      endListeners.add(callback);
+      return () => void endListeners.delete(callback);
+    },
+  };
+}
