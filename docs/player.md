@@ -7,7 +7,9 @@ and the order the layers apply in, is in [vex-format.md](vex-format.md#settings)
 
 The panel has start, end, voice preset, tempo, step, direction, cue and
 count-in, and one control for each `{param}` the exercise declares: a native
-dropdown for a list, a native slider for a range.
+dropdown for a list, a native slider for a range. Direction is a row of chip
+buttons: the one in use is `aria-pressed`, and pressing another applies it.
+Tab, Space and Enter work on them as on any button.
 
 - **Start and end** are text boxes taking a note name (`C3`, `Bb2`, `F#4`).
   The value applies when you leave the box or press Enter. A value that does
@@ -15,12 +17,45 @@ dropdown for a list, a native slider for a range.
   goes back to the value in use and a line under the panel says so.
 - **Voice preset** fills start and end together. It shows a voice only while
   the range is exactly that voice's range.
+- **Use my range** (next to the panel's title) sets start and end to the saved
+  range through the panel layer, so it wins over the URL. With no saved range it
+  says so and points to the My range page.
 - Every control applies the same way as any other layer, through
   `resolveSettings` in `engine/src/settings.ts`.
 
 A change applies to the next Play. A run in progress is not interrupted, so
 the roots, notes and tempo you see belong to that run. While nothing plays,
 the roots, the notes and the Strudel code follow the panel at once.
+
+## The practice view
+
+The view follows the run through the player's `onEvent`:
+
+- **Staff.** The notes of the repetition being sung sit on a five-line staff.
+  A note's height is its scale step above the root of its repetition, so the
+  lines are the degrees 1, 3, 5, 7 and 9 whatever the key, and a note below the
+  root or above the top line hangs on ledger lines. A flat or sharp degree
+  (`b3`) sits where its degree does; its label tells which. A note is as wide
+  as its duration, and a glide is one tall box from its first pitch to its
+  last. The staff has the same size for every repetition of a run. The cue chord
+  is its own dashed box at the left, shown when the cue is on; it lights while
+  the cue sounds. The note sounding keeps the hard site-colour shadow.
+- **Progress.** One tick per repetition and a position such as `3 / 20`. The
+  ticks already sung are dark, the current one is tall and in the category
+  colour. The bar is a `progressbar` for screen readers.
+- **Vowel.** The syllable of the sounding note (the `{vowel}` unless the
+  pattern gives one), or of the first note while nothing sounds yet.
+- **Note labels** are three chip buttons (`1 3 5`, `do mi sol`, `C E G`). They
+  change what the notes and roots say, never the settings.
+
+### On a phone
+
+At 600px and narrower the Play and Stop button is a bar fixed to the bottom of
+the screen, showing only the button that applies. Under it the settings are a
+bottom sheet: the Settings bar shows the range, the tempo and the direction, and
+opens the panel upwards. The bar is a button with `aria-expanded`, so Enter and
+Space open and close it; Escape closes it and returns the focus to the bar, and
+so does a click outside it.
 
 ## URL parameters
 
