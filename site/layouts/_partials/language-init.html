@@ -1,28 +1,7 @@
-{{- /* Inline, so it runs before first paint and a redirect never shows the wrong language. The language lives in the URL: the default language (Italian) at the site root, the others under /<lang>/. Only a page of the default language can redirect, so a link to /en/... always stays English and there is no loop. Which language a root page goes to: the one saved in localStorage under singing-practice.language, else the first of the browser's languages that the site ships, else the default. That first answer is saved too, and a click on the language switcher saves its language. */ -}}
+{{- /* Built and inlined, so it runs before first paint and a redirect never shows the wrong language. The rules are in assets/js/language-init.ts and docs/languages.md. */ -}}
 {{- $pages := dict -}}
 {{- range .AllTranslations }}{{ $pages = merge $pages (dict .Language.Lang .RelPermalink) }}{{ end -}}
-<script>
-(function () {
-  var KEY = "singing-practice.language";
-  var pages = {{ $pages | jsonify | safeJS }};
-  var page = {{ site.Language.Lang | jsonify | safeJS }};
-  var fallback = {{ (index hugo.Sites 0).Language.Lang | jsonify | safeJS }};
-  var saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  if (page === fallback && !Object.prototype.hasOwnProperty.call(pages, saved)) {
-    var first = String((navigator.languages && navigator.languages[0]) || navigator.language || "").toLowerCase();
-    saved = fallback;
-    for (var code in pages) if (first === code || first.indexOf(code + "-") === 0) saved = code;
-    try { localStorage.setItem(KEY, saved); } catch (e) {}
-  }
-  if (page === fallback && saved !== page && Object.prototype.hasOwnProperty.call(pages, saved)) {
-    location.replace(pages[saved] + location.search + location.hash);
-  }
-  var remember = function (event) {
-    var link = event.target.closest && event.target.closest("[data-language]");
-    if (link) try { localStorage.setItem(KEY, link.getAttribute("data-language")); } catch (e) {}
-  };
-  document.addEventListener("click", remember);
-  document.addEventListener("auxclick", remember);
-})();
-</script>
+{{- $params := dict "pages" $pages "page" site.Language.Lang "fallback" (index hugo.Sites 0).Language.Lang "home" .IsHome -}}
+{{- with resources.Get "js/language-init.ts" | js.Build (dict "target" "es2022" "format" "iife" "minify" true "params" $params) -}}
+<script>{{ .Content | safeJS }}</script>
+{{- end -}}
