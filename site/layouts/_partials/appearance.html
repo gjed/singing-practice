@@ -5,7 +5,7 @@
     <label for="theme-select">{{ i18n "theme" }}</label>
     <select id="theme-select" data-palette-select data-default="{{ hugo.Data.themes.default }}">
       {{- range hugo.Data.themes.themes }}
-      <option value="{{ .id }}"{{ if eq .id hugo.Data.themes.default }} selected{{ end }}>{{ .name }}</option>
+      <option value="{{ .id }}"{{ if eq .id hugo.Data.themes.default }} selected{{ end }}>{{ or (index . (printf "name.%s" site.Language.Lang)) .name }}</option>
       {{- end }}
     </select>
   </p>

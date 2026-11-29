@@ -3,6 +3,9 @@
 # Components read only these tokens, so adding a theme is one entry here with no CSS. Hugo fails the build
 # when an entry lacks a token or a mode.
 #
+# Each theme has a `name` (English) and may have `name.<lang>`, such as `name.it`, for the other languages the site
+# ships; the Theme select shows the one in the page language and falls back to `name`.
+#
 # Tokens:
 #   desk, paper, card        surfaces: the page, the sheet on it, and the brightest box that sits on the sheet
 #   ink, ink2                text on those surfaces, primary and secondary
@@ -32,6 +35,7 @@ default: manuscript
 themes:
   - id: manuscript
     name: Manuscript
+    name.it: Manoscritto
     light:
       desk: "#e9e2d3"
       paper: "#faf6ee"
@@ -67,6 +71,7 @@ themes:
 
   - id: vermilion
     name: Vermilion
+    name.it: Vermiglione
     light:
       desk: "#f4dcd0"
       paper: "#fff7f2"
@@ -104,6 +109,7 @@ themes:
 
   - id: tangerine
     name: Tangerine
+    name.it: Mandarino
     light:
       desk: "#fbd9b8"
       paper: "#fff8ef"
@@ -141,6 +147,7 @@ themes:
 
   - id: tomato
     name: Tomato
+    name.it: Pomodoro
     light:
       desk: "#f7d4cb"
       paper: "#fffaf7"
@@ -178,6 +185,7 @@ themes:
 
   - id: blood-orange
     name: Blood orange
+    name.it: Arancia rossa
     light:
       desk: "#fde0cc"
       paper: "#fff5ec"
@@ -215,6 +223,7 @@ themes:
 
   - id: songbooks-classic
     name: Songbooks classic
+    name.it: Songbooks classico
     light:
       desk: "#dde2ee"
       paper: "#f6f8fc"
