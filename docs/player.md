@@ -51,16 +51,36 @@ page reads it from `localStorage` under the key `singing-practice.range`:
 { "start": "A2", "end": "E4" }
 ```
 
-It sets only `start` and `end`. Nothing is saved by default, and the page has
-no control to set it yet.
+It sets only `start` and `end`. Nothing is saved by default.
+
+### My range page
+
+The singer sets the saved range once on the My range page (`/my-range/`),
+linked from the library page and from every exercise page. It has a lowest and
+a highest comfortable note, taking note names like the panel's start and end,
+and a Save and a Clear button.
+
+- Save refuses a note that does not fit the syntax and a lowest note above the
+  highest, says which, and keeps what was saved before.
+- The notes are stored as sharps (`Bb2` is saved as `A#2`).
+- Clear removes the key, so every exercise uses its own start and end again.
+- The player reads it like any other saved range: it fills the panel's start
+  and end on every exercise, a `?start=` or `?end=` in the address overrides
+  it, and the panel overrides both.
+- The range stays on the device and is never sent anywhere.
+
+The page script is `site/assets/js/my-range.ts`. `site/assets/js/range.ts` has
+the DOM-free helpers it uses: `checkRange`, `saveRange`, `clearRange` and
+`loadRange`, which returns the stored range with its MIDI notes, or nothing when
+the stored text is not a usable range.
 
 ## Keyboard
 
-| Key                  | Does                                                      |
-| -------------------- | --------------------------------------------------------- |
-| Space                | Plays, or stops a run                                     |
-| Up and down arrows   | Tempo up or down by 5 beats per minute, within 20 to 300  |
-| Left and right arrows | Moves start and end together down or up by a semitone     |
+| Key                   | Does                                                     |
+| --------------------- | -------------------------------------------------------- |
+| Space                 | Plays, or stops a run                                    |
+| Up and down arrows    | Tempo up or down by 5 beats per minute, within 20 to 300 |
+| Left and right arrows | Moves start and end together down or up by a semitone    |
 
 While a text box, dropdown, slider or checkbox has the focus, it keeps the key.
 Space on a button or a link presses it, as usual. A move that would leave the
