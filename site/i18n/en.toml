@@ -27,6 +27,84 @@ other = "Solfège (DO MI SOL)"
 [labelLetters]
 other = "Letter names (C E G)"
 
+[settings]
+other = "Settings"
+
+[settingStart]
+other = "Start (lowest root)"
+
+[settingEnd]
+other = "End (highest note)"
+
+[noteHint]
+other = "A note name such as C3 or Bb2."
+
+[settingVoice]
+other = "Voice preset"
+
+[voiceNone]
+other = "None"
+
+[voiceSoprano]
+other = "Soprano"
+
+[voiceMezzo]
+other = "Mezzo-soprano"
+
+[voiceAlto]
+other = "Alto"
+
+[voiceTenor]
+other = "Tenor"
+
+[voiceBaritone]
+other = "Baritone"
+
+[voiceBass]
+other = "Bass"
+
+[settingTempo]
+other = "Tempo (beats per minute)"
+
+[settingStep]
+other = "Step (semitones between repetitions)"
+
+[settingDirection]
+other = "Direction"
+
+[directionUp]
+other = "Up"
+
+[directionDown]
+other = "Down"
+
+[directionUpDown]
+other = "Up, then down"
+
+[directionDownUp]
+other = "Down, then up"
+
+[settingCue]
+other = "Play the cue before each repetition"
+
+[settingCountIn]
+other = "Count-in"
+
+[countInOff]
+other = "Off"
+
+[countInOne]
+other = "1 bar"
+
+[countInMany]
+other = "{{ . }} bars"
+
+[settingIgnored]
+other = "That value was not used: it does not fit the settings around it. A start, for one, cannot be above the end."
+
+[settingsNote]
+other = "Changes apply the next time you press Play. A run in progress is not interrupted."
+
 [currentRoot]
 other = "Root"
 

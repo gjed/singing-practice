@@ -11,6 +11,7 @@
     data-text-playing="{{ i18n "playing" }}"
     data-text-failed="{{ i18n "failed" }}"
     data-text-invalid="{{ i18n "invalid" }}"
+    data-text-ignored="{{ i18n "settingIgnored" }}"
   >
     <h1>{{ $exercise.title }}</h1>
     {{ with $exercise.description }}<p>{{ . }}</p>{{ end }}
@@ -28,6 +29,65 @@
       </label>
     </p>
     <p role="status" data-status></p>
+
+    <form data-settings>
+      <fieldset>
+        <legend>{{ i18n "settings" }}</legend>
+        <p id="note-hint">{{ i18n "noteHint" }}</p>
+        <p>
+          <label for="setting-start">{{ i18n "settingStart" }}</label>
+          <input type="text" id="setting-start" data-setting="start" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+        </p>
+        <p>
+          <label for="setting-end">{{ i18n "settingEnd" }}</label>
+          <input type="text" id="setting-end" data-setting="end" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+        </p>
+        <p>
+          <label for="setting-voice">{{ i18n "settingVoice" }}</label>
+          <select id="setting-voice" data-setting="voice">
+            <option value="">{{ i18n "voiceNone" }}</option>
+            {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
+            <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
+            {{ end }}
+          </select>
+        </p>
+        <p>
+          <label for="setting-tempo">{{ i18n "settingTempo" }}</label>
+          <input type="range" id="setting-tempo" data-setting="tempo" min="20" max="300" step="1">
+          <output for="setting-tempo" data-output="tempo"></output>
+        </p>
+        <p>
+          <label for="setting-step">{{ i18n "settingStep" }}</label>
+          <select id="setting-step" data-setting="step">
+            {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
+          </select>
+        </p>
+        <p>
+          <label for="setting-direction">{{ i18n "settingDirection" }}</label>
+          <select id="setting-direction" data-setting="direction">
+            <option value="up">{{ i18n "directionUp" }}</option>
+            <option value="down">{{ i18n "directionDown" }}</option>
+            <option value="up-down">{{ i18n "directionUpDown" }}</option>
+            <option value="down-up">{{ i18n "directionDownUp" }}</option>
+          </select>
+        </p>
+        <p>
+          <label for="setting-cue">{{ i18n "settingCue" }}</label>
+          <input type="checkbox" id="setting-cue" data-setting="cue">
+        </p>
+        <p>
+          <label for="setting-count-in">{{ i18n "settingCountIn" }}</label>
+          <select id="setting-count-in" data-setting="count-in">
+            <option value="off">{{ i18n "countInOff" }}</option>
+            <option value="1bar">{{ i18n "countInOne" }}</option>
+            {{ range seq 2 4 }}<option value="{{ . }}bar">{{ i18n "countInMany" . }}</option>{{ end }}
+          </select>
+        </p>
+        <div data-params></div>
+      </fieldset>
+      <p>{{ i18n "settingsNote" }}</p>
+      <p role="status" data-settings-status></p>
+    </form>
 
     <div class="roots" data-roots role="group" aria-label="{{ i18n "currentRoot" }}"></div>
     <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>

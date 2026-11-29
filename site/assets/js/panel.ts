@@ -1,0 +1,168 @@
+import { VOICES, VOICE_NAMES, formatNote, parseNote, resolveSettings } from "@singing-practice/engine";
+import type { Exercise, Param, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
+
+/*
+ * The settings panel. It owns the panel layer of the resolution order: the values the singer set here and the
+ * engine accepted. Every change goes through `apply`, which resolves the layers again with the change in and
+ * keeps it only when the result took it (a start above the end, or a tempo of 400, is ignored the way the
+ * engine ignores it for any layer). The controls then show the resolved settings, so a refused value springs
+ * back to what the run will really use.
+ *
+ * The fixed controls come from the page markup (`data-setting`); the `{param}` controls are made here, one
+ * per declaration: a native select for a list, a native range input for a range.
+ */
+
+export interface Panel {
+  /** What the controls say now: the layers below the panel, then the panel. */
+  settings(): Settings;
+  /** The panel layer: only values the engine took. */
+  layer(): SettingsLayer;
+  /** Sets values as if the singer had; returns false, and keeps the old ones, when any is refused. */
+  apply(patch: SettingsLayer): boolean;
+}
+
+export interface PanelOptions {
+  root: HTMLElement;
+  exercise: Exercise;
+  /** The layers below the panel: the saved range and the URL parameters. */
+  below?: Omit<SettingsLayers, "panel">;
+  /** Runs after every accepted change, with the settings now in force and the panel layer. */
+  onChange?(settings: Settings, layer: SettingsLayer): void;
+  /** Text shown in the status line when a value is refused. */
+  ignoredText?: string;
+}
+
+type Field = HTMLInputElement | HTMLSelectElement;
+
+/** The voice whose range is exactly `start` to `end`, or `""`. */
+export function voiceOf(settings: Pick<Settings, "start" | "end">): string {
+  return VOICE_NAMES.find((v) => VOICES[v].lowest === settings.start && VOICES[v].highest === settings.end) ?? "";
+}
+
+/** A setting as the text of its layer: `A2`, `90`, `+2`, `off`, `2bar`. `undefined` for a name that is none. */
+export function settingText(settings: Settings, key: string): string | undefined {
+  switch (key) {
+    case "start":
+    case "end":
+      return formatNote(settings[key]);
+    case "tempo":
+      return String(settings.tempo);
+    case "step":
+      return `+${settings.step}`;
+    case "direction":
+      return settings.direction;
+    case "cue":
+      return settings.cue ? "on" : "off";
+    case "count-in":
+      return settings.countIn === 0 ? "off" : `${settings.countIn}bar`;
+    default:
+      return Object.hasOwn(settings.params, key) ? settings.params[key] : undefined;
+  }
+}
+
+/** Whether a resolved run holds the value the singer asked for in `key`. */
+function took(settings: Settings, key: string, value: string): boolean {
+  if (key === "start" || key === "end") return settings[key] === parseNote(value);
+  return settingText(settings, key) === value;
+}
+
+/** `c3` is meant as `C3`; the engine reads note names exactly, so the panel fixes the first letter. */
+const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+function paramControl(param: Param, id: string): { control: HTMLElement; field: Field } {
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.textContent = param.name;
+  const control = document.createElement("p");
+  control.append(label, " ");
+  let field: Field;
+  if (param.kind === "options") {
+    field = document.createElement("select");
+    for (const value of param.values) field.append(new Option(value, value));
+    control.append(field);
+  } else {
+    field = document.createElement("input");
+    field.type = "range";
+    field.min = String(param.min);
+    field.max = String(param.max);
+    field.step = "1";
+    const output = document.createElement("output");
+    output.htmlFor.add(id);
+    output.dataset["output"] = param.name;
+    control.append(field, " ", output);
+  }
+  field.id = id;
+  field.dataset["param"] = param.name;
+  return { control, field };
+}
+
+export function createPanel(options: PanelOptions): Panel {
+  const { root, exercise, below = {}, onChange, ignoredText = "" } = options;
+  const status = root.querySelector<HTMLElement>("[data-settings-status]");
+  const fields = new Map<string, Field>();
+  for (const field of root.querySelectorAll<Field>("[data-setting]")) fields.set(field.dataset["setting"] ?? "", field);
+
+  const container = root.querySelector<HTMLElement>("[data-params]");
+  exercise.params.forEach((param, index) => {
+    const { control, field } = paramControl(param, `param-${index}`);
+    container?.append(control);
+    fields.set(param.name, field);
+  });
+
+  let panel: Record<string, string> = {};
+  const resolve = (layer: SettingsLayer = panel): Settings => resolveSettings(exercise, { ...below, panel: layer });
+
+  function render(settings: Settings): void {
+    for (const [key, field] of fields) {
+      if (key === "voice") field.value = voiceOf(settings);
+      else if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = settingText(settings, key) === "on";
+      else field.value = settingText(settings, key) ?? field.value;
+      const output = root.querySelector<HTMLOutputElement>(`output[data-output="${CSS.escape(key)}"]`);
+      if (output) output.value = field.value;
+    }
+  }
+
+  function apply(patch: SettingsLayer): boolean {
+    const candidate = { ...panel, ...patch };
+    const settings = resolve(candidate);
+    const accepted = Object.entries(patch).every(([key, value]) => took(settings, key, value));
+    if (accepted) panel = candidate;
+    const now = accepted ? settings : resolve();
+    render(now);
+    if (status) status.textContent = accepted ? "" : ignoredText;
+    if (accepted) onChange?.(now, panel);
+    return accepted;
+  }
+
+  const patchOf = (field: Field): SettingsLayer | undefined => {
+    const key = field.dataset["setting"] ?? field.dataset["param"];
+    if (!key) return undefined;
+    if (key === "voice") {
+      const voice = VOICES[field.value as keyof typeof VOICES];
+      return voice ? { start: formatNote(voice.lowest), end: formatNote(voice.highest) } : undefined;
+    }
+    if (field instanceof HTMLInputElement && field.type === "checkbox") return { [key]: field.checked ? "on" : "off" };
+    if (key === "start" || key === "end") return { [key]: capitalised(field.value.trim()) };
+    return { [key]: field.value };
+  };
+  const onField = (event: Event): void => {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) return;
+    const patch = patchOf(field);
+    if (patch) apply(patch);
+    else render(resolve());
+  };
+  const isRange = (event: Event) => event.target instanceof HTMLInputElement && event.target.type === "range";
+  // A range input fires `input` all along its drag: apply each value, so the next run follows the thumb. The
+  // other controls apply when the singer commits, so a half-typed note name is never judged.
+  root.addEventListener("input", (event) => {
+    if (isRange(event)) onField(event);
+  });
+  root.addEventListener("change", (event) => {
+    if (!isRange(event)) onField(event);
+  });
+  root.addEventListener("submit", (event) => event.preventDefault());
+
+  render(resolve());
+  return { settings: () => resolve(), layer: () => panel, apply };
+}
