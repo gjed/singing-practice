@@ -105,6 +105,21 @@ other = "That value was not used: it does not fit the settings around it. A star
 [settingsNote]
 other = "Changes apply the next time you press Play. A run in progress is not interrupted."
 
+[keyboard]
+other = "Keyboard"
+
+[keySpace]
+other = "Space: play or stop."
+
+[keyTempo]
+other = "Up and down arrows: tempo, 5 beats per minute at a time."
+
+[keyRange]
+other = "Left and right arrows: move the whole range down or up a semitone."
+
+[keyScope]
+other = "While a form field has focus, the keys work on that field instead. On a button or a link, Space presses it."
+
 [currentRoot]
 other = "Root"
 
