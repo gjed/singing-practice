@@ -99,6 +99,9 @@ release, `fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everythin
 else none. Choose the commit type with that in mind. When a release is published,
 the workflow builds the site with the new tag in the footer and deploys it to
 GitHub Pages in a separate job; a push that publishes nothing deploys nothing.
+If the build or the deploy fails after the release was created, run the Release
+workflow by hand from `main` (Actions → Release → Run workflow). It skips
+semantic-release and rebuilds and redeploys the site from the highest `v*` tag.
 `.releaserc.json` is authoritative.
 
 ## Security
