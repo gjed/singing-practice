@@ -3,7 +3,7 @@
 There are two golden sets, with the same layout and the same rules. `fixtures/` holds the parse fixtures
 (`.vex` in, AST or errors out). `expand-fixtures/` holds the expand fixtures (`.vex` and settings in, event
 list out); see [Expand fixtures](#expand-fixtures). Each runs in its own test file: `golden.test.ts` and
-`expand-golden.test.ts`.
+`expand-golden.test.ts`. Both files also run the exercise library; see [Library fixtures](#library-fixtures).
 
 A parse fixture is a pair of files in `engine/test/fixtures/`:
 
@@ -56,6 +56,27 @@ expand-fixtures/
 - Set `countIn` to 0 and `cue` to false in a fixture that is not about them, to keep its output short.
 - `time` and `duration` are in beats, `midi` is a MIDI note number (a list for a chord or a glide) and
   `repetition` is 0-based.
+
+## Library fixtures
+
+Every `.vex` under `exercises/` is a fixture of its own, so a library file never has a copy that can drift.
+Each golden test file runs the library after its own set, and the test is named `library/<id>` in the Vitest
+output, where the id is the path minus the extension and the `NN-` prefix (`range/major-arpeggio` for
+`exercises/range/01-major-arpeggio.vex`). The expected output sits under `engine/test/library/`:
+
+```text
+exercises/range/01-major-arpeggio.vex      ← input: the library file itself
+library/
+  parse/range/major-arpeggio.json          ← expected: what `transform` returns
+  expand/range/major-arpeggio.json         ← expected: `expandTransform` at the file's own {defaults}
+```
+
+- A library file has no `.settings.json`, so the expand fixture is exactly what the singer gets from the
+  exercise's `{defaults}`. An exercise whose defaults leave no repetition fails the suite.
+- A `.json` under `library/` with no exercise behind it fails the suite, so deleting or renaming an
+  exercise means deleting or renaming its expected files (`UPDATE_GOLDEN=1` writes the new ones).
+- A fixture belongs in `fixtures/` or `expand-fixtures/` only when it tests something the library does not,
+  such as a settings override or an error.
 
 ## Regenerating expected output
 

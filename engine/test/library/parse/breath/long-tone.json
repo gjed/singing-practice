@@ -1,0 +1,479 @@
+{
+  "ok": true,
+  "exercise": {
+    "title": "Long tone",
+    "translations": {
+      "title": {
+        "it": "Nota lunga"
+      },
+      "description": {
+        "it": "Tieni una nota ferma su \"ah\" e mantieni il fiato regolare fino alla fine"
+      }
+    },
+    "facets": {
+      "focus": [
+        "breath"
+      ],
+      "technique": [
+        "legato"
+      ],
+      "level": "beginner"
+    },
+    "defaults": [
+      {
+        "key": "start",
+        "value": "C3",
+        "keySpan": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 17
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 18,
+          "endLine": 8,
+          "endColumn": 20
+        },
+        "span": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 20
+        }
+      },
+      {
+        "key": "end",
+        "value": "C4",
+        "keySpan": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 24
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 25,
+          "endLine": 8,
+          "endColumn": 27
+        },
+        "span": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 27
+        }
+      },
+      {
+        "key": "tempo",
+        "value": "60",
+        "keySpan": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 33
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 34,
+          "endLine": 8,
+          "endColumn": 36
+        },
+        "span": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 36
+        }
+      },
+      {
+        "key": "step",
+        "value": "+3",
+        "keySpan": {
+          "line": 8,
+          "column": 37,
+          "endLine": 8,
+          "endColumn": 41
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 42,
+          "endLine": 8,
+          "endColumn": 44
+        },
+        "span": {
+          "line": 8,
+          "column": 37,
+          "endLine": 8,
+          "endColumn": 44
+        }
+      }
+    ],
+    "params": [
+      {
+        "kind": "options",
+        "name": "length",
+        "values": [
+          "8",
+          "12",
+          "16"
+        ],
+        "nameSpan": {
+          "line": 9,
+          "column": 9,
+          "endLine": 9,
+          "endColumn": 15
+        },
+        "span": {
+          "line": 9,
+          "column": 1,
+          "endLine": 9,
+          "endColumn": 30
+        }
+      }
+    ],
+    "pattern": [
+      {
+        "kind": "chord",
+        "numeral": "I",
+        "degree": 1,
+        "quality": "",
+        "span": {
+          "line": 12,
+          "column": 1,
+          "endLine": 12,
+          "endColumn": 4
+        }
+      },
+      {
+        "kind": "conditional",
+        "param": "length",
+        "value": "8",
+        "paramSpan": {
+          "line": 13,
+          "column": 5,
+          "endLine": 13,
+          "endColumn": 11
+        },
+        "valueSpan": {
+          "line": 13,
+          "column": 12,
+          "endLine": 13,
+          "endColumn": 13
+        },
+        "then": [
+          {
+            "kind": "note",
+            "pitch": {
+              "alter": 0,
+              "degree": 1,
+              "octave": 0,
+              "span": {
+                "line": 13,
+                "column": 15,
+                "endLine": 13,
+                "endColumn": 16
+              }
+            },
+            "duration": {
+              "numerator": 8,
+              "denominator": 1,
+              "span": {
+                "line": 13,
+                "column": 16,
+                "endLine": 13,
+                "endColumn": 18
+              }
+            },
+            "span": {
+              "line": 13,
+              "column": 15,
+              "endLine": 13,
+              "endColumn": 18
+            }
+          }
+        ],
+        "ifSpan": {
+          "line": 13,
+          "column": 1,
+          "endLine": 13,
+          "endColumn": 14
+        },
+        "endSpan": {
+          "line": 13,
+          "column": 19,
+          "endLine": 13,
+          "endColumn": 24
+        },
+        "span": {
+          "line": 13,
+          "column": 1,
+          "endLine": 13,
+          "endColumn": 24
+        }
+      },
+      {
+        "kind": "conditional",
+        "param": "length",
+        "value": "12",
+        "paramSpan": {
+          "line": 14,
+          "column": 5,
+          "endLine": 14,
+          "endColumn": 11
+        },
+        "valueSpan": {
+          "line": 14,
+          "column": 12,
+          "endLine": 14,
+          "endColumn": 14
+        },
+        "then": [
+          {
+            "kind": "note",
+            "pitch": {
+              "alter": 0,
+              "degree": 1,
+              "octave": 0,
+              "span": {
+                "line": 14,
+                "column": 16,
+                "endLine": 14,
+                "endColumn": 17
+              }
+            },
+            "duration": {
+              "numerator": 12,
+              "denominator": 1,
+              "span": {
+                "line": 14,
+                "column": 17,
+                "endLine": 14,
+                "endColumn": 20
+              }
+            },
+            "span": {
+              "line": 14,
+              "column": 16,
+              "endLine": 14,
+              "endColumn": 20
+            }
+          }
+        ],
+        "ifSpan": {
+          "line": 14,
+          "column": 1,
+          "endLine": 14,
+          "endColumn": 15
+        },
+        "endSpan": {
+          "line": 14,
+          "column": 21,
+          "endLine": 14,
+          "endColumn": 26
+        },
+        "span": {
+          "line": 14,
+          "column": 1,
+          "endLine": 14,
+          "endColumn": 26
+        }
+      },
+      {
+        "kind": "conditional",
+        "param": "length",
+        "value": "16",
+        "paramSpan": {
+          "line": 15,
+          "column": 5,
+          "endLine": 15,
+          "endColumn": 11
+        },
+        "valueSpan": {
+          "line": 15,
+          "column": 12,
+          "endLine": 15,
+          "endColumn": 14
+        },
+        "then": [
+          {
+            "kind": "note",
+            "pitch": {
+              "alter": 0,
+              "degree": 1,
+              "octave": 0,
+              "span": {
+                "line": 15,
+                "column": 16,
+                "endLine": 15,
+                "endColumn": 17
+              }
+            },
+            "duration": {
+              "numerator": 16,
+              "denominator": 1,
+              "span": {
+                "line": 15,
+                "column": 17,
+                "endLine": 15,
+                "endColumn": 20
+              }
+            },
+            "span": {
+              "line": 15,
+              "column": 16,
+              "endLine": 15,
+              "endColumn": 20
+            }
+          }
+        ],
+        "ifSpan": {
+          "line": 15,
+          "column": 1,
+          "endLine": 15,
+          "endColumn": 15
+        },
+        "endSpan": {
+          "line": 15,
+          "column": 21,
+          "endLine": 15,
+          "endColumn": 26
+        },
+        "span": {
+          "line": 15,
+          "column": 1,
+          "endLine": 15,
+          "endColumn": 26
+        }
+      }
+    ],
+    "directives": [
+      {
+        "name": "title",
+        "span": {
+          "line": 1,
+          "column": 1,
+          "endLine": 1,
+          "endColumn": 19
+        }
+      },
+      {
+        "name": "title",
+        "span": {
+          "line": 2,
+          "column": 1,
+          "endLine": 2,
+          "endColumn": 23
+        },
+        "lang": "it"
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 3,
+          "column": 1,
+          "endLine": 3,
+          "endColumn": 77
+        }
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 4,
+          "column": 1,
+          "endLine": 4,
+          "endColumn": 91
+        },
+        "lang": "it"
+      },
+      {
+        "name": "focus",
+        "span": {
+          "line": 5,
+          "column": 1,
+          "endLine": 5,
+          "endColumn": 16
+        }
+      },
+      {
+        "name": "technique",
+        "span": {
+          "line": 6,
+          "column": 1,
+          "endLine": 6,
+          "endColumn": 20
+        }
+      },
+      {
+        "name": "level",
+        "span": {
+          "line": 7,
+          "column": 1,
+          "endLine": 7,
+          "endColumn": 18
+        }
+      },
+      {
+        "name": "defaults",
+        "span": {
+          "line": 8,
+          "column": 1,
+          "endLine": 8,
+          "endColumn": 45
+        }
+      },
+      {
+        "name": "param",
+        "span": {
+          "line": 9,
+          "column": 1,
+          "endLine": 9,
+          "endColumn": 30
+        }
+      },
+      {
+        "name": "vowel",
+        "span": {
+          "line": 10,
+          "column": 1,
+          "endLine": 10,
+          "endColumn": 12
+        }
+      },
+      {
+        "name": "cue",
+        "span": {
+          "line": 11,
+          "column": 1,
+          "endLine": 11,
+          "endColumn": 13
+        }
+      }
+    ],
+    "description": "Hold one steady note on \"ah\" and keep the air even to the end",
+    "vowel": "ah",
+    "cue": {
+      "kind": "chord",
+      "numeral": "I",
+      "degree": 1,
+      "quality": "",
+      "span": {
+        "line": 11,
+        "column": 7,
+        "endLine": 11,
+        "endColumn": 12
+      },
+      "duration": {
+        "numerator": 2,
+        "denominator": 1,
+        "span": {
+          "line": 11,
+          "column": 9,
+          "endLine": 11,
+          "endColumn": 11
+        }
+      }
+    }
+  },
+  "errors": []
+}

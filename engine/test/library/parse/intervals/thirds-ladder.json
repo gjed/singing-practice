@@ -1,0 +1,506 @@
+{
+  "ok": true,
+  "exercise": {
+    "title": "Thirds ladder",
+    "translations": {
+      "title": {
+        "it": "Scala di terze"
+      },
+      "description": {
+        "it": "Ascolta ogni terza prima di cantarla"
+      }
+    },
+    "facets": {
+      "focus": [
+        "intervals"
+      ],
+      "technique": [
+        "legato"
+      ],
+      "level": "intermediate"
+    },
+    "defaults": [
+      {
+        "key": "start",
+        "value": "C3",
+        "keySpan": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 17
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 18,
+          "endLine": 8,
+          "endColumn": 20
+        },
+        "span": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 20
+        }
+      },
+      {
+        "key": "end",
+        "value": "G4",
+        "keySpan": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 24
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 25,
+          "endLine": 8,
+          "endColumn": 27
+        },
+        "span": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 27
+        }
+      },
+      {
+        "key": "tempo",
+        "value": "100",
+        "keySpan": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 33
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 34,
+          "endLine": 8,
+          "endColumn": 37
+        },
+        "span": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 37
+        }
+      },
+      {
+        "key": "step",
+        "value": "+2",
+        "keySpan": {
+          "line": 8,
+          "column": 38,
+          "endLine": 8,
+          "endColumn": 42
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 43,
+          "endLine": 8,
+          "endColumn": 45
+        },
+        "span": {
+          "line": 8,
+          "column": 38,
+          "endLine": 8,
+          "endColumn": 45
+        }
+      }
+    ],
+    "params": [],
+    "pattern": [
+      {
+        "kind": "chord",
+        "numeral": "I",
+        "degree": 1,
+        "quality": "",
+        "span": {
+          "line": 11,
+          "column": 1,
+          "endLine": 11,
+          "endColumn": 4
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 1,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 5,
+            "endLine": 11,
+            "endColumn": 6
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 5,
+          "endLine": 11,
+          "endColumn": 6
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 3,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 7,
+            "endLine": 11,
+            "endColumn": 8
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 7,
+          "endLine": 11,
+          "endColumn": 8
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 2,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 9,
+            "endLine": 11,
+            "endColumn": 10
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 9,
+          "endLine": 11,
+          "endColumn": 10
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 4,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 11,
+            "endLine": 11,
+            "endColumn": 12
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 11,
+          "endLine": 11,
+          "endColumn": 12
+        }
+      },
+      {
+        "kind": "bar",
+        "span": {
+          "line": 11,
+          "column": 13,
+          "endLine": 11,
+          "endColumn": 14
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 3,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 15,
+            "endLine": 11,
+            "endColumn": 16
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 15,
+          "endLine": 11,
+          "endColumn": 16
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 5,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 17,
+            "endLine": 11,
+            "endColumn": 18
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 17,
+          "endLine": 11,
+          "endColumn": 18
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 4,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 19,
+            "endLine": 11,
+            "endColumn": 20
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 19,
+          "endLine": 11,
+          "endColumn": 20
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 2,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 21,
+            "endLine": 11,
+            "endColumn": 22
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 11,
+          "column": 21,
+          "endLine": 11,
+          "endColumn": 22
+        }
+      },
+      {
+        "kind": "bar",
+        "span": {
+          "line": 11,
+          "column": 23,
+          "endLine": 11,
+          "endColumn": 24
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 1,
+          "octave": 0,
+          "span": {
+            "line": 11,
+            "column": 25,
+            "endLine": 11,
+            "endColumn": 26
+          }
+        },
+        "duration": {
+          "numerator": 2,
+          "denominator": 1,
+          "span": {
+            "line": 11,
+            "column": 26,
+            "endLine": 11,
+            "endColumn": 28
+          }
+        },
+        "span": {
+          "line": 11,
+          "column": 25,
+          "endLine": 11,
+          "endColumn": 28
+        }
+      },
+      {
+        "kind": "rest",
+        "duration": {
+          "numerator": 2,
+          "denominator": 1,
+          "span": {
+            "line": 11,
+            "column": 30,
+            "endLine": 11,
+            "endColumn": 32
+          }
+        },
+        "span": {
+          "line": 11,
+          "column": 29,
+          "endLine": 11,
+          "endColumn": 32
+        }
+      }
+    ],
+    "directives": [
+      {
+        "name": "title",
+        "span": {
+          "line": 1,
+          "column": 1,
+          "endLine": 1,
+          "endColumn": 23
+        }
+      },
+      {
+        "name": "title",
+        "span": {
+          "line": 2,
+          "column": 1,
+          "endLine": 2,
+          "endColumn": 27
+        },
+        "lang": "it"
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 3,
+          "column": 1,
+          "endLine": 3,
+          "endColumn": 50
+        }
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 4,
+          "column": 1,
+          "endLine": 4,
+          "endColumn": 55
+        },
+        "lang": "it"
+      },
+      {
+        "name": "focus",
+        "span": {
+          "line": 5,
+          "column": 1,
+          "endLine": 5,
+          "endColumn": 19
+        }
+      },
+      {
+        "name": "technique",
+        "span": {
+          "line": 6,
+          "column": 1,
+          "endLine": 6,
+          "endColumn": 20
+        }
+      },
+      {
+        "name": "level",
+        "span": {
+          "line": 7,
+          "column": 1,
+          "endLine": 7,
+          "endColumn": 22
+        }
+      },
+      {
+        "name": "defaults",
+        "span": {
+          "line": 8,
+          "column": 1,
+          "endLine": 8,
+          "endColumn": 46
+        }
+      },
+      {
+        "name": "vowel",
+        "span": {
+          "line": 9,
+          "column": 1,
+          "endLine": 9,
+          "endColumn": 12
+        }
+      },
+      {
+        "name": "cue",
+        "span": {
+          "line": 10,
+          "column": 1,
+          "endLine": 10,
+          "endColumn": 13
+        }
+      }
+    ],
+    "description": "Hear each third before you sing it",
+    "vowel": "ah",
+    "cue": {
+      "kind": "chord",
+      "numeral": "I",
+      "degree": 1,
+      "quality": "",
+      "span": {
+        "line": 10,
+        "column": 7,
+        "endLine": 10,
+        "endColumn": 12
+      },
+      "duration": {
+        "numerator": 2,
+        "denominator": 1,
+        "span": {
+          "line": 10,
+          "column": 9,
+          "endLine": 10,
+          "endColumn": 11
+        }
+      }
+    }
+  },
+  "errors": []
+}
