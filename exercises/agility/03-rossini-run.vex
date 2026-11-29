@@ -1,0 +1,21 @@
+{title: Rossini run}
+{title.it: Passaggio rossiniano}
+{description: Sixteenth-note runs, clean and light, from an easy octave up to a full octave and a half}
+{description.it: Passaggi di semicrome pulite e leggere, da un'ottava facile fino a un'ottava e mezza}
+{focus: agility}
+{technique: legato}
+{level: advanced}
+{defaults: start=C3 end=C5 tempo=72 step=+2 speed=3}
+{param: speed = 1..3}
+{vowel: ah}
+{cue: [I:2]}
+[I]
+{if speed=1}
+1:1/2 2:1/2 3:1/2 4:1/2 5:1/2 6:1/2 7:1/2 8:1/2 7:1/2 6:1/2 5:1/2 4:1/2 3:1/2 2:1/2 1:2
+{end}
+{if speed=2}
+1:1/4 2:1/4 3:1/4 4:1/4 5:1/4 6:1/4 7:1/4 8:1/4 7:1/4 6:1/4 5:1/4 4:1/4 3:1/4 2:1/4 1:2
+{end}
+{if speed=3}
+1:1/4 2:1/4 3:1/4 4:1/4 5:1/4 6:1/4 7:1/4 8:1/4 9:1/4 10:1/4 9:1/4 8:1/4 7:1/4 6:1/4 5:1/4 4:1/4 3:1/4 2:1/4 1:2
+{end}

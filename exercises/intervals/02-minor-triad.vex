@@ -1,0 +1,11 @@
+{title: Minor triad}
+{title.it: Triade minore}
+{description: Lower the third by a semitone and hear the colour change}
+{description.it: Abbassa la terza di un semitono e ascolta il colore che cambia}
+{focus: intervals}
+{technique: legato}
+{level: intermediate}
+{defaults: start=C3 end=G4 tempo=96 step=+2}
+{vowel: ah}
+{cue: [i:2]}
+[i] 1 b3 5 b3 | 1:2 r:2

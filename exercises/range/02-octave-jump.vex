@@ -1,4 +1,7 @@
 {title: Octave jump}
+{title.it: Salto d'ottava}
+{description: Leap an octave on a light half beat, then settle back down}
+{description.it: Salta un'ottava con un mezzo tempo leggero, poi torna giù con calma}
 {focus: range}
 {level: intermediate}
 {defaults: start=C3 end=F4 tempo=90}

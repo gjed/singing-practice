@@ -1,8 +1,11 @@
 {title: Siren}
+{title.it: Sirena}
+{description: Glide on "ng" to the top and back without breaks}
+{description.it: Scivolo su "ng" fino in alto e ritorno, senza stacchi}
 {focus: warm-up}
 {technique: siren}
 {level: beginner}
-{defaults: start=C3 end=C4 tempo=60 step=+2}
+{defaults: start=C3 end=A4 tempo=60 step=+2}
 {vowel: ng}
 {cue: [I:2]}
 [I] 1~8:4 8~1:4 | r:4

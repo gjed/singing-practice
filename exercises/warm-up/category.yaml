@@ -1,0 +1,7 @@
+# The accent colours are provisional until https://github.com/gjed/singing-practice/issues/13 settles the
+# category palette.
+name: Warm-up
+name.it: Riscaldamento
+description: Gentle exercises that wake the voice before you sing.
+description.it: Esercizi dolci per svegliare la voce prima di cantare.
+accent: "#a14a0c"

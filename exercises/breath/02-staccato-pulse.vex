@@ -1,0 +1,12 @@
+{title: Staccato pulse}
+{title.it: Impulso staccato}
+{description: Short notes from the belly, then hold the last one}
+{description.it: Note brevi dal diaframma, poi tieni l'ultima}
+{focus: breath}
+{technique: staccato}
+{level: intermediate}
+{defaults: start=C3 end=G4 tempo=108 step=+2}
+{meter: 4}
+{vowel: ha}
+{cue: [I:2]}
+[I] 1:1/2 r:1/2 1:1/2 r:1/2 1:1/2 r:1/2 1:1/2 r:1/2 | 5:2 r:2

@@ -1,0 +1,11 @@
+{title: Chromatic step}
+{title.it: Passo cromatico}
+{description: Place the raised first degree a semitone above the root, then come back to it}
+{description.it: Intona il primo grado alterato un semitono sopra la tonica, poi torna alla tonica}
+{focus: intervals}
+{technique: legato}
+{level: intermediate}
+{defaults: start=C3 end=G4 tempo=90 step=+2}
+{vowel: ee}
+{cue: [I:2]}
+[I] 1 #1 2 #1 | 1:2 r:2

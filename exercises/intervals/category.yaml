@@ -1,0 +1,7 @@
+# The accent colours are provisional until https://github.com/gjed/singing-practice/issues/13 settles the
+# category palette.
+name: Intervals
+name.it: Intervalli
+description: Short patterns that train the ear and the pitch of each interval.
+description.it: Brevi schemi che allenano l'orecchio e l'intonazione di ogni intervallo.
+accent: "#7a4a9c"

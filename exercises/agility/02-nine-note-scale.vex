@@ -1,0 +1,12 @@
+{title: Nine-note scale}
+{title.it: Scala di nove note}
+{description: One breath for the whole run}
+{description.it: Un solo respiro per tutta la scala}
+{focus: agility}
+{technique: legato}
+{level: advanced}
+{defaults: start=C3 end=A4 tempo=132 step=+2}
+{meter: 4}
+{vowel: ah}
+{cue: [I:2]}
+[I] 1 2 3 4 | 5 6 7 8 | 9 8 7 6 | 5 4 3 2 | 1:2 r:2

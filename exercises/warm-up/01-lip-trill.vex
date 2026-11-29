@@ -1,0 +1,11 @@
+{title: Lip trill}
+{title.it: Trillo labiale}
+{description: Loose lips on "brr", steady air through the run}
+{description.it: Labbra sciolte su "brr", fiato costante lungo tutta la scala}
+{focus: warm-up}
+{technique: lip trill}
+{level: beginner}
+{defaults: start=C3 end=G4 tempo=100 step=+2}
+{vowel: brr}
+{cue: [I:2]}
+[I] 1 2 3 4 | 5 4 3 2 | 1:2 r:2
