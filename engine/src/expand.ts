@@ -44,7 +44,7 @@ export interface ChordEvent {
 }
 
 /** Semitones above the tonic of each degree 1 to 7, per scale (see "Scales" in docs/vex-format.md). */
-const SCALES: Readonly<Record<string, readonly number[]>> = {
+export const SCALES: Readonly<Record<string, readonly number[]>> = {
   major: [0, 2, 4, 5, 7, 9, 11],
   minor: [0, 2, 3, 5, 7, 8, 10],
   "harmonic-minor": [0, 2, 3, 5, 7, 8, 11],
