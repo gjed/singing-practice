@@ -229,6 +229,15 @@ p {
   color: var(--paper);
 }
 
+/* Windows High Contrast overrides the ink fill, which would leave the three segments identical. */
+@media (forced-colors: active) {
+  .mode input:checked + span {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 .mode input:focus-visible + span {
   outline: 2px solid var(--site);
   outline-offset: 2px;
