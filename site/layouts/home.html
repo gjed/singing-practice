@@ -1,7 +1,10 @@
 {{ define "main" }}
-  <h1>{{ i18n "siteTitle" }}</h1>
-  <p>{{ i18n "siteTagline" }}</p>
-  <p><a href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
+  <section class="band">
+    <p class="kicker">{{ i18n "heroKicker" }}</p>
+    <h1>{{ i18n "heroTitle" }}</h1>
+    <p class="lede">{{ i18n "siteTagline" }}</p>
+    <p><a class="band-link" href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
+  </section>
   {{ $pages := dict }}
   {{ range .Site.RegularPages }}
     {{ $pages = merge $pages (dict .Params.exercise.id .) }}
@@ -10,13 +13,18 @@
     {{ $category := . }}
     <section class="category" id="{{ .id }}" style="--accent: {{ .accent }}">
       <h2>{{ .name }}</h2>
-      {{ with .description }}<p>{{ . }}</p>{{ end }}
-      <ul>
+      {{ with .description }}<p class="category-description">{{ . }}</p>{{ end }}
+      <ul class="tiles">
         {{ range where hugo.Data.exercises.exercises "category" $category.id }}
           {{ $page := index $pages .id }}
-          <li>
-            <a href="{{ $page.RelPermalink }}">{{ .title }}</a>
+          <li class="tile">
+            <span class="label">{{ $category.name }}{{ with .facets.level }} · {{ . | title }}{{ end }}</span>
+            <a class="tile-title" href="{{ $page.RelPermalink }}">{{ .title }}</a>
             {{ with .description }}<span class="description">{{ . }}</span>{{ end }}
+            <span class="tile-foot">
+              <span class="chip" aria-hidden="true">{{ i18n "sing" }} ▸</span>
+              {{ with .defaults.tempo }}<span class="tempo">{{ i18n "bpm" . }}</span>{{ end }}
+            </span>
           </li>
         {{ end }}
       </ul>
