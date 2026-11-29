@@ -1,5 +1,5 @@
-import { expand, SCALES } from "@singing-practice/engine";
-import type { Event, Exercise, Settings } from "@singing-practice/engine";
+import { SCALES } from "@singing-practice/engine";
+import type { Event, Settings } from "@singing-practice/engine";
 
 export type LabelMode = "degrees" | "solfege" | "letters";
 
@@ -43,28 +43,10 @@ export function degreeLabel(offset: number, scale: readonly number[]): string {
 export const scaleOf = (settings: Settings): readonly number[] =>
   SCALES[settings.params["scale"] ?? "major"] ?? (SCALES["major"] as readonly number[]);
 
-/** The pitch that names an event for root-finding: the first tone of a chord, the start of a glide. */
-function firstPitch(event: Exclude<Event, { kind: "click" }>): number {
-  return typeof event.midi === "number" ? event.midi : (event.midi[0] as number);
-}
-
-/**
- * The root of every repetition of `events`, in the order they are sung.
- *
- * Events carry no root, only pitches. Expanding the same exercise once more with a start low enough that
- * nothing is dropped (root 60, repetition 0) shows how far above its root the first event of a repetition
- * sits; the same event in each repetition of the real run then gives that repetition's root.
- */
-export function rootsOf(exercise: Exercise, settings: Settings, events: readonly Event[]): number[] {
-  const probe = expand(exercise, { ...settings, start: 60, end: 127, step: 1, direction: "up", countIn: 0 });
-  const anchor = probe[0];
-  if (!anchor || anchor.kind === "click") return [];
-  const offset = firstPitch(anchor) - 60;
+/** The root of every repetition of `events`, in the order they are sung. Each event carries its own. */
+export function rootsOf(events: readonly Event[]): number[] {
   const roots: number[] = [];
-  for (const event of events) {
-    if (event.kind === "click" || roots[event.repetition] !== undefined) continue;
-    roots[event.repetition] = firstPitch(event) - offset;
-  }
+  for (const event of events) if (event.kind !== "click") roots[event.repetition] = event.root;
   return roots;
 }
 
