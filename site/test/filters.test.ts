@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { chipCount, emptyFilters, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
+import type { FacetId, Filters, Item } from "../assets/js/filters";
+
+const item = (text: string, semitones: number, facets: Partial<Record<FacetId, string[]>>): Item => ({
+  text,
+  semitones,
+  facets: { focus: [], level: [], technique: [], voice: ["any"], span: [], length: [], ...facets },
+});
+
+const items = [
+  item("Major arpeggio", 7, { focus: ["range"], level: ["beginner"], technique: ["legato"] }),
+  item("Octave jump", 12, { focus: ["range"], level: ["intermediate"] }),
+  item("Five-note scale", 7, { focus: ["agility"], level: ["beginner"], technique: ["legato"] }),
+  item("Rossini run", 16, { focus: ["agility"], level: ["advanced"], technique: ["legato"] }),
+  item("Agilità lenta", 2, { focus: ["agility", "range"], level: ["beginner"] }),
+];
+
+const filters = (facets: Filters["facets"], extra: Partial<Filters> = {}): Filters => ({ ...emptyFilters(), facets, ...extra });
+const shown = (f: Filters, width?: number) => items.filter((i) => matches(i, f, width)).map((i) => i.text);
+
+describe("matches", () => {
+  it("shows everything with no filter", () => {
+    expect(shown(emptyFilters())).toHaveLength(5);
+  });
+
+  it("ORs the values of one facet", () => {
+    expect(shown(filters({ level: ["beginner", "advanced"] }))).toEqual(["Major arpeggio", "Five-note scale", "Rossini run", "Agilità lenta"]);
+  });
+
+  it("ANDs facets: (range or agility) and beginner", () => {
+    expect(shown(filters({ focus: ["range", "agility"], level: ["beginner"] }))).toEqual(["Major arpeggio", "Five-note scale", "Agilità lenta"]);
+  });
+
+  it("matches an exercise with several focus values on any of them", () => {
+    expect(shown(filters({ focus: ["agility"], level: ["beginner"] }))).toEqual(["Five-note scale", "Agilità lenta"]);
+  });
+
+  it("searches title and description without case or accents", () => {
+    expect(shown(filters({}, { query: "AGILITA" }))).toEqual(["Agilità lenta"]);
+    expect(shown(filters({ level: ["beginner"] }, { query: "scale" }))).toEqual(["Five-note scale"]);
+  });
+
+  it("keeps exercises whose span is within the range width, and ignores the filter without a range", () => {
+    expect(shown(filters({}, { fits: true }), 7)).toEqual(["Major arpeggio", "Five-note scale", "Agilità lenta"]);
+    expect(shown(filters({}, { fits: true }), 16)).toHaveLength(5);
+    expect(shown(filters({}, { fits: true }), undefined)).toHaveLength(5);
+  });
+});
+
+describe("chipCount", () => {
+  it("counts a chip's exercises under the other facets, leaving its own facet out", () => {
+    const f = filters({ focus: ["range"], level: ["beginner"] });
+    // level counts ignore the level filter: range exercises per level
+    expect(chipCount(items, f, undefined, "level", "intermediate")).toBe(1);
+    expect(chipCount(items, f, undefined, "level", "beginner")).toBe(2);
+    // focus counts ignore the focus filter: beginner exercises per focus
+    expect(chipCount(items, f, undefined, "focus", "agility")).toBe(2);
+    expect(chipCount(items, f, undefined, "focus", "range")).toBe(2);
+  });
+
+  it("equals the visible tiles when a facet has one pressed chip and no other filter", () => {
+    const f = filters({ technique: ["legato"] });
+    expect(chipCount(items, f, undefined, "technique", "legato")).toBe(shown(f).length);
+  });
+
+  it("applies the search and the range to every count", () => {
+    expect(chipCount(items, filters({}, { query: "run" }), undefined, "level", "advanced")).toBe(1);
+    expect(chipCount(items, filters({}, { fits: true }), 7, "focus", "agility")).toBe(2);
+    expect(fitsCount(items, filters({ level: ["beginner"] }), 7)).toBe(3);
+  });
+});
+
+describe("hash", () => {
+  it("round-trips facets, fits and the search", () => {
+    const f = filters({ focus: ["range", "agility"], technique: ["lip trill"] }, { fits: true, query: "a b&c" });
+    const hash = formatHash(f);
+    expect(hash).toBe("focus=range,agility&technique=lip%20trill&fits=1&q=a%20b%26c");
+    expect(parseHash(`#${hash}`)).toEqual(f);
+  });
+
+  it("writes the plan's example and nothing for no filter", () => {
+    expect(formatHash(filters({ focus: ["range"], level: ["beginner"] }))).toBe("focus=range&level=beginner");
+    expect(formatHash(emptyFilters())).toBe("");
+    expect(formatHash(toggled(filters({ focus: ["range"] }), "focus", "range"))).toBe("");
+  });
+
+  it("ignores unknown keys, empty values and bad escapes", () => {
+    expect(parseHash("#range&nope=1&focus=&level=%E0%A4%A")).toEqual(filters({ level: ["%E0%A4%A"] }));
+  });
+});
+
+describe("sanitize", () => {
+  const vocabulary = { focus: new Set(["range"]), level: new Set<string>(), technique: new Set<string>(), voice: new Set<string>(), span: new Set<string>(), length: new Set<string>() };
+
+  it("drops unknown values, and fits without a saved range", () => {
+    const f = filters({ focus: ["range", "nope"], level: ["beginner"] }, { fits: true, query: "x" });
+    expect(sanitize(f, vocabulary, false)).toEqual(filters({ focus: ["range"] }, { query: "x" }));
+    expect(sanitize(f, vocabulary, true).fits).toBe(true);
+  });
+});
+
+describe("isActive", () => {
+  it("is false for released chips", () => {
+    expect(isActive(toggled(toggled(emptyFilters(), "focus", "range"), "focus", "range"))).toBe(false);
+    expect(isActive(filters({}, { query: "a" }))).toBe(true);
+  });
+});
