@@ -37,7 +37,7 @@ function start(page: HTMLElement): void {
   const { exercise } = parsed;
   const settings = defaultSettings(exercise);
   const events = expand(exercise, settings);
-  const roots = rootsOf(exercise, settings, events);
+  const roots = rootsOf(events);
   const scale = scaleOf(settings);
   code.textContent = toStrudelCode(events, settings);
 

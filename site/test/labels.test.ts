@@ -35,30 +35,30 @@ describe("degreeLabel", () => {
 });
 
 describe("rootsOf", () => {
-  it("gives the root of each repetition whatever the pattern starts on", () => {
+  it("reads the root of each repetition from its events", () => {
     const e = exercise("{title: T}\n{focus: range}\n{defaults: start=C3 end=C4 step=+2 count-in=off cue=off}\n3 5 | 1:2\n");
     const settings = defaultSettings(e);
     const events = expand(e, settings);
-    expect(rootsOf(e, settings, events)).toEqual([48, 50, 52]);
+    expect(rootsOf(events)).toEqual([48, 50, 52]);
   });
 
   it("follows the direction and the cue chord", () => {
     const e = exercise("{title: T}\n{focus: range}\n{defaults: start=C3 end=A3 step=+2 direction=up-down}\n{cue: [I:2]}\n5, 1 3\n");
     const settings = defaultSettings(e);
-    expect(rootsOf(e, settings, expand(e, settings))).toEqual([48, 50, 52, 50, 48]);
+    expect(rootsOf(expand(e, settings))).toEqual([48, 50, 52, 50, 48]);
   });
 
   it("drops the roots that expand drops", () => {
     const e = exercise("{title: T}\n{focus: range}\n{defaults: start=C3 end=C4 step=+1}\n1 8\n");
     const settings = defaultSettings(e);
     const events = expand(e, settings);
-    expect(rootsOf(e, settings, events)).toEqual([48]);
+    expect(rootsOf(events)).toEqual([48]);
   });
 
   it("is empty for a run with no sound", () => {
     const e = exercise("{title: T}\n{focus: range}\nr:4\n");
     const settings = defaultSettings(e);
-    expect(rootsOf(e, settings, expand(e, settings))).toEqual([]);
+    expect(rootsOf(expand(e, settings))).toEqual([]);
   });
 });
 
