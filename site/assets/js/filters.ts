@@ -43,6 +43,10 @@ export const fold = (text: string): string => text.normalize("NFD").replace(/\p{
  */
 export const fitsRange = (item: Item, width: number): boolean => item.lowest >= 0 && item.highest <= width;
 
+/** A voice chip also matches an exercise written for any voice, since "any" means every voice can sing it. */
+const hasValue = (item: Item, facet: FacetId, value: string): boolean =>
+  item.facets[facet].includes(value) || (facet === "voice" && item.facets.voice.includes("any"));
+
 type Skip = FacetId | "fits" | undefined;
 
 /**
@@ -53,7 +57,7 @@ export function matches(item: Item, filters: Filters, width: number | undefined,
   for (const facet of FACETS) {
     if (facet === skip) continue;
     const wanted = filters.facets[facet];
-    if (wanted && wanted.length > 0 && !wanted.some((value) => item.facets[facet].includes(value))) return false;
+    if (wanted && wanted.length > 0 && !wanted.some((value) => hasValue(item, facet, value))) return false;
   }
   if (skip !== "fits" && filters.fits && width !== undefined && !fitsRange(item, width)) return false;
   return filters.query === "" || fold(item.text).includes(fold(filters.query));
@@ -64,7 +68,7 @@ export function matches(item: Item, filters: Filters, width: number | undefined,
  * The chip's own facet is left out of the filters, so pressing another value of it adds to the result (OR).
  */
 export function chipCount(items: readonly Item[], filters: Filters, width: number | undefined, facet: FacetId, value: string): number {
-  return items.filter((item) => item.facets[facet].includes(value) && matches(item, filters, width, facet)).length;
+  return items.filter((item) => hasValue(item, facet, value) && matches(item, filters, width, facet)).length;
 }
 
 /** The number on the "Fits my range" chip: the exercises that fit and pass every other condition. */

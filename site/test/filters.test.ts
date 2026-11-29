@@ -62,6 +62,22 @@ describe("fitsRange", () => {
   });
 });
 
+describe("voice", () => {
+  const voices = [item("Any", 7, { voice: ["any"] }), item("Soprano only", 7, { voice: ["soprano"] }), item("Bass only", 7, { voice: ["bass"] })];
+
+  it("lets an any-voice exercise through every voice chip", () => {
+    const show = (value: string) => voices.filter((i) => matches(i, filters({ voice: [value] }), undefined)).map((i) => i.text);
+    expect(show("soprano")).toEqual(["Any", "Soprano only"]);
+    expect(show("bass")).toEqual(["Any", "Bass only"]);
+    expect(show("any")).toEqual(["Any"]);
+  });
+
+  it("counts any-voice exercises on every voice chip", () => {
+    expect(chipCount(voices, emptyFilters(), undefined, "voice", "soprano")).toBe(2);
+    expect(chipCount(voices, emptyFilters(), undefined, "voice", "any")).toBe(1);
+  });
+});
+
 describe("chipCount", () => {
   it("counts a chip's exercises under the other facets, leaving its own facet out", () => {
     const f = filters({ focus: ["range"], level: ["beginner"] });
