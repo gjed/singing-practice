@@ -299,6 +299,7 @@ describe("security: syllables are data", () => {
     midi: 60 + index,
     syllable,
     repetition: 0,
+    root: 60,
   });
   const events = nasty.map(noteWith);
   const { settings } = runOf(SIREN);

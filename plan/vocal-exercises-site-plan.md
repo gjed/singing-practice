@@ -400,7 +400,7 @@ The file prefix (`01-`) sets order within a category, as song numbers do in song
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | Exercise  | id, title (+ translations), description, facets (focus, level, technique, voice; span and length computed), defaults, params, cue, pattern AST | `parse`                                       |
 | Settings  | start, end, tempo, step, direction, cue, count-in, param values                                                                                | Panel + resolution order                      |
-| Event     | time (beats), duration, kind (note, chord, glide, click), midi or midi list, syllable, repetition index                                        | `expand`                                      |
+| Event     | time (beats), duration, kind (note, chord, glide, click), midi or midi list, syllable, repetition index, root (MIDI; none on clicks)           | `expand`                                      |
 | Site data | Exercise and collection lists with facets, contour, accent and length                                                                          | `vex build-data` → `site/data/exercises.json` |
 
 The event list is the contract between engine and UI: playback, highlighting and the piano roll all read it, so a bug fix in `expand` fixes all three.

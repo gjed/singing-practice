@@ -15,6 +15,7 @@
       "time": 0,
       "duration": 1,
       "repetition": 0,
+      "root": 50,
       "midi": 50,
       "syllable": "ma"
     },
@@ -23,6 +24,7 @@
       "time": 1,
       "duration": 0.5,
       "repetition": 0,
+      "root": 50,
       "midi": 52,
       "syllable": "me"
     },
@@ -31,6 +33,7 @@
       "time": 2,
       "duration": 1,
       "repetition": 0,
+      "root": 50,
       "midi": 54,
       "syllable": "ah"
     },
@@ -39,6 +42,7 @@
       "time": 4.5,
       "duration": 2,
       "repetition": 0,
+      "root": 50,
       "midi": 57,
       "syllable": "ng"
     },
@@ -47,6 +51,7 @@
       "time": 6.5,
       "duration": 0.25,
       "repetition": 0,
+      "root": 50,
       "midi": [
         54,
         57
@@ -58,6 +63,7 @@
       "time": 7,
       "duration": 1,
       "repetition": 0,
+      "root": 50,
       "midi": 62,
       "syllable": "ah"
     }
