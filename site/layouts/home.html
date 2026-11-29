@@ -5,19 +5,68 @@
     <p class="lede">{{ i18n "siteTagline" }}</p>
     <p><a class="band-link" href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
   </section>
+  <section
+    class="filters"
+    data-filters
+    hidden
+    aria-label="{{ i18n "filters" }}"
+    data-text-count="{{ i18n "filterCount" }}"
+  >
+    <div class="filter-top">
+      <label class="search">
+        <span aria-hidden="true">/</span>
+        <span class="visually-hidden">{{ i18n "searchExercises" }}</span>
+        <input type="search" data-search placeholder="{{ i18n "searchPlaceholder" }}" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="filter-status" role="status" data-status></p>
+      <button type="button" class="filter-clear" data-clear hidden>{{ i18n "clearFilters" }}</button>
+    </div>
+    <div class="filter-groups">
+      {{ range hugo.Data.exercises.facets }}
+        {{ $facet := . }}
+        <div class="filter-group" role="group" aria-labelledby="facet-{{ .id }}" data-group="{{ .id }}">
+          <span class="filter-name" id="facet-{{ .id }}">{{ i18n (printf "facet-%s" .id) }}</span>
+          {{ range .values }}
+            <button type="button" class="facet-chip" aria-pressed="false" data-facet="{{ $facet.id }}" data-value="{{ .id }}">
+              <span>{{ or (index .labels site.Language.Lang) .labels.en }}</span>
+              <span class="facet-count" data-count></span>
+            </button>
+          {{ end }}
+        </div>
+      {{ end }}
+      <div class="filter-group" role="group" aria-labelledby="facet-fits" data-fits-group hidden>
+        <span class="filter-name" id="facet-fits">{{ i18n "myRange" }}</span>
+        <button type="button" class="facet-chip" aria-pressed="false" data-fits>
+          <span>{{ i18n "fitsMyRange" }}</span>
+          <span class="facet-count" data-count></span>
+        </button>
+      </div>
+    </div>
+  </section>
   {{ $pages := dict }}
   {{ range .Site.RegularPages }}
     {{ $pages = merge $pages (dict .Params.exercise.id .) }}
   {{ end }}
   {{ range hugo.Data.exercises.categories }}
     {{ $category := . }}
-    <section class="category" id="{{ .id }}" style="--accent: var(--accent-{{ .id }}, {{ .accent }})">
+    <section class="category" id="{{ .id }}" data-category style="--accent: var(--accent-{{ .id }}, {{ .accent }})">
       <h2>{{ .name }}</h2>
       {{ with .description }}<p class="category-description">{{ . }}</p>{{ end }}
       <ul class="tiles">
         {{ range where hugo.Data.exercises.exercises "category" $category.id }}
           {{ $page := index $pages .id }}
-          <li class="tile">
+          <li
+            class="tile"
+            data-exercise
+            data-focus="{{ delimit .facets.focus "," }}"
+            data-level="{{ .facets.level }}"
+            data-technique="{{ delimit .facets.technique "," }}"
+            data-voice="{{ .facets.voice | default "any" }}"
+            data-span="{{ .computed.span }}"
+            data-length="{{ .computed.length }}"
+            data-semitones="{{ .computed.semitones }}"
+            data-text="{{ .title }} {{ .description }}"
+          >
             <span class="label">{{ $category.name }}{{ with .facets.level }} · {{ . | title }}{{ end }}</span>
             <a class="tile-title" href="{{ $page.RelPermalink }}">{{ .title }}</a>
             {{ with .description }}<span class="description">{{ . }}</span>{{ end }}
@@ -29,5 +78,12 @@
         {{ end }}
       </ul>
     </section>
+  {{ end }}
+  <p class="empty" data-empty hidden>
+    {{ i18n "noMatch" }}
+    <button type="button" class="filter-clear" data-clear>{{ i18n "clearFilters" }}</button>
+  </p>
+  {{ with resources.Get "js/library.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
   {{ end }}
 {{ end }}
