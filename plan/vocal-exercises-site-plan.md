@@ -177,8 +177,8 @@ No backend is needed for user content:
 English and Italian from day one, with all UI text in i18n files as in the songbooks site. Exercise titles and descriptions can carry translations: `{title.it: Arpeggio maggiore}`.
 
 - **Strings.** All UI text lives in `site/i18n/en.toml` and `site/i18n/it.toml`. The build turns the same keys into a JSON bundle for the player and editor scripts, so pages and scripts never disagree.
-- **URLs.** Each language has its own path (`/en/…`, `/it/…`), as in songbooks, and the language switcher keeps you on the same page.
-- **First visit.** The browser's language picks English or Italian; the choice is then stored on the device, and in the account when signed in.
+- **URLs.** Italian is the default language and lives at the site root; English lives under `/en/…`. The language switcher keeps you on the same page.
+- **First visit.** On the home page, the first of the browser's languages that is English or Italian decides, and anything else gets Italian; the choice is then stored on the device, and in the account when signed in. A deeper page never redirects, and neither does a visit that follows a link inside the site. See `docs/languages.md`.
 - **Content.** Exercises and collections carry `title.it` and `description.it`, and facet labels come from `facets.yaml`. A missing translation falls back to English, and CI warns about it without failing the build.
 - **Note names follow the language.** Italian shows solfège and Italian note names (DO RE MI) by default, English shows letter names; the label toggle in the player overrides either.
 - **Sign-in in both languages.** Cognito's managed login pages and the sign-in emails are localised (see Accounts).
