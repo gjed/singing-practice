@@ -39,13 +39,15 @@
         52,
         55
       ],
-      "repetition": 0
+      "repetition": 0,
+      "root": 48
     },
     {
       "kind": "note",
       "time": 6,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 48
     },
     {
@@ -53,6 +55,7 @@
       "time": 7,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 52
     }
   ]

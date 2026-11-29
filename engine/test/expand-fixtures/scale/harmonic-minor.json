@@ -22,13 +22,15 @@
         74,
         77
       ],
-      "repetition": 0
+      "repetition": 0,
+      "root": 60
     },
     {
       "kind": "note",
       "time": 1,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 60
     },
     {
@@ -36,6 +38,7 @@
       "time": 2,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 62
     },
     {
@@ -43,6 +46,7 @@
       "time": 3,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 63
     },
     {
@@ -50,6 +54,7 @@
       "time": 4,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 65
     },
     {
@@ -57,6 +62,7 @@
       "time": 5,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 67
     },
     {
@@ -64,6 +70,7 @@
       "time": 6,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 68
     },
     {
@@ -71,6 +78,7 @@
       "time": 7,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 71
     },
     {
@@ -78,6 +86,7 @@
       "time": 8,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 72
     },
     {
@@ -85,6 +94,7 @@
       "time": 9,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 74
     },
     {
@@ -92,6 +102,7 @@
       "time": 10,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 75
     },
     {
@@ -99,6 +110,7 @@
       "time": 11,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 62
     },
     {
@@ -106,6 +118,7 @@
       "time": 12,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 66
     },
     {
@@ -113,6 +126,7 @@
       "time": 13,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 55
     },
     {
@@ -120,6 +134,7 @@
       "time": 14,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 79
     },
     {
@@ -127,6 +142,7 @@
       "time": 15,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 84
     },
     {
@@ -134,6 +150,7 @@
       "time": 16,
       "duration": 1,
       "repetition": 0,
+      "root": 60,
       "midi": 27
     }
   ]

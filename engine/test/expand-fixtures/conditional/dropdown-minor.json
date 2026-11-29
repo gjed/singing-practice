@@ -18,6 +18,7 @@
       "time": 0,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 48
     },
     {
@@ -25,6 +26,7 @@
       "time": 1,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 50
     },
     {
@@ -32,6 +34,7 @@
       "time": 2,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 55
     },
     {
@@ -39,6 +42,7 @@
       "time": 3,
       "duration": 2,
       "repetition": 0,
+      "root": 48,
       "midi": 60
     },
     {
@@ -46,6 +50,7 @@
       "time": 5,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 43
     },
     {
@@ -53,6 +58,7 @@
       "time": 6,
       "duration": 1,
       "repetition": 1,
+      "root": 50,
       "midi": 50
     },
     {
@@ -60,6 +66,7 @@
       "time": 7,
       "duration": 1,
       "repetition": 1,
+      "root": 50,
       "midi": 52
     },
     {
@@ -67,6 +74,7 @@
       "time": 8,
       "duration": 1,
       "repetition": 1,
+      "root": 50,
       "midi": 57
     },
     {
@@ -74,6 +82,7 @@
       "time": 9,
       "duration": 2,
       "repetition": 1,
+      "root": 50,
       "midi": 62
     },
     {
@@ -81,6 +90,7 @@
       "time": 11,
       "duration": 1,
       "repetition": 1,
+      "root": 50,
       "midi": 45
     },
     {
@@ -88,6 +98,7 @@
       "time": 12,
       "duration": 1,
       "repetition": 2,
+      "root": 52,
       "midi": 52
     },
     {
@@ -95,6 +106,7 @@
       "time": 13,
       "duration": 1,
       "repetition": 2,
+      "root": 52,
       "midi": 54
     },
     {
@@ -102,6 +114,7 @@
       "time": 14,
       "duration": 1,
       "repetition": 2,
+      "root": 52,
       "midi": 59
     },
     {
@@ -109,6 +122,7 @@
       "time": 15,
       "duration": 2,
       "repetition": 2,
+      "root": 52,
       "midi": 64
     },
     {
@@ -116,6 +130,7 @@
       "time": 17,
       "duration": 1,
       "repetition": 2,
+      "root": 52,
       "midi": 47
     }
   ]

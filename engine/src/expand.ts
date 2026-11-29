@@ -4,7 +4,8 @@ import { paramDefault, type Direction, type Settings } from "./settings.js";
 /**
  * One thing that sounds or shows in a run. `time` and `duration` are in beats, counted from the first
  * count-in click (time 0), so tempo is the playback's business. `repetition` is the 0-based index of the
- * repetition the event belongs to, in the order the roots are sung.
+ * repetition the event belongs to, in the order the roots are sung, and `root` is that repetition's root as a
+ * MIDI note, so a view never has to work it out again. Clicks belong to no repetition and have neither.
  */
 export type Event = ClickEvent | NoteEvent | GlideEvent | ChordEvent;
 
@@ -22,6 +23,8 @@ export interface NoteEvent {
   midi: number;
   syllable?: string;
   repetition: number;
+  /** MIDI note of the root of the repetition. */
+  root: number;
 }
 
 /** A glide from `midi[0]` to `midi[1]` over its duration. */
@@ -32,6 +35,8 @@ export interface GlideEvent {
   midi: [from: number, to: number];
   syllable?: string;
   repetition: number;
+  /** MIDI note of the root of the repetition. */
+  root: number;
 }
 
 /** A block chord, root position, lowest tone first. Plays as the `{cue}` or from the pattern. */
@@ -41,6 +46,8 @@ export interface ChordEvent {
   duration: number;
   midi: number[];
   repetition: number;
+  /** MIDI note of the root of the repetition. */
+  root: number;
 }
 
 /** Semitones above the tonic of each degree 1 to 7, per scale (see "Scales" in docs/vex-format.md). */
@@ -233,11 +240,12 @@ export function expand(exercise: Exercise, settings: Settings): Event[] {
         duration: cueLength,
         midi: cueOffsets.map((o) => root + o),
         repetition,
+        root,
       });
     }
     const origin = time + cueLength;
     for (const slot of slots) {
-      const base = { time: origin + slot.at, duration: slot.duration, repetition };
+      const base = { time: origin + slot.at, duration: slot.duration, repetition, root };
       const midi = slot.offsets.map((o) => root + o);
       const syllable = slot.syllable === undefined ? {} : { syllable: slot.syllable };
       if (slot.kind === "chord") events.push({ kind: "chord", ...base, midi });

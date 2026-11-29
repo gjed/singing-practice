@@ -15,6 +15,7 @@
       "time": 0,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 48
     },
     {
@@ -22,6 +23,7 @@
       "time": 1,
       "duration": 1,
       "repetition": 0,
+      "root": 48,
       "midi": 55
     },
     {
@@ -29,6 +31,7 @@
       "time": 2,
       "duration": 1,
       "repetition": 1,
+      "root": 49,
       "midi": 49
     },
     {
@@ -36,6 +39,7 @@
       "time": 3,
       "duration": 1,
       "repetition": 1,
+      "root": 49,
       "midi": 56
     }
   ]

@@ -41,13 +41,15 @@
         52,
         55
       ],
-      "repetition": 0
+      "repetition": 0,
+      "root": 48
     },
     {
       "kind": "chord",
       "time": 6,
       "duration": 8,
       "repetition": 0,
+      "root": 48,
       "midi": [
         48,
         52,
@@ -59,6 +61,7 @@
       "time": 6,
       "duration": 8,
       "repetition": 0,
+      "root": 48,
       "midi": 48,
       "syllable": "ah"
     },
@@ -71,13 +74,15 @@
         55,
         58
       ],
-      "repetition": 1
+      "repetition": 1,
+      "root": 51
     },
     {
       "kind": "chord",
       "time": 16,
       "duration": 8,
       "repetition": 1,
+      "root": 51,
       "midi": [
         51,
         55,
@@ -89,6 +94,7 @@
       "time": 16,
       "duration": 8,
       "repetition": 1,
+      "root": 51,
       "midi": 51,
       "syllable": "ah"
     },
@@ -101,13 +107,15 @@
         58,
         61
       ],
-      "repetition": 2
+      "repetition": 2,
+      "root": 54
     },
     {
       "kind": "chord",
       "time": 26,
       "duration": 8,
       "repetition": 2,
+      "root": 54,
       "midi": [
         54,
         58,
@@ -119,6 +127,7 @@
       "time": 26,
       "duration": 8,
       "repetition": 2,
+      "root": 54,
       "midi": 54,
       "syllable": "ah"
     },
@@ -131,13 +140,15 @@
         61,
         64
       ],
-      "repetition": 3
+      "repetition": 3,
+      "root": 57
     },
     {
       "kind": "chord",
       "time": 36,
       "duration": 8,
       "repetition": 3,
+      "root": 57,
       "midi": [
         57,
         61,
@@ -149,6 +160,7 @@
       "time": 36,
       "duration": 8,
       "repetition": 3,
+      "root": 57,
       "midi": 57,
       "syllable": "ah"
     },
@@ -161,13 +173,15 @@
         64,
         67
       ],
-      "repetition": 4
+      "repetition": 4,
+      "root": 60
     },
     {
       "kind": "chord",
       "time": 46,
       "duration": 8,
       "repetition": 4,
+      "root": 60,
       "midi": [
         60,
         64,
@@ -179,6 +193,7 @@
       "time": 46,
       "duration": 8,
       "repetition": 4,
+      "root": 60,
       "midi": 60,
       "syllable": "ah"
     }

@@ -21,13 +21,15 @@
         48,
         52
       ],
-      "repetition": 0
+      "repetition": 0,
+      "root": 45
     },
     {
       "kind": "chord",
       "time": 1,
       "duration": 1,
       "repetition": 0,
+      "root": 45,
       "midi": [
         50,
         53,
@@ -39,6 +41,7 @@
       "time": 1,
       "duration": 1,
       "repetition": 0,
+      "root": 45,
       "midi": 45
     },
     {
@@ -46,6 +49,7 @@
       "time": 2,
       "duration": 1,
       "repetition": 0,
+      "root": 45,
       "midi": [
         52,
         56,
@@ -58,6 +62,7 @@
       "time": 2,
       "duration": 1,
       "repetition": 0,
+      "root": 45,
       "midi": 52
     },
     {
@@ -65,6 +70,7 @@
       "time": 3,
       "duration": 1,
       "repetition": 0,
+      "root": 45,
       "midi": [
         48,
         52,
@@ -76,6 +82,7 @@
       "time": 3,
       "duration": 1,
       "repetition": 0,
+      "root": 45,
       "midi": 48
     }
   ]

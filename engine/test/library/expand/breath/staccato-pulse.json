@@ -39,13 +39,15 @@
         52,
         55
       ],
-      "repetition": 0
+      "repetition": 0,
+      "root": 48
     },
     {
       "kind": "chord",
       "time": 6,
       "duration": 8,
       "repetition": 0,
+      "root": 48,
       "midi": [
         48,
         52,
@@ -57,6 +59,7 @@
       "time": 6,
       "duration": 0.5,
       "repetition": 0,
+      "root": 48,
       "midi": 48,
       "syllable": "ha"
     },
@@ -65,6 +68,7 @@
       "time": 7,
       "duration": 0.5,
       "repetition": 0,
+      "root": 48,
       "midi": 48,
       "syllable": "ha"
     },
@@ -73,6 +77,7 @@
       "time": 8,
       "duration": 0.5,
       "repetition": 0,
+      "root": 48,
       "midi": 48,
       "syllable": "ha"
     },
@@ -81,6 +86,7 @@
       "time": 9,
       "duration": 0.5,
       "repetition": 0,
+      "root": 48,
       "midi": 48,
       "syllable": "ha"
     },
@@ -89,6 +95,7 @@
       "time": 10,
       "duration": 2,
       "repetition": 0,
+      "root": 48,
       "midi": 55,
       "syllable": "ha"
     },
@@ -101,13 +108,15 @@
         54,
         57
       ],
-      "repetition": 1
+      "repetition": 1,
+      "root": 50
     },
     {
       "kind": "chord",
       "time": 16,
       "duration": 8,
       "repetition": 1,
+      "root": 50,
       "midi": [
         50,
         54,
@@ -119,6 +128,7 @@
       "time": 16,
       "duration": 0.5,
       "repetition": 1,
+      "root": 50,
       "midi": 50,
       "syllable": "ha"
     },
@@ -127,6 +137,7 @@
       "time": 17,
       "duration": 0.5,
       "repetition": 1,
+      "root": 50,
       "midi": 50,
       "syllable": "ha"
     },
@@ -135,6 +146,7 @@
       "time": 18,
       "duration": 0.5,
       "repetition": 1,
+      "root": 50,
       "midi": 50,
       "syllable": "ha"
     },
@@ -143,6 +155,7 @@
       "time": 19,
       "duration": 0.5,
       "repetition": 1,
+      "root": 50,
       "midi": 50,
       "syllable": "ha"
     },
@@ -151,6 +164,7 @@
       "time": 20,
       "duration": 2,
       "repetition": 1,
+      "root": 50,
       "midi": 57,
       "syllable": "ha"
     },
@@ -163,13 +177,15 @@
         56,
         59
       ],
-      "repetition": 2
+      "repetition": 2,
+      "root": 52
     },
     {
       "kind": "chord",
       "time": 26,
       "duration": 8,
       "repetition": 2,
+      "root": 52,
       "midi": [
         52,
         56,
@@ -181,6 +197,7 @@
       "time": 26,
       "duration": 0.5,
       "repetition": 2,
+      "root": 52,
       "midi": 52,
       "syllable": "ha"
     },
@@ -189,6 +206,7 @@
       "time": 27,
       "duration": 0.5,
       "repetition": 2,
+      "root": 52,
       "midi": 52,
       "syllable": "ha"
     },
@@ -197,6 +215,7 @@
       "time": 28,
       "duration": 0.5,
       "repetition": 2,
+      "root": 52,
       "midi": 52,
       "syllable": "ha"
     },
@@ -205,6 +224,7 @@
       "time": 29,
       "duration": 0.5,
       "repetition": 2,
+      "root": 52,
       "midi": 52,
       "syllable": "ha"
     },
@@ -213,6 +233,7 @@
       "time": 30,
       "duration": 2,
       "repetition": 2,
+      "root": 52,
       "midi": 59,
       "syllable": "ha"
     },
@@ -225,13 +246,15 @@
         58,
         61
       ],
-      "repetition": 3
+      "repetition": 3,
+      "root": 54
     },
     {
       "kind": "chord",
       "time": 36,
       "duration": 8,
       "repetition": 3,
+      "root": 54,
       "midi": [
         54,
         58,
@@ -243,6 +266,7 @@
       "time": 36,
       "duration": 0.5,
       "repetition": 3,
+      "root": 54,
       "midi": 54,
       "syllable": "ha"
     },
@@ -251,6 +275,7 @@
       "time": 37,
       "duration": 0.5,
       "repetition": 3,
+      "root": 54,
       "midi": 54,
       "syllable": "ha"
     },
@@ -259,6 +284,7 @@
       "time": 38,
       "duration": 0.5,
       "repetition": 3,
+      "root": 54,
       "midi": 54,
       "syllable": "ha"
     },
@@ -267,6 +293,7 @@
       "time": 39,
       "duration": 0.5,
       "repetition": 3,
+      "root": 54,
       "midi": 54,
       "syllable": "ha"
     },
@@ -275,6 +302,7 @@
       "time": 40,
       "duration": 2,
       "repetition": 3,
+      "root": 54,
       "midi": 61,
       "syllable": "ha"
     },
@@ -287,13 +315,15 @@
         60,
         63
       ],
-      "repetition": 4
+      "repetition": 4,
+      "root": 56
     },
     {
       "kind": "chord",
       "time": 46,
       "duration": 8,
       "repetition": 4,
+      "root": 56,
       "midi": [
         56,
         60,
@@ -305,6 +335,7 @@
       "time": 46,
       "duration": 0.5,
       "repetition": 4,
+      "root": 56,
       "midi": 56,
       "syllable": "ha"
     },
@@ -313,6 +344,7 @@
       "time": 47,
       "duration": 0.5,
       "repetition": 4,
+      "root": 56,
       "midi": 56,
       "syllable": "ha"
     },
@@ -321,6 +353,7 @@
       "time": 48,
       "duration": 0.5,
       "repetition": 4,
+      "root": 56,
       "midi": 56,
       "syllable": "ha"
     },
@@ -329,6 +362,7 @@
       "time": 49,
       "duration": 0.5,
       "repetition": 4,
+      "root": 56,
       "midi": 56,
       "syllable": "ha"
     },
@@ -337,6 +371,7 @@
       "time": 50,
       "duration": 2,
       "repetition": 4,
+      "root": 56,
       "midi": 63,
       "syllable": "ha"
     },
@@ -349,13 +384,15 @@
         62,
         65
       ],
-      "repetition": 5
+      "repetition": 5,
+      "root": 58
     },
     {
       "kind": "chord",
       "time": 56,
       "duration": 8,
       "repetition": 5,
+      "root": 58,
       "midi": [
         58,
         62,
@@ -367,6 +404,7 @@
       "time": 56,
       "duration": 0.5,
       "repetition": 5,
+      "root": 58,
       "midi": 58,
       "syllable": "ha"
     },
@@ -375,6 +413,7 @@
       "time": 57,
       "duration": 0.5,
       "repetition": 5,
+      "root": 58,
       "midi": 58,
       "syllable": "ha"
     },
@@ -383,6 +422,7 @@
       "time": 58,
       "duration": 0.5,
       "repetition": 5,
+      "root": 58,
       "midi": 58,
       "syllable": "ha"
     },
@@ -391,6 +431,7 @@
       "time": 59,
       "duration": 0.5,
       "repetition": 5,
+      "root": 58,
       "midi": 58,
       "syllable": "ha"
     },
@@ -399,6 +440,7 @@
       "time": 60,
       "duration": 2,
       "repetition": 5,
+      "root": 58,
       "midi": 65,
       "syllable": "ha"
     },
@@ -411,13 +453,15 @@
         64,
         67
       ],
-      "repetition": 6
+      "repetition": 6,
+      "root": 60
     },
     {
       "kind": "chord",
       "time": 66,
       "duration": 8,
       "repetition": 6,
+      "root": 60,
       "midi": [
         60,
         64,
@@ -429,6 +473,7 @@
       "time": 66,
       "duration": 0.5,
       "repetition": 6,
+      "root": 60,
       "midi": 60,
       "syllable": "ha"
     },
@@ -437,6 +482,7 @@
       "time": 67,
       "duration": 0.5,
       "repetition": 6,
+      "root": 60,
       "midi": 60,
       "syllable": "ha"
     },
@@ -445,6 +491,7 @@
       "time": 68,
       "duration": 0.5,
       "repetition": 6,
+      "root": 60,
       "midi": 60,
       "syllable": "ha"
     },
@@ -453,6 +500,7 @@
       "time": 69,
       "duration": 0.5,
       "repetition": 6,
+      "root": 60,
       "midi": 60,
       "syllable": "ha"
     },
@@ -461,6 +509,7 @@
       "time": 70,
       "duration": 2,
       "repetition": 6,
+      "root": 60,
       "midi": 67,
       "syllable": "ha"
     }

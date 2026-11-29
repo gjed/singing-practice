@@ -49,10 +49,11 @@ describe("expand, hand-checked", () => {
         midi,
         syllable: "ah",
         repetition: r,
+        root,
       });
       return [
-        { kind: "chord", time: t, duration: 2, midi: triad, repetition: r },
-        { kind: "chord", time: t + 2, duration: 8, midi: triad, repetition: r },
+        { kind: "chord", time: t, duration: 2, midi: triad, repetition: r, root },
+        { kind: "chord", time: t + 2, duration: 8, midi: triad, repetition: r, root },
         note(2, root),
         note(3, root + 4),
         note(4, root + 7),
@@ -152,6 +153,7 @@ describe("expand, time and count-in", () => {
       duration: 1,
       midi: [55, 59, 62],
       repetition: 0,
+      root: 48,
     });
     expect(run(body("1", cue), { start: 48, end: 48 }).map((e) => e.kind)).toEqual(["note"]);
     expect(run(body("1"), { start: 48, end: 48, cue: true }).map((e) => e.kind)).toEqual(["note"]);
@@ -184,7 +186,7 @@ describe("expand, pitches", () => {
 describe("expand, glides, syllables and rests", () => {
   it("gives a glide both pitches, its syllable and its duration", () => {
     expect(firstRepetition(body("1~5/ng:3"))).toEqual([
-      { kind: "glide", time: 0, duration: 3, midi: [60, 67], syllable: "ng", repetition: 0 },
+      { kind: "glide", time: 0, duration: 3, midi: [60, 67], syllable: "ng", repetition: 0, root: 60 },
     ]);
   });
 
@@ -262,5 +264,32 @@ describe("expand, conditionals", () => {
   it("lets a chord run across a branch boundary as if the pattern were flat", () => {
     const events = firstRepetition(body("{if speed=3} [I] 1 {else} 5 {end} 2", extra), { params: { speed: "3" } });
     expect(events.filter((e) => e.kind === "chord").map((e) => e.duration)).toEqual([2]);
+  });
+});
+
+describe("expand, the root of each repetition", () => {
+  const rootsByKind = (events: Event[]) =>
+    events.map((e) => (e.kind === "click" ? { kind: e.kind } : { kind: e.kind, repetition: e.repetition, root: e.root }));
+
+  it("puts the root on every sung and cue event, and none on a click", () => {
+    const events = run(body("1 5", "{cue: [I]}\n"), { start: 48, end: 60, step: 3, cue: true, countIn: 1, direction: "up" });
+    for (const e of events) expect("root" in e).toBe(e.kind !== "click");
+    expect(rootsByKind(events).filter((e) => e.kind === "click")).toHaveLength(4);
+  });
+
+  it("gives the same root to the cue and the pattern of a repetition, in the order the roots are sung", () => {
+    const events = run(body("1 5", "{cue: [I]}\n"), { start: 48, end: 61, step: 3, cue: true, countIn: 0, direction: "down-up" });
+    const pairs = new Map<number, Set<number>>();
+    for (const e of events) {
+      if (e.kind === "click") continue;
+      pairs.set(e.repetition, (pairs.get(e.repetition) ?? new Set()).add(e.root));
+    }
+    expect([...pairs].map(([r, roots]) => [r, [...roots]])).toEqual([
+      [0, [54]],
+      [1, [51]],
+      [2, [48]],
+      [3, [51]],
+      [4, [54]],
+    ]);
   });
 });
