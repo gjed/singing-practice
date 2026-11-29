@@ -183,6 +183,9 @@ other = "Root"
 [notes]
 other = "Notes of this repetition"
 
+[nowSinging]
+other = "Now singing"
+
 [loading]
 other = "Loading the piano…"
 

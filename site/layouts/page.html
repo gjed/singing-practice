@@ -1,113 +1,132 @@
 {{ define "main" }}
   {{ $exercise := .Params.exercise }}
-  <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a> · <a href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
+  {{ $category := index (where hugo.Data.exercises.categories "id" $exercise.category) 0 }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
-  <article
-    data-player
-    data-source="{{ $exercise.source }}"
-    data-samples="{{ "samples/strudel.json" | relURL }}"
-    data-runtime="{{ $runtime.RelPermalink }}"
-    data-text-loading="{{ i18n "loading" }}"
-    data-text-playing="{{ i18n "playing" }}"
-    data-text-failed="{{ i18n "failed" }}"
-    data-text-invalid="{{ i18n "invalid" }}"
-    data-text-ignored="{{ i18n "settingIgnored" }}"
-  >
-    <h1>{{ $exercise.title }}</h1>
-    {{ with $exercise.description }}<p>{{ . }}</p>{{ end }}
-
-    <p class="controls">
-      <button type="button" data-play aria-keyshortcuts="Space">{{ i18n "play" }}</button>
-      <button type="button" data-stop disabled>{{ i18n "stop" }}</button>
-      <label>
-        {{ i18n "noteLabels" }}
-        <select data-labels>
-          <option value="degrees">{{ i18n "labelDegrees" }}</option>
-          <option value="solfege">{{ i18n "labelSolfege" }}</option>
-          <option value="letters">{{ i18n "labelLetters" }}</option>
-        </select>
-      </label>
+  <div class="page">
+    <p class="page-nav">
+      <a class="back" href="{{ "" | relURL }}">← {{ i18n "library" }}</a>
+      <a class="back" href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a>
     </p>
-    <p role="status" data-status></p>
+    <article
+      data-player
+      style="--accent: {{ $category.accent }}"
+      data-source="{{ $exercise.source }}"
+      data-samples="{{ "samples/strudel.json" | relURL }}"
+      data-runtime="{{ $runtime.RelPermalink }}"
+      data-text-loading="{{ i18n "loading" }}"
+      data-text-playing="{{ i18n "playing" }}"
+      data-text-failed="{{ i18n "failed" }}"
+      data-text-invalid="{{ i18n "invalid" }}"
+      data-text-ignored="{{ i18n "settingIgnored" }}"
+    >
+      <header class="player-head">
+        <p class="label">{{ $category.name }}{{ with $exercise.facets.level }} · {{ . | title }}{{ end }}</p>
+        <h1>{{ $exercise.title }}</h1>
+        {{ with $exercise.description }}<p class="description">{{ . }}</p>{{ end }}
+      </header>
 
-    <form data-settings>
-      <fieldset>
-        <legend>{{ i18n "settings" }}</legend>
-        <p id="note-hint">{{ i18n "noteHint" }}</p>
-        <p>
-          <label for="setting-start">{{ i18n "settingStart" }}</label>
-          <input type="text" id="setting-start" data-setting="start" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
-        </p>
-        <p>
-          <label for="setting-end">{{ i18n "settingEnd" }}</label>
-          <input type="text" id="setting-end" data-setting="end" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
-        </p>
-        <p>
-          <label for="setting-voice">{{ i18n "settingVoice" }}</label>
-          <select id="setting-voice" data-setting="voice">
-            <option value="">{{ i18n "voiceNone" }}</option>
-            {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
-            <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
-            {{ end }}
-          </select>
-        </p>
-        <p>
-          <label for="setting-tempo">{{ i18n "settingTempo" }}</label>
-          <input type="range" id="setting-tempo" data-setting="tempo" min="20" max="300" step="1">
-          <output for="setting-tempo" data-output="tempo"></output>
-        </p>
-        <p>
-          <label for="setting-step">{{ i18n "settingStep" }}</label>
-          <select id="setting-step" data-setting="step">
-            {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
-          </select>
-        </p>
-        <p>
-          <label for="setting-direction">{{ i18n "settingDirection" }}</label>
-          <select id="setting-direction" data-setting="direction">
-            <option value="up">{{ i18n "directionUp" }}</option>
-            <option value="down">{{ i18n "directionDown" }}</option>
-            <option value="up-down">{{ i18n "directionUpDown" }}</option>
-            <option value="down-up">{{ i18n "directionDownUp" }}</option>
-          </select>
-        </p>
-        <p>
-          <label for="setting-cue">{{ i18n "settingCue" }}</label>
-          <input type="checkbox" id="setting-cue" data-setting="cue">
-        </p>
-        <p>
-          <label for="setting-count-in">{{ i18n "settingCountIn" }}</label>
-          <select id="setting-count-in" data-setting="count-in">
-            <option value="off">{{ i18n "countInOff" }}</option>
-            <option value="1bar">{{ i18n "countInOne" }}</option>
-            {{ range seq 2 4 }}<option value="{{ . }}bar">{{ i18n "countInMany" . }}</option>{{ end }}
-          </select>
-        </p>
-        <div data-params></div>
-      </fieldset>
-      <p>{{ i18n "settingsNote" }}</p>
-      <p role="status" data-settings-status></p>
-    </form>
+      <p class="controls">
+        <button type="button" class="button-play" data-play aria-keyshortcuts="Space">{{ i18n "play" }}</button>
+        <button type="button" class="button-secondary button-stop" data-stop disabled>{{ i18n "stop" }}</button>
+      </p>
 
-    <section aria-labelledby="keyboard-heading">
-      <h2 id="keyboard-heading">{{ i18n "keyboard" }}</h2>
-      <ul>
-        <li>{{ i18n "keySpace" }}</li>
-        <li>{{ i18n "keyTempo" }}</li>
-        <li>{{ i18n "keyRange" }}</li>
-      </ul>
-      <p>{{ i18n "keyScope" }}</p>
-    </section>
+      <div class="player-grid">
+        <section class="practice" aria-labelledby="practice-heading">
+          <div class="section-bar">
+            <h2 id="practice-heading" class="section-label">{{ i18n "nowSinging" }}</h2>
+            <p role="status" data-status></p>
+          </div>
+          <div class="roots" data-roots role="group" aria-label="{{ i18n "currentRoot" }}"></div>
+          <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>
+          <p class="labels">
+            <label for="note-labels">{{ i18n "noteLabels" }}</label>
+            <select id="note-labels" data-labels>
+              <option value="degrees">{{ i18n "labelDegrees" }}</option>
+              <option value="solfege">{{ i18n "labelSolfege" }}</option>
+              <option value="letters">{{ i18n "labelLetters" }}</option>
+            </select>
+          </p>
+        </section>
 
-    <div class="roots" data-roots role="group" aria-label="{{ i18n "currentRoot" }}"></div>
-    <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>
+        <aside class="settings">
+          <form data-settings>
+            <fieldset>
+              <legend class="section-label">{{ i18n "settings" }}</legend>
+              <p id="note-hint" class="hint">{{ i18n "noteHint" }}</p>
+              <p class="field field-half">
+                <label for="setting-start">{{ i18n "settingStart" }}</label>
+                <input type="text" id="setting-start" data-setting="start" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+              </p>
+              <p class="field field-half">
+                <label for="setting-end">{{ i18n "settingEnd" }}</label>
+                <input type="text" id="setting-end" data-setting="end" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+              </p>
+              <p class="field">
+                <label for="setting-voice">{{ i18n "settingVoice" }}</label>
+                <select id="setting-voice" data-setting="voice">
+                  <option value="">{{ i18n "voiceNone" }}</option>
+                  {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
+                  <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
+                  {{ end }}
+                </select>
+              </p>
+              <p class="field field-tempo">
+                <label for="setting-tempo">{{ i18n "settingTempo" }}</label>
+                <output for="setting-tempo" data-output="tempo"></output>
+                <input type="range" id="setting-tempo" data-setting="tempo" min="20" max="300" step="1">
+              </p>
+              <p class="field">
+                <label for="setting-direction">{{ i18n "settingDirection" }}</label>
+                <select id="setting-direction" data-setting="direction">
+                  <option value="up">{{ i18n "directionUp" }}</option>
+                  <option value="down">{{ i18n "directionDown" }}</option>
+                  <option value="up-down">{{ i18n "directionUpDown" }}</option>
+                  <option value="down-up">{{ i18n "directionDownUp" }}</option>
+                </select>
+              </p>
+              <p class="field field-half">
+                <label for="setting-step">{{ i18n "settingStep" }}</label>
+                <select id="setting-step" data-setting="step">
+                  {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
+                </select>
+              </p>
+              <p class="field field-half">
+                <label for="setting-count-in">{{ i18n "settingCountIn" }}</label>
+                <select id="setting-count-in" data-setting="count-in">
+                  <option value="off">{{ i18n "countInOff" }}</option>
+                  <option value="1bar">{{ i18n "countInOne" }}</option>
+                  {{ range seq 2 4 }}<option value="{{ . }}bar">{{ i18n "countInMany" . }}</option>{{ end }}
+                </select>
+              </p>
+              <p class="field field-check">
+                <input type="checkbox" id="setting-cue" data-setting="cue">
+                <label for="setting-cue">{{ i18n "settingCue" }}</label>
+              </p>
+              <div class="params" data-params></div>
+            </fieldset>
+            <p class="hint">{{ i18n "settingsNote" }}</p>
+            <p class="hint" role="status" data-settings-status></p>
+          </form>
 
-    <details>
-      <summary>{{ i18n "showStrudelCode" }}</summary>
-      <p>{{ i18n "strudelCodeNote" }}</p>
-      <pre><code data-code></code></pre>
-    </details>
-  </article>
+          <details class="fold">
+            <summary>{{ i18n "keyboard" }}</summary>
+            <ul>
+              <li>{{ i18n "keySpace" }}</li>
+              <li>{{ i18n "keyTempo" }}</li>
+              <li>{{ i18n "keyRange" }}</li>
+            </ul>
+            <p>{{ i18n "keyScope" }}</p>
+          </details>
+
+          <details class="fold">
+            <summary>{{ i18n "showStrudelCode" }}</summary>
+            <p>{{ i18n "strudelCodeNote" }}</p>
+            <pre><code data-code></code></pre>
+          </details>
+        </aside>
+      </div>
+    </article>
+  </div>
   {{ with resources.Get "js/player.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
   {{ end }}
