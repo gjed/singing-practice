@@ -11,15 +11,16 @@
 #   band, band-ink,          the masthead band: its fill, its text, its secondary text and its accent
 #   band-ink2, band-accent
 #
-# Contrast every combination must keep (the CI check for it is issue #19): 4.5:1 for text (ink and ink2 on desk,
+# Contrast every combination must keep (`npm run vex -- contrast` checks it, and the `Contrast` PR job runs it; the
+# pair table is in cli/contrast.ts): 4.5:1 for text (ink and ink2 on desk,
 # paper and card; site on paper and card; site-ink on site; band-ink, band-ink2 and band-accent on band) and
 # 3:1 for chrome (the ink border, the site colour's focus ring and band-accent's stamp border, against the
 # surface each sits on). No text sits on the desk, so site only has to reach 3:1 there.
 #
 # Each mode may carry `accents:`, category-accent overrides keyed by category id, for when the category's own
 # colour in `exercises/<id>/category.yaml` fails on that theme and mode, or sits too close to the theme's site
-# colour. A category's accent is drawn as text on the paper and the card (4.5:1) and carries site-ink text on
-# its fill (4.5:1), so every dark set overrides all five categories with a lighter shade of the same hue. The
+# colour (an OKLab distance under 8, times 100). A category's accent is drawn as text on the paper and the card
+# (4.5:1) and carries site-ink text on its fill (4.5:1), so every dark set overrides all five categories with a lighter shade of the same hue. The
 # general per-theme derivation of accents (an OKLCH lightness clamp) is issue #13.
 #
 # Light values for desk, paper, ink, site and the band come from the plan. Manuscript's dark desk, paper, ink
@@ -79,6 +80,8 @@ themes:
       band-ink: "#fde9df"
       band-ink2: "#e9c9bb"
       band-accent: "#ff9b80"
+      accents:
+        warm-up: "#93430b"
     dark:
       desk: "#1d100d"
       paper: "#281814"
@@ -130,7 +133,7 @@ themes:
       band-ink2: "#f1d3b7"
       band-accent: "#ffb26b"
       accents:
-        warm-up: "#e0b04a"
+        warm-up: "#d39b24"
         range: "#5c8fdc"
         agility: "#539d6d"
         intervals: "#ab7ad0"
@@ -151,6 +154,8 @@ themes:
       band-ink: "#fff4ef"
       band-ink2: "#ffdccf"
       band-accent: "#ffd3a8"
+      accents:
+        warm-up: "#8e410b"
     dark:
       desk: "#1f100e"
       paper: "#2a1714"
@@ -223,6 +228,8 @@ themes:
       band-ink: "#eef1f7"
       band-ink2: "#c2c9da"
       band-accent: "#5fd0d8"
+      accents:
+        breath: "#0b5660"
     dark:
       desk: "#161d2e"
       paper: "#212a3f"
