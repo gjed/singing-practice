@@ -4,6 +4,7 @@ import { parse } from "@singing-practice/engine";
 import type { DirectiveNode, Exercise } from "@singing-practice/engine";
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
 import type { Document, Node } from "yaml";
+import { lintI18n } from "./i18n.js";
 
 export interface Finding {
   /** Path relative to the repository root, with forward slashes. */
@@ -516,6 +517,8 @@ export function lint(options: LintOptions): Finding[] {
     else lintCollectionFile(text ?? "", vocabulary, idSet, add);
     findings.push(...own.sort((a, b) => a.line - b.line || a.column - b.column));
   }
+  // The UI strings belong to the whole site, not to one file: only a run over the whole library checks them.
+  if (options.paths === undefined || options.paths.length === 0) findings.push(...lintI18n(root, vocabulary.languages));
   return findings;
 }
 

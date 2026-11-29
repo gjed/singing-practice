@@ -1,0 +1,12 @@
+# Fixture: the English file is the reference.
+[title]
+other = "Library"
+
+[count]
+other = "{shown} of {total}"
+
+[credit]
+other = "Samples: {{ .Piano }}"
+
+[last]
+other = "Last"

@@ -22,7 +22,9 @@ The first form checks only the files you name. Each problem is one line,
 command fails when there is any error. Warnings, such as a missing Italian
 title, do not fail it, but fix them where you can. The facet values it accepts
 are listed in `site/data/facets.yaml` and the languages in
-`site/data/languages.yaml`.
+`site/data/languages.yaml`. `make lint` also checks the site's UI strings: it
+fails when a key of `site/i18n/en.toml` is missing in `site/i18n/it.toml` or the
+other way round (see `docs/languages.md`).
 
 ## Checking theme contrast
 
@@ -99,7 +101,7 @@ files under `exercises/` for working examples.
 - Every PR runs the PR check. The Engine tests job runs `make typecheck test`
   when the engine, the CLI, the site or the build files change, and the lint job runs the
   full `make lint` when exercises, collections, the facet and language
-  vocabularies, the CLI, the engine or the build files change. Findings show
+  vocabularies, the UI strings in `site/i18n/`, the CLI, the engine or the build files change. Findings show
   up as annotations on the changed files. The Site build job runs `make site`
   when the site, the engine, the CLI, the exercises, the collections or the build
   files change. The Contrast job runs `make contrast` when `themes.yaml`, `main.css`,
