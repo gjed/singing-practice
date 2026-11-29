@@ -21,6 +21,7 @@ jobs:
     outputs:
       engine: ${{ steps.filter.outputs.engine }}
       lint: ${{ steps.filter.outputs.lint }}
+      site: ${{ steps.filter.outputs.site }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +51,14 @@ jobs:
             echo "lint=true" >> "$GITHUB_OUTPUT"
           else
             echo "lint=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # The site is built from the library, the engine and the CLI as well
+          # as from site/ itself.
+          if echo "$CHANGED" | grep -qE '^(site/|engine/|cli/|exercises/|collections/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "site=false" >> "$GITHUB_OUTPUT"
           fi
 
   engine-tests:
@@ -89,3 +98,33 @@ jobs:
       # annotations. The exit code is the CLI's: 1 on any error.
       - name: Lint every exercise and collection
         run: npm run --silent vex -- lint --format github
+
+  site-build:
+    name: Site build
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Hugo
+        env:
+          # renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.+)$
+          HUGO_VERSION: 0.170.0
+        run: |
+          set -euo pipefail
+          curl -fsSL -o hugo.tar.gz \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz"
+          tar -xzf hugo.tar.gz hugo
+          sudo mv hugo /usr/local/bin/
+          hugo version
+
+      - name: Build the site
+        run: make site
