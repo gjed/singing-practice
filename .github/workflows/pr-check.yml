@@ -53,9 +53,10 @@ jobs:
             echo "lint=false" >> "$GITHUB_OUTPUT"
           fi
 
-          # The site is built from the library, the engine and the CLI as well
-          # as from site/ itself.
-          if echo "$CHANGED" | grep -qE '^(site/|engine/|cli/|exercises/|collections/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+          # The site is built from the library, the engine, the CLI and the
+          # brand mark (mounted into the site's assets) as well as from site/
+          # itself.
+          if echo "$CHANGED" | grep -qE '^(site/|brand/|engine/|cli/|exercises/|collections/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "site=true" >> "$GITHUB_OUTPUT"
           else
             echo "site=false" >> "$GITHUB_OUTPUT"
