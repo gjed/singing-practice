@@ -1,75 +1,184 @@
+/* ==========================================================================
+   The songbooks design, ported: Special Elite for display, Courier Prime for
+   everything else, a paper sheet on a desk with a 1.5px ink border, radius 0
+   everywhere, hard offset shadows (0 blur) and uppercase letter-spaced labels.
+   Sizes are literal px on a fixed scale; do not convert them to rem.
+   Reference: design/artboards/ and plan/vocal-exercises-site-plan.md.
+   ========================================================================== */
+
+/* ── 1. Fonts ──────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: "Special Elite";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/special-elite-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Courier Prime";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/courier-prime-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Courier Prime";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/courier-prime-latin-700-normal.woff2") format("woff2");
+}
+
+/* ── 2. Tokens ─────────────────────────────────────────────────────────── */
+
+/* The only place a colour is written. Components read these custom properties and nothing else, so a palette
+   or the dark mode is one more block of values here (`:root[data-palette="…"]`, `[data-theme="dark"]`) and
+   never touches the component rules below.
+
+   Values are the default theme, Manuscript (light). The plan fixes desk, paper, ink, site and the band's
+   three colours; the rest are derived the way songbooks derives them:
+     card       the brightest surface, for inputs and boxes that sit on the paper: white.
+     ink2       secondary text: ink lifted toward paper. 5.9:1 on paper, 4.9:1 on desk.
+     rule       hairlines and dividers only; they carry no meaning, so they are quiet (1.4:1 on paper).
+                Anything a singer has to find, such as a control's border, uses ink or ink2.
+     site-ink   ink placed on a site or category-accent fill: the paper colour (7.5:1 on site).
+     band-ink2  secondary text on the band: band-ink dimmed (9.4:1 on band).
+   A category's own colour is not a token: each tile and player page sets `--accent` from category.yaml. */
+:root {
+  --desk: #e9e2d3;
+  --paper: #faf6ee;
+  --card: #ffffff;
+  --ink: #2a1f1a;
+  --ink2: #6b5d52;
+  --rule: #ddd3c2;
+  --site: #8c2f39;
+  --site-ink: #faf6ee;
+  --band: #2b2320;
+  --band-ink: #f3ece2;
+  --band-ink2: #d4c8b8;
+  --band-accent: #f0a3a8;
+
+  --font-display: "Special Elite", "Courier Prime", "Courier New", monospace;
+  --font-text: "Courier Prime", "Courier New", monospace;
+}
+
+/* ── 3. Reset and base ─────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  margin: 0 auto;
-  max-width: 42rem;
-  padding: 0 1rem;
+  margin: 0;
+  min-height: 100vh;
+  background: var(--desk);
+  color: var(--ink);
+  font: 400 15px/1.5 var(--font-text);
+  -webkit-font-smoothing: antialiased;
 }
 
-.category {
-  border-left: 0.25rem solid var(--accent);
-  padding-left: 1rem;
+a {
+  color: var(--site);
 }
 
-.description {
-  display: block;
-  font-size: 0.9em;
-  opacity: 0.7;
+a:hover {
+  color: var(--ink);
 }
 
-[data-status] {
-  min-height: 1.5em;
+button,
+input,
+select {
+  font-family: var(--font-text);
 }
 
-.roots {
-  align-items: baseline;
+::selection {
+  background: var(--site);
+  color: var(--site-ink);
+}
+
+:where(a, button, summary, select, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--site);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+/* ── 4. Sheet on desk and header ───────────────────────────────────────── */
+
+.sheet {
+  max-width: 1120px;
+  margin: 30px auto;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 20px 44px color-mix(in srgb, var(--ink) 22%, transparent);
+  overflow: hidden;
+}
+
+.masthead {
   display: flex;
-  gap: 1.5rem;
-  justify-content: center;
-  min-height: 5rem;
-}
-
-.root {
-  min-width: 4rem;
-  text-align: center;
-}
-
-.root-current {
-  font-size: 4rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.root-previous,
-.root-next {
-  font-size: 1.5rem;
-  opacity: 0.3;
-}
-
-.notes {
-  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
+  padding: 11px 18px;
+  border-bottom: 1.5px solid var(--ink);
 }
 
-.note {
-  border: 2px solid transparent;
-  border-radius: 0.25rem;
-  min-width: 2.5rem;
-  padding: 0.25rem 0.5rem;
-  text-align: center;
+.brand {
+  color: var(--ink);
+  font: 400 18px/1 var(--font-display);
+  text-decoration: none;
 }
 
-.note[aria-current] {
-  border-color: currentcolor;
-  font-weight: 700;
+.brand:hover {
+  color: var(--site);
 }
 
-footer {
-  border-top: 1px solid #8884;
-  font-size: 0.85em;
-  margin-top: 3rem;
-  padding: 1rem 0;
+@media (max-width: 719px) {
+  .sheet {
+    margin: 14px 10px;
+  }
+
+  .masthead {
+    padding: 10px 14px;
+  }
+}
+
+/* ── 5. Footer ─────────────────────────────────────────────────────────── */
+
+.sheet > footer {
+  margin: 0 52px;
+  padding: 16px 0 28px;
+  border-top: 1.5px solid var(--ink);
+  color: var(--ink2);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.sheet > footer a {
+  color: var(--ink2);
+}
+
+@media (max-width: 719px) {
+  .sheet > footer {
+    margin: 0 16px;
+  }
 }
