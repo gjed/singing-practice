@@ -211,7 +211,11 @@ Some facets are written by the author and checked against a fixed vocabulary; ot
 
 The vocabulary lives in `site/data/facets.yaml` with English and Italian labels; `vex lint` rejects any value not listed there. The first `focus` value decides the exercise's folder and its colour, so the songbooks-style category accents still apply.
 
-The Library filter bar shows one chip group per facet, with a count on each chip. Chips combine as OR within a facet and AND across facets, so "range" + "agility" + "beginner" means (range or agility) and beginner. Active filters are written to the URL (`#focus=range&level=beginner`), so a filtered view can be bookmarked or shared.
+Span is the distance from the lowest to the highest sung note of the pattern at its default parameters, measured from the root: within a 3rd is up to 4 semitones, a 5th up to 7, an octave up to 12, beyond is more. Chords and the cue do not count. Length is one run at the exercise's default settings, count-in included: under 2 min is below 120 seconds, 2–5 min up to 300, over 5 min above. `vex build-data` computes both.
+
+"Fits my range" appears only when a range is saved on this device. An exercise fits when its span is no wider than the saved range, in semitones (`span <= highest - lowest`), so the whole pattern can be placed inside the range.
+
+The Library filter bar shows one chip group per facet, with a count on each chip. Chips combine as OR within a facet and AND across facets, so "range" + "agility" + "beginner" means (range or agility) and beginner. Active filters are written to the URL (`#focus=range&level=beginner`), so a filtered view can be bookmarked or shared. A chip's count is the number of exercises that would show if the chip were pressed, given every other filter and the search, so counts do not go down when a second value of the same facet is added.
 
 ### Collections
 
