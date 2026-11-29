@@ -10,5 +10,7 @@
   <a class="made-by" href="https://github.com/gjed" rel="noopener">
     {{ i18n "madeBy" }} <img src="{{ .RelPermalink }}" alt="" width="28" height="28"> <span class="name">gjed</span>
   </a>
+  {{ else }}
+  {{ errorf "brand/gjed-mark.svg is missing: the footer credit needs it" }}
   {{ end }}
 </footer>
