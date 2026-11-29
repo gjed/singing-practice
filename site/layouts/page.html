@@ -1,8 +1,42 @@
 {{ define "main" }}
   {{ $exercise := .Params.exercise }}
   <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a></p>
-  <article>
+  <article
+    data-player
+    data-source="{{ $exercise.source }}"
+    data-samples="{{ "samples/strudel.json" | relURL }}"
+    data-text-loading="{{ i18n "loading" }}"
+    data-text-playing="{{ i18n "playing" }}"
+    data-text-failed="{{ i18n "failed" }}"
+    data-text-invalid="{{ i18n "invalid" }}"
+  >
     <h1>{{ $exercise.title }}</h1>
     {{ with $exercise.description }}<p>{{ . }}</p>{{ end }}
+
+    <p class="controls">
+      <button type="button" data-play>{{ i18n "play" }}</button>
+      <button type="button" data-stop disabled>{{ i18n "stop" }}</button>
+      <label>
+        {{ i18n "noteLabels" }}
+        <select data-labels>
+          <option value="degrees">{{ i18n "labelDegrees" }}</option>
+          <option value="solfege">{{ i18n "labelSolfege" }}</option>
+          <option value="letters">{{ i18n "labelLetters" }}</option>
+        </select>
+      </label>
+    </p>
+    <p role="status" data-status></p>
+
+    <div class="roots" data-roots role="group" aria-label="{{ i18n "currentRoot" }}"></div>
+    <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>
+
+    <details>
+      <summary>{{ i18n "showStrudelCode" }}</summary>
+      <p>{{ i18n "strudelCodeNote" }}</p>
+      <pre><code data-code></code></pre>
+    </details>
   </article>
+  {{ with resources.Get "js/player.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
 {{ end }}

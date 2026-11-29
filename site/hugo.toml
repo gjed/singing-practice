@@ -12,3 +12,6 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
   keepQuotes = true
   keepWhitespace = true
 
+# The player imports the engine and Strudel, which live in the npm workspace above site/.
+[security.node.permissions]
+  allowRead = [".", "../engine", "../node_modules"]

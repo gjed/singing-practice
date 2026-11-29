@@ -16,3 +16,60 @@ body {
   font-size: 0.9em;
   opacity: 0.7;
 }
+
+[data-status] {
+  min-height: 1.5em;
+}
+
+.roots {
+  align-items: baseline;
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  min-height: 5rem;
+}
+
+.root {
+  min-width: 4rem;
+  text-align: center;
+}
+
+.root-current {
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.root-previous,
+.root-next {
+  font-size: 1.5rem;
+  opacity: 0.3;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.note {
+  border: 2px solid transparent;
+  border-radius: 0.25rem;
+  min-width: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+}
+
+.note[aria-current] {
+  border-color: currentcolor;
+  font-weight: 700;
+}
+
+footer {
+  border-top: 1px solid #8884;
+  font-size: 0.85em;
+  margin-top: 3rem;
+  padding: 1rem 0;
+}
