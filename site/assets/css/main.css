@@ -534,14 +534,35 @@ p {
   color: var(--ink);
 }
 
-[data-player],
 [data-my-range] {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
+/* The player is a grid so the Play bar and the settings can move: under the title on a desktop, in a dock
+   fixed to the bottom of the screen on a phone. The dock is a wrapper that vanishes (`display: contents`) until
+   then. One column below 1000px, two above. */
+[data-player] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "controls" "practice" "settings";
+  gap: 24px 32px;
+}
+
+@media (min-width: 1000px) {
+  [data-player] {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas: "head head" "controls controls" "practice settings";
+  }
+}
+
+.dock {
+  display: contents;
+}
+
 .player-head {
+  grid-area: head;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -563,6 +584,7 @@ p {
 }
 
 .controls {
+  grid-area: controls;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -604,15 +626,8 @@ p {
   cursor: not-allowed;
 }
 
-.player-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 32px;
-}
-
 .practice {
-  flex: 999 1 560px;
+  grid-area: practice;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -636,6 +651,13 @@ p {
   text-transform: uppercase;
 }
 
+.position {
+  margin-left: auto;
+  color: var(--accent);
+  font: 400 10.5px/1.5 var(--font-text);
+  letter-spacing: 0.22em;
+}
+
 [data-status],
 .status {
   min-height: 1.5em;
@@ -643,6 +665,12 @@ p {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.now {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
 }
 
 .roots {
@@ -669,53 +697,203 @@ p {
   font-size: 26px;
 }
 
-.notes {
+.vowel {
+  font: italic 400 30px/1.2 var(--font-text);
+}
+
+.vowel-inline {
+  margin-left: auto;
+}
+
+.vowel-row {
+  display: none;
+}
+
+/* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come quiet. */
+.progress {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-height: 74px;
-  margin: 0;
-  padding: 16px;
-  list-style: none;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.progress[hidden] {
+  display: none;
+}
+
+.tick {
+  flex: 1;
+  min-width: 1px;
+  height: 9px;
+  background: var(--rule);
+}
+
+.tick[data-state="done"] {
+  background: var(--ink);
+}
+
+.tick[data-state="current"] {
+  height: 18px;
+  background: var(--accent);
+}
+
+/* The staff places a note by its scale step above the root (see staff.ts): the lines are steps 0, 2, 4, 6, 8 and
+   script sets --low and --high to the lowest and highest step of the run, so the box fits it. A note's own
+   --x and --w are percentages of the notes' width, --s its step and --n the steps a glide covers above that. */
+.staff {
+  --step: 16px;
+  --pad: 31px;
+  --box: 26px;
+  --low: 0;
+  --high: 8;
+  --notes-left: 2%;
+  --notes-right: 2%;
+  position: relative;
+  height: calc(2 * var(--pad) + (var(--high) - var(--low)) * var(--step));
   background: var(--card);
   border: 1.5px solid var(--ink);
 }
 
+.staff.has-cue {
+  --notes-left: 21%;
+}
+
+.staff-line,
+.ledger {
+  position: absolute;
+  top: calc(var(--pad) + (var(--high) - var(--s)) * var(--step));
+  height: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.staff-line {
+  left: 0;
+  right: 0;
+}
+
+.ledger {
+  left: calc(var(--notes-left) + (100% - var(--notes-left) - var(--notes-right)) * var(--x) / 100 - 4px);
+  width: calc((100% - var(--notes-left) - var(--notes-right)) * var(--w) / 100 + 6px);
+  border-top-color: var(--ink2);
+}
+
+.cue {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: 1.5%;
+  width: 17%;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--ink2);
+  color: var(--ink2);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.notes {
+  position: absolute;
+  inset: 0 var(--notes-right) 0 var(--notes-left);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .note {
-  display: inline-flex;
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  width: calc(var(--w) * 1% - 2px);
+  top: calc(var(--pad) + (var(--high) - var(--s)) * var(--step) - var(--box) / 2);
+  height: calc(var(--box) + var(--n) * var(--step));
+  display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  min-height: 40px;
-  padding: 4px 10px;
+  padding: 0 4px 0 8px;
+  overflow: hidden;
   border: 1.5px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
-.note[aria-current] {
+.note[aria-current],
+.cue[aria-current] {
+  border-style: solid;
+  border-color: var(--ink);
   background: var(--accent);
   color: var(--site-ink);
   box-shadow: 4px 4px 0 var(--site);
   transform: translate(-2px, -2px);
 }
 
+.note[aria-current] {
+  overflow: visible;
+}
+
 .labels {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
-.labels label,
+.labels .chip-label {
+  margin-right: 6px;
+}
+
+.chip-label,
 .field label,
 .params label {
   color: var(--ink2);
   font-size: 10.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.labels .chip-label {
+  letter-spacing: 0.2em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 7px 10px;
+  border: 1.5px solid var(--ink2);
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  font: 400 10.5px/1.2 var(--font-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--site);
+  background: var(--site);
+  color: var(--site-ink);
+}
+
+.link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--site);
+  cursor: pointer;
+  font: 400 10.5px/1.5 var(--font-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.link-button:hover {
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 select,
@@ -742,8 +920,15 @@ input[type="checkbox"] {
 }
 
 .settings {
-  flex: 1 1 300px;
+  grid-area: settings;
   min-width: 0;
+}
+
+.sheet-toggle {
+  display: none;
+}
+
+.settings-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -763,6 +948,13 @@ fieldset {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.legend-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 legend {
@@ -882,6 +1074,10 @@ output {
     padding: 16px;
   }
 
+  [data-player] {
+    gap: 14px;
+  }
+
   .player-head {
     gap: 4px;
   }
@@ -890,14 +1086,8 @@ output {
     font-size: 30px;
   }
 
-  .controls button {
-    flex: 1;
-    min-height: 56px;
-    font-size: 13px;
-  }
-
-  .player-grid {
-    gap: 24px;
+  .practice {
+    gap: 14px;
   }
 
   .roots {
@@ -922,6 +1112,175 @@ output {
   .settings {
     padding-top: 12px;
     border-top: 1.5px solid var(--ink);
+  }
+}
+
+/* A phone. The Play bar and the settings sit in a dock fixed to the bottom: a big Play or Stop button (only the
+   one that applies is shown), and under it the settings as a bottom sheet that the Settings bar opens. The page
+   leaves room under its end for the closed dock. */
+@media (max-width: 600px) {
+  body:has([data-player]) {
+    padding-bottom: 132px;
+  }
+
+  [data-player] {
+    grid-template-areas: "head" "practice";
+  }
+
+  .now {
+    justify-content: center;
+  }
+
+  .vowel-inline {
+    display: none;
+  }
+
+  .vowel-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .vowel-row .vowel {
+    font-size: 26px;
+  }
+
+  .progress {
+    gap: 3px;
+  }
+
+  .tick {
+    height: 8px;
+  }
+
+  .tick[data-state="current"] {
+    height: 16px;
+  }
+
+  .staff {
+    --step: 11px;
+    --pad: 22px;
+    --box: 24px;
+    --notes-left: 4%;
+    --notes-right: 4%;
+  }
+
+  .staff.has-cue {
+    --notes-left: 22%;
+  }
+
+  .cue {
+    left: 2%;
+    width: 18%;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .note {
+    justify-content: center;
+    padding: 0 2px;
+    font-size: 12px;
+  }
+
+  .note[aria-current],
+  .cue[aria-current] {
+    box-shadow: 3px 3px 0 var(--site);
+  }
+
+  .chip {
+    min-height: 40px;
+  }
+
+  .dock {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+  }
+
+  .controls {
+    padding: 12px 16px;
+    border-top: 1.5px solid var(--ink);
+  }
+
+  .controls button {
+    flex: 1;
+    min-height: 56px;
+    font-size: 13px;
+  }
+
+  .controls button:disabled {
+    display: none;
+  }
+
+  .controls .button-secondary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--site-ink);
+  }
+
+  .settings {
+    padding: 0;
+    border-top: 1.5px solid var(--ink);
+    background: var(--card);
+  }
+
+  .sheet-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .sheet-title {
+    color: var(--ink2);
+    font-size: 10.5px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .sheet-title::after {
+    content: " ▴" / "";
+  }
+
+  .sheet-toggle[aria-expanded="true"] .sheet-title::after {
+    content: " ▾" / "";
+  }
+
+  .settings-body {
+    display: none;
+    max-height: 60vh;
+    padding: 4px 16px 16px;
+    overflow-y: auto;
+  }
+
+  .settings[data-open] .settings-body {
+    display: flex;
+  }
+
+  /* The Settings bar already says it; the legend keeps the fieldset's name for screen readers only. */
+  .legend-row {
+    justify-content: flex-end;
+  }
+
+  .legend-row > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

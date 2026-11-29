@@ -9,7 +9,9 @@ import type { Exercise, Param, Settings, SettingsLayer, SettingsLayers } from "@
  * back to what the run will really use.
  *
  * The fixed controls come from the page markup (`data-setting`); the `{param}` controls are made here, one
- * per declaration: a native select for a list, a native range input for a range.
+ * per declaration: a native select for a list, a native range input for a range. A control can also be a group
+ * of chip buttons (an element with `data-setting` holding `button[data-value]`): the one whose value the run
+ * has is `aria-pressed`, and pressing another applies its value like any other control.
  */
 
 export interface Panel {
@@ -33,6 +35,10 @@ export interface PanelOptions {
 }
 
 type Field = HTMLInputElement | HTMLSelectElement;
+type Control = Field | HTMLElement;
+
+const isField = (control: Control): control is Field =>
+  control instanceof HTMLInputElement || control instanceof HTMLSelectElement;
 
 /** The voice whose range is exactly `start` to `end`, or `""`. */
 export function voiceOf(settings: Pick<Settings, "start" | "end">): string {
@@ -58,6 +64,11 @@ export function settingText(settings: Settings, key: string): string | undefined
     default:
       return Object.hasOwn(settings.params, key) ? settings.params[key] : undefined;
   }
+}
+
+/** `A2–E4 · 100 bpm · up–down`: the settings that matter at a glance, for the collapsed bottom sheet on a phone. */
+export function settingsSummary(settings: Pick<Settings, "start" | "end" | "tempo">, bpm: string, direction: string): string {
+  return `${formatNote(settings.start)}–${formatNote(settings.end)} · ${bpm.replace("{n}", String(settings.tempo))} · ${direction}`;
 }
 
 /** Whether a resolved run holds the value the singer asked for in `key`. */
@@ -99,8 +110,8 @@ function paramControl(param: Param, id: string): { control: HTMLElement; field: 
 export function createPanel(options: PanelOptions): Panel {
   const { root, exercise, below = {}, onChange, ignoredText = "" } = options;
   const status = root.querySelector<HTMLElement>("[data-settings-status]");
-  const fields = new Map<string, Field>();
-  for (const field of root.querySelectorAll<Field>("[data-setting]")) fields.set(field.dataset["setting"] ?? "", field);
+  const fields = new Map<string, Control>();
+  for (const field of root.querySelectorAll<HTMLElement>("[data-setting]")) fields.set(field.dataset["setting"] ?? "", field);
 
   const container = root.querySelector<HTMLElement>("[data-params]");
   exercise.params.forEach((param, index) => {
@@ -114,6 +125,12 @@ export function createPanel(options: PanelOptions): Panel {
 
   function render(settings: Settings): void {
     for (const [key, field] of fields) {
+      if (!isField(field)) {
+        const value = settingText(settings, key);
+        for (const chip of field.querySelectorAll<HTMLButtonElement>("button[data-value]"))
+          chip.setAttribute("aria-pressed", String(chip.dataset["value"] === value));
+        continue;
+      }
       if (key === "voice") field.value = voiceOf(settings);
       else if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = settingText(settings, key) === "on";
       else field.value = settingText(settings, key) ?? field.value;
@@ -160,6 +177,11 @@ export function createPanel(options: PanelOptions): Panel {
   });
   root.addEventListener("change", (event) => {
     if (!isRange(event)) onField(event);
+  });
+  root.addEventListener("click", (event) => {
+    const chip = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-value]") : null;
+    const key = chip?.closest<HTMLElement>("[data-setting]")?.dataset["setting"];
+    if (chip && key && chip.dataset["value"] !== undefined) apply({ [key]: chip.dataset["value"] });
   });
   root.addEventListener("submit", (event) => event.preventDefault());
 

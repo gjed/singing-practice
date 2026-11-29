@@ -33,6 +33,15 @@ other = "Stop"
 [noteLabels]
 other = "Note labels"
 
+[labelChipDegrees]
+other = "1 3 5"
+
+[labelChipSolfege]
+other = "do mi sol"
+
+[labelChipLetters]
+other = "C E G"
+
 [labelDegrees]
 other = "Degrees (1 3 5)"
 
@@ -94,10 +103,10 @@ other = "Up"
 other = "Down"
 
 [directionUpDown]
-other = "Up, then down"
+other = "Up–down"
 
 [directionDownUp]
-other = "Down, then up"
+other = "Down–up"
 
 [settingCue]
 other = "Play the cue before each repetition"
@@ -185,6 +194,25 @@ other = "Notes of this repetition"
 
 [nowSinging]
 other = "Now singing"
+
+[runProgress]
+other = "Run progress"
+
+# {n} is the repetition being sung and {total} the number of repetitions in the run.
+[runPosition]
+other = "{n} of {total}"
+
+[vowel]
+other = "Vowel"
+
+[cue]
+other = "Cue"
+
+[useMyRange]
+other = "Use my range"
+
+[noSavedRange]
+other = "No range saved yet. Set one on the My range page."
 
 [loading]
 other = "Loading the piano…"

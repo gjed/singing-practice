@@ -4,7 +4,9 @@ import { eventLabel, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
 import { keyBelongsTo, nudge } from "./keys";
 import { savedRange, searchWith, urlLayer } from "./layers";
-import { createPanel } from "./panel";
+import { createPanel, settingsSummary } from "./panel";
+import { loadRange } from "./range";
+import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
 import { screenWake } from "./wake-lock";
 
 /*
@@ -17,6 +19,10 @@ import { screenWake } from "./wake-lock";
  * the panel at once. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
  * (localStorage), the URL query, and the panel, which writes its values back into the query with
  * `replaceState`. The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
+ *
+ * The practice view follows the run through the engine's `onEvent`: the repetition's notes on the staff
+ * (staff.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
+ * On a phone the settings are a bottom sheet that the Settings bar opens and closes; Escape closes it.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
@@ -34,10 +40,19 @@ function start(page: HTMLElement): void {
   const text = (name: string) => page.dataset[name] ?? "";
   const playButton = must<HTMLButtonElement>(page, "[data-play]");
   const stopButton = must<HTMLButtonElement>(page, "[data-stop]");
-  const modeSelect = must<HTMLSelectElement>(page, "[data-labels]");
+  const modeButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-label-mode]")];
   const status = must<HTMLElement>(page, "[data-status]");
   const rootsView = must<HTMLElement>(page, "[data-roots]");
   const notesView = must<HTMLElement>(page, "[data-notes]");
+  const staffView = must<HTMLElement>(page, "[data-staff]");
+  const progressView = must<HTMLElement>(page, "[data-progress]");
+  const positionView = must<HTMLElement>(page, "[data-position]");
+  const vowelViews = [...page.querySelectorAll<HTMLElement>("[data-vowel]")];
+  const summaryView = must<HTMLElement>(page, "[data-summary]");
+  const sheet = must<HTMLElement>(page, "[data-sheet]");
+  const sheetToggle = must<HTMLButtonElement>(page, "[data-sheet-toggle]");
+  const useRangeButton = must<HTMLButtonElement>(page, "[data-use-range]");
+  const settingsStatus = must<HTMLElement>(page, "[data-settings-status]");
   const code = must<HTMLElement>(page, "[data-code]");
 
   const parsed = parse(page.dataset["source"] ?? "");
@@ -51,13 +66,9 @@ function start(page: HTMLElement): void {
   /** Everything one run needs, from one set of settings. */
   const planOf = (settings: Settings) => {
     const events = expand(exercise, settings);
-    return {
-      settings,
-      events,
-      roots: rootsOf(events),
-      scale: scaleOf(settings),
-      sung: events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide"),
-    };
+    const scale = scaleOf(settings);
+    const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
+    return { settings, events, roots: rootsOf(events), scale, sung, geometry: staffGeometry(sung, scale) };
   };
   type Plan = ReturnType<typeof planOf>;
 
@@ -72,6 +83,7 @@ function start(page: HTMLElement): void {
     onChange(settings, layer) {
       next = planOf(settings);
       code.textContent = toStrudelCode(next.events, next.settings);
+      showSummary(settings);
       if (!playing) idle();
       // The address follows the panel, so a reload or a shared link keeps the settings. No history entry. Safari
       // throws once `replaceState` runs too often, and the run must not depend on the address.
@@ -86,8 +98,16 @@ function start(page: HTMLElement): void {
   next = shown = planOf(panel.settings());
   code.textContent = toStrudelCode(next.events, next.settings);
 
+  /** The collapsed bottom sheet's one line: the range, the tempo and the direction now in the panel. */
+  function showSummary(settings: Settings): void {
+    const direction = page.querySelector('[data-setting="direction"] [aria-pressed="true"]')?.textContent ?? settings.direction;
+    summaryView.textContent = settingsSummary(settings, text("textBpm"), direction);
+  }
+  showSummary(next.settings);
+
   const chips = new Map<Event, HTMLElement>();
-  let mode = modeSelect.value as LabelMode;
+  let cueBox: HTMLElement | undefined;
+  let mode: LabelMode = "degrees";
   let repetition = 0;
   let current: Event | undefined;
 
@@ -107,27 +127,105 @@ function start(page: HTMLElement): void {
     );
   }
 
+  const isSung = (event: Event | undefined): event is NoteEvent | GlideEvent =>
+    event?.kind === "note" || event?.kind === "glide";
+
+  /** The cue is the chord that sounds before the first note of its repetition; a chord under the notes is not. */
+  const isCue = (event: Event): boolean =>
+    event.kind === "chord" && event.time < (shown.geometry.starts[event.repetition] ?? 0);
+
+  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, vars: Record<string, number> = {}) => {
+    const created = document.createElement(tag);
+    created.className = className;
+    for (const [name, value] of Object.entries(vars)) created.style.setProperty(`--${name}`, String(value));
+    return created;
+  };
+
   function renderNotes(): void {
     chips.clear();
+    const { geometry, scale } = shown;
     const root = shown.roots[repetition];
-    const items = shown.sung
-      .filter((event) => event.repetition === repetition)
-      .map((event) => {
-        const item = document.createElement("li");
-        item.className = "note";
-        item.textContent = root === undefined ? "" : eventLabel(event, root, shown.scale, mode);
-        if (event === current) item.setAttribute("aria-current", "true");
-        chips.set(event, item);
-        return item;
+    const placed = placeRepetition(shown.sung, repetition, geometry, scale);
+    const hasCue = shown.settings.cue && exercise.cue !== undefined;
+    staffView.style.setProperty("--low", String(geometry.low));
+    staffView.style.setProperty("--high", String(geometry.high));
+    staffView.classList.toggle("has-cue", hasCue);
+
+    const decoration: HTMLElement[] = STAFF_LINES.map((step) => element("span", "staff-line", { s: step }));
+    const items = placed.map(({ event, step, toStep, left, width }) => {
+      const top = Math.max(step, toStep ?? step);
+      for (const ledger of new Set([...ledgerSteps(step), ...ledgerSteps(toStep ?? step)]))
+        decoration.push(element("span", "ledger", { x: left, w: width, s: ledger }));
+      const item = element("li", event.kind === "glide" ? "note note-glide" : "note", {
+        x: left,
+        w: width,
+        s: top,
+        n: Math.abs((toStep ?? step) - step),
       });
+      item.textContent = root === undefined ? "" : eventLabel(event, root, scale, mode);
+      if (event === current) item.setAttribute("aria-current", "true");
+      chips.set(event, item);
+      return item;
+    });
     notesView.replaceChildren(...items);
+
+    cueBox = undefined;
+    if (hasCue && exercise.cue) {
+      cueBox = element("div", "cue");
+      cueBox.textContent = `${text("textCue")} [${exercise.cue.numeral}${exercise.cue.quality}]`;
+      if (current && isCue(current)) cueBox.setAttribute("aria-current", "true");
+      decoration.push(cueBox);
+    }
+    staffView.replaceChildren(...decoration, notesView);
+  }
+
+  function renderProgress(): void {
+    const total = shown.roots.length;
+    progressView.replaceChildren(
+      ...tickStates(total, repetition).map((state, index) => {
+        const tick = element("span", "tick");
+        tick.dataset["state"] = state;
+        const root = shown.roots[index];
+        if (root !== undefined) tick.title = rootLabel(root, mode);
+        return tick;
+      }),
+    );
+    positionView.textContent = total > 0 ? positionText(repetition, total) : "";
+    progressView.hidden = total === 0;
+    progressView.setAttribute("aria-valuemax", String(total));
+    progressView.setAttribute("aria-valuenow", String(repetition + 1));
+    progressView.setAttribute(
+      "aria-valuetext",
+      text("textPosition").replace("{n}", String(repetition + 1)).replace("{total}", String(total)),
+    );
+  }
+
+  /** The syllable of the note sounding, or of the first note of the repetition while nothing sounds yet. */
+  function renderVowel(): void {
+    const sounding = isSung(current) ? current : shown.sung.find((event) => event.repetition === repetition);
+    const syllable = sounding?.syllable;
+    for (const view of vowelViews) view.textContent = syllable === undefined ? "" : `“${syllable}”`;
   }
 
   function show(rep: number, event?: Event): void {
     repetition = rep;
     current = event;
     renderRoots();
+    renderProgress();
     renderNotes();
+    renderVowel();
+  }
+
+  /** Moves the sounding mark to `event` without redrawing the repetition. */
+  function sound(event: Event): void {
+    if (current) {
+      chips.get(current)?.removeAttribute("aria-current");
+      if (isCue(current)) cueBox?.removeAttribute("aria-current");
+    }
+    current = event;
+    chips.get(event)?.setAttribute("aria-current", "true");
+    if (isCue(event)) cueBox?.setAttribute("aria-current", "true");
+    renderVowel();
   }
 
   // Whether a run is going or loading, from Play to its end or Stop.
@@ -139,15 +237,40 @@ function start(page: HTMLElement): void {
     playing = false;
     awake.off();
     shown = next;
+    // A disabled button gives up the focus, so it goes to the one that takes over: Space and Tab carry on from there.
+    const toPlay = document.activeElement === stopButton;
     playButton.disabled = false;
     stopButton.disabled = true;
+    if (toPlay) playButton.focus();
     status.textContent = "";
     show(0);
   }
 
-  modeSelect.addEventListener("change", () => {
-    mode = modeSelect.value as LabelMode;
-    show(repetition, current);
+  for (const button of modeButtons)
+    button.addEventListener("click", () => {
+      mode = button.dataset["labelMode"] as LabelMode;
+      for (const other of modeButtons) other.setAttribute("aria-pressed", String(other === button));
+      show(repetition, current);
+    });
+
+  useRangeButton.addEventListener("click", () => {
+    const saved = loadRange();
+    if (saved) panel.apply({ start: saved.start, end: saved.end });
+    else settingsStatus.textContent = text("textNoRange");
+  });
+
+  const setSheet = (open: boolean) => {
+    sheet.toggleAttribute("data-open", open);
+    sheetToggle.setAttribute("aria-expanded", String(open));
+  };
+  sheetToggle.addEventListener("click", () => setSheet(sheetToggle.getAttribute("aria-expanded") !== "true"));
+  sheet.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !sheet.hasAttribute("data-open")) return;
+    setSheet(false);
+    sheetToggle.focus();
+  });
+  document.addEventListener("click", (event) => {
+    if (sheet.hasAttribute("data-open") && !sheet.contains(event.target as Node | null)) setSheet(false);
   });
 
   let player: Player | undefined;
@@ -162,11 +285,7 @@ function start(page: HTMLElement): void {
     created.onEvent((event) => {
       if (event.kind === "click") return;
       if (event.repetition !== repetition) show(event.repetition, event);
-      else {
-        if (current) chips.get(current)?.removeAttribute("aria-current");
-        current = event;
-        chips.get(event)?.setAttribute("aria-current", "true");
-      }
+      else sound(event);
     });
     created.onEnd(idle);
     player = created;
@@ -178,8 +297,10 @@ function start(page: HTMLElement): void {
     playing = true;
     const plan = (shown = next);
     show(0);
+    const toStop = document.activeElement === playButton;
     playButton.disabled = true;
     stopButton.disabled = false;
+    if (toStop) stopButton.focus();
     status.textContent = text("textLoading");
     try {
       const ready = await ensurePlayer();
