@@ -709,7 +709,7 @@ p {
   display: none;
 }
 
-/* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come quiet. */
+/* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come an ink2 outline. */
 .progress {
   display: flex;
   align-items: flex-end;
@@ -724,7 +724,7 @@ p {
   flex: 1;
   min-width: 1px;
   height: 9px;
-  background: var(--rule);
+  box-shadow: inset 0 0 0 1px var(--ink2);
 }
 
 .tick[data-state="done"] {
@@ -1494,7 +1494,6 @@ output {
 
 .facet-chip.is-zero[aria-pressed="false"] {
   border-style: dashed;
-  opacity: 0.7;
 }
 
 .facet-count {
