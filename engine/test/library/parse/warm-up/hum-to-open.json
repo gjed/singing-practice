@@ -1,0 +1,327 @@
+{
+  "ok": true,
+  "exercise": {
+    "title": "Hum to open",
+    "translations": {
+      "title": {
+        "it": "Dal mugolio all'apertura"
+      },
+      "description": {
+        "it": "Parti da un mugolio a bocca chiusa, poi apri su \"ah\" senza cambiare altezza"
+      }
+    },
+    "facets": {
+      "focus": [
+        "warm-up"
+      ],
+      "technique": [
+        "hum"
+      ],
+      "level": "beginner"
+    },
+    "defaults": [
+      {
+        "key": "start",
+        "value": "C3",
+        "keySpan": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 17
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 18,
+          "endLine": 8,
+          "endColumn": 20
+        },
+        "span": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 20
+        }
+      },
+      {
+        "key": "end",
+        "value": "G4",
+        "keySpan": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 24
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 25,
+          "endLine": 8,
+          "endColumn": 27
+        },
+        "span": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 27
+        }
+      },
+      {
+        "key": "tempo",
+        "value": "80",
+        "keySpan": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 33
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 34,
+          "endLine": 8,
+          "endColumn": 36
+        },
+        "span": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 36
+        }
+      },
+      {
+        "key": "step",
+        "value": "+2",
+        "keySpan": {
+          "line": 8,
+          "column": 37,
+          "endLine": 8,
+          "endColumn": 41
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 42,
+          "endLine": 8,
+          "endColumn": 44
+        },
+        "span": {
+          "line": 8,
+          "column": 37,
+          "endLine": 8,
+          "endColumn": 44
+        }
+      }
+    ],
+    "params": [],
+    "pattern": [
+      {
+        "kind": "chord",
+        "numeral": "I",
+        "degree": 1,
+        "quality": "",
+        "span": {
+          "line": 10,
+          "column": 1,
+          "endLine": 10,
+          "endColumn": 4
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 1,
+          "octave": 0,
+          "span": {
+            "line": 10,
+            "column": 5,
+            "endLine": 10,
+            "endColumn": 6
+          }
+        },
+        "duration": {
+          "numerator": 2,
+          "denominator": 1,
+          "span": {
+            "line": 10,
+            "column": 9,
+            "endLine": 10,
+            "endColumn": 11
+          }
+        },
+        "span": {
+          "line": 10,
+          "column": 5,
+          "endLine": 10,
+          "endColumn": 11
+        },
+        "syllable": "mm"
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 1,
+          "octave": 0,
+          "span": {
+            "line": 10,
+            "column": 12,
+            "endLine": 10,
+            "endColumn": 13
+          }
+        },
+        "duration": {
+          "numerator": 2,
+          "denominator": 1,
+          "span": {
+            "line": 10,
+            "column": 16,
+            "endLine": 10,
+            "endColumn": 18
+          }
+        },
+        "span": {
+          "line": 10,
+          "column": 12,
+          "endLine": 10,
+          "endColumn": 18
+        },
+        "syllable": "ah"
+      },
+      {
+        "kind": "bar",
+        "span": {
+          "line": 10,
+          "column": 19,
+          "endLine": 10,
+          "endColumn": 20
+        }
+      },
+      {
+        "kind": "rest",
+        "duration": {
+          "numerator": 4,
+          "denominator": 1,
+          "span": {
+            "line": 10,
+            "column": 22,
+            "endLine": 10,
+            "endColumn": 24
+          }
+        },
+        "span": {
+          "line": 10,
+          "column": 21,
+          "endLine": 10,
+          "endColumn": 24
+        }
+      }
+    ],
+    "directives": [
+      {
+        "name": "title",
+        "span": {
+          "line": 1,
+          "column": 1,
+          "endLine": 1,
+          "endColumn": 21
+        }
+      },
+      {
+        "name": "title",
+        "span": {
+          "line": 2,
+          "column": 1,
+          "endLine": 2,
+          "endColumn": 37
+        },
+        "lang": "it"
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 3,
+          "column": 1,
+          "endLine": 3,
+          "endColumn": 93
+        }
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 4,
+          "column": 1,
+          "endLine": 4,
+          "endColumn": 94
+        },
+        "lang": "it"
+      },
+      {
+        "name": "focus",
+        "span": {
+          "line": 5,
+          "column": 1,
+          "endLine": 5,
+          "endColumn": 17
+        }
+      },
+      {
+        "name": "technique",
+        "span": {
+          "line": 6,
+          "column": 1,
+          "endLine": 6,
+          "endColumn": 17
+        }
+      },
+      {
+        "name": "level",
+        "span": {
+          "line": 7,
+          "column": 1,
+          "endLine": 7,
+          "endColumn": 18
+        }
+      },
+      {
+        "name": "defaults",
+        "span": {
+          "line": 8,
+          "column": 1,
+          "endLine": 8,
+          "endColumn": 45
+        }
+      },
+      {
+        "name": "cue",
+        "span": {
+          "line": 9,
+          "column": 1,
+          "endLine": 9,
+          "endColumn": 13
+        }
+      }
+    ],
+    "description": "Start on a closed hum, then open the mouth on \"ah\" without changing the pitch",
+    "cue": {
+      "kind": "chord",
+      "numeral": "I",
+      "degree": 1,
+      "quality": "",
+      "span": {
+        "line": 9,
+        "column": 7,
+        "endLine": 9,
+        "endColumn": 12
+      },
+      "duration": {
+        "numerator": 2,
+        "denominator": 1,
+        "span": {
+          "line": 9,
+          "column": 9,
+          "endLine": 9,
+          "endColumn": 11
+        }
+      }
+    }
+  },
+  "errors": []
+}

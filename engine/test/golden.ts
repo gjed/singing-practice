@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { join } from "node:path";
 
 export interface Fixture {
@@ -58,6 +59,29 @@ export function discoverFixtures(dir: string): Discovery {
   return pairFixtureFiles(listFiles(dir), dir);
 }
 
+/** `exercises/<category>/NN-slug.vex` is the exercise `<category>/<slug>`; the prefix only orders it. */
+const LIBRARY_PATH = /^([^/]+)\/\d{2}-([^/]+)\.vex$/;
+
+/**
+ * Library exercises are their own fixtures: each `.vex` under `exercisesDir` is paired with
+ * `<jsonDir>/<id>.json`, where the id is the path minus the extension and the `NN-` prefix. The fixture name
+ * is the id (`range/major-arpeggio`). A `.json` with no exercise behind it is an orphan.
+ */
+export function discoverLibrary(exercisesDir: string, jsonDir: string): Discovery {
+  const fixtures = listFiles(exercisesDir)
+    .flatMap((path) => {
+      const match = LIBRARY_PATH.exec(path);
+      return match ? [{ name: `${match[1]}/${match[2]}`, vexPath: join(exercisesDir, path) }] : [];
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((entry) => ({ ...entry, jsonPath: join(jsonDir, `${entry.name}.json`) }));
+  const ids = new Set(fixtures.map((fixture) => fixture.name));
+  const orphanJson = listFiles(jsonDir)
+    .filter((path) => path.endsWith(".json") && !ids.has(path.slice(0, -5)))
+    .sort();
+  return { fixtures, orphanJson };
+}
+
 /** Round-trips through JSON so the comparison sees exactly what would be written to disk. */
 export function normalize(value: unknown): unknown {
   const text = JSON.stringify(value);
@@ -87,6 +111,7 @@ export async function runFixture(
   const source = readFileSync(fixture.vexPath, "utf8");
   const actual = normalize(await transform(source, { name: fixture.name, vexPath: fixture.vexPath }));
   if (update) {
+    mkdirSync(dirname(fixture.jsonPath), { recursive: true });
     writeFileSync(fixture.jsonPath, serialize(actual));
     return { status: "written" };
   }
