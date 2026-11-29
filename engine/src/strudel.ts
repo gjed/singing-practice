@@ -231,19 +231,23 @@ export function buildPattern(core: StrudelCore, events: readonly Event[], settin
   return { pattern, cps: settings.tempo / 60 / Math.max(cycleBeats, 1), cycleBeats };
 }
 
-/** Characters that stay out of a displayed string whatever they are: they are written as `\uXXXX`. */
-const ALWAYS_ESCAPED = /[`$<>&\u2028\u2029]/g;
+/**
+ * Characters that stay out of a displayed string whatever they are, written as `\uXXXX`: both quotes, the
+ * backslash, the characters that open a template, a placeholder, a tag or an entity, control characters, line
+ * separators and lone surrogates.
+ */
+const ESCAPED =
+  /[\\'"`$<>&\u0000-\u001f\u007f-\u009f\u2028\u2029]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 /**
- * A JavaScript string literal for `text`, safe to show and to paste anywhere. `JSON.stringify` quotes it and
- * escapes quotes, backslashes and control characters; the characters that open a template placeholder, a
- * template, a tag or an entity are then escaped as well, so no text can end the literal or start code.
+ * A single-quoted JavaScript string literal for `text`, safe to show and to paste anywhere. It is single
+ * quoted because the Strudel REPL turns every double-quoted string into mini-notation. Nothing in `text` can
+ * end the literal or start code: every character that could is written as `\uXXXX`, which the literal reads
+ * back as the same character.
  */
 export function stringLiteral(text: string): string {
-  return JSON.stringify(text).replace(
-    ALWAYS_ESCAPED,
-    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
+  const escaped = text.replace(ESCAPED, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return `'${escaped}'`;
 }
 
 function literal(value: string | number): string {
