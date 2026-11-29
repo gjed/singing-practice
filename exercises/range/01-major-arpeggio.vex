@@ -1,5 +1,7 @@
 {title: Major arpeggio}
-{description: Warm up the middle voice on an open vowel}
+{title.it: Arpeggio maggiore}
+{description: Open "ah" through the middle voice}
+{description.it: "Ah" aperta lungo la voce centrale}
 {focus: range, warm-up}
 {technique: legato}
 {level: beginner}

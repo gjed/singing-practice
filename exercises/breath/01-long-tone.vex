@@ -1,0 +1,15 @@
+{title: Long tone}
+{title.it: Nota lunga}
+{description: Hold one steady note on "ah" and keep the air even to the end}
+{description.it: Tieni una nota ferma su "ah" e mantieni il fiato regolare fino alla fine}
+{focus: breath}
+{technique: legato}
+{level: beginner}
+{defaults: start=C3 end=C4 tempo=60 step=+3}
+{param: length = 8 | 12 | 16}
+{vowel: ah}
+{cue: [I:2]}
+[I]
+{if length=8} 1:8 {end}
+{if length=12} 1:12 {end}
+{if length=16} 1:16 {end}

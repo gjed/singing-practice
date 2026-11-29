@@ -1,0 +1,10 @@
+{title: Hum to open}
+{title.it: Dal mugolio all'apertura}
+{description: Start on a closed hum, then open the mouth on "ah" without changing the pitch}
+{description.it: Parti da un mugolio a bocca chiusa, poi apri su "ah" senza cambiare altezza}
+{focus: warm-up}
+{technique: hum}
+{level: beginner}
+{defaults: start=C3 end=G4 tempo=80 step=+2}
+{cue: [I:2]}
+[I] 1/mm:2 1/ah:2 | r:4
