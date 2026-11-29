@@ -39,6 +39,14 @@ describe("computeFacets span", () => {
     expect(facets(`${source}\n{defaults: scale=minor}`).semitones).toBe(3);
   });
 
+  it("reports the lowest and highest sung note from the root, below it as negative", () => {
+    expect(facets("[I] 1 3 5")).toMatchObject({ lowest: 0, highest: 7 });
+    expect(facets("[I] 8 9 10")).toMatchObject({ lowest: 12, highest: 16, semitones: 4 });
+    expect(facets("[I] 5, 1 3")).toMatchObject({ lowest: -5, highest: 4, semitones: 9 });
+    expect(facets("[I] 1~8")).toMatchObject({ lowest: 0, highest: 12 });
+    expect(facets("{cue: [I]}\n[V7] 3").highest).toBe(4);
+  });
+
   it("ignores chords and the cue, and is 0 for one pitch", () => {
     expect(facets("{cue: [I]}\n[I] 3").semitones).toBe(0);
     expect(facets("[I] 1 3\n[V] 1").semitones).toBe(4);

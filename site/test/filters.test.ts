@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { chipCount, emptyFilters, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
+import { chipCount, emptyFilters, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
 import type { FacetId, Filters, Item } from "../assets/js/filters";
 
-const item = (text: string, semitones: number, facets: Partial<Record<FacetId, string[]>>): Item => ({
+const item = (text: string, highest: number, facets: Partial<Record<FacetId, string[]>>, lowest = 0): Item => ({
   text,
-  semitones,
+  lowest,
+  highest,
   facets: { focus: [], level: [], technique: [], voice: ["any"], span: [], length: [], ...facets },
 });
 
@@ -45,6 +46,19 @@ describe("matches", () => {
     expect(shown(filters({}, { fits: true }), 7)).toEqual(["Major arpeggio", "Five-note scale", "Agilità lenta"]);
     expect(shown(filters({}, { fits: true }), 16)).toHaveLength(5);
     expect(shown(filters({}, { fits: true }), undefined)).toHaveLength(5);
+  });
+});
+
+describe("fitsRange", () => {
+  it("needs the highest note within the range width, since roots start at the saved low", () => {
+    // 8 9 10 sits 12 to 16 semitones above its root: a span of 4, but no root fits a 4-semitone range
+    expect(fitsRange(item("8 9 10", 16, {}, 12), 4)).toBe(false);
+    expect(fitsRange(item("1 3 5", 7, {}), 7)).toBe(true);
+    expect(fitsRange(item("1 3 5", 7, {}), 6)).toBe(false);
+  });
+
+  it("rejects a pattern that reaches below its root, which would leave the saved low", () => {
+    expect(fitsRange(item("5, 1 3", 4, {}, -5), 12)).toBe(false);
   });
 });
 

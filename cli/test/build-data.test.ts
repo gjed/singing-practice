@@ -57,7 +57,7 @@ describe("buildData", () => {
       description: "Listed after the first",
       translations: { title: { it: "Secondo" }, description: { it: "Dopo il primo" } },
       facets: { focus: ["range", "warm-up"], technique: ["legato"], level: "beginner", voice: "any" },
-      computed: { span: "fifth", length: "short", semitones: 7, seconds: 35 },
+      computed: { span: "fifth", length: "short", semitones: 7, lowest: 0, highest: 7, seconds: 35 },
       defaults: { tempo: "90", scale: "minor" },
       params: [
         { name: "scale", kind: "options", values: ["major", "minor"] },
@@ -69,7 +69,7 @@ describe("buildData", () => {
 
   it("computes span and length per exercise", () => {
     const computed = Object.fromEntries(data.exercises.map((e) => [e.id, e.computed]));
-    expect(computed["warm-up/siren"]).toMatchObject({ span: "octave", length: "short", semitones: 12, seconds: 64 });
+    expect(computed["warm-up/siren"]).toMatchObject({ span: "octave", length: "short", semitones: 12, lowest: 0, highest: 12, seconds: 64 });
     expect(computed["misc/lonely"]).toMatchObject({ span: "third", length: "short", semitones: 0 });
   });
 

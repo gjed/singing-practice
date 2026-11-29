@@ -11,8 +11,9 @@ export type FacetId = (typeof FACETS)[number];
 /** What the filters need to know about one exercise. A facet it has no value for is an empty list. */
 export interface Item {
   facets: Record<FacetId, string[]>;
-  /** Semitones from the lowest to the highest sung note of the pattern (computed by `vex build-data`). */
-  semitones: number;
+  /** The lowest and highest sung note in semitones from the root, negative below it (computed by `vex build-data`). */
+  lowest: number;
+  highest: number;
   /** Title and description, as shown. */
   text: string;
 }
@@ -33,11 +34,14 @@ export const isActive = (filters: Filters): boolean =>
 export const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**
- * "Fits my range": the exercise can be sung inside the saved range. The span is the distance from the lowest
- * to the highest sung note, so the rule is that it is no wider than the range, `span <= high - low` in
- * semitones. The player then places the root so that the whole pattern lies inside the range.
+ * "Fits my range": a run with the saved range as its start and end sings every note inside the range. The
+ * player does not move the root to fit the pattern: roots start at the saved low, and a root is dropped when
+ * its highest sung note would pass the saved high. So the pattern must not reach below its root
+ * (`lowest >= 0`, the engine would allow it but the note would leave the range) and must not rise above the
+ * range width (`highest <= width`, which is also what keeps the run from being empty). `width` is the saved
+ * high minus the saved low, in semitones.
  */
-export const fitsRange = (item: Item, width: number): boolean => item.semitones <= width;
+export const fitsRange = (item: Item, width: number): boolean => item.lowest >= 0 && item.highest <= width;
 
 type Skip = FacetId | "fits" | undefined;
 
