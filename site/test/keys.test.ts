@@ -1,0 +1,51 @@
+import { parse, resolveSettings } from "@singing-practice/engine";
+import { describe, expect, it } from "vitest";
+import { keyBelongsTo, nudge } from "../assets/js/keys";
+
+const run = { tempo: 100, start: 48, end: 60 };
+
+describe("nudge", () => {
+  it("moves the tempo by 5 and stops at the limits", () => {
+    expect(nudge("ArrowUp", run)).toEqual({ tempo: "105" });
+    expect(nudge("ArrowDown", run)).toEqual({ tempo: "95" });
+    expect(nudge("ArrowUp", { ...run, tempo: 298 })).toEqual({ tempo: "300" });
+    expect(nudge("ArrowDown", { ...run, tempo: 22 })).toEqual({ tempo: "20" });
+  });
+
+  it("moves start and end together by a semitone", () => {
+    expect(nudge("ArrowRight", run)).toEqual({ start: "C#3", end: "C#4" });
+    expect(nudge("ArrowLeft", run)).toEqual({ start: "B2", end: "B3" });
+  });
+
+  it("gives values the engine takes, and leaves other keys alone", () => {
+    const e = parse("{title: T}\n1 3 5\n");
+    if (!e.ok) throw new Error("parse");
+    const settings = resolveSettings(e.exercise);
+    const patch = nudge("ArrowRight", settings);
+    expect(resolveSettings(e.exercise, { panel: patch })).toMatchObject({ start: settings.start + 1, end: settings.end + 1 });
+    expect(nudge("a", run)).toBeUndefined();
+    expect(nudge(" ", run)).toBeUndefined();
+  });
+});
+
+describe("keyBelongsTo", () => {
+  it("leaves every key to form fields", () => {
+    for (const tagName of ["INPUT", "select", "TEXTAREA"]) {
+      expect(keyBelongsTo({ tagName }, " ")).toBe(true);
+      expect(keyBelongsTo({ tagName }, "ArrowUp")).toBe(true);
+    }
+    expect(keyBelongsTo({ tagName: "DIV", isContentEditable: true }, "ArrowLeft")).toBe(true);
+  });
+
+  it("leaves only Space to a button, a link or a summary", () => {
+    for (const tagName of ["BUTTON", "A", "SUMMARY"]) {
+      expect(keyBelongsTo({ tagName }, " ")).toBe(true);
+      expect(keyBelongsTo({ tagName }, "ArrowUp")).toBe(false);
+    }
+  });
+
+  it("takes the keys for the page anywhere else", () => {
+    expect(keyBelongsTo(null, " ")).toBe(false);
+    expect(keyBelongsTo({ tagName: "BODY" }, " ")).toBe(false);
+  });
+});

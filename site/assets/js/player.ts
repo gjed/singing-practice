@@ -2,6 +2,7 @@ import { createPlayer, expand, parse, toStrudelCode } from "@singing-practice/en
 import type { Event, GlideEvent, NoteEvent, Player, Settings } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
+import { keyBelongsTo, nudge } from "./keys";
 import { savedRange, searchWith, urlLayer } from "./layers";
 import { createPanel } from "./panel";
 
@@ -14,7 +15,7 @@ import { createPanel } from "./panel";
  * and the next Play uses the new ones. While nothing plays, the roots, the notes and the Strudel code follow
  * the panel at once. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
  * (localStorage), the URL query, and the panel, which writes its values back into the query with
- * `replaceState`.
+ * `replaceState`. The keyboard shortcuts are in keys.ts.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
@@ -163,10 +164,10 @@ function start(page: HTMLElement): void {
     return created;
   }
 
-  playButton.addEventListener("click", async () => {
+  async function play(): Promise<void> {
     const mine = ++run;
     playing = true;
-    shown = next;
+    const plan = (shown = next);
     show(0);
     playButton.disabled = true;
     stopButton.disabled = false;
@@ -175,19 +176,38 @@ function start(page: HTMLElement): void {
       const ready = await ensurePlayer();
       if (mine !== run) return;
       status.textContent = text("textPlaying");
-      await ready.play(shown.events, shown.settings);
+      await ready.play(plan.events, plan.settings);
     } catch (error) {
       console.error(error);
       if (mine !== run) return;
       idle();
       status.textContent = text("textFailed");
     }
-  });
+  }
 
-  stopButton.addEventListener("click", () => {
+  function stop(): void {
     run++;
     player?.stop();
     idle();
+  }
+
+  playButton.addEventListener("click", play);
+  stopButton.addEventListener("click", stop);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (keyBelongsTo(event.target as Element | null, event.key)) return;
+    if (event.key === " ") {
+      event.preventDefault();
+      if (playing) stop();
+      else void play();
+      return;
+    }
+    const patch = nudge(event.key, panel.settings());
+    if (patch) {
+      event.preventDefault();
+      panel.apply(patch);
+    }
   });
 
   idle();

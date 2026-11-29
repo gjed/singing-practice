@@ -17,7 +17,7 @@
     {{ with $exercise.description }}<p>{{ . }}</p>{{ end }}
 
     <p class="controls">
-      <button type="button" data-play>{{ i18n "play" }}</button>
+      <button type="button" data-play aria-keyshortcuts="Space">{{ i18n "play" }}</button>
       <button type="button" data-stop disabled>{{ i18n "stop" }}</button>
       <label>
         {{ i18n "noteLabels" }}
@@ -88,6 +88,16 @@
       <p>{{ i18n "settingsNote" }}</p>
       <p role="status" data-settings-status></p>
     </form>
+
+    <section aria-labelledby="keyboard-heading">
+      <h2 id="keyboard-heading">{{ i18n "keyboard" }}</h2>
+      <ul>
+        <li>{{ i18n "keySpace" }}</li>
+        <li>{{ i18n "keyTempo" }}</li>
+        <li>{{ i18n "keyRange" }}</li>
+      </ul>
+      <p>{{ i18n "keyScope" }}</p>
+    </section>
 
     <div class="roots" data-roots role="group" aria-label="{{ i18n "currentRoot" }}"></div>
     <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>

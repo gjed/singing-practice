@@ -1,0 +1,48 @@
+import { formatNote } from "@singing-practice/engine";
+import type { Settings, SettingsLayer } from "@singing-practice/engine";
+
+/*
+ * Keyboard shortcuts of the player page:
+ *
+ * - Space plays, or stops a run.
+ * - Up and down arrows change the tempo by `TEMPO_STEP` beats per minute.
+ * - Left and right arrows move the whole range, start and end together, down or up a semitone.
+ *
+ * They do nothing while the focus is somewhere that uses the key itself: a form field (a text box, a select
+ * or a slider reads the arrows, a checkbox reads space), or a button, link or summary, which Space clicks.
+ */
+
+export const TEMPO_STEP = 5;
+const TEMPO_MIN = 20;
+const TEMPO_MAX = 300;
+
+interface Target {
+  tagName?: string;
+  isContentEditable?: boolean;
+  getAttribute?(name: string): string | null;
+}
+
+/** Whether the focused element reads `key` itself, so the page must leave it alone. */
+export function keyBelongsTo(target: Target | null, key: string): boolean {
+  if (!target) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName?.toUpperCase();
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return true;
+  return key === " " && (tag === "BUTTON" || tag === "A" || tag === "SUMMARY" || target.getAttribute?.("role") === "button");
+}
+
+/** The panel values an arrow key sets, or `undefined` for a key that is no nudge. */
+export function nudge(key: string, settings: Pick<Settings, "tempo" | "start" | "end">): SettingsLayer | undefined {
+  switch (key) {
+    case "ArrowUp":
+      return { tempo: String(Math.min(TEMPO_MAX, settings.tempo + TEMPO_STEP)) };
+    case "ArrowDown":
+      return { tempo: String(Math.max(TEMPO_MIN, settings.tempo - TEMPO_STEP)) };
+    case "ArrowLeft":
+      return { start: formatNote(settings.start - 1), end: formatNote(settings.end - 1) };
+    case "ArrowRight":
+      return { start: formatNote(settings.start + 1), end: formatNote(settings.end + 1) };
+    default:
+      return undefined;
+  }
+}
