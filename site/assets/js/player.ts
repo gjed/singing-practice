@@ -2,6 +2,7 @@ import { createPlayer, expand, parse, toStrudelCode } from "@singing-practice/en
 import type { Event, GlideEvent, NoteEvent, Player, Settings } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
+import { savedRange, searchWith, urlLayer } from "./layers";
 import { createPanel } from "./panel";
 
 /*
@@ -11,7 +12,9 @@ import { createPanel } from "./panel";
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
  * and the next Play uses the new ones. While nothing plays, the roots, the notes and the Strudel code follow
- * the panel at once.
+ * the panel at once. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
+ * (localStorage), the URL query, and the panel, which writes its values back into the query with
+ * `replaceState`.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
@@ -62,8 +65,12 @@ function start(page: HTMLElement): void {
   const panel = createPanel({
     root: must<HTMLElement>(page, "[data-settings]"),
     exercise,
+    below: { saved: savedRange(), url: urlLayer(location.search) },
     ignoredText: text("textIgnored"),
-    onChange(settings) {
+    onChange(settings, layer) {
+      // The address follows the panel, so a reload or a shared link keeps the settings. No history entry.
+      const query = searchWith(location.search, layer);
+      history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
       next = planOf(settings);
       code.textContent = toStrudelCode(next.events, next.settings);
       if (!playing) idle();
