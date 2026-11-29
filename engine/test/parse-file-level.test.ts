@@ -85,7 +85,12 @@ describe("file-level errors", () => {
     expect(defaults("start=C4 end=C3")).toEqual(["range-order 2:21"]);
     expect(defaults("start=C4 end=C4")).toEqual([]);
     expect(defaults("end=C3 start=D3")).toEqual(["range-order 2:12"]);
-    expect(defaults("voice=tenor start=D5")).toEqual([]);
+    expect(defaults("voice=tenor start=D5")).toEqual(["range-order 2:24"]);
+    expect(defaults("voice=bass start=E4")).toEqual(["range-order 2:23"]);
+    expect(defaults("voice=bass end=D2")).toEqual(["range-order 2:23"]);
+    expect(defaults("voice=tenor start=D4")).toEqual([]);
+    expect(defaults("voice=tenor end=D4 start=C3")).toEqual([]);
+    expect(defaults("voice=tenor")).toEqual([]);
     expect(defaults("start=Bb2 end=A#2")).toEqual([]);
     expect(defaults("start=Cb4 end=B3")).toEqual([]);
   });

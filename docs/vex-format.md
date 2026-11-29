@@ -247,7 +247,7 @@ A rule of thumb: if changing a value changes which exercise it is, it belongs in
 - `step` is always positive. The `direction` setting decides which way the roots run.
 - A bar for `count-in` is `{meter}` beats, or 4 beats without `{meter}`. The panel shows `1bar` as "1 bar".
 - `voice` and `cue` here are settings. They are not the `voice` facet directive and the `{cue}` directive, which are separate things.
-- The preset ranges behind `voice` are not part of the format.
+- The preset ranges behind `voice` are not listed on this page; the engine defines them in `engine/src/voices.ts`. `range-order` uses them (see [File-level errors](#file-level-errors)).
 
 ### Defaults
 
@@ -447,18 +447,18 @@ These run only when the file has no syntax error. Every check runs even if an ea
 
 For example, `{defaults: foo=1 start=G4 end=C4}` gives `unknown-key` at `foo` and `range-order` at `end`.
 
-| Code                     | Condition                                                                                                                                             | Position                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `missing-title`          | No `{title}`                                                                                                                                          | 1:1                                                                                  |
-| `missing-pattern`        | No note and no rest in the file                                                                                                                       | 1:1                                                                                  |
-| `duplicate-directive`    | A directive, translation or `{param}` name that appears twice, or a `{defaults}` key that appears twice                                               | The `{` of the second directive, or the second key                                   |
-| `reserved-param-name`    | A parameter named like a setting                                                                                                                      | The parameter name                                                                   |
-| `conflicting-directives` | `{vowel}` and `{param: vowel}` in one file                                                                                                            | The `{` of the later one                                                             |
-| `unknown-key`            | A `{defaults}` key that is neither a setting nor a declared parameter                                                                                 | The key                                                                              |
-| `invalid-param-value`    | A `{defaults}` pair or an `{if}` whose value the parameter does not allow                                                                             | The value                                                                            |
-| `range-order`            | `{defaults}` puts `start` above `end`. A lone `start` or `end` is compared with the built-in value of the other. Not checked when `voice` is also set | The `end` key, or the only bound that is set                                         |
-| `unknown-param`          | An `{if}` that names an undeclared parameter                                                                                                          | The name                                                                             |
-| `bar-length`             | With `{meter}`, a bar that does not add up to the meter                                                                                               | The token that ends the bar: `\|`, `{if}`, `{else}`, `{end}`, or the end of the line |
+| Code                     | Condition                                                                                                                                         | Position                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `missing-title`          | No `{title}`                                                                                                                                      | 1:1                                                                                  |
+| `missing-pattern`        | No note and no rest in the file                                                                                                                   | 1:1                                                                                  |
+| `duplicate-directive`    | A directive, translation or `{param}` name that appears twice, or a `{defaults}` key that appears twice                                           | The `{` of the second directive, or the second key                                   |
+| `reserved-param-name`    | A parameter named like a setting                                                                                                                  | The parameter name                                                                   |
+| `conflicting-directives` | `{vowel}` and `{param: vowel}` in one file                                                                                                        | The `{` of the later one                                                             |
+| `unknown-key`            | A `{defaults}` key that is neither a setting nor a declared parameter                                                                             | The key                                                                              |
+| `invalid-param-value`    | A `{defaults}` pair or an `{if}` whose value the parameter does not allow                                                                         | The value                                                                            |
+| `range-order`            | `{defaults}` puts `start` above `end`. A lone `start` or `end` is compared with the built-in value of the other. `voice` fills a bound left unset | The `end` key, or the only bound that is set                                         |
+| `unknown-param`          | An `{if}` that names an undeclared parameter                                                                                                      | The name                                                                             |
+| `bar-length`             | With `{meter}`, a bar that does not add up to the meter                                                                                           | The token that ends the bar: `\|`, `{if}`, `{else}`, `{end}`, or the end of the line |
 
 ## Reserved
 
