@@ -143,6 +143,13 @@ describe("vex lint", () => {
     ]);
   });
 
+  it("still reports a category.yaml path under a folder that does not exist", () => {
+    expect(vex(["lint", "exercises/typo/category.yaml"])).toMatchObject({
+      lines: ["exercises/typo/category.yaml:1:1: error: not a file"],
+      code: 1,
+    });
+  });
+
   it("reports YAML errors with their position", () => {
     // Written at run time: a committed file with a YAML error would fail the repository's check-yaml hook.
     const root = path.join(here, ".tmp-scratch");

@@ -478,7 +478,7 @@ function select(options: LintOptions, findings: Finding[]): Target[] {
       categories.add(category);
       targets.push({ file: categoryFile, kind: "category" });
     }
-    if (file === categoryFile && !existsSync(absolute)) continue;
+    if (file === categoryFile && category !== undefined && categories.has(category) && !existsSync(absolute)) continue;
     if (!existsSync(absolute) || !statSync(absolute).isFile()) {
       findings.push({ file: toPosix(given), line: 1, column: 1, severity: "error", message: "not a file" });
     } else if (/^exercises\/.+\.vex$/.test(file)) {
