@@ -1,0 +1,26 @@
+{
+  "piano": {
+    "a1": "piano/A1.mp3",
+    "c2": "piano/C2.mp3",
+    "d#2": "piano/Ds2.mp3",
+    "f#2": "piano/Fs2.mp3",
+    "a2": "piano/A2.mp3",
+    "c3": "piano/C3.mp3",
+    "d#3": "piano/Ds3.mp3",
+    "f#3": "piano/Fs3.mp3",
+    "a3": "piano/A3.mp3",
+    "c4": "piano/C4.mp3",
+    "d#4": "piano/Ds4.mp3",
+    "f#4": "piano/Fs4.mp3",
+    "a4": "piano/A4.mp3",
+    "c5": "piano/C5.mp3",
+    "d#5": "piano/Ds5.mp3",
+    "f#5": "piano/Fs5.mp3",
+    "a5": "piano/A5.mp3",
+    "c6": "piano/C6.mp3",
+    "d#6": "piano/Ds6.mp3",
+    "f#6": "piano/Fs6.mp3",
+    "a6": "piano/A6.mp3",
+    "c7": "piano/C7.mp3"
+  }
+}
