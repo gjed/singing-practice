@@ -32,7 +32,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          CHANGED=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          CHANGED=$(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")
           echo "Changed files:"
           echo "$CHANGED"
 
