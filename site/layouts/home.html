@@ -1,6 +1,7 @@
 {{ define "main" }}
   <h1>{{ i18n "siteTitle" }}</h1>
   <p>{{ i18n "siteTagline" }}</p>
+  <p><a href="{{ "my-range/" | relURL }}">{{ i18n "myRange" }}</a></p>
   {{ $pages := dict }}
   {{ range .Site.RegularPages }}
     {{ $pages = merge $pages (dict .Params.exercise.id .) }}

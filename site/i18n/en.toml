@@ -9,6 +9,9 @@ other = "Pick an exercise and press play. Each one runs in any key."
 [library]
 other = "Library"
 
+[myRange]
+other = "My range"
+
 [play]
 other = "Play"
 
@@ -104,6 +107,48 @@ other = "That value was not used: it does not fit the settings around it. A star
 
 [settingsNote]
 other = "Changes apply the next time you press Play. A run in progress is not interrupted."
+
+[rangeIntro]
+other = "Set the lowest and highest note you sing comfortably. Every exercise then starts and ends inside it, unless a link or the settings panel says otherwise."
+
+[rangeLowest]
+other = "Lowest comfortable note"
+
+[rangeHighest]
+other = "Highest comfortable note"
+
+[rangeSave]
+other = "Save my range"
+
+[rangeClear]
+other = "Clear my range"
+
+[rangeStored]
+other = "Your range stays on this device. Nothing is sent anywhere."
+
+[rangeCurrent]
+other = "Saved range: {start} to {end}."
+
+[rangeNone]
+other = "No range saved. Each exercise uses its own start and end."
+
+[rangeSaved]
+other = "Saved."
+
+[rangeCleared]
+other = "Cleared. Each exercise uses its own start and end again."
+
+[rangeInvalidStart]
+other = "The lowest note is not a note name. Use a name such as C3 or Bb2."
+
+[rangeInvalidEnd]
+other = "The highest note is not a note name. Use a name such as C4 or F#4."
+
+[rangeStartAboveEnd]
+other = "The lowest note cannot be above the highest note."
+
+[rangeStorage]
+other = "This browser would not store the range."
 
 [keyboard]
 other = "Keyboard"

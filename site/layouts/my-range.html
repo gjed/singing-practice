@@ -1,0 +1,39 @@
+{{ define "main" }}
+  <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a></p>
+  <article
+    data-my-range
+    data-text-current="{{ i18n "rangeCurrent" }}"
+    data-text-none="{{ i18n "rangeNone" }}"
+    data-text-saved="{{ i18n "rangeSaved" }}"
+    data-text-cleared="{{ i18n "rangeCleared" }}"
+    data-text-invalid-start="{{ i18n "rangeInvalidStart" }}"
+    data-text-invalid-end="{{ i18n "rangeInvalidEnd" }}"
+    data-text-start-above-end="{{ i18n "rangeStartAboveEnd" }}"
+    data-text-storage="{{ i18n "rangeStorage" }}"
+  >
+    <h1>{{ i18n "myRange" }}</h1>
+    <p>{{ i18n "rangeIntro" }}</p>
+    <p data-range-current role="status"></p>
+
+    <form data-range-form>
+      <p id="range-hint">{{ i18n "noteHint" }}</p>
+      <p>
+        <label for="range-start">{{ i18n "rangeLowest" }}</label>
+        <input type="text" id="range-start" data-range-start aria-describedby="range-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+      </p>
+      <p>
+        <label for="range-end">{{ i18n "rangeHighest" }}</label>
+        <input type="text" id="range-end" data-range-end aria-describedby="range-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+      </p>
+      <p>
+        <button type="submit">{{ i18n "rangeSave" }}</button>
+        <button type="button" data-range-clear disabled>{{ i18n "rangeClear" }}</button>
+      </p>
+      <p role="status" data-range-status></p>
+    </form>
+    <p>{{ i18n "rangeStored" }}</p>
+  </article>
+  {{ with resources.Get "js/my-range.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}
