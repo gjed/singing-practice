@@ -5,6 +5,7 @@ import type { LabelMode } from "./labels";
 import { keyBelongsTo, nudge } from "./keys";
 import { savedRange, searchWith, urlLayer } from "./layers";
 import { createPanel } from "./panel";
+import { screenWake } from "./wake-lock";
 
 /*
  * The player page. The page carries the exercise's `.vex` text and the URL of the sample map; everything
@@ -15,7 +16,7 @@ import { createPanel } from "./panel";
  * and the next Play uses the new ones. While nothing plays, the roots, the notes and the Strudel code follow
  * the panel at once. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
  * (localStorage), the URL query, and the panel, which writes its values back into the query with
- * `replaceState`. The keyboard shortcuts are in keys.ts.
+ * `replaceState`. The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
@@ -127,8 +128,11 @@ function start(page: HTMLElement): void {
   // Whether a run is going or loading, from Play to its end or Stop.
   let playing = false;
 
+  const awake = screenWake();
+
   function idle(): void {
     playing = false;
+    awake.off();
     shown = next;
     playButton.disabled = false;
     stopButton.disabled = true;
@@ -177,6 +181,7 @@ function start(page: HTMLElement): void {
       if (mine !== run) return;
       status.textContent = text("textPlaying");
       await ready.play(plan.events, plan.settings);
+      if (mine === run && playing) awake.on();
     } catch (error) {
       console.error(error);
       if (mine !== run) return;
