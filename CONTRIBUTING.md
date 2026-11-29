@@ -2,9 +2,9 @@
 
 How to add or fix a vocal exercise, and how PRs are handled in this repo.
 
-The engine, CLI and site are still being built, so `make lint` is the only
-command to run before you open a PR. Other commands are documented by the
-changes that introduce them.
+The engine, CLI and site are still being built. Run `make all` before you open
+a PR: it type-checks, lints every exercise and collection, and runs the tests.
+Other commands are documented by the changes that introduce them.
 
 ## Checking your changes
 
@@ -16,11 +16,9 @@ make lint FILES="exercises/range/01-major-arpeggio.vex collections/daily-warm-up
 make lint
 ```
 
-The first form checks only the files you name. The full run currently fails on
-two ids in `collections/daily-warm-up.yaml` that have no exercise yet
-(`warm-up/lip-trill` and `breath/long-tone`); ignore those until the exercises
-land. Each problem is one line, `file:line:column: error: message` or
-`file:line:column: warning: message`. The command fails when there is any error. Warnings, such as a missing Italian
+The first form checks only the files you name. Each problem is one line,
+`file:line:column: error: message` or `file:line:column: warning: message`. The
+command fails when there is any error. Warnings, such as a missing Italian
 title, do not fail it, but fix them where you can. The facet values it accepts
 are listed in `site/data/facets.yaml` and the languages in
 `site/data/languages.yaml`.
@@ -51,12 +49,16 @@ files under `exercises/` for working examples.
 1. Create `exercises/<category>/NN-exercise-slug.vex`.
 1. Write the metadata directives (`title`, `focus`, `level`, `technique`, and
    so on) and the pattern, following [docs/vex-format.md](docs/vex-format.md).
+1. Run `UPDATE_GOLDEN=1 make test` to write the expected output of the new
+   exercise under `engine/test/library/`, and commit those files with it.
 1. Commit: `feat(exercises): add <exercise title>`.
 1. Open a PR (see below).
 
 ## Fixing an exercise
 
 1. Edit the `.vex` file.
+1. Run `UPDATE_GOLDEN=1 make test` and review the diff of the expected output
+   under `engine/test/library/`.
 1. Commit: `fix(exercises): <what was wrong>`.
 1. Open a PR.
 
