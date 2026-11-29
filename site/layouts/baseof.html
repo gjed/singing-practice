@@ -10,12 +10,14 @@
   {{ end }}
 </head>
 <body>
-  <header>
-    <a href="{{ "" | relURL }}">{{ i18n "siteTitle" }}</a>
-  </header>
-  <main>
-    {{ block "main" . }}{{ end }}
-  </main>
-  {{ partial "footer.html" . }}
+  <div class="sheet">
+    <header class="masthead">
+      <a class="brand" href="{{ "" | relURL }}">{{ i18n "siteTitle" }}</a>
+    </header>
+    <main>
+      {{ block "main" . }}{{ end }}
+    </main>
+    {{ partial "footer.html" . }}
+  </div>
 </body>
 </html>
