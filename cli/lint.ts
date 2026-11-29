@@ -25,6 +25,8 @@ export interface LintOptions {
 
 export const FACETS = ["focus", "technique", "level", "voice"] as const;
 type Facet = (typeof FACETS)[number];
+/** Facets the build computes from the pattern. They are labelled in facets.yaml but never written in a .vex file. */
+export const COMPUTED_FACETS = ["span", "length"] as const;
 
 interface Vocabulary {
   languages: string[];
@@ -117,7 +119,7 @@ function loadFacets(root: string, languages: string[], add: Add): Record<Facet, 
     return facets;
   }
   const top = doc.contents;
-  for (const facet of FACETS) {
+  for (const facet of [...FACETS, ...COMPUTED_FACETS]) {
     const node = top.get(facet, true) as Node | undefined;
     if (!isMap(node)) {
       const { line, column } = yamlPosition(lc, node ?? top);
@@ -131,7 +133,7 @@ function loadFacets(root: string, languages: string[], add: Add): Record<Facet, 
         add(line, column, "error", `a ${facet} value must be text`);
         continue;
       }
-      facets[facet].add(value);
+      if (facet !== "span" && facet !== "length") facets[facet].add(value);
       const labels = pair.value as Node | null;
       if (!isMap(labels)) {
         add(line, column, "error", `"${value}" needs a label for each language (${languages.join(", ")})`);

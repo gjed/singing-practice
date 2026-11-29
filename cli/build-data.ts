@@ -3,11 +3,16 @@ import path from "node:path";
 import { parse } from "@singing-practice/engine";
 import type { Exercise } from "@singing-practice/engine";
 import { parse as parseYaml } from "yaml";
+import { computeFacets } from "./computed.js";
+import type { ComputedFacets } from "./computed.js";
 import { exerciseId, lint } from "./lint.js";
 import type { Finding } from "./lint.js";
 
 /** Where `vex build-data` writes, relative to the repository root. Hugo reads it as `site.Data.exercises`. */
 export const OUTPUT = "site/data/exercises.json";
+
+/** The facets of the filter bar, in order. "Fits my range" is not here: it depends on the singer. */
+const FILTER_FACETS = ["focus", "level", "technique", "voice", "span", "length"] as const;
 
 type Translations = Record<string, Record<string, string>>;
 
@@ -32,6 +37,8 @@ export interface SiteExercise {
   description?: string;
   translations: Exercise["translations"];
   facets: Exercise["facets"];
+  /** Span and length, worked out from the pattern (see computed.ts). */
+  computed: ComputedFacets;
   /** The `{defaults}` pairs as written, `{ start: "C3", tempo: "100" }`. */
   defaults: Record<string, string>;
   params: SiteParam[];
@@ -39,7 +46,15 @@ export interface SiteExercise {
   source: string;
 }
 
+/** One facet of the filter bar with its values in the order of `site/data/facets.yaml`. */
+export interface SiteFacet {
+  id: (typeof FILTER_FACETS)[number];
+  values: { id: string; labels: Record<string, string> }[];
+}
+
 export interface SiteData {
+  /** The filter vocabulary, one entry per facet in the order of the filter bar. Hugo sorts maps, so order lives here. */
+  facets: SiteFacet[];
   /** In the order of the focus vocabulary of `site/data/facets.yaml`, then alphabetical. */
   categories: SiteCategory[];
   /** Grouped by category in `categories` order, then by file name inside a category. */
@@ -86,6 +101,14 @@ function categoryOrder(root: string, folders: string[]): string[] {
   return [...folders].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
+function loadFacets(root: string): SiteFacet[] {
+  const vocabulary = (readYaml(root, "site/data/facets.yaml") ?? {}) as Record<string, Record<string, Record<string, string>>>;
+  return FILTER_FACETS.map((id) => ({
+    id,
+    values: Object.entries(vocabulary[id] ?? {}).map(([value, labels]) => ({ id: value, labels })),
+  }));
+}
+
 function siteParams(exercise: Exercise): SiteParam[] {
   return exercise.params.map((param) =>
     param.kind === "options"
@@ -126,13 +149,14 @@ export function buildData(root: string): BuildResult {
         ...(exercise.description === undefined ? {} : { description: exercise.description }),
         translations: exercise.translations,
         facets: exercise.facets,
+        computed: computeFacets(exercise),
         defaults: Object.fromEntries(exercise.defaults.map((pair) => [pair.key, pair.value])),
         params: siteParams(exercise),
         source,
       });
     }
   }
-  return { ok: true, data: { categories, exercises }, findings };
+  return { ok: true, data: { facets: loadFacets(root), categories, exercises }, findings };
 }
 
 export const serialize = (data: SiteData): string => `${JSON.stringify(data, null, 2)}\n`;
