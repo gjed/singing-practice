@@ -68,7 +68,7 @@ jobs:
       - run: npm ci
 
       - name: Typecheck and run the tests
-        run: make all
+        run: make typecheck test
 
   lint:
     name: Lint exercises and collections
