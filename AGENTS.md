@@ -51,7 +51,9 @@ used in URLs. The prefix only orders exercises inside a category.
 The code is licensed under AGPL-3.0 (`LICENSE`). The gjed branding under
 `brand/` is proprietary and not covered by the AGPL. The piano samples under
 `site/static/samples/` are CC BY 3.0 (credit in
-`site/static/samples/piano/ATTRIBUTION.md`) and not covered by the AGPL.
+`site/static/samples/piano/ATTRIBUTION.md`) and not covered by the AGPL. The fonts
+under `site/static/fonts/` are Special Elite (Apache 2.0) and Courier Prime (SIL OFL 1.1),
+with their licence files beside them, and not covered by the AGPL.
 
 ## Security
 
