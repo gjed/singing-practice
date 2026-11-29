@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { formatGithub } from "../lint.js";
 import { run } from "../vex.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -136,11 +137,30 @@ describe("vex lint", () => {
     expect(result.code).toBe(1);
   });
 
+  it("prints GitHub annotations with --format github and keeps the exit code", () => {
+    const result = vex(["lint", "--format", "github", "exercises/range/02-no-italian.vex", "exercises/range/03-bad-facets.vex"]);
+    expect(result.lines).toEqual([
+      "::warning file=exercises/range/02-no-italian.vex,line=1,col=1::missing title.it translation, the site falls back to English",
+      "::warning file=exercises/range/02-no-italian.vex,line=2,col=1::missing description.it translation, the site falls back to English",
+      '::error file=exercises/range/03-bad-facets.vex,line=3,col=16::unknown focus value "falsetto" (known: warm-up, agility, range)',
+      '::error file=exercises/range/03-bad-facets.vex,line=4,col=21::unknown technique value "whistle" (known: legato)',
+      '::error file=exercises/range/03-bad-facets.vex,line=5,col=9::unknown level value "expert" (known: beginner)',
+    ]);
+    expect(result.code).toBe(1);
+    expect(formatGithub({ file: "a:b,c.vex", line: 2, column: 3, severity: "error", message: "100%\nnext" })).toBe(
+      "::error file=a%3Ab%2Cc.vex,line=2,col=3::100%25%0Anext",
+    );
+    expect(vex(["lint", "--format", "github", "exercises/range/02-no-italian.vex"]).code).toBe(0);
+    expect(vex(["lint", "--format", "text", "exercises/range/01-clean.vex"]).lines).toEqual([]);
+  });
+
   it("prints usage and exits 2 for anything but lint", () => {
     expect(vex([]).code).toBe(2);
     expect(vex(["build"]).code).toBe(2);
     expect(vex(["lint", "--fix"]).code).toBe(2);
     expect(vex(["lint", "--root"]).code).toBe(2);
+    expect(vex(["lint", "--format"]).code).toBe(2);
+    expect(vex(["lint", "--format", "xml"]).code).toBe(2);
   });
 });
 
