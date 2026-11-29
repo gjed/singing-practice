@@ -118,7 +118,7 @@ jobs:
       - name: Install Hugo
         env:
           # renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.+)$
-          HUGO_VERSION: 0.170.0
+          HUGO_VERSION: 0.170.1
         run: |
           set -euo pipefail
           curl -fsSL -o hugo.tar.gz \
