@@ -1,0 +1,8 @@
+{{ define "main" }}
+  {{ $exercise := .Params.exercise }}
+  <p><a href="{{ "" | relURL }}">← {{ i18n "library" }}</a></p>
+  <article>
+    <h1>{{ $exercise.title }}</h1>
+    {{ with $exercise.description }}<p>{{ . }}</p>{{ end }}
+  </article>
+{{ end }}

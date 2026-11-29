@@ -1,0 +1,24 @@
+{{ define "main" }}
+  <h1>{{ i18n "siteTitle" }}</h1>
+  <p>{{ i18n "siteTagline" }}</p>
+  {{ $pages := dict }}
+  {{ range .Site.RegularPages }}
+    {{ $pages = merge $pages (dict .Params.exercise.id .) }}
+  {{ end }}
+  {{ range hugo.Data.exercises.categories }}
+    {{ $category := . }}
+    <section class="category" id="{{ .id }}" style="--accent: {{ .accent }}">
+      <h2>{{ .name }}</h2>
+      {{ with .description }}<p>{{ . }}</p>{{ end }}
+      <ul>
+        {{ range where hugo.Data.exercises.exercises "category" $category.id }}
+          {{ $page := index $pages .id }}
+          <li>
+            <a href="{{ $page.RelPermalink }}">{{ .title }}</a>
+            {{ with .description }}<span class="description">{{ . }}</span>{{ end }}
+          </li>
+        {{ end }}
+      </ul>
+    </section>
+  {{ end }}
+{{ end }}
