@@ -34,34 +34,25 @@
 
 /* ── 2. Tokens ─────────────────────────────────────────────────────────── */
 
-/* The only place a colour is written. Components read these custom properties and nothing else, so a theme
-   never touches the component rules below. Themes are data in the plan: `site/data/themes.yaml` will generate
-   the `:root[data-palette="…"]` and `[data-theme="dark"]` blocks (#12), so none is written by hand here.
-   Until then this block holds the default theme.
+/* No colour is written in this file. Components read the custom properties below and nothing else, so a theme
+   never touches the component rules. The values come from `site/data/themes.yaml`, which `themes.css` renders
+   into `:root[data-palette="…"]` blocks (light) and `:root[data-palette="…"][data-theme="dark"]` blocks (dark);
+   the head script in `_partials/theme-init.html` sets both attributes before first paint. Manuscript is the
+   default, and also what a bare :root gets.
 
-   Values are the default theme, Manuscript (light). The plan fixes desk, paper, ink, site and the band's
-   three colours; the rest are derived the way songbooks derives them:
-     card       the brightest surface, for inputs and boxes that sit on the paper: white.
-     ink2       secondary text: ink lifted toward paper. 5.9:1 on paper, 4.9:1 on desk.
-     rule       hairlines and dividers only; they carry no meaning, so they are quiet (1.4:1 on paper).
-                Anything a singer has to find, such as a control's border, uses ink or ink2.
-     site-ink   ink placed on a site or category-accent fill: the paper colour (7.5:1 on site).
-     band-ink2  secondary text on the band: band-ink dimmed (9.4:1 on band).
-   A category's own colour is not a token: each tile and player page sets `--accent` from category.yaml. */
+   The twelve tokens:
+     desk, paper   the page, and the sheet on it.
+     card          the brightest surface, for inputs and boxes that sit on the paper.
+     ink, ink2     primary and secondary text.
+     rule          hairlines and dividers only; they carry no meaning, so they are quiet. Anything a singer has
+                   to find, such as a control's border, uses ink or ink2.
+     site          the theme's colour: links and the focus ring.
+     site-ink      ink placed on a site or category-accent fill.
+     band, band-ink, band-ink2, band-accent
+                   the masthead band, its text, its secondary text and its accent.
+   A category's own colour is not a token: each tile and player page sets `--accent` from category.yaml, which
+   a theme may override in themes.yaml. */
 :root {
-  --desk: #e9e2d3;
-  --paper: #faf6ee;
-  --card: #ffffff;
-  --ink: #2a1f1a;
-  --ink2: #6b5d52;
-  --rule: #ddd3c2;
-  --site: #8c2f39;
-  --site-ink: #faf6ee;
-  --band: #2b2320;
-  --band-ink: #f3ece2;
-  --band-ink2: #d4c8b8;
-  --band-accent: #f0a3a8;
-
   --font-display: "Special Elite", "Courier Prime", "Courier New", monospace;
   --font-text: "Courier Prime", "Courier New", monospace;
 }

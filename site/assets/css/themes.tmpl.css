@@ -1,0 +1,29 @@
+{{- /* The palette blocks, one light and one dark per theme in site/data/themes.yaml. The default theme's light block
+also answers a bare :root, so a page without the head script (no JavaScript) still has colours. */ -}}
+{{- $tokens := slice "desk" "paper" "card" "ink" "ink2" "rule" "site" "site-ink" "band" "band-ink" "band-ink2" "band-accent" -}}
+{{- $default := hugo.Data.themes.default -}}
+{{- range hugo.Data.themes.themes -}}
+  {{- $theme := . -}}
+  {{- range slice "light" "dark" -}}
+    {{- $mode := . -}}
+    {{- $set := index $theme $mode -}}
+    {{- if not $set }}{{ errorf "themes.yaml: theme %q has no %s token set" $theme.id $mode }}{{ end -}}
+    {{- $selector := printf `:root[data-palette="%s"]` $theme.id -}}
+    {{- if eq $mode "dark" -}}
+      {{- $selector = printf `%s[data-theme="dark"]` $selector -}}
+    {{- else if eq $theme.id $default -}}
+      {{- $selector = printf ":root,\n%s" $selector -}}
+    {{- end }}
+{{ $selector | safeCSS }} {
+  color-scheme: {{ $mode }};
+  {{- range $name := $tokens }}
+  {{- $value := index $set $name }}
+  {{- if not $value }}{{ errorf "themes.yaml: theme %q (%s) has no %q token" $theme.id $mode $name }}{{ end }}
+  --{{ $name }}: {{ $value }};
+  {{- end }}
+  {{- range $category, $colour := $set.accents }}
+  --accent-{{ $category }}: {{ $colour }};
+  {{- end }}
+}
+{{ end -}}
+{{- end -}}

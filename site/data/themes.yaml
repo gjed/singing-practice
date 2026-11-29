@@ -1,0 +1,210 @@
+# The themes. Each has a light and a dark token set over the same 12 tokens, and `site/layouts/themes.css`
+# renders them into :root[data-palette="<id>"] and :root[data-palette="<id>"][data-theme="dark"] blocks.
+# Components read only these tokens, so adding a theme is one entry here with no CSS. Hugo fails the build
+# when an entry lacks a token or a mode.
+#
+# Tokens:
+#   desk, paper, card        surfaces: the page, the sheet on it, and the brightest box that sits on the sheet
+#   ink, ink2                text on those surfaces, primary and secondary
+#   rule                     hairlines and dividers only; they carry no meaning, so they are quiet
+#   site, site-ink           the theme's colour (links, focus ring), and the ink placed on a fill of it
+#   band, band-ink,          the masthead band: its fill, its text, its secondary text and its accent
+#   band-ink2, band-accent
+#
+# Contrast every combination must keep (the CI check for it is issue #19): 4.5:1 for text (ink and ink2 on desk,
+# paper and card; site on paper and card; site-ink on site; band-ink, band-ink2 and band-accent on band) and
+# 3:1 for chrome (the ink border, the site colour's focus ring and band-accent's stamp border, against the
+# surface each sits on). No text sits on the desk, so site only has to reach 3:1 there.
+#
+# Each mode may carry `accents:`, category-accent overrides keyed by category id. A theme uses one when the
+# category's own colour in `exercises/<id>/category.yaml` sits too close to the theme's site colour. The
+# per-theme derivation of every category accent is issue #13.
+#
+# Light values for desk, paper, ink, site and the band come from the plan. Manuscript's dark desk, paper, ink
+# and site are drawn in the plan too. The rest are designed here: the dark variants keep each theme's hue,
+# lift the site colour to the light end of it, and put dark ink on that fill.
+
+default: manuscript
+
+themes:
+  - id: manuscript
+    name: Manuscript
+    light:
+      desk: "#e9e2d3"
+      paper: "#faf6ee"
+      card: "#ffffff"
+      ink: "#2a1f1a"
+      ink2: "#6b5d52"
+      rule: "#ddd3c2"
+      site: "#8c2f39"
+      site-ink: "#faf6ee"
+      band: "#2b2320"
+      band-ink: "#f3ece2"
+      band-ink2: "#d4c8b8"
+      band-accent: "#f0a3a8"
+    dark:
+      desk: "#1a1512"
+      paper: "#241d19"
+      card: "#2e2520"
+      ink: "#f1e9de"
+      ink2: "#b9ab9c"
+      rule: "#3c322b"
+      site: "#f0a3a8"
+      site-ink: "#241d19"
+      band: "#120e0c"
+      band-ink: "#f3ece2"
+      band-ink2: "#d4c8b8"
+      band-accent: "#f0a3a8"
+
+  - id: vermilion
+    name: Vermilion
+    light:
+      desk: "#f4dcd0"
+      paper: "#fff7f2"
+      card: "#ffffff"
+      ink: "#2a1512"
+      ink2: "#74514a"
+      rule: "#ecd3c8"
+      site: "#c2321a"
+      site-ink: "#fff7f2"
+      band: "#3b1410"
+      band-ink: "#fde9df"
+      band-ink2: "#e9c9bb"
+      band-accent: "#ff9b80"
+    dark:
+      desk: "#1d100d"
+      paper: "#281814"
+      card: "#33201b"
+      ink: "#fbe9e1"
+      ink2: "#d0a99d"
+      rule: "#472923"
+      site: "#ff9b80"
+      site-ink: "#281814"
+      band: "#150806"
+      band-ink: "#fde9df"
+      band-ink2: "#e9c9bb"
+      band-accent: "#ff9b80"
+
+  - id: tangerine
+    name: Tangerine
+    light:
+      desk: "#fbd9b8"
+      paper: "#fff8ef"
+      card: "#ffffff"
+      ink: "#2b1a10"
+      ink2: "#7a5232"
+      rule: "#f0d6bd"
+      site: "#b84508"
+      site-ink: "#fff8ef"
+      band: "#4a1f08"
+      band-ink: "#fff1e2"
+      band-ink2: "#f1d3b7"
+      band-accent: "#ffb26b"
+      accents:
+        warm-up: "#8a5d00"
+    dark:
+      desk: "#1e1209"
+      paper: "#291a0f"
+      card: "#352214"
+      ink: "#fdeedd"
+      ink2: "#d3b293"
+      rule: "#4a3320"
+      site: "#ffb26b"
+      site-ink: "#291a0f"
+      band: "#160a03"
+      band-ink: "#fff1e2"
+      band-ink2: "#f1d3b7"
+      band-accent: "#ffb26b"
+      accents:
+        warm-up: "#e0b04a"
+
+  - id: tomato
+    name: Tomato
+    light:
+      desk: "#f7d4cb"
+      paper: "#fffaf7"
+      card: "#ffffff"
+      ink: "#2a1210"
+      ink2: "#7a4a42"
+      rule: "#f0d7d0"
+      site: "#b3261e"
+      site-ink: "#fffaf7"
+      band: "#b3261e"
+      band-ink: "#fff4ef"
+      band-ink2: "#ffdccf"
+      band-accent: "#ffd3a8"
+    dark:
+      desk: "#1f100e"
+      paper: "#2a1714"
+      card: "#361e1a"
+      ink: "#ffeee8"
+      ink2: "#d6aaa1"
+      rule: "#4a2b26"
+      site: "#ff8a7e"
+      site-ink: "#2a1714"
+      band: "#8c1c16"
+      band-ink: "#fff4ef"
+      band-ink2: "#ffdccf"
+      band-accent: "#ffd3a8"
+
+  - id: blood-orange
+    name: Blood orange
+    light:
+      desk: "#fde0cc"
+      paper: "#fff5ec"
+      card: "#ffffff"
+      ink: "#24110b"
+      ink2: "#734a36"
+      rule: "#f2d6c3"
+      site: "#a8320c"
+      site-ink: "#fff5ec"
+      band: "#f97316"
+      band-ink: "#1a0a04"
+      band-ink2: "#3a1708"
+      band-accent: "#4a1205"
+      accents:
+        warm-up: "#8a5d00"
+    dark:
+      desk: "#1c100a"
+      paper: "#281710"
+      card: "#331f16"
+      ink: "#fdebdd"
+      ink2: "#d2ac93"
+      rule: "#4a3022"
+      site: "#ff8a4c"
+      site-ink: "#281710"
+      band: "#f97316"
+      band-ink: "#1a0a04"
+      band-ink2: "#3a1708"
+      band-accent: "#4a1205"
+      accents:
+        warm-up: "#e0b04a"
+
+  - id: songbooks-classic
+    name: Songbooks classic
+    light:
+      desk: "#dde2ee"
+      paper: "#f6f8fc"
+      card: "#ffffff"
+      ink: "#1b2338"
+      ink2: "#515a77"
+      rule: "#d3d9e6"
+      site: "#0e7c87"
+      site-ink: "#f6f8fc"
+      band: "#232c42"
+      band-ink: "#eef1f7"
+      band-ink2: "#c2c9da"
+      band-accent: "#5fd0d8"
+    dark:
+      desk: "#161d2e"
+      paper: "#212a3f"
+      card: "#28324a"
+      ink: "#eaeef7"
+      ink2: "#a3adc7"
+      rule: "#3a4560"
+      site: "#5fd0d8"
+      site-ink: "#161d2e"
+      band: "#0f1524"
+      band-ink: "#eef1f7"
+      band-ink2: "#c2c9da"
+      band-accent: "#5fd0d8"
