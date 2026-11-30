@@ -250,6 +250,13 @@ describe("expand, glides, syllables and rests", () => {
       expect(cue("staccato")[0]).toMatchObject({ duration: 2 });
     });
 
+    it("marks only the shortened notes as detached", () => {
+      const detached = (articulation: string) =>
+        firstRepetition(body(pattern, extra), { params: { articulation } }).map((e) => (e.kind === "note" ? e.detached === true : null));
+      expect(detached("staccato")).toEqual([null, true, true, true, null, true]);
+      expect(detached("legato")).toEqual([null, false, false, false, null, false]);
+    });
+
     it("takes the value from {defaults}", () => {
       const source = body(pattern, `${extra}{defaults: articulation=staccato}\n`);
       expect(firstRepetition(source)[1]).toMatchObject({ kind: "note", duration: 1 });

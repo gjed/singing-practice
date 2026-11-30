@@ -137,6 +137,8 @@ const CLICK = "square";
 const CLICK_NOTE = 84;
 /** Seconds a piano note takes to fade after its duration, so a cut note does not click. */
 const NOTE_RELEASE = 0.25;
+/** The release of a staccato note: short, so the tail does not fill the silence the note was shortened for. */
+const DETACHED_RELEASE = 0.08;
 const CHORD_GAIN = 0.5;
 const CLICK_GAIN = 0.8;
 /** Seconds. The pitch release of a glide: long, so the pitch holds its end while the note fades. */
@@ -147,7 +149,7 @@ const round = (n: number): number => Math.round(n * 1e6) / 1e6;
 /**
  * The pattern values of one event. A string is only ever a value in this object.
  *
- * - **Note.** The piano sound at `midi`, held for the duration plus `NOTE_RELEASE`.
+ * - **Note.** The piano sound at `midi`, held for the duration plus `NOTE_RELEASE`, or `DETACHED_RELEASE` when staccato shortened it.
  * - **Chord.** One piano sound per tone, at half gain so the sung note stands out. The tones share the
  *   event's time, so they sound together.
  * - **Glide.** A pitch envelope on the sample, Strudel's `penv`: the note starts at `midi[0]` and bends by
@@ -168,7 +170,7 @@ function sounds(event: Event, tempo: number): SoundValue[] {
         {
           s: PIANO,
           note: event.midi,
-          release: NOTE_RELEASE,
+          release: event.detached ? DETACHED_RELEASE : NOTE_RELEASE,
           ...(event.syllable === undefined ? {} : { label: event.syllable }),
         },
       ];

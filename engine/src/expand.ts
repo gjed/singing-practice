@@ -22,6 +22,8 @@ export interface NoteEvent {
   duration: number;
   midi: number;
   syllable?: string;
+  /** Set on a note shortened by `staccato`, so the player cuts its release short too. */
+  detached?: true;
   repetition: number;
   /** MIDI note of the root of the repetition. */
   root: number;
@@ -266,7 +268,7 @@ export function expand(exercise: Exercise, settings: Settings): Event[] {
       const syllable = slot.syllable === undefined ? {} : { syllable: slot.syllable };
       if (slot.kind === "chord") events.push({ kind: "chord", ...base, midi });
       else if (slot.kind === "glide") events.push({ kind: "glide", ...base, midi: [midi[0]!, midi[1]!], ...syllable });
-      else events.push({ kind: "note", ...base, midi: midi[0]!, ...syllable });
+      else events.push({ kind: "note", ...base, midi: midi[0]!, ...syllable, ...(detached ? { detached: true as const } : {}) });
     }
     time = origin + length;
   });
