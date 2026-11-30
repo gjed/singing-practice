@@ -83,6 +83,7 @@ const validDirectives = [
   "{param: scale = major | minor}",
   "{param: vowel = ah | eh | ee | oh | oo}",
   "{param: speed = 1..3}",
+  "{param: articulation = legato | staccato}",
   "{vowel: ng}",
   "{cue: [I:2]}",
 ];

@@ -118,6 +118,10 @@ describe("syntax errors: {defaults} and {param}", () => {
     ["{param: a = x y}", "invalid-value", { find: "y}" }],
     ["{param: scale = major | foo}", "invalid-value", { find: "foo" }],
     ["{param: scale = 1..3}", "invalid-value", { find: "1.." }],
+    ["{param: articulation = legato | loud}", "invalid-value", { find: "loud" }],
+    ["{param: articulation = loud | soft}", "invalid-value", { find: "loud" }],
+    ["{param: articulation = legato}", "invalid-value", { find: "}" }],
+    ["{param: articulation = 1..3}", "invalid-value", { find: "1.." }],
     ["{param: speed = 3..1}", "invalid-value", { find: "1}" }],
     ["{param: speed = 2..2}", "invalid-value", { find: "2}" }],
     ["{param: speed = 1..100}", "invalid-value", { find: "100" }],
@@ -132,6 +136,8 @@ describe("syntax errors: {defaults} and {param}", () => {
       "{defaults: tempo=300 step=+1 voice=bass count-in=off}",
       "{param: speed = 0..99}",
       "{param: a = x | y | z-1 | 2}",
+      "{param: articulation = legato | staccato}",
+      "{param: articulation = staccato | legato}",
     ];
     for (const line of extras) expect(errorsOf(withHeader("1\n", `${line}\n`))).toEqual([]);
   });

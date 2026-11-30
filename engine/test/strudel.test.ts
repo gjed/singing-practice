@@ -102,6 +102,41 @@ describe("event to pattern mapping", () => {
     expect(sung[5]).toMatchObject({ start: at(16), value: { note: 49 } });
   });
 
+  it("plays a staccato run with shorter notes at the same starts, and leaves chords and glides whole", () => {
+    const source = [
+      "{title: Detached}",
+      "{defaults: start=C3 end=C4 tempo=60}",
+      "{param: articulation = legato | staccato}",
+      "[I] 1:2 3:1/2 5~8:2",
+    ].join("\n");
+    // 60 bpm, so a beat is a second: 4 count-in clicks, then the pattern from beat 4. The chord is held to
+    // the end of the pattern, 4.5 beats, and the glide from 5 to 8 takes 2.
+    const shape = (articulation: string) => {
+      const { events, settings } = runOf(source, { params: { articulation } });
+      return sounding(events, settings.tempo)
+        .filter((v) => v.start >= 4)
+        .map(({ start, length, value }) => [start, length, value["note"], value["penv"]]);
+    };
+    expect(shape("legato")).toEqual([
+      [4, 4.5, 48, undefined],
+      [4, 4.5, 52, undefined],
+      [4, 4.5, 55, undefined],
+      [4, 2, 48, undefined],
+      [6, 0.5, 52, undefined],
+      [6.5, 2, 55, 5],
+    ]);
+    expect(shape("staccato")).toEqual([
+      [4, 4.5, 48, undefined],
+      [4, 4.5, 52, undefined],
+      [4, 4.5, 55, undefined],
+      [4, 1, 48, undefined],
+      [6, 0.25, 52, undefined],
+      [6.5, 2, 55, 5],
+    ]);
+    const { events, settings } = runOf(source, { params: { articulation: "staccato" } });
+    expect(toStrudelCode(events, settings)).toContain("pure({ s: 'piano', note: 48, release: 0.25 }).compress(4 / 8.5, 5 / 8.5),");
+  });
+
   it("maps every voice back to the event it came from", () => {
     const { events, settings } = runOf(MAJOR_ARPEGGIO);
     const beat = 60 / settings.tempo;
