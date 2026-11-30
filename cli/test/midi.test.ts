@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,39 +32,52 @@ describe("midiName", () => {
   });
 });
 
-// Only the archive needs the zip command, and the command refuses to start without it.
+// The archives need the zip command, and the command refuses to start without it.
 const withZip = it.skipIf(!hasZip());
 
+/** The entry names of a zip file, from `zip -sf`, sorted. */
+function entries(file: string): string[] {
+  return execFileSync("zip", ["-sf", file], { encoding: "utf8" })
+    .split("\n")
+    .filter((line) => line.startsWith("  "))
+    .map((line) => line.trim())
+    .sort();
+}
+
 describe("vex midi", () => {
-  withZip("writes one file per exercise and voice, and the archive", () => {
+  withZip("writes midi.zip with one file per exercise and voice, and exercises.zip, and nothing else", () => {
     const root = scratch("midi-ok");
     const result = vex(["midi"], root);
     expect(result.code).toBe(0);
     const out = path.join(root, "dist/release");
-    const files = readdirSync(path.join(out, "midi")).sort();
+    expect(readdirSync(out).sort()).toEqual(["exercises.zip", "midi.zip"]);
     const ids = ["misc/lonely", "range/first", "range/second", "warm-up/siren"];
-    expect(files).toEqual(ids.flatMap((id) => VOICE_NAMES.map((voice) => midiName(id, voice))).sort());
-    expect(result.stderr).toBe(`wrote ${ids.length * VOICE_NAMES.length} MIDI files and exercises.zip to ${out}\n`);
-    for (const file of files) {
-      expect(readFileSync(path.join(out, "midi", file)).subarray(0, 4).toString("latin1")).toBe("MThd");
-    }
+    expect(entries(path.join(out, "midi.zip"))).toEqual(
+      ids.flatMap((id) => VOICE_NAMES.map((voice) => midiName(id, voice))).sort(),
+    );
+    expect(result.stderr).toBe(`wrote midi.zip and exercises.zip (${ids.length * VOICE_NAMES.length} MIDI files) to ${out}\n`);
     // a zip file starts with PK
-    expect(readFileSync(path.join(out, "exercises.zip")).subarray(0, 2).toString("latin1")).toBe("PK");
+    for (const zip of ["midi.zip", "exercises.zip"]) {
+      expect(readFileSync(path.join(out, zip)).subarray(0, 2).toString("latin1")).toBe("PK");
+    }
   });
 
   withZip("writes to the folder --out names", () => {
     const root = scratch("midi-out");
     expect(vex(["midi", "--out", "elsewhere"], root).code).toBe(0);
+    expect(existsSync(path.join(root, "elsewhere/midi.zip"))).toBe(true);
     expect(existsSync(path.join(root, "elsewhere/exercises.zip"))).toBe(true);
     expect(existsSync(path.join(root, "dist"))).toBe(false);
   });
 
-  withZip("keeps what else is in the --out folder", () => {
+  withZip("keeps what else is in the --out folder and replaces an old midi.zip", () => {
     const root = scratch("midi-keep");
-    mkdirSync(path.join(root, "out/midi"), { recursive: true });
-    writeFileSync(path.join(root, "out/midi/mine.txt"), "mine");
+    mkdirSync(path.join(root, "out"), { recursive: true });
+    writeFileSync(path.join(root, "out/mine.txt"), "mine");
+    writeFileSync(path.join(root, "out/midi.zip"), "stale");
     expect(vex(["midi", "--out", "out"], root).code).toBe(0);
-    expect(readFileSync(path.join(root, "out/midi/mine.txt"), "utf8")).toBe("mine");
+    expect(readFileSync(path.join(root, "out/mine.txt"), "utf8")).toBe("mine");
+    expect(entries(path.join(root, "out/midi.zip"))).toHaveLength(4 * VOICE_NAMES.length);
   });
 
   it("refuses to write when the library has a lint error", () => {

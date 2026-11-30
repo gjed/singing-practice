@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildData, writeData } from "./build-data.js";
-import { buildMidi, DEFAULT_OUT, ZIP } from "./midi.js";
+import { buildMidi, DEFAULT_OUT, MIDI_ZIP, ZIP } from "./midi.js";
 import { checkContrast, ACCENT_MIN_DISTANCE, CHROME_MIN, TEXT_MIN } from "./contrast.js";
 import { format, formatGithub, lint } from "./lint.js";
 import type { Finding } from "./lint.js";
@@ -22,10 +22,11 @@ Exits 1 when there is any error, 0 otherwise (warnings do not fail).
 build-data lints the whole library, then writes site/data/exercises.json for the Hugo site.
 It prints the findings like lint and writes nothing when there is any error.
 
-midi lints the whole library, then writes one midi/<category>_<exercise>_<voice>.mid per exercise and voice
-preset into --out (default ${DEFAULT_OUT}, under the root; relative paths are from the current directory),
-plus ${ZIP} with exercises/ and collections/. Each file has the exercise's own defaults at the range of the
-voice. It needs the zip command, writes nothing when there is a lint error, and keeps what else is in --out.
+midi lints the whole library, then writes ${MIDI_ZIP} into --out (default ${DEFAULT_OUT}, under the root; relative
+paths are from the current directory). It holds one <category>_<exercise>_<voice>.mid per exercise and voice
+preset, each with the exercise's own defaults at the range of the voice. ${ZIP}, with exercises/ and collections/,
+goes in --out too. It needs the zip command, writes nothing when there is a lint error, and keeps what else is
+in --out.
 
 contrast checks site/data/themes.yaml, every theme in both modes: text pairs at ${TEXT_MIN}:1, UI boundaries
 at ${CHROME_MIN}:1, and a category accent at least ${ACCENT_MIN_DISTANCE} OKLab units (x100) from the site colour.
@@ -125,7 +126,7 @@ function midiCommand(root: string, args: string[], io: Io): number {
     io.stderr("not written: fix the errors above\n");
     return 1;
   }
-  io.stderr(`wrote ${result.midi.length} MIDI files and ${result.zip} to ${out}\n`);
+  io.stderr(`wrote ${result.zips.join(" and ")} (${result.midi.length} MIDI files) to ${out}\n`);
   return 0;
 }
 

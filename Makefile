@@ -27,8 +27,8 @@ contrast: node_modules
 test: node_modules
 	$(NPM) test
 
-# Render the release assets into dist/release: midi/<category>_<exercise>_<voice>.mid for every exercise and
-# voice preset, and exercises.zip. The release workflow attaches them to the GitHub release; they are not committed.
+# Render the release assets into dist/release: midi.zip, with a <category>_<exercise>_<voice>.mid for every exercise
+# and voice preset, and exercises.zip. The release workflow attaches them to the GitHub release; they are not committed.
 midi: node_modules
 	$(NPM) run --silent vex -- midi
 
