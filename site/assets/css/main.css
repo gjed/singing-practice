@@ -530,6 +530,35 @@ p {
   transform: translate(-1px, -1px);
 }
 
+/* The cover: the melody of one repetition on a five-line staff, in the category colour. It is decoration, so it is
+   hidden from assistive technology and the title stays the tile's name. Strokes keep their width at any size, so
+   a phone can squash the picture to a strip without thickening the line (the media query below). */
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.cover-staff {
+  stroke: var(--rule);
+  stroke-width: 1px;
+}
+
+.cover-staff line,
+.cover-line {
+  vector-effect: non-scaling-stroke;
+}
+
+.cover-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3px;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
 .label,
 .chip,
 .tempo {
@@ -609,6 +638,30 @@ p {
   .tiles {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+
+  /* One column: a full-width cover would push the first tile's text off a 390 x 844 screen, so it becomes a small
+     one beside the label and the title and the tile is no taller than without it. */
+  .tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px;
+    align-items: start;
+    column-gap: 8px;
+  }
+
+  .tile > * {
+    grid-column: 1 / -1;
+  }
+
+  .tile > .label,
+  .tile > .tile-title {
+    grid-column: 1;
+  }
+
+  .tile > .cover {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    height: 44px;
   }
 }
 
