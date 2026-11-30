@@ -8,6 +8,7 @@ import { planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
+import { createAddressWriter } from "./run";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
 import { screenWake } from "./wake-lock";
 
@@ -22,7 +23,7 @@ import { screenWake } from "./wake-lock";
  * range (layers.ts `planRange`), and the page says so under the staff; a range set in the panel or the URL is
  * kept as set and the same place says no repetition fits. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
  * (localStorage), the URL query, and the panel, which writes its values back into the query with
- * `replaceState`. The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
+ * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
  *
  * The practice view follows the run through the engine's `onEvent`: the repetition's notes on the staff
  * (staff.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
@@ -98,6 +99,15 @@ function start(page: HTMLElement): void {
   // `next` is what the panel says now and what the next Play runs; `shown` is what the page displays.
   let next: Plan;
   let shown: Plan;
+  // The address follows the panel, so a reload or a shared link keeps the settings. No history entry. The run does
+  // not depend on the address, and a burst of changes (a held key, a dragged slider) is one write.
+  const address = createAddressWriter((query) =>
+    history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`),
+  );
+  addEventListener("pagehide", address.flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") address.flush();
+  });
   const panel = createPanel({
     root: must<HTMLElement>(page, "[data-settings]"),
     exercise,
@@ -110,14 +120,7 @@ function start(page: HTMLElement): void {
       showSummary(settings);
       showRangeNote(notice, settings);
       if (!playing) idle();
-      // The address follows the panel, so a reload or a shared link keeps the settings. No history entry. Safari
-      // throws once `replaceState` runs too often, and the run must not depend on the address.
-      try {
-        const query = searchWith(location.search, layer);
-        history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
-      } catch {
-        // The settings are in force; only the address misses this change.
-      }
+      address.schedule(searchWith(location.search, layer));
     },
   });
   const first = rangeOf(panel.layer());
