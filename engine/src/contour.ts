@@ -1,6 +1,6 @@
 import type { Exercise } from "./ast.js";
 import { expand, SCALES } from "./expand.js";
-import { defaultSettings } from "./settings.js";
+import { defaultSettings, type Settings } from "./settings.js";
 
 /**
  * The contour of an exercise: the melodic shape of one repetition, drawn on a five-line staff, as the cover of
@@ -13,6 +13,25 @@ export interface Contour {
   lines: number[];
   /** An SVG path in the same box; empty when the exercise has no sung note. A rest is a gap in the line. */
   path: string;
+}
+
+/**
+ * The contour of an exercise as plain data, for a cover drawn by the page: the notes and glides of the first
+ * repetition at the exercise's default settings, with the rests left out as gaps. Times and durations are in
+ * beats from the start of the pattern, and pitches are semitones above the root, so the data depends only on
+ * the pattern and never on the singer's range.
+ */
+export interface ContourV2 {
+  /** The length of the pattern in beats, with trailing rests dropped. */
+  total: number;
+  /** The lowest and the highest sung pitch, in semitones from the root. */
+  low: number;
+  high: number;
+  /** `dur` is the written duration. `staccato` marks a note of half a beat or less in a staccato exercise. */
+  notes: { t: number; dur: number; s: number; staccato: boolean }[];
+  glides: { t: number; dur: number; from: number; to: number }[];
+  /** Whether the exercise is sung legato: its technique is legato, lip trill or siren. */
+  legato: boolean;
 }
 
 const HEIGHT = 50;
@@ -61,6 +80,23 @@ interface Segment {
 
 const round = (n: number): string => String(Math.round(n * 10) / 10);
 
+/** The settings of a run that sings the pattern once from a low root, with no cue and no count-in. */
+function firstRepetitionSettings(exercise: Exercise): Settings {
+  return {
+    ...defaultSettings(exercise),
+    start: 48,
+    end: 108,
+    step: 12,
+    direction: "up",
+    cue: false,
+    countIn: 0,
+  };
+}
+
+/** A staccato note is one of at most this many beats. */
+const STACCATO_MAX = 0.5;
+const LEGATO_TECHNIQUES = ["legato", "lip trill", "siren"];
+
 /**
  * The contour of the first repetition at the exercise's default settings. Each note is a level stroke at the
  * height of its scale step and a glide a slanted one; strokes that touch are joined, so a rest or a pause
@@ -68,15 +104,7 @@ const round = (n: number): string => String(Math.round(n * 10) / 10);
  * and then it shrinks to fit, so the picture depends only on the pattern, never on the singer's range.
  */
 export function contour(exercise: Exercise): Contour {
-  const settings = {
-    ...defaultSettings(exercise),
-    start: 48,
-    end: 108,
-    step: 12,
-    direction: "up" as const,
-    cue: false,
-    countIn: 0,
-  };
+  const settings = firstRepetitionSettings(exercise);
   const scale = SCALES[settings.params["scale"] ?? "major"] ?? (SCALES["major"] as readonly number[]);
   const stepOf = (midi: number, root: number) => degreePosition(midi - root, scale).step;
 
@@ -108,4 +136,39 @@ export function contour(exercise: Exercise): Contour {
     joined = s.end;
   }
   return { height: HEIGHT, lines, path };
+}
+
+/**
+ * The contour of the first repetition at the exercise's default settings, as data (see `ContourV2`). Durations
+ * are as written: the engine's own staccato cut is switched off, so `staccato` says what to draw, not what plays.
+ * An exercise is staccato when its technique lists `staccato` or its default `articulation` is `staccato`.
+ * Chords, the cue and the count-in are not part of the contour, and an exercise with no sung note is empty.
+ */
+export function contourV2(exercise: Exercise): ContourV2 {
+  const base = firstRepetitionSettings(exercise);
+  const settings = { ...base, params: { ...base.params, articulation: "legato" } };
+  const technique = exercise.facets.technique;
+  const staccato = technique.includes("staccato") || base.params["articulation"] === "staccato";
+
+  const notes: ContourV2["notes"] = [];
+  const glides: ContourV2["glides"] = [];
+  for (const event of expand(exercise, settings)) {
+    if (event.kind === "click" || event.repetition !== 0) continue;
+    if (event.kind === "note") {
+      notes.push({ t: event.time, dur: event.duration, s: event.midi - event.root, staccato: staccato && event.duration <= STACCATO_MAX });
+    } else if (event.kind === "glide") {
+      glides.push({ t: event.time, dur: event.duration, from: event.midi[0] - event.root, to: event.midi[1] - event.root });
+    }
+  }
+
+  const pitches = [...notes.map((n) => n.s), ...glides.flatMap((g) => [g.from, g.to])];
+  const total = Math.max(0, ...[...notes, ...glides].map((e) => e.t + e.dur));
+  return {
+    total,
+    low: pitches.length > 0 ? Math.min(...pitches) : 0,
+    high: pitches.length > 0 ? Math.max(...pitches) : 0,
+    notes,
+    glides,
+    legato: technique.some((t) => LEGATO_TECHNIQUES.includes(t)),
+  };
 }
