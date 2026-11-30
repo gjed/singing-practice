@@ -46,3 +46,30 @@ articulation:
     staccato:
       en: Staccato
       it: Staccato
+
+vowel:
+  label:
+    en: Sound
+    it: Suono
+  values:
+    mm:
+      en: Humming
+      it: A bocca chiusa
+    brr:
+      en: Lip roll
+      it: Trillo labiale
+    a:
+      en: A
+      it: A
+    e:
+      en: E
+      it: E
+    i:
+      en: I
+      it: I
+    o:
+      en: O
+      it: O
+    u:
+      en: U
+      it: U
