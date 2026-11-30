@@ -73,3 +73,15 @@ vowel:
     u:
       en: U
       it: U
+
+interval:
+  label:
+    en: Interval
+    it: Intervallo
+  values:
+    tone:
+      en: Tone
+      it: Tono
+    semitone:
+      en: Semitone
+      it: Semitono
