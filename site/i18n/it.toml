@@ -303,7 +303,7 @@ other = "Nessun esercizio corrisponde a questi filtri."
 other = "Aspetto"
 
 [filtersActive]
-other = "{n} attivi"
+other = "attivi: {n}"
 
 [facet-focus]
 other = "Obiettivo"
