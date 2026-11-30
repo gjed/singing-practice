@@ -26,7 +26,8 @@ import type { Settings } from "./settings.js";
  * `Player.setTempo` changes the scheduler's cycles per second in the middle of a run. The scheduler turns a
  * cycle position into audio time at the speed in force when it looks ahead, so the sounds it has already handed
  * to the output keep their length and the ones after them follow the new tempo, a glide's bend included (the
- * trigger gives it the hap's length in seconds). The run ends when the last sound handed over ends.
+ * trigger gives it the hap's length in seconds). The run ends when the last sound handed over ends; until every
+ * sound is handed over, the end is projected from the latest one.
  *
  * ## Sync
  *
@@ -314,7 +315,12 @@ interface Run {
   handedOver: number;
   /** Audio time the last sound handed over stops. It is the end of the run once every sound is handed over. */
   soundsEnd: number;
+  /** Audio time the run ends: projected from the latest hap until every sound is handed over, then exact. */
+  endsAt?: number;
 }
+
+/** Audio times closer than this are the same moment: rounding in the scheduler's arithmetic. */
+const SAME_MOMENT = 1e-6;
 
 export function createPlayer(runtime: PlayerRuntime): Player {
   const eventListeners = new Set<(event: Event) => void>();
@@ -365,8 +371,18 @@ export function createPlayer(runtime: PlayerRuntime): Player {
       if (begin === undefined || begin >= 1) return;
       // A sound is timed at the tempo of the moment it is handed over, so a tempo change moves the sounds after
       // it and leaves the ones before. The run ends when the last of them does, which is known once all are here.
+      // Until then the end is projected from this hap at the tempo in force and moves with it. The scheduler drops
+      // the haps of a tick it runs late for, so a count that never completes must not leave the run open.
       run.soundsEnd = Math.max(run.soundsEnd, time + duration);
-      if (++run.handedOver === run.voices) runtime.at(run.soundsEnd, finish);
+      run.handedOver++;
+      const endsAt =
+        run.handedOver >= run.voices ? run.soundsEnd : Math.max(time + (1 - begin) / hapCps, run.soundsEnd);
+      if (run.endsAt === undefined || Math.abs(endsAt - run.endsAt) > SAME_MOMENT) {
+        run.endsAt = endsAt;
+        runtime.at(endsAt, () => {
+          if (run.endsAt === endsAt) finish();
+        });
+      }
       // A glide's bend spans its note: the pattern holds it for the tempo the run began at, the hap for the tempo now.
       if (typeof hap.value["pattack"] === "number") hap.value["pattack"] = round(duration);
       try {
