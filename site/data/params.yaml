@@ -34,3 +34,15 @@ length:
   label:
     en: Length
     it: Durata
+
+articulation:
+  label:
+    en: Articulation
+    it: Articolazione
+  values:
+    legato:
+      en: Legato
+      it: Legato
+    staccato:
+      en: Staccato
+      it: Staccato
