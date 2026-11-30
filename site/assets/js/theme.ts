@@ -5,6 +5,8 @@
  * resolution; this script keeps the controls in step with it and keeps System live.
  */
 
+import { disclosure } from "./disclosure";
+
 export const PALETTE_KEY = "singing-practice.palette";
 export const MODE_KEY = "singing-practice.mode";
 
@@ -53,12 +55,24 @@ export function save(key: string, value: string, storage?: Store): boolean {
   }
 }
 
+/** On a phone the group folds behind the Appearance button. The button stays hidden until this runs, so no script means no fold. */
+function fold(group: HTMLElement): void {
+  const menu = group.closest<HTMLElement>("[data-appearance-menu]");
+  const button = menu?.querySelector<HTMLButtonElement>("[data-appearance-toggle]");
+  if (!menu || !button) return;
+  disclosure(button, group, menu);
+  menu.setAttribute("data-enhanced", "");
+  button.hidden = false;
+}
+
 function start(group: HTMLElement): void {
   const root = document.documentElement;
   const select = group.querySelector<HTMLSelectElement>("[data-palette-select]");
   const radios = [...group.querySelectorAll<HTMLInputElement>("input[name=mode]")];
   if (!select || radios.length === 0) return;
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  fold(group);
 
   const palettes = [...select.options].map((option) => option.value);
   const fallback = select.dataset.default ?? palettes[0] ?? "";
