@@ -1,5 +1,6 @@
-import { chipCount, emptyFilters, FACETS, facetNarrows, facetValues, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
+import { activeCount, chipCount, emptyFilters, FACETS, facetNarrows, facetValues, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
 import type { FacetId, Filters, Item } from "./filters";
+import { disclosure } from "./disclosure";
 import { t } from "./i18n";
 import { loadRange } from "./range";
 
@@ -21,6 +22,9 @@ const listOf = (text: string | undefined): string[] => (text ? text.split(",") :
 function start(bar: HTMLElement): void {
   const search = must<HTMLInputElement>(bar, "[data-search]");
   const status = must<HTMLElement>(bar, "[data-status]");
+  const toggle = must<HTMLButtonElement>(bar, "[data-filters-toggle]");
+  const toggleCount = must<HTMLElement>(toggle, "[data-filters-count]");
+  const toggleActive = must<HTMLElement>(toggle, "[data-filters-active]");
   const fitsGroup = must<HTMLElement>(bar, "[data-fits-group]");
   const fitsChip = must<HTMLButtonElement>(fitsGroup, "[data-fits]");
   const clears = document.querySelectorAll<HTMLButtonElement>("[data-clear]");
@@ -81,7 +85,13 @@ function start(bar: HTMLElement): void {
     empty.hidden = shown > 0;
     status.textContent = t("filterCount", { shown, total: tiles.length });
     for (const clear of clears) clear.hidden = !isActive(filters);
+    const active = activeCount(filters);
+    toggleCount.hidden = active === 0;
+    toggleCount.textContent = String(active);
+    toggleActive.textContent = active === 0 ? "" : t("filtersActive", { n: active });
   };
+
+  disclosure(toggle, must(bar, "[data-filter-groups]"), bar);
 
   /** Writes the filters to the URL and shows them. A chip press adds a history entry; typing in the search box replaces it. */
   const commit = (next: Filters, mode: "push" | "replace") => {

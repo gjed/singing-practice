@@ -302,6 +302,12 @@ other = "Clear filters"
 [noMatch]
 other = "No exercise matches these filters."
 
+[appearance]
+other = "Appearance"
+
+[filtersActive]
+other = "{n} active"
+
 [facet-focus]
 other = "Focus"
 

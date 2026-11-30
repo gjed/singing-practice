@@ -299,6 +299,12 @@ other = "Azzera i filtri"
 [noMatch]
 other = "Nessun esercizio corrisponde a questi filtri."
 
+[appearance]
+other = "Aspetto"
+
+[filtersActive]
+other = "{n} attivi"
+
 [facet-focus]
 other = "Obiettivo"
 

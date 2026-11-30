@@ -21,10 +21,15 @@
         <span class="visually-hidden">{{ i18n "searchExercises" }}</span>
         <input type="search" data-search placeholder="{{ i18n "searchPlaceholder" }}" autocomplete="off" spellcheck="false">
       </label>
+      <button type="button" class="filter-toggle" data-filters-toggle aria-expanded="false" aria-controls="filter-groups">
+        <span>{{ i18n "filters" }}</span>
+        <span class="filter-badge" data-filters-count aria-hidden="true" hidden></span>
+        <span class="visually-hidden" data-filters-active></span>
+      </button>
       <p class="filter-status" role="status" data-status></p>
       <button type="button" class="filter-clear" data-clear hidden>{{ i18n "clearFilters" }}</button>
     </div>
-    <div class="filter-groups">
+    <div class="filter-groups" id="filter-groups" data-filter-groups>
       {{ range hugo.Data.exercises.facets }}
         {{ $facet := . }}
         <div class="filter-group" role="group" aria-labelledby="facet-{{ .id }}" data-group="{{ .id }}">

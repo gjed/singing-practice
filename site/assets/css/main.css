@@ -341,6 +341,60 @@ p {
   }
 }
 
+/* The wrapper adds no box, so the group lays out in the masthead as it always did. On a phone (the width the player
+   moves it into its settings sheet at) the group folds behind the Appearance button once theme.ts has run. The fold
+   only applies while the group is inside the wrapper: the player takes it out, and the button goes with it. */
+.appearance-menu {
+  display: contents;
+}
+
+.appearance-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .appearance-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .appearance-toggle::after {
+    content: " ▾" / "";
+    white-space: pre;
+  }
+
+  .appearance-toggle[aria-expanded="true"]::after {
+    content: " ▴" / "";
+  }
+
+  .appearance-toggle[aria-expanded="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .appearance-toggle:focus-visible {
+    outline: 2px solid var(--site);
+    outline-offset: 2px;
+  }
+
+  .appearance-menu:not(:has(.appearance)) .appearance-toggle {
+    display: none;
+  }
+
+  .appearance-menu[data-enhanced]:not([data-open]) > .appearance {
+    display: none;
+  }
+}
+
 /* ── 5. Masthead band (home page) ──────────────────────────────────────── */
 
 .band {
@@ -1682,6 +1736,76 @@ output {
 
   .empty {
     padding: 28px 16px;
+  }
+}
+
+/* On a phone the chip groups fold behind a Filters button that carries the number of pressed chips. Search, the
+   count of shown exercises and Clear stay on screen. Wider screens never show the button. */
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  /* A little tighter above the first tile, so a whole tile shows on a 390 x 844 screen in Italian, whose heading is a line longer. */
+  .band {
+    gap: 12px;
+    padding: 22px 20px;
+  }
+
+  .filters {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .filters + .category {
+    padding-top: 18px;
+  }
+
+  .filter-top {
+    gap: 10px 12px;
+  }
+
+  .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .filter-toggle::after {
+    content: " ▾" / "";
+    white-space: pre;
+  }
+
+  .filter-toggle[aria-expanded="true"]::after {
+    content: " ▴" / "";
+  }
+
+  .filter-toggle:focus-visible {
+    outline: 2px solid var(--site);
+    outline-offset: 2px;
+  }
+
+  .filter-badge {
+    min-width: 20px;
+    padding: 2px 6px;
+    background: var(--site);
+    color: var(--site-ink);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-align: center;
+  }
+
+  .filters:not([data-open]) .filter-groups {
+    display: none;
   }
 }
 
