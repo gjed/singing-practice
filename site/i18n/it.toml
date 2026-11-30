@@ -498,3 +498,38 @@ other = "Anteprima"
 
 [previewOff]
 other = "Correggi il testo per sentire l'anteprima dell'esercizio."
+
+# Share links (site/assets/js/share.ts, editor.ts).
+
+[share]
+other = "Condividi"
+
+[shareLink]
+other = "Link da copiare"
+
+[shareCopied]
+other = "Link copiato."
+
+[shareCopyFailed]
+other = "Non è stato possibile copiare il link. Selezionalo qui sotto e copialo."
+
+[shareFailed]
+other = "Non è stato possibile creare il link."
+
+[shareNeedsText]
+other = "Correggi gli errori nel testo prima di condividere."
+
+[shareTooLong]
+other = "Questo esercizio è troppo lungo da condividere: un link contiene al massimo {kb} KB di testo."
+
+[shareTooLarge]
+other = "Questo link contiene più di {kb} KB di testo, più di quanto l'editor apra."
+
+[shareBroken]
+other = "Questo link è danneggiato o incompleto, quindi non è stato possibile aprire il suo esercizio."
+
+[shareVersion]
+other = "Questo link è stato creato da una versione più recente dell'editor, quindi non è stato possibile aprire il suo esercizio."
+
+[shareParse]
+other = "L'esercizio condiviso ha errori (riga {line}, colonna {column}): {message} Il suo testo è nella scheda Testo."

@@ -37,6 +37,10 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 export interface Preview {
   /** The exercise to show and play, or `undefined` when there is none to preview. */
   show(exercise: Exercise | undefined): void;
+  /** The settings the singer set, which a share link carries: values the engine took, not what My range or the exercise's `{defaults}` give. */
+  layer(): SettingsLayer;
+  /** Takes the settings of a share link, for the next exercise `show` gets. They replace the ones the singer set. */
+  configure(layer: SettingsLayer): void;
 }
 
 export function createPreview(page: HTMLElement): Preview {
@@ -212,6 +216,11 @@ export function createPreview(page: HTMLElement): Preview {
   stopButton.addEventListener("click", stop);
 
   return {
+    layer: () => ({ ...carried, ...panel?.layer() }),
+    configure(layer) {
+      carried = { ...layer };
+      panel = undefined;
+    },
     show(ex) {
       run++;
       player?.stop();

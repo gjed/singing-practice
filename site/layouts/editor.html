@@ -18,6 +18,7 @@
       <header class="player-head ed-page-head">
         <h1>{{ i18n "editor" }}</h1>
         <p class="description">{{ i18n "editorIntro" }}</p>
+        <p class="range-note" role="alert" data-share-error hidden></p>
       </header>
 
       <section class="ed-edit" aria-labelledby="ed-edit-heading">
@@ -71,6 +72,12 @@
         <p class="controls ed-play">
           <button type="button" class="button-play" data-play>{{ i18n "play" }}</button>
           <button type="button" class="button-secondary button-stop" data-stop disabled>{{ i18n "stop" }}</button>
+          <button type="button" class="button-secondary" data-share>{{ i18n "share" }}</button>
+        </p>
+        <p class="hint" role="status" data-share-status></p>
+        <p class="field ed-share-link" data-share-fallback hidden>
+          <label for="ed-share-link">{{ i18n "shareLink" }}</label>
+          <input type="text" id="ed-share-link" data-share-link readonly spellcheck="false" autocomplete="off">
         </p>
       </section>
 
