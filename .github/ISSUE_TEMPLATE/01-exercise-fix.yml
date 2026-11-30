@@ -1,0 +1,32 @@
+name: Exercise fix
+description: Something in a library exercise is wrong or could be better.
+title: "fix(exercises): "
+labels: [content]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. The editor on the site fills in the exercise id and the `.vex` text for you. Change the `.vex` text below to the version you think is right.
+  - type: input
+    id: exercise
+    attributes:
+      label: Exercise id
+      description: The path of the exercise without the number or extension, as it appears in its URL.
+      placeholder: range/major-arpeggio
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: What sounds, reads or behaves wrongly, and what it should do instead.
+    validations:
+      required: true
+  - type: textarea
+    id: vex
+    attributes:
+      label: Proposed .vex
+      description: The exercise as it should be, in the `.vex` format. It is only read as data and is never run.
+      render: text
+    validations:
+      required: true

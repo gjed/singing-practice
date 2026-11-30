@@ -1,0 +1,24 @@
+name: New exercise
+description: Propose an exercise for the library.
+title: "feat(exercises): add "
+labels: [content]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. The editor on the site fills in the `.vex` text for you. A maintainer will review the exercise and add it to the library.
+  - type: textarea
+    id: trains
+    attributes:
+      label: What it trains
+      description: The skill or problem the exercise works on, and who it suits.
+    validations:
+      required: true
+  - type: textarea
+    id: vex
+    attributes:
+      label: Exercise .vex
+      description: The exercise in the `.vex` format. It is only read as data and is never run.
+      render: text
+    validations:
+      required: true
