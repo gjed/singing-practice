@@ -107,7 +107,7 @@ export function createEditor(page: HTMLElement): Editor {
     errors = [];
     if (!fromText) textarea.value = print(next);
     titleInput.value = next.title;
-    refresh();
+    redraw();
     preview.show(exercise);
   }
 
@@ -640,8 +640,29 @@ export function createEditor(page: HTMLElement): Editor {
 
   // ---- everything ---------------------------------------------------------------------------------------
 
+  /**
+   * A press in progress: from the pointer going down to just after the click it ends in. A field commits when the
+   * singer leaves it, which is when the pointer goes down on the next control, and a redraw then would take that
+   * control away before the click lands. `redraw` waits for the press to end; `refresh` draws at once.
+   */
+  let pressed = false;
+  let stale = false;
+  const released = () =>
+    setTimeout(() => {
+      pressed = false;
+      if (stale) refresh();
+    });
+  for (const type of ["pointerdown", "mousedown"]) document.addEventListener(type, () => (pressed = true), true);
+  for (const type of ["pointerup", "pointercancel", "mouseup"]) document.addEventListener(type, released, true);
+
+  function redraw(): void {
+    if (pressed) stale = true;
+    else refresh();
+  }
+
   /** Redraws the views. The preview is not part of it: it follows the exercise, not the selection. */
   function refresh(): void {
+    stale = false;
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset["key"] : undefined;
     renderGrid();
     renderInspector();
