@@ -60,6 +60,11 @@ export const SCALES: Readonly<Record<string, readonly number[]>> = {
 
 const MIDI_MAX = 127;
 const DEFAULT_METER = 4;
+/** Staccato sounds half of a note's written duration, but at least this many beats, and never more than written. */
+const STACCATO_RATIO = 0.5;
+const STACCATO_FLOOR = 0.25;
+
+const staccato = (duration: number): number => Math.min(duration, Math.max(duration * STACCATO_RATIO, STACCATO_FLOOR));
 
 const beats = (d: Duration): number => d.numerator / d.denominator;
 
@@ -200,6 +205,9 @@ function ordered(grid: number[], direction: Direction): number[] {
  * - **Pitches.** A degree resolves through the `scale` parameter (`major` when there is none), then the
  *   accidental and the octave marks apply. Syllables fall back to the `vowel`, from `{vowel}` or the
  *   `vowel` parameter.
+ * - **Articulation.** With the `articulation` parameter at `staccato`, each sung note sounds for half of its
+ *   written duration, but at least a quarter of a beat and never more than written. Note starts, glides,
+ *   chords and the cue are unchanged, and `legato` is the pattern as written.
  * - **Chords.** A chord in the pattern sounds until the next chord, `[-]`, its own duration or the end of
  *   the pattern, whichever is first. One cut off at its own start never sounds and gives no event.
  *
@@ -216,6 +224,7 @@ export function expand(exercise: Exercise, settings: Settings): Event[] {
   const scaleName = paramValue(exercise, settings, "scale") ?? "major";
   const scale = SCALES[scaleName] ?? SCALES["major"]!;
   const vowel = paramValue(exercise, settings, "vowel") ?? exercise.vowel;
+  const detached = paramValue(exercise, settings, "articulation") === "staccato";
   const { slots, length } = buildSlots(
     flatten(exercise.pattern, (name) => paramValue(exercise, settings, name)),
     scale,
@@ -251,7 +260,8 @@ export function expand(exercise: Exercise, settings: Settings): Event[] {
     }
     const origin = time + cueLength;
     for (const slot of slots) {
-      const base = { time: origin + slot.at, duration: slot.duration, repetition, root };
+      const duration = detached && slot.kind === "note" ? staccato(slot.duration) : slot.duration;
+      const base = { time: origin + slot.at, duration, repetition, root };
       const midi = slot.offsets.map((o) => root + o);
       const syllable = slot.syllable === undefined ? {} : { syllable: slot.syllable };
       if (slot.kind === "chord") events.push({ kind: "chord", ...base, midi });

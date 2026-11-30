@@ -204,6 +204,58 @@ describe("expand, glides, syllables and rests", () => {
     expect(firstRepetition(source, { params: { vowel: "oh" } })[0]).toMatchObject({ syllable: "oh" });
   });
 
+  describe("the articulation parameter", () => {
+    const extra = "{param: articulation = legato | staccato}\n";
+    const pattern = "[I] 1:2 3:1/2 4:1/4 5~8:2 r:1/2 1";
+    const sounding = (articulation?: string) =>
+      firstRepetition(body(pattern, extra), articulation ? { params: { articulation } } : {}).map((e) => [
+        e.kind,
+        e.time,
+        e.duration,
+      ]);
+
+    it("leaves the pattern as written for legato, which is also the default", () => {
+      expect(sounding("legato")).toEqual(sounding());
+      expect(sounding()).toEqual([
+        ["chord", 0, 6.25],
+        ["note", 0, 2],
+        ["note", 2, 0.5],
+        ["note", 2.5, 0.25],
+        ["glide", 2.75, 2],
+        ["note", 5.25, 1],
+      ]);
+    });
+
+    it("sounds a staccato note for half its duration, at least a quarter beat, and never past its written one", () => {
+      expect(sounding("staccato").filter(([kind]) => kind === "note")).toEqual([
+        ["note", 0, 1],
+        ["note", 2, 0.25],
+        ["note", 2.5, 0.25],
+        ["note", 5.25, 0.5],
+      ]);
+      expect(firstRepetition(body("1:1/4 2:1/4", extra), { params: { articulation: "staccato" } }).map((e) => e.duration)).toEqual([
+        0.25, 0.25,
+      ]);
+    });
+
+    it("keeps every start, and does not shorten a glide, a chord or the cue", () => {
+      const legato = sounding("legato");
+      const staccato = sounding("staccato");
+      expect(staccato.map(([, time]) => time)).toEqual(legato.map(([, time]) => time));
+      expect(staccato.filter(([kind]) => kind !== "note")).toEqual(legato.filter(([kind]) => kind !== "note"));
+      const withCue = body(pattern, `${extra}{cue: [I:2]}\n`);
+      const cue = (articulation: string) =>
+        run(withCue, { start: 60, end: 127, cue: true, params: { articulation } }).filter((e) => e.kind === "chord" && e.time === 0);
+      expect(cue("staccato")).toEqual(cue("legato"));
+      expect(cue("staccato")[0]).toMatchObject({ duration: 2 });
+    });
+
+    it("takes the value from {defaults}", () => {
+      const source = body(pattern, `${extra}{defaults: articulation=staccato}\n`);
+      expect(firstRepetition(source)[1]).toMatchObject({ kind: "note", duration: 1 });
+    });
+  });
+
   it("advances time by rests and by fractional durations", () => {
     expect(firstRepetition(body("1:1/2 r:1/4 2:3/2 r 3")).map((e) => e.time)).toEqual([0, 0.75, 3.25]);
   });

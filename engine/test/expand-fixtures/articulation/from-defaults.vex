@@ -1,0 +1,4 @@
+{title: Articulation from defaults}
+{defaults: articulation=staccato}
+{param: articulation = legato | staccato}
+1:2 3:1/2 5

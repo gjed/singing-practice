@@ -21,6 +21,7 @@ const DIRECTIVES = new Set([
 const TRANSLATABLE = new Set(["title", "description"]);
 export const SETTINGS = new Set(["start", "end", "voice", "tempo", "step", "direction", "cue", "count-in"]);
 const SCALES = ["major", "minor", "harmonic-minor", "dorian"];
+export const ARTICULATIONS = ["legato", "staccato"] as const;
 export const DIRECTIONS = ["up", "down", "up-down", "down-up"] as const;
 
 function parseTextValue(s: string, start: number, end: number): string {
@@ -230,6 +231,7 @@ function parseParam(s: string, start: number, end: number, line: number, brace: 
     const min = Number(s.slice(p, q));
     const max = Number(s.slice(secondStart, r));
     if (name === "scale") throw new Fail("invalid-value", p + 1, "the scale parameter lists scale names");
+    if (name === "articulation") throw new Fail("invalid-value", p + 1, "the articulation parameter lists legato and staccato");
     if (min > 99) throw new Fail("invalid-value", p + 1, "a range bound is 0 to 99");
     if (max > 99) throw new Fail("invalid-value", secondStart + 1, "a range bound is 0 to 99");
     if (max <= min) throw new Fail("invalid-value", secondStart + 1, "a range must increase");
@@ -245,6 +247,8 @@ function parseParam(s: string, start: number, end: number, line: number, brace: 
     if (values.includes(value)) throw new Fail("invalid-value", from + 1, `"${value}" is listed twice`);
     if (name === "scale" && !SCALES.includes(value))
       throw new Fail("invalid-value", from + 1, `"${value}" is not a scale (${SCALES.join(", ")})`);
+    if (name === "articulation" && !(ARTICULATIONS as readonly string[]).includes(value))
+      throw new Fail("invalid-value", from + 1, `"${value}" is not an articulation (${ARTICULATIONS.join(", ")})`);
     values.push(value);
     p = skipBlanks(s, p, end);
     if (p >= end) break;

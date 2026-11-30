@@ -39,6 +39,15 @@ describe("file-level errors", () => {
     expect(errorsOf(withHeader("1", "{param: vowel = ah | eh}\n{vowel: ah}\n"))).toEqual(["conflicting-directives 3:1"]);
   });
 
+  it("checks the values of the articulation parameter in {defaults} and {if}", () => {
+    const param = "{param: articulation = legato | staccato}\n";
+    expect(errorsOf(withHeader("1", `${param}{defaults: articulation=staccato}\n`))).toEqual([]);
+    expect(errorsOf(withHeader("{if articulation=staccato} 1 {end}\n", param))).toEqual([]);
+    expect(errorsOf(withHeader("1", `${param}{defaults: articulation=loud}\n`))).toEqual(["invalid-param-value 3:25"]);
+    expect(errorsOf(withHeader("{if articulation=loud} 1 {end}\n", param))).toEqual(["invalid-param-value 3:18"]);
+    expect(errorsOf(withHeader("1", `${param}${param}`))).toEqual(["duplicate-directive 3:1"]);
+  });
+
   it("reports an unknown {defaults} key, and still checks the range order", () => {
     const source = "{defaults: foo=1 start=G4 end=C4}\n{title: T}\n1";
     expect(errorsOf(source)).toEqual(["unknown-key 1:12", "range-order 1:27"]);
