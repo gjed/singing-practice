@@ -108,9 +108,9 @@ files under `exercises/` for working examples.
   a category's `category.yaml`, the CLI or the build files change. `make all` runs the
   commands of the Engine tests, lint and Contrast jobs locally, so run it first.
 
-Every push to `main` runs the Release workflow. It runs `make all`, then
-semantic-release reads the commits since the last `v*` tag: `feat` is a minor
-release, `fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everything
+Every push to `main` runs the Release workflow. It runs `make all`, renders the
+release assets with `make midi`, then semantic-release reads the commits since
+the last `v*` tag: `feat` is a minor release, `fix`, `perf` and reverts a patch, `BREAKING CHANGE` a major, everything
 else none. Choose the commit type with that in mind. When a release is published,
 the workflow builds the site with the new tag in the footer and deploys it to
 GitHub Pages in a separate job; a push that publishes nothing deploys nothing.
@@ -118,6 +118,13 @@ If the build or the deploy fails after the release was created, run the Release
 workflow by hand from `main` (Actions → Release → Run workflow). It skips
 semantic-release and rebuilds and redeploys the site from the highest `v*` tag.
 `.releaserc.json` is authoritative.
+
+Each release carries `exercises.zip` (the `exercises/` and `collections/`
+folders) and one MIDI file per exercise and voice preset, named
+`<category>_<exercise>_<voice>.mid`, for example `range_major-arpeggio_tenor.mid`.
+Each file plays the exercise at its own defaults over the range of the voice.
+`make midi` writes them to `dist/release` locally; they are never committed. It
+needs the `zip` command.
 
 ## Security
 
