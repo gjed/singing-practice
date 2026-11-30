@@ -1,6 +1,6 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAddressWriter, pendingChange, statusKey } from "../assets/js/run";
+import { afterPass, createAddressWriter, passSettings, pendingChange, statusKey } from "../assets/js/run";
 
 const exercise = (() => {
   const result = parse("{title: T}\n{param: scale = major | minor}\n1 3 5\n");
@@ -33,15 +33,40 @@ describe("pendingChange", () => {
 
 describe("statusKey", () => {
   it("shows nothing while idle, the load, then Playing", () => {
-    expect(statusKey("idle", false)).toBeUndefined();
-    expect(statusKey("idle", true)).toBeUndefined();
-    expect(statusKey("loading", false)).toBe("loading");
-    expect(statusKey("playing", false)).toBe("playing");
+    expect(statusKey("idle", false, false)).toBeUndefined();
+    expect(statusKey("idle", true, true)).toBeUndefined();
+    expect(statusKey("loading", false, false)).toBe("loading");
+    expect(statusKey("playing", false, false)).toBe("playing");
   });
 
-  it("says a change is waiting once the run is playing", () => {
-    expect(statusKey("playing", true)).toBe("pendingChange");
-    expect(statusKey("loading", true)).toBe("loading");
+  it("says a change is waiting, and that a loop takes it on the next pass", () => {
+    expect(statusKey("playing", true, false)).toBe("pendingChange");
+    expect(statusKey("playing", true, true)).toBe("pendingChangeLoop");
+    expect(statusKey("loading", true, false)).toBe("loading");
+  });
+});
+
+describe("afterPass", () => {
+  it("ends the run when Loop is off, whatever the settings", () => {
+    expect(afterPass(false, true)).toBe("end");
+    expect(afterPass(false, false)).toBe("end");
+  });
+
+  it("starts the next pass when Loop is on and a repetition fits", () => {
+    expect(afterPass(true, true)).toBe("again");
+  });
+
+  it("stops with a reason when Loop is on but a change left nothing to play", () => {
+    expect(afterPass(true, false)).toBe("blocked");
+  });
+});
+
+describe("passSettings", () => {
+  it("keeps the count-in on the first pass and drops it from the passes that follow", () => {
+    const base = settings({ "count-in": "2bar" });
+    expect(passSettings(base, false)).toBe(base);
+    expect(passSettings(base, true)).toEqual({ ...base, countIn: 0 });
+    expect(base.countIn).toBe(2);
   });
 });
 

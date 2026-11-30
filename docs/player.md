@@ -5,9 +5,9 @@ and the order the layers apply in, is in [vex-format.md](vex-format.md#settings)
 
 ## The panel
 
-The panel has start, end, voice preset, tempo, step, direction, cue and
-count-in, and one control for each `{param}` the exercise declares: a native
-dropdown for a list, a native slider for a range. Direction is a row of chip
+The panel has start, end, voice preset, tempo, step, direction, cue,
+count-in and loop, and one control for each `{param}` the exercise declares: a
+native dropdown for a list, a native slider for a range. Direction is a row of chip
 buttons: the one in use is `aria-pressed`, and pressing another applies it.
 Tab, Space and Enter work on them as on any button.
 
@@ -27,8 +27,11 @@ Tab, Space and Enter work on them as on any button.
   says so and points to the My range page.
 - Every control applies the same way as any other layer, through
   `resolveSettings` in `engine/src/settings.ts`.
+- **Loop** is a checkbox, off by default. It is a setting of the page, not of
+  the engine: `loop=1` in the URL turns it on, and the panel writes `loop=1` or
+  `loop=0` like any other value.
 
-## Restart and when a change applies
+## Restart, Loop and when a change applies
 
 A change does not interrupt a run in progress, so the roots, notes and tempo
 you see belong to that run. While nothing plays, the roots, the notes and the
@@ -42,9 +45,20 @@ Strudel code follow the panel at once, and the next Play uses them.
   the Restart button is marked (filled in the accent colour, with a dot) and the
   status line reads "New settings: restart to apply". The status is a live
   region, so a screen reader announces it once. Undoing the change clears it.
+- **Loop.** With Loop on, a pass that plays to its end is followed by the next
+  one from the first root, until Stop or Space. Each pass uses the settings
+  now in the panel, so a change made during a pass is heard on the next one
+  with no Restart; the status then says the change starts on the next pass.
+  Switching Loop on or off during a pass takes effect at the end of that pass.
+  The count-in plays on the first pass only: the singer is already in the
+  tempo, and a bar of clicks between passes would be dead time. Restart
+  starts a new run, so it brings the count-in back. The screen wake lock stays
+  on across passes. If a change leaves no repetition in the range, the loop
+  ends and the page says why. The next pass starts after the player has set
+  up again, so there can be a brief pause between passes.
 - The played range always comes from the same place as for Play: a saved My
   range too narrow for the exercise gives way to the exercise's own range, for
-  Restart too.
+  Restart and every pass.
 
 ## The practice view
 
@@ -99,9 +113,9 @@ The query string is the URL layer, for example:
 ```
 
 - Any setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`,
-  `cue`, `count-in`) and any parameter the exercise declares can be a key. The
+  `cue`, `count-in`, `loop`) and any parameter the exercise declares can be a key. The
   values use the syntax of the Settings table: `step=%2B2`, `count-in=2bar`,
-  `cue=off`. A `+` in a query string means a space, so a bare `step=+2` is read
+  `cue=off`, `loop=1`. A `+` in a query string means a space, so a bare `step=+2` is read
   as `+2` for that one setting.
 - Unknown keys and values that do not fit are ignored. Nothing from the URL is
   evaluated, and raw Strudel is never accepted from it.
@@ -168,6 +182,7 @@ range outside MIDI 0 to 127 is ignored.
 ## Screen wake lock
 
 While a run plays the page asks for a screen wake lock, so the screen does not
-sleep. It stays on through a Restart, lets go on Stop and when the run ends, and
-asks again when the tab becomes visible while a run is still on. Browsers without the Wake Lock API,
-and requests they refuse, change nothing.
+sleep. It stays on through a Restart and across the passes of a loop, lets go on
+Stop and when the run ends, and asks again when the tab becomes visible while a
+run is still on. Browsers without the Wake Lock API, and requests they refuse,
+change nothing.

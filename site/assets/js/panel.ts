@@ -1,6 +1,7 @@
 import { VOICES, VOICE_NAMES, formatNote, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Exercise, Param, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
 import { pageStrings } from "./i18n";
+import { LOOP_KEY, loopOf } from "./layers";
 import type { Strings } from "./i18n";
 import { initNotePickers, syncNote } from "./note-picker";
 
@@ -84,6 +85,7 @@ export function settingsSummary(settings: Pick<Settings, "start" | "end" | "temp
 /** Whether a resolved run holds the value the singer asked for in `key`. */
 function took(settings: Settings, key: string, value: string): boolean {
   if (key === "start" || key === "end") return settings[key] === parseNote(value);
+  if (key === LOOP_KEY) return value === "1" || value === "0";
   return settingText(settings, key) === value;
 }
 
@@ -149,7 +151,7 @@ export function createPanel(options: PanelOptions): Panel {
         continue;
       }
       if (key === "voice") field.value = voiceOf(settings);
-      else if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = settingText(settings, key) === "on";
+      else if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = key === LOOP_KEY ? loopOf({ ...below.url, ...panel }) : settingText(settings, key) === "on";
       else field.value = settingText(settings, key) ?? field.value;
       if (field instanceof HTMLInputElement && field.getAttribute("role") === "spinbutton") syncNote(field);
       const output = root.querySelector<HTMLOutputElement>(`output[data-output="${CSS.escape(key)}"]`);
@@ -176,7 +178,7 @@ export function createPanel(options: PanelOptions): Panel {
       const voice = VOICES[field.value as keyof typeof VOICES];
       return voice ? { start: formatNote(voice.lowest), end: formatNote(voice.highest) } : undefined;
     }
-    if (field instanceof HTMLInputElement && field.type === "checkbox") return { [key]: field.checked ? "on" : "off" };
+    if (field instanceof HTMLInputElement && field.type === "checkbox") return { [key]: key === LOOP_KEY ? (field.checked ? "1" : "0") : field.checked ? "on" : "off" };
     if (key === "start" || key === "end") return { [key]: capitalised(field.value.trim()) };
     return { [key]: field.value };
   };

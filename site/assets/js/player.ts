@@ -4,11 +4,11 @@ import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
 import { t } from "./i18n";
 import { isRestart, keyBelongsTo, nudge } from "./keys";
-import { planRange, savedRange, searchWith, urlLayer } from "./layers";
+import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
-import { createAddressWriter, pendingChange, statusKey } from "./run";
+import { afterPass, createAddressWriter, passSettings, pendingChange, statusKey } from "./run";
 import type { Phase } from "./run";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
 import { screenWake } from "./wake-lock";
@@ -20,12 +20,13 @@ import { screenWake } from "./wake-lock";
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with.
  * The Restart button (or R) stops it and plays from the first root with the settings now in the panel; while a
- * change waits, the button is marked and the status says so (run.ts). While nothing plays, the roots, the notes
- * and the Strudel code follow the panel at once. A saved range too narrow for the exercise gives way to the
- * exercise's own `{defaults}` range (layers.ts `planRange`), and the page says so under the staff; a range set in
- * the panel or the URL is kept as set and the same place says no repetition fits. The settings come from the
- * layers of docs/vex-format.md: `{defaults}`, the saved range
- * (localStorage), the URL query, and the panel, which writes its values back into the query with
+ * change waits, the button is marked and the status says so (run.ts). With Loop on, the end of a pass starts the
+ * next one with the settings of that moment, and only Stop (or Space) ends the run; the count-in plays on the
+ * first pass only. While nothing plays, the roots, the notes and the Strudel code follow the panel at once. A
+ * saved range too narrow for the exercise gives way to the exercise's own `{defaults}` range (layers.ts
+ * `planRange`), and the page says so under the staff; a range set in the panel or the URL is kept as set and
+ * the same place says no repetition fits. The settings come from the layers of docs/vex-format.md: `{defaults}`,
+ * the saved range (localStorage), the URL query, and the panel, which writes its values back into the query with
  * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard
  * shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
  *
@@ -273,12 +274,13 @@ function start(page: HTMLElement): void {
   const isRunning = () => phase !== "idle";
 
   const awake = screenWake();
+  const loopNow = () => loopOf({ ...below.url, ...panel.layer() });
 
   /** The status line, and the mark on Restart, for the run and the panel as they are now. */
   function showStatus(): void {
     const pending = pendingChange(started, next.settings);
     restartButton.toggleAttribute("data-pending", pending);
-    const key = statusKey(phase, pending);
+    const key = statusKey(phase, pending, loopNow());
     const text = key === undefined ? "" : t(key);
     // The same text again would be announced again by a screen reader.
     if (status.textContent !== text) status.textContent = text;
@@ -354,21 +356,31 @@ function start(page: HTMLElement): void {
       if (event.repetition !== repetition) show(event.repetition, event);
       else sound(event);
     });
-    created.onEnd(idle);
+    created.onEnd(() => {
+      const after = afterPass(loopNow(), hasRepetition(next.events));
+      if (after === "again") {
+        void play(true);
+        return;
+      }
+      idle();
+      if (after === "blocked") status.textContent = rangeNote.textContent || t("noRepetition");
+    });
     player = created;
     return created;
   }
 
-  async function play(): Promise<void> {
+  /** Starts a run from the first root with the settings now in the panel; `again` is a pass of a loop after the first. */
+  async function play(again = false): Promise<void> {
     const mine = ++run;
     if (!hasRepetition(next.events)) {
       idle();
       status.textContent = rangeNote.textContent || t("noRepetition");
       return;
     }
-    const plan = (shown = next);
-    started = plan.settings;
-    phase = "loading";
+    const base = next.settings;
+    const plan = (shown = again && base.countIn > 0 ? planOf(passSettings(base, true)) : next);
+    started = base;
+    phase = player ? "playing" : "loading";
     show(0);
     const toStop = document.activeElement === playButton;
     playButton.disabled = true;

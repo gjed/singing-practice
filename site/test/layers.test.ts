@@ -1,7 +1,7 @@
 import { expand, formatNote, hasRepetition, parse } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import { nudge } from "../assets/js/keys";
-import { SAVED_RANGE_KEY, planRange, rangeSource, savedRange, searchWith, semitonesNeeded, urlLayer } from "../assets/js/layers";
+import { SAVED_RANGE_KEY, loopOf, planRange, rangeSource, savedRange, searchWith, semitonesNeeded, urlLayer } from "../assets/js/layers";
 
 const storage = (value: string | null) => ({ getItem: (key: string) => (key === SAVED_RANGE_KEY ? value : null) });
 
@@ -31,6 +31,20 @@ describe("searchWith", () => {
 
   it("is empty when there is nothing to write", () => {
     expect(searchWith("", {})).toBe("");
+  });
+});
+
+describe("loopOf", () => {
+  it("is on for loop=1 only, and off by default", () => {
+    expect(loopOf(urlLayer("?loop=1"))).toBe(true);
+    expect(loopOf(urlLayer("?loop=0"))).toBe(false);
+    expect(loopOf(urlLayer("?loop=on"))).toBe(false);
+    expect(loopOf({})).toBe(false);
+  });
+
+  it("reads the panel over the URL, and travels in the query", () => {
+    expect(loopOf({ ...urlLayer("?loop=1"), loop: "0" })).toBe(false);
+    expect(loopOf(urlLayer(searchWith("", { loop: "1", tempo: "90" })))).toBe(true);
   });
 });
 
