@@ -7,7 +7,7 @@
         "it": "Terza e ritorno"
       },
       "description": {
-        "it": "Salta una terza in su e torna indietro, in alto e ritorno"
+        "it": "Salta una terza maggiore o minore in su e torna indietro, in alto e ritorno"
       }
     },
     "facets": {
@@ -179,6 +179,26 @@
           "endLine": 10,
           "endColumn": 42
         }
+      },
+      {
+        "kind": "options",
+        "name": "scale",
+        "values": [
+          "major",
+          "minor"
+        ],
+        "nameSpan": {
+          "line": 11,
+          "column": 9,
+          "endLine": 11,
+          "endColumn": 14
+        },
+        "span": {
+          "line": 11,
+          "column": 1,
+          "endLine": 11,
+          "endColumn": 31
+        }
       }
     ],
     "pattern": [
@@ -188,9 +208,9 @@
         "degree": 1,
         "quality": "",
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 1,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 4
         }
       },
@@ -201,9 +221,9 @@
           "degree": 1,
           "octave": 0,
           "span": {
-            "line": 12,
+            "line": 13,
             "column": 5,
-            "endLine": 12,
+            "endLine": 13,
             "endColumn": 6
           }
         },
@@ -212,9 +232,9 @@
           "denominator": 1
         },
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 5,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 6
         }
       },
@@ -225,9 +245,9 @@
           "degree": 3,
           "octave": 0,
           "span": {
-            "line": 12,
+            "line": 13,
             "column": 7,
-            "endLine": 12,
+            "endLine": 13,
             "endColumn": 8
           }
         },
@@ -236,9 +256,9 @@
           "denominator": 1
         },
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 7,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 8
         }
       },
@@ -249,9 +269,9 @@
           "degree": 1,
           "octave": 0,
           "span": {
-            "line": 12,
+            "line": 13,
             "column": 9,
-            "endLine": 12,
+            "endLine": 13,
             "endColumn": 10
           }
         },
@@ -260,9 +280,9 @@
           "denominator": 1
         },
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 9,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 10
         }
       },
@@ -273,9 +293,9 @@
           "denominator": 1
         },
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 11,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 12
         }
       }
@@ -306,7 +326,7 @@
           "line": 3,
           "column": 1,
           "endLine": 3,
-          "endColumn": 73
+          "endColumn": 88
         }
       },
       {
@@ -315,7 +335,7 @@
           "line": 4,
           "column": 1,
           "endLine": 4,
-          "endColumn": 76
+          "endColumn": 94
         },
         "lang": "it"
       },
@@ -374,34 +394,43 @@
         }
       },
       {
-        "name": "cue",
+        "name": "param",
         "span": {
           "line": 11,
           "column": 1,
           "endLine": 11,
+          "endColumn": 31
+        }
+      },
+      {
+        "name": "cue",
+        "span": {
+          "line": 12,
+          "column": 1,
+          "endLine": 12,
           "endColumn": 13
         }
       }
     ],
-    "description": "Leap up a third and come back, up the range and back down",
+    "description": "Leap up a major or minor third and come back, up the range and back down",
     "cue": {
       "kind": "chord",
       "numeral": "I",
       "degree": 1,
       "quality": "",
       "span": {
-        "line": 11,
+        "line": 12,
         "column": 7,
-        "endLine": 11,
+        "endLine": 12,
         "endColumn": 12
       },
       "duration": {
         "numerator": 2,
         "denominator": 1,
         "span": {
-          "line": 11,
+          "line": 12,
           "column": 9,
-          "endLine": 11,
+          "endLine": 12,
           "endColumn": 11
         }
       }
