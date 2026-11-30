@@ -381,3 +381,13 @@
     --label: 48px;
   }
 }
+
+/* ── Share ──────────────────────────────────────────────────────────── */
+
+.ed-share-link[hidden] {
+  display: none;
+}
+
+.ed-share-link input {
+  width: 100%;
+}

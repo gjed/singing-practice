@@ -1,6 +1,7 @@
 import { parse, print, printChord, printPattern } from "@singing-practice/engine";
 import type { Exercise, ParseError, PatternItem } from "@singing-practice/engine";
 import { createPreview } from "./editor-preview";
+import { MAX_BYTES, ShareError, readShare, shareLink } from "./share";
 import {
   MAJOR_CHORDS,
   MINOR_CHORDS,
@@ -43,6 +44,10 @@ import { t } from "./i18n";
  *
  * `createEditor` returns where other features plug in: `load` takes `.vex` text in (a share link, a saved exercise)
  * and `source` gives the text out.
+ *
+ * The Share button copies a link to this page with the text and the preview's settings in the hash (share.ts), and
+ * a page opened on such a link loads it through `load`, so the text takes the same road as typed text: it is parsed
+ * and nothing else. A link that cannot be read says so above the editor and leaves the starter exercise in place.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -88,6 +93,11 @@ export function createEditor(page: HTMLElement): Editor {
   const textarea = must<HTMLTextAreaElement>(page, "[data-source]");
   const errorsView = must<HTMLElement>(page, "[data-errors]");
   const preview = createPreview(page);
+  const shareButton = must<HTMLButtonElement>(page, "[data-share]");
+  const shareStatus = must<HTMLElement>(page, "[data-share-status]");
+  const shareError = must<HTMLElement>(page, "[data-share-error]");
+  const shareFallback = must<HTMLElement>(page, "[data-share-fallback]");
+  const shareField = must<HTMLInputElement>(page, "[data-share-link]");
 
   let exercise: Exercise;
   let errors: ParseError[] = [];
@@ -105,6 +115,8 @@ export function createEditor(page: HTMLElement): Editor {
   function adopt(next: Exercise, fromText = false): void {
     exercise = next;
     errors = [];
+    shareStatus.textContent = "";
+    shareFallback.hidden = true;
     if (!fromText) textarea.value = print(next);
     titleInput.value = next.title;
     redraw();
@@ -674,7 +686,67 @@ export function createEditor(page: HTMLElement): Editor {
   const starter = (): string =>
     `{title: ${t("editorStarterTitle")}}\n{defaults: start=C3 end=C4 tempo=100}\n{cue: [I:2]}\n\n[I] 1 3 5 3 | 1:2 r:2\n`;
 
+  // ---- share links --------------------------------------------------------------------------------------
+
+  const kilobytes = MAX_BYTES / 1024;
+  const problemOf = (error: unknown): string => {
+    const code = error instanceof ShareError ? error.code : "corrupt";
+    if (code === "version") return t("shareVersion");
+    if (code === "too-large") return t("shareTooLarge", { kb: kilobytes });
+    return t("shareBroken");
+  };
+  const showShareError = (text: string): void => {
+    shareError.textContent = text;
+    shareError.hidden = text === "";
+  };
+
+  shareButton.addEventListener("click", async () => {
+    showShareError("");
+    shareFallback.hidden = true;
+    if (errors.length > 0) {
+      shareStatus.textContent = t("shareNeedsText");
+      return;
+    }
+    let link: string;
+    try {
+      link = await shareLink(`${location.origin}${location.pathname}`, textarea.value, preview.layer());
+    } catch (error) {
+      shareStatus.textContent = error instanceof ShareError && error.code === "too-large" ? t("shareTooLong", { kb: kilobytes }) : t("shareFailed");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      shareStatus.textContent = t("shareCopied");
+    } catch {
+      shareField.value = link;
+      shareFallback.hidden = false;
+      shareField.select();
+      shareStatus.textContent = t("shareCopyFailed");
+    }
+  });
+
+  let opening = 0;
+  async function openShared(): Promise<void> {
+    const mine = ++opening;
+    let shared;
+    try {
+      shared = await readShare(location.hash);
+    } catch (error) {
+      if (mine === opening) showShareError(problemOf(error));
+      return;
+    }
+    if (!shared || mine !== opening) return;
+    selection = undefined;
+    preview.configure(shared.layer);
+    load(shared.text);
+    const first = errors[0];
+    showShareError(first ? t("shareParse", { line: first.line, column: first.column, message: first.message }) : "");
+  }
+
+  window.addEventListener("hashchange", () => void openShared());
+
   load(starter());
+  void openShared();
   return { load, source: () => textarea.value };
 }
 
