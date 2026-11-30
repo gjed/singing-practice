@@ -1,4 +1,5 @@
-import type { SettingsLayer } from "@singing-practice/engine";
+import { formatNote } from "@singing-practice/engine";
+import type { Settings, SettingsLayer } from "@singing-practice/engine";
 import { urlLayer } from "./layers";
 
 /*
@@ -98,6 +99,17 @@ export async function decodeVex(payload: string): Promise<string> {
   } catch {
     throw new ShareError("corrupt");
   }
+}
+
+/**
+ * The layer a link carries. When the singer set a range (a `start`, an `end` or a `voice`) it carries both ends of the
+ * range that is played, so the other end does not come from the receiver's My range. When no range was set it carries none,
+ * and the receiver's My range applies.
+ */
+export function withRange(layer: SettingsLayer, played: Pick<Settings, "start" | "end"> | undefined): SettingsLayer {
+  if (!played || !(["start", "end", "voice"] as const).some((key) => Object.hasOwn(layer, key))) return layer;
+  const { voice: _voice, ...rest } = layer;
+  return { ...rest, start: formatNote(played.start), end: formatNote(played.end) };
 }
 
 /** The link to `base` (the editor's address, without a hash) for `text` and the settings in `layer`. */

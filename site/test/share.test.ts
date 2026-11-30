@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse, print } from "@singing-practice/engine";
+import { parse, parseNote, print } from "@singing-practice/engine";
 import type { Exercise, PatternItem } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import { layoutOf, placeNote, reparse, segmentsOf, setAlter, setChord, setGlide, setSyllable, toggleBar, withCue, withSegment, withTitle } from "../assets/js/editor-model";
 import type { Segment } from "../assets/js/editor-model";
-import { MAX_BYTES, ShareError, VERSION, decodeVex, encodeVex, readShare, shareLink } from "../assets/js/share";
+import { MAX_BYTES, ShareError, VERSION, decodeVex, encodeVex, readShare, shareLink, withRange } from "../assets/js/share";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "../..");
 const vexFiles = (dir: string): string[] =>
@@ -141,6 +141,28 @@ describe("shareLink and readShare", () => {
     expect(await failure(readShare("#x=1.%%%"))).toBe("format");
     expect(await failure(readShare("#x="))).toBe("format");
     expect(await failure(readShare("#x=1.AAAAAAAA&tempo=90"))).toBe("corrupt");
+  });
+});
+
+describe("withRange", () => {
+  const played = { start: parseNote("A2")!, end: parseNote("E4")! };
+
+  it("carries both ends of the played range when only one was set", () => {
+    expect(withRange({ tempo: "90", start: "A2" }, played)).toEqual({ tempo: "90", start: "A2", end: "E4" });
+    expect(withRange({ end: "E4" }, played)).toEqual({ start: "A2", end: "E4" });
+  });
+
+  it("carries the range a voice gives as its two notes", () => {
+    expect(withRange({ voice: "alto", tempo: "90" }, played)).toEqual({ tempo: "90", start: "A2", end: "E4" });
+  });
+
+  it("carries no range when the singer set none, so the receiver's My range applies", () => {
+    expect(withRange({ tempo: "90" }, played)).toEqual({ tempo: "90" });
+    expect(withRange({}, played)).toEqual({});
+  });
+
+  it("leaves the layer as it is when there is nothing played", () => {
+    expect(withRange({ start: "A2" }, undefined)).toEqual({ start: "A2" });
   });
 });
 

@@ -4,6 +4,7 @@ import { t } from "./i18n";
 import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
 import { savedRange } from "./layers";
 import { createPanel } from "./panel";
+import { withRange } from "./share";
 import type { Panel } from "./panel";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry } from "./staff";
 
@@ -37,7 +38,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 export interface Preview {
   /** The exercise to show and play, or `undefined` when there is none to preview. */
   show(exercise: Exercise | undefined): void;
-  /** The settings the singer set, which a share link carries: values the engine took, not what My range or the exercise's `{defaults}` give. */
+  /** The settings a share link carries: what the singer set, and both ends of the played range when either was set. Nothing from My range or `{defaults}` otherwise. */
   layer(): SettingsLayer;
   /** Takes the settings of a share link, for the next exercise `show` gets. They replace the ones the singer set. */
   configure(layer: SettingsLayer): void;
@@ -216,7 +217,7 @@ export function createPreview(page: HTMLElement): Preview {
   stopButton.addEventListener("click", stop);
 
   return {
-    layer: () => ({ ...carried, ...panel?.layer() }),
+    layer: () => withRange({ ...carried, ...panel?.layer() }, next?.settings),
     configure(layer) {
       carried = { ...layer };
       panel = undefined;
