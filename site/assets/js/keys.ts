@@ -5,6 +5,7 @@ import type { Settings, SettingsLayer } from "@singing-practice/engine";
  * Keyboard shortcuts of the player page:
  *
  * - Space plays, or stops a run.
+ * - R restarts a run in progress from the first root, with the settings now in the panel.
  * - Up and down arrows change the tempo by `TEMPO_STEP` beats per minute.
  * - Left and right arrows move the whole range, start and end together, down or up a semitone.
  *
@@ -13,6 +14,9 @@ import type { Settings, SettingsLayer } from "@singing-practice/engine";
  */
 
 export const TEMPO_STEP = 5;
+
+/** Whether `key` is the Restart shortcut, in either case. */
+export const isRestart = (key: string): boolean => key === "r" || key === "R";
 const TEMPO_MIN = 20;
 const TEMPO_MAX = 300;
 

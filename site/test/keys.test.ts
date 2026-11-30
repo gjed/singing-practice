@@ -1,6 +1,6 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { keyBelongsTo, nudge } from "../assets/js/keys";
+import { isRestart, keyBelongsTo, nudge } from "../assets/js/keys";
 
 const run = { tempo: 100, start: 48, end: 60 };
 
@@ -25,6 +25,20 @@ describe("nudge", () => {
     expect(resolveSettings(e.exercise, { panel: patch })).toMatchObject({ start: settings.start + 1, end: settings.end + 1 });
     expect(nudge("a", run)).toBeUndefined();
     expect(nudge(" ", run)).toBeUndefined();
+  });
+});
+
+describe("isRestart", () => {
+  it("is R in either case, and no other key", () => {
+    expect(isRestart("r")).toBe(true);
+    expect(isRestart("R")).toBe(true);
+    expect(isRestart(" ")).toBe(false);
+    expect(isRestart("Enter")).toBe(false);
+  });
+
+  it("is left to a form field that reads the key, and taken on a button", () => {
+    expect(keyBelongsTo({ tagName: "INPUT" }, "r")).toBe(true);
+    expect(keyBelongsTo({ tagName: "BUTTON" }, "r")).toBe(false);
   });
 });
 

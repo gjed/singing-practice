@@ -1,5 +1,49 @@
+import { parse, resolveSettings } from "@singing-practice/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAddressWriter } from "../assets/js/run";
+import { createAddressWriter, pendingChange, statusKey } from "../assets/js/run";
+
+const exercise = (() => {
+  const result = parse("{title: T}\n{param: scale = major | minor}\n1 3 5\n");
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  return result.exercise;
+})();
+
+const settings = (panel: Record<string, string> = {}) => resolveSettings(exercise, { panel });
+
+describe("pendingChange", () => {
+  it("is false with no run, and while the panel says what the run has", () => {
+    expect(pendingChange(undefined, settings({ tempo: "120" }))).toBe(false);
+    expect(pendingChange(settings(), settings())).toBe(false);
+  });
+
+  it("is true once any setting differs from the one the run started with", () => {
+    const running = settings();
+    const changes: Record<string, string>[] = [{ tempo: "120" }, { start: "C3", end: "D4" }, { step: "+2" }, { direction: "down" }, { cue: "off" }, { "count-in": "off" }, { scale: "minor" }];
+    for (const change of changes) {
+      expect(pendingChange(running, settings(change)), JSON.stringify(change)).toBe(true);
+    }
+  });
+
+  it("clears when the change is undone", () => {
+    const running = settings();
+    expect(pendingChange(running, settings({ tempo: "120" }))).toBe(true);
+    expect(pendingChange(running, settings({ tempo: "100" }))).toBe(false);
+  });
+});
+
+describe("statusKey", () => {
+  it("shows nothing while idle, the load, then Playing", () => {
+    expect(statusKey("idle", false)).toBeUndefined();
+    expect(statusKey("idle", true)).toBeUndefined();
+    expect(statusKey("loading", false)).toBe("loading");
+    expect(statusKey("playing", false)).toBe("playing");
+  });
+
+  it("says a change is waiting once the run is playing", () => {
+    expect(statusKey("playing", true)).toBe("pendingChange");
+    expect(statusKey("loading", true)).toBe("loading");
+  });
+});
 
 describe("createAddressWriter", () => {
   beforeEach(() => vi.useFakeTimers());
