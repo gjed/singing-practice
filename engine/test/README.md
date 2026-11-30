@@ -78,6 +78,13 @@ library/
 - A fixture belongs in `fixtures/` or `expand-fixtures/` only when it tests something the library does not,
   such as a settings override or an error.
 
+## Contour fixtures
+
+`contour.test.ts` also holds golden files for `contourV2`, in `engine/test/contour-fixtures/<id>.json`. They
+follow the library rule above: the input is the library exercise itself, and only the six exercises listed in
+the test have a file (a plain scale, staccato, two glides, legato and an octave jump). A `.json` there with
+no exercise behind it fails the suite.
+
 ## Regenerating expected output
 
 ```sh

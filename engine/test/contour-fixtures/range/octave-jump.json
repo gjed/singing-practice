@@ -1,0 +1,39 @@
+{
+  "total": 5,
+  "low": 0,
+  "high": 12,
+  "notes": [
+    {
+      "t": 0,
+      "dur": 0.5,
+      "s": 0,
+      "staccato": false
+    },
+    {
+      "t": 0.5,
+      "dur": 0.5,
+      "s": 12,
+      "staccato": false
+    },
+    {
+      "t": 1,
+      "dur": 1,
+      "s": 7,
+      "staccato": false
+    },
+    {
+      "t": 2,
+      "dur": 1,
+      "s": 4,
+      "staccato": false
+    },
+    {
+      "t": 3,
+      "dur": 2,
+      "s": 0,
+      "staccato": false
+    }
+  ],
+  "glides": [],
+  "legato": false
+}

@@ -1,0 +1,22 @@
+{
+  "total": 4,
+  "low": 0,
+  "high": 12,
+  "notes": [
+    {
+      "t": 0,
+      "dur": 1,
+      "s": 0,
+      "staccato": false
+    }
+  ],
+  "glides": [
+    {
+      "t": 1,
+      "dur": 3,
+      "from": 12,
+      "to": 0
+    }
+  ],
+  "legato": true
+}

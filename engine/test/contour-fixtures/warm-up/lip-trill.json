@@ -1,0 +1,63 @@
+{
+  "total": 10,
+  "low": 0,
+  "high": 7,
+  "notes": [
+    {
+      "t": 0,
+      "dur": 1,
+      "s": 0,
+      "staccato": false
+    },
+    {
+      "t": 1,
+      "dur": 1,
+      "s": 2,
+      "staccato": false
+    },
+    {
+      "t": 2,
+      "dur": 1,
+      "s": 4,
+      "staccato": false
+    },
+    {
+      "t": 3,
+      "dur": 1,
+      "s": 5,
+      "staccato": false
+    },
+    {
+      "t": 4,
+      "dur": 1,
+      "s": 7,
+      "staccato": false
+    },
+    {
+      "t": 5,
+      "dur": 1,
+      "s": 5,
+      "staccato": false
+    },
+    {
+      "t": 6,
+      "dur": 1,
+      "s": 4,
+      "staccato": false
+    },
+    {
+      "t": 7,
+      "dur": 1,
+      "s": 2,
+      "staccato": false
+    },
+    {
+      "t": 8,
+      "dur": 2,
+      "s": 0,
+      "staccato": false
+    }
+  ],
+  "glides": [],
+  "legato": true
+}
