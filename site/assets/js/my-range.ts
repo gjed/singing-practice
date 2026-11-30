@@ -1,12 +1,22 @@
-import { BUILT_IN_SETTINGS, formatNote } from "@singing-practice/engine";
+import { BUILT_IN_SETTINGS, createPlayer, formatNote } from "@singing-practice/engine";
+import type { Player, Settings } from "@singing-practice/engine";
 import { t } from "./i18n";
+import { buildKeyboard } from "./note-keyboard";
 import { initNotePickers, showNote } from "./note-picker";
 import { clearRange, loadRange, saveRange } from "./range";
 
 /*
  * The My range page. A form with the lowest and highest comfortable note (two note pickers), saved on this
- * device under the key the player reads (see range.ts), and a button that forgets it. Nothing here evaluates text.
+ * device under the key the player reads (see range.ts), and a button that forgets it. Above it a keyboard
+ * plays each note through the same audio path as the player (runtime.ts, loaded on the first key), so the
+ * singer can find their limits by ear. Nothing here evaluates text.
  */
+
+/** A note on the keyboard: one second at 60 bpm, the way the player's notes sound. */
+const KEY_SETTINGS: Settings = { ...BUILT_IN_SETTINGS, tempo: 60, params: {} };
+const KEYS_FROM = 36;
+const KEYS_TO = 84;
+const KEYS_HOME = 48;
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
   const element = parent.querySelector<T>(selector);
@@ -21,6 +31,8 @@ function start(page: HTMLElement): void {
   const clear = must<HTMLButtonElement>(page, "[data-range-clear]");
   const current = must<HTMLElement>(page, "[data-range-current]");
   const status = must<HTMLElement>(page, "[data-range-status]");
+  const row = must<HTMLElement>(page, "[data-piano]");
+  const pianoStatus = must<HTMLElement>(page, "[data-piano-status]");
 
   initNotePickers(page);
   const showRange = (start: string, end: string) => {
@@ -70,6 +82,30 @@ function start(page: HTMLElement): void {
     status.textContent = t("rangeCleared");
     show();
   });
+
+  let player: Promise<Player> | undefined;
+  const ensurePlayer = (): Promise<Player> =>
+    (player ??= (async () => {
+      const { loadStrudelRuntime } = (await import(page.dataset["runtime"] ?? "")) as typeof import("./runtime");
+      return createPlayer(await loadStrudelRuntime({ samples: page.dataset["samples"] ?? "" }));
+    })().catch((error: unknown) => {
+      player = undefined;
+      throw error;
+    }));
+
+  async function sound(midi: number): Promise<void> {
+    pianoStatus.textContent = player ? "" : t("loading");
+    try {
+      const ready = await ensurePlayer();
+      await ready.play([{ kind: "note", time: 0, duration: 1, midi, repetition: 0, root: midi }], KEY_SETTINGS);
+      pianoStatus.textContent = "";
+    } catch (error) {
+      console.error(error);
+      pianoStatus.textContent = t("failed");
+    }
+  }
+
+  buildKeyboard(row, { from: KEYS_FROM, to: KEYS_TO, home: KEYS_HOME, onPlay: (midi) => void sound(midi) });
 }
 
 const page = document.querySelector<HTMLElement>("[data-my-range]");

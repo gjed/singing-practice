@@ -1082,8 +1082,8 @@ output {
   gap: 12px;
 }
 
-/* The note picker: a spinbutton input between two step buttons. Colours are the pairs vex contrast already checks:
-   ink on card, site-ink on site, and the site focus ring. */
+/* The note picker (a spinbutton input between two step buttons) and the piano keys of the My range page. Colours are
+   the pairs vex contrast already checks: ink on card, paper on ink, site-ink on site, and the site focus ring. */
 .note-picker {
   display: flex;
   align-items: stretch;
@@ -1109,9 +1109,77 @@ output {
   font: 400 22px/1 var(--font-text);
 }
 
-.note-step:active {
+.note-step:active,
+.piano-white:active {
   background: var(--site);
   color: var(--site-ink);
+}
+
+.piano {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 18px 0;
+  min-width: 0;
+}
+
+.piano-scroll {
+  overflow-x: auto;
+  border: 1.5px solid var(--ink);
+  background: var(--card);
+}
+
+.piano-row {
+  --white: 44px;
+  --black: 30px;
+  position: relative;
+  display: flex;
+  width: calc(var(--white-keys) * var(--white));
+  height: 132px;
+}
+
+.piano-key {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 8px;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  font: 400 10px/1 var(--font-text);
+}
+
+.piano-white {
+  flex: 0 0 var(--white);
+  border-right: 1.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.piano-black {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(var(--whites) * var(--white) - var(--black) / 2);
+  width: var(--black);
+  height: 60%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 9px;
+}
+
+.piano-black:active {
+  outline: 2px solid var(--paper);
+  outline-offset: -3px;
+}
+
+.piano-white:focus-visible {
+  outline-offset: -4px;
+}
+
+.piano-black:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: -3px;
 }
 
 .fold {
