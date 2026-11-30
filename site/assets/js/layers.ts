@@ -24,6 +24,15 @@ export function urlLayer(search: string): SettingsLayer {
   return Object.fromEntries(layer);
 }
 
+/**
+ * The Loop toggle is a setting of the page, not of the engine (which ignores a key it does not know): a run's
+ * passes are the player's business. `loop=1` is on; anything else, or no key, is off.
+ */
+export const LOOP_KEY = "loop";
+
+/** Whether Loop is on in a layer, or in the URL layer under the panel's: `loopOf({ ...url, ...panel })`. */
+export const loopOf = (layer: SettingsLayer): boolean => Object.hasOwn(layer, LOOP_KEY) && layer[LOOP_KEY] === "1";
+
 /** The query string after the panel layer is written over `search`: other parameters stay, panel values win. */
 export function searchWith(search: string, panel: SettingsLayer): string {
   const params = new URLSearchParams(search);

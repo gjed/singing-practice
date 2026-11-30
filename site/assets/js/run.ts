@@ -3,12 +3,12 @@ import type { Settings } from "@singing-practice/engine";
 /*
  * The decisions of a run's lifecycle that need no DOM, so the player (player.ts) stays a wiring of them and
  * they can be tested on their own: whether a changed setting is waiting for a restart, what the status line
- * says, and the trailing-edge write of the address.
+ * says, what happens when a pass ends, and the trailing-edge write of the address.
  */
 
 /**
  * Whether the settings now in the panel differ from the ones the run in progress was started with, so that a
- * restart would sound different. `undefined` is no run in progress.
+ * restart (or, when looping, the next pass) would sound different. `undefined` is no run in progress.
  * Settings from `resolveSettings` always list their keys in the same order, so their JSON is comparable.
  */
 export function pendingChange(running: Settings | undefined, next: Settings): boolean {
@@ -19,10 +19,29 @@ export function pendingChange(running: Settings | undefined, next: Settings): bo
 export type Phase = "idle" | "loading" | "playing";
 
 /** The key of the string the status line shows for a run, or `undefined` when it shows nothing. */
-export function statusKey(phase: Phase, pending: boolean): "loading" | "playing" | "pendingChange" | undefined {
+export function statusKey(phase: Phase, pending: boolean, loop: boolean): "loading" | "playing" | "pendingChange" | "pendingChangeLoop" | undefined {
   if (phase === "idle") return undefined;
   if (phase === "loading") return "loading";
-  return pending ? "pendingChange" : "playing";
+  if (!pending) return "playing";
+  return loop ? "pendingChangeLoop" : "pendingChange";
+}
+
+/**
+ * What follows a pass that played to its end: another pass when Loop is on and the settings of that pass leave a
+ * repetition to sing, the end of the run when Loop is off, and `blocked` when Loop is on but a change made during
+ * the pass left nothing to play, which the page says instead of going quiet.
+ */
+export function afterPass(loop: boolean, hasRepetition: boolean): "again" | "end" | "blocked" {
+  if (!loop) return "end";
+  return hasRepetition ? "again" : "blocked";
+}
+
+/**
+ * The settings of a pass. A run starts with its count-in, and the passes of a loop that follow do not repeat it:
+ * the singer is already in the tempo, and a bar of clicks between passes would be dead time.
+ */
+export function passSettings(settings: Settings, again: boolean): Settings {
+  return again ? { ...settings, countIn: 0 } : settings;
 }
 
 export interface AddressWriter {

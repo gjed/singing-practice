@@ -142,7 +142,7 @@ other = "{n} battute"
 other = "Questo valore non è stato usato: non è compatibile con le altre impostazioni. Per esempio, l'inizio non può stare sopra la fine."
 
 [settingsNote]
-other = "Una modifica vale dalla prossima esecuzione. Mentre l'esercizio suona, premi Ricomincia per sentirla dalla prima tonica."
+other = "Una modifica vale dalla prossima esecuzione. Mentre l'esercizio suona, premi Ricomincia per sentirla dalla prima tonica; con Ripeti attivo la usa il prossimo giro."
 
 [restart]
 other = "Ricomincia"
@@ -150,8 +150,14 @@ other = "Ricomincia"
 [keyRestart]
 other = "R: ricomincia l'esercizio dalla prima tonica con le impostazioni attuali."
 
+[settingLoop]
+other = "Ripeti finché non premi Ferma"
+
 [pendingChange]
 other = "Nuove impostazioni: ricomincia per applicarle"
+
+[pendingChangeLoop]
+other = "Nuove impostazioni: partono dal prossimo giro, oppure ricomincia per applicarle subito"
 
 [rangeIntro]
 other = "Imposta la nota più grave e quella più acuta che canti con comodità. Ogni esercizio parte e finisce dentro questi limiti, a meno che un link o il pannello delle impostazioni dica altro."
