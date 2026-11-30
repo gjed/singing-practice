@@ -359,7 +359,7 @@
   tab-size: 2;
 }
 
-.ed-source[aria-invalid] {
+.ed-source[aria-invalid="true"] {
   border-width: 2.5px;
 }
 
