@@ -533,3 +533,6 @@ other = "Questo link è stato creato da una versione più recente dell'editor, q
 
 [shareParse]
 other = "L'esercizio condiviso ha errori (riga {line}, colonna {column}): {message} Il suo testo è nella scheda Testo."
+
+[shareReplace]
+other = "Aprire questo link e sostituire l'esercizio che stai modificando? Le tue modifiche andranno perse."

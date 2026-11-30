@@ -150,7 +150,11 @@ export function createEditor(page: HTMLElement): Editor {
     return commit(withSegment(exercise, segment, items), select);
   }
 
+  // What the last `load` put in the text: a page with other text has edits that opening a link would replace.
+  let loaded = "";
+
   function load(text: string): void {
+    loaded = text;
     textarea.value = text;
     onText();
   }
@@ -727,7 +731,7 @@ export function createEditor(page: HTMLElement): Editor {
   });
 
   let opening = 0;
-  async function openShared(): Promise<void> {
+  async function openShared(confirmReplace = false): Promise<void> {
     const mine = ++opening;
     let shared;
     try {
@@ -737,6 +741,7 @@ export function createEditor(page: HTMLElement): Editor {
       return;
     }
     if (!shared || mine !== opening) return;
+    if (confirmReplace && textarea.value !== loaded && !window.confirm(t("shareReplace"))) return;
     selection = undefined;
     preview.configure(shared.layer);
     load(shared.text);
@@ -744,7 +749,7 @@ export function createEditor(page: HTMLElement): Editor {
     showShareError(first ? t("shareParse", { line: first.line, column: first.column, message: first.message }) : "");
   }
 
-  window.addEventListener("hashchange", () => void openShared());
+  window.addEventListener("hashchange", () => void openShared(true));
 
   load(starter());
   void openShared();

@@ -536,3 +536,6 @@ other = "This link was made by a newer version of the editor, so its exercise co
 
 [shareParse]
 other = "The shared exercise has errors (line {line}, column {column}): {message} Its text is in the Text tab."
+
+[shareReplace]
+other = "Open this link and replace the exercise you are editing? Your changes will be lost."
