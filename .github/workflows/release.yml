@@ -1,6 +1,6 @@
 name: Release
 
-# Every push to main runs the checks, renders the MIDI files and exercises.zip,
+# Every push to main runs the checks, renders midi.zip and exercises.zip,
 # and runs semantic-release, which attaches them to the release it creates.
 # Only a push that publishes a release builds the site and deploys it to GitHub
 # Pages. A manual run skips semantic-release and rebuilds and redeploys the site

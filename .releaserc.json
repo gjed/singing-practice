@@ -7,7 +7,7 @@
     [
       "@semantic-release/github",
       {
-        "assets": [{ "path": "dist/release/exercises.zip" }, { "path": "dist/release/midi/*.mid" }]
+        "assets": [{ "path": "dist/release/midi.zip" }, { "path": "dist/release/exercises.zip" }]
       }
     ]
   ]
