@@ -22,11 +22,18 @@ export type RangeCheck = { ok: true; range: MyRange } | { ok: false; error: Rang
 /** `c3` is meant as `C3` and a phone's `BB2` as `Bb2`; the engine reads note names exactly. */
 const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 
+/** The lowest and highest MIDI notes `parseNote` accepts (`C-1` and `G9`): the bounds of any note a range holds. */
+export const NOTE_MIN = 0;
+export const NOTE_MAX = 127;
+
+/** The MIDI note of typed text such as ` bb2 `, or `undefined` when it is no note name. */
+export const parseNoteText = (text: string): number | undefined => parseNote(capitalised(text.trim()));
+
 /** Checks a pair of note names with the engine's `parseNote`. Equal notes are allowed; a low above the high is not. */
 export function checkRange(start: string, end: string): RangeCheck {
-  const low = parseNote(capitalised(start.trim()));
+  const low = parseNoteText(start);
   if (low === undefined) return { ok: false, error: "invalid-start" };
-  const high = parseNote(capitalised(end.trim()));
+  const high = parseNoteText(end);
   if (high === undefined) return { ok: false, error: "invalid-end" };
   if (low > high) return { ok: false, error: "start-above-end" };
   return { ok: true, range: { start: formatNote(low), end: formatNote(high), low, high } };

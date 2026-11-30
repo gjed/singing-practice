@@ -1082,6 +1082,38 @@ output {
   gap: 12px;
 }
 
+/* The note picker: a spinbutton input between two step buttons. Colours are the pairs vex contrast already checks:
+   ink on card, site-ink on site, and the site focus ring. */
+.note-picker {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.note-picker input[type="text"] {
+  flex: 1 1 0;
+  min-width: 0;
+  border-inline-width: 0;
+  text-align: center;
+}
+
+.note-step {
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  font: 400 22px/1 var(--font-text);
+}
+
+.note-step:active {
+  background: var(--site);
+  color: var(--site-ink);
+}
+
 .fold {
   padding-top: 8px;
   border-top: 1px dotted var(--rule);

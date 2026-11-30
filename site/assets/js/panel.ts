@@ -1,5 +1,6 @@
 import { VOICES, VOICE_NAMES, formatNote, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Exercise, Param, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
+import { initNotePickers, syncNote } from "./note-picker";
 
 /*
  * The settings panel. It owns the panel layer of the resolution order: the values the singer set here and the
@@ -11,7 +12,8 @@ import type { Exercise, Param, Settings, SettingsLayer, SettingsLayers } from "@
  * The fixed controls come from the page markup (`data-setting`); the `{param}` controls are made here, one
  * per declaration: a native select for a list, a native range input for a range. A control can also be a group
  * of chip buttons (an element with `data-setting` holding `button[data-value]`): the one whose value the run
- * has is `aria-pressed`, and pressing another applies its value like any other control.
+ * has is `aria-pressed`, and pressing another applies its value like any other control. Start and End are note
+ * pickers (note-picker.ts): text fields to the panel, which also tells the picker what the run really uses.
  */
 
 export interface Panel {
@@ -134,6 +136,7 @@ export function createPanel(options: PanelOptions): Panel {
       if (key === "voice") field.value = voiceOf(settings);
       else if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = settingText(settings, key) === "on";
       else field.value = settingText(settings, key) ?? field.value;
+      if (field instanceof HTMLInputElement && field.getAttribute("role") === "spinbutton") syncNote(field);
       const output = root.querySelector<HTMLOutputElement>(`output[data-output="${CSS.escape(key)}"]`);
       if (output) output.value = field.value;
     }
@@ -185,6 +188,7 @@ export function createPanel(options: PanelOptions): Panel {
   });
   root.addEventListener("submit", (event) => event.preventDefault());
 
+  initNotePickers(root);
   render(resolve());
   return { settings: () => resolve(), layer: () => panel, apply };
 }

@@ -67,7 +67,13 @@ other = "Start (lowest root)"
 other = "End (highest note)"
 
 [noteHint]
-other = "A note name such as C3 or Bb2."
+other = "Type a note name such as C3 or Bb2, or press the arrow keys or the minus and plus buttons to move one semitone. Page Up and Page Down move an octave."
+
+[noteLower]
+other = "Lower {name} by a semitone"
+
+[noteRaise]
+other = "Raise {name} by a semitone"
 
 [settingVoice]
 other = "Voice preset"

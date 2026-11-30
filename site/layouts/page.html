@@ -67,11 +67,11 @@
                 <p id="note-hint" class="hint">{{ i18n "noteHint" }}</p>
                 <p class="field field-half">
                   <label for="setting-start">{{ i18n "settingStart" }}</label>
-                  <input type="text" id="setting-start" data-setting="start" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+                  {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingStart") "attr" "data-setting" "value" "start" "hint" "note-hint") }}
                 </p>
                 <p class="field field-half">
                   <label for="setting-end">{{ i18n "settingEnd" }}</label>
-                  <input type="text" id="setting-end" data-setting="end" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+                  {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingEnd") "attr" "data-setting" "value" "end" "hint" "note-hint") }}
                 </p>
                 <p class="field">
                   <label for="setting-voice">{{ i18n "settingVoice" }}</label>

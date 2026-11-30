@@ -1,0 +1,6 @@
+{{- /* The note picker (assets/js/note-picker.ts): a spinbutton input between two step buttons. Takes `id` of the input, `label` (the field's visible label, which the step buttons name), `attr` and `value` for the hook the page's script finds it by (data-setting="start"), and `hint` (the id of the paragraph that tells how to type a note). The input's own name is the <label for> beside it. */ -}}
+<span class="note-picker" data-note-picker>
+  <button type="button" class="note-step" tabindex="-1" data-step="-1" aria-controls="{{ .id }}" aria-label="{{ replace (i18n "noteLower") "{name}" .label }}"><span aria-hidden="true">−</span></button>
+  <input type="text" role="spinbutton" id="{{ .id }}" {{ .attr | safeHTMLAttr }}="{{ .value }}" aria-describedby="{{ .hint }}" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+  <button type="button" class="note-step" tabindex="-1" data-step="1" aria-controls="{{ .id }}" aria-label="{{ replace (i18n "noteRaise") "{name}" .label }}"><span aria-hidden="true">+</span></button>
+</span>

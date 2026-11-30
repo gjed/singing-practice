@@ -15,11 +15,11 @@
         <p id="range-hint" class="hint">{{ i18n "noteHint" }}</p>
         <p class="field">
           <label for="range-start">{{ i18n "rangeLowest" }}</label>
-          <input type="text" id="range-start" data-range-start aria-describedby="range-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+          {{ partial "note-picker.html" (dict "id" "range-start" "label" (i18n "rangeLowest") "attr" "data-range-start" "value" "" "hint" "range-hint") }}
         </p>
         <p class="field">
           <label for="range-end">{{ i18n "rangeHighest" }}</label>
-          <input type="text" id="range-end" data-range-end aria-describedby="range-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+          {{ partial "note-picker.html" (dict "id" "range-end" "label" (i18n "rangeHighest") "attr" "data-range-end" "value" "" "hint" "range-hint") }}
         </p>
         <p class="controls">
           <button type="submit">{{ i18n "rangeSave" }}</button>
