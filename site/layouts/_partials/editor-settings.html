@@ -1,0 +1,58 @@
+{{- /* The run settings the editor's preview takes: the fields site/assets/js/panel.ts reads by `data-setting`, and `data-params` for the exercise's own {param} controls. The editor stamps a fresh copy of this form each time the exercise changes, because the panel makes its parameter controls from the exercise. */ -}}
+<form data-settings>
+  <fieldset>
+    <legend class="section-label">{{ i18n "settings" }}</legend>
+    <p id="note-hint" class="hint">{{ i18n "noteHint" }}</p>
+    <p class="field field-half">
+      <label for="setting-start">{{ i18n "settingStart" }}</label>
+      <input type="text" id="setting-start" data-setting="start" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+    </p>
+    <p class="field field-half">
+      <label for="setting-end">{{ i18n "settingEnd" }}</label>
+      <input type="text" id="setting-end" data-setting="end" aria-describedby="note-hint" autocomplete="off" autocapitalize="characters" spellcheck="false" size="5">
+    </p>
+    <p class="field">
+      <label for="setting-voice">{{ i18n "settingVoice" }}</label>
+      <select id="setting-voice" data-setting="voice">
+        <option value="">{{ i18n "voiceNone" }}</option>
+        {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
+        <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
+        {{ end }}
+      </select>
+    </p>
+    <p class="field field-tempo">
+      <label for="setting-tempo">{{ i18n "settingTempo" }}</label>
+      <output for="setting-tempo" data-output="tempo"></output>
+      <input type="range" id="setting-tempo" data-setting="tempo" min="20" max="300" step="1">
+    </p>
+    <div class="field" role="group" aria-labelledby="direction-label">
+      <span id="direction-label" class="chip-label">{{ i18n "settingDirection" }}</span>
+      <div class="chips" data-setting="direction">
+        {{ range slice (slice "up" "directionUp") (slice "down" "directionDown") (slice "up-down" "directionUpDown") (slice "down-up" "directionDownUp") }}
+        <button type="button" class="chip" data-value="{{ index . 0 }}" aria-pressed="false">{{ i18n (index . 1) }}</button>
+        {{ end }}
+      </div>
+    </div>
+    <p class="field field-half">
+      <label for="setting-step">{{ i18n "settingStep" }}</label>
+      <select id="setting-step" data-setting="step">
+        {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
+      </select>
+    </p>
+    <p class="field field-half">
+      <label for="setting-count-in">{{ i18n "settingCountIn" }}</label>
+      <select id="setting-count-in" data-setting="count-in">
+        <option value="off">{{ i18n "countInOff" }}</option>
+        <option value="1bar">{{ i18n "countInOne" }}</option>
+        {{ range seq 2 4 }}<option value="{{ . }}bar">{{ replace (i18n "countInMany") "{n}" (string .) }}</option>{{ end }}
+      </select>
+    </p>
+    <p class="field field-check">
+      <input type="checkbox" id="setting-cue" data-setting="cue">
+      <label for="setting-cue">{{ i18n "settingCue" }}</label>
+    </p>
+    <div class="params" data-params></div>
+  </fieldset>
+  <p class="hint">{{ i18n "settingsNote" }}</p>
+  <p class="hint" role="status" data-settings-status></p>
+</form>

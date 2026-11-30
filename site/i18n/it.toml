@@ -319,3 +319,170 @@ other = "Durata"
 
 [fitsMyRange]
 other = "Nella mia estensione"
+
+# The editor page (site/layouts/editor.html, site/assets/js/editor.ts).
+
+[editor]
+other = "Editor"
+
+[editorIntro]
+other = "Costruisci un esercizio su una griglia o scrivilo come testo. Le due viste modificano lo stesso esercizio e il pentagramma qui sotto lo suona."
+
+[editorEdit]
+other = "Esercizio"
+
+[editorViews]
+other = "Vista dell'editor"
+
+[tabGrid]
+other = "Griglia"
+
+[tabText]
+other = "Testo"
+
+[editorTitle]
+other = "Titolo"
+
+[editorStarterTitle]
+other = "Nuovo esercizio"
+
+[gridUnit]
+other = "Cella della griglia"
+
+[unitBeat]
+other = "1 battito"
+
+[unitHalf]
+other = "½ battito"
+
+[unitQuarter]
+other = "¼ battito"
+
+[gridHint]
+other = "Premi una cella per mettere una nota. Premi una nota per modificarla qui sotto, o un'altra riga della sua colonna per spostarla. Premi il numero di un battito per aggiungere o togliere una stanghetta."
+
+[gridLabel]
+other = "Note, accordi e stanghette"
+
+[gridCell]
+other = "Grado {degree}, battito {beat}"
+
+[gridBar]
+other = "Stanghetta prima del battito {beat}"
+
+[gridChord]
+other = "Accordo al battito {beat}"
+
+[chordLane]
+other = "Accordo"
+
+[cueLane]
+other = "Guida"
+
+[cueNone]
+other = "nessuno"
+
+[lockedLabel]
+other = "Bloccato"
+
+[lockedIf]
+other = "La griglia non sa disegnare questo blocco. Modificalo nel testo."
+
+[lockedChords]
+other = "Due accordi partono nello stesso momento, quindi la corsia degli accordi è bloccata. Modificali nel testo."
+
+[beatsOne]
+other = "1 battito"
+
+[beatsMany]
+other = "{n} battiti"
+
+[inspectorNone]
+other = "Seleziona una nota, un accordo o la guida per modificarlo."
+
+[noteTitle]
+other = "Nota al battito {beat}"
+
+[accidental]
+other = "Alterazione"
+
+[accFlat]
+other = "Bemolle"
+
+[accNatural]
+other = "Naturale"
+
+[accSharp]
+other = "Diesis"
+
+[noteSyllable]
+other = "Sillaba"
+
+[noteGlide]
+other = "Scivola fino a"
+
+[glideNone]
+other = "Nessuno scivolo"
+
+[noteLength]
+other = "Durata"
+
+[noteShorter]
+other = "Più corta"
+
+[noteLonger]
+other = "Più lunga"
+
+[noteRemove]
+other = "Togli la nota"
+
+[chordTitle]
+other = "Accordo al battito {beat}"
+
+[chordLabel]
+other = "Accordo"
+
+[chordNone]
+other = "Nessuno"
+
+[chordStop]
+other = "[-] Ferma l'accordo"
+
+[chordMajor]
+other = "Maggiore"
+
+[chordMinor]
+other = "Minore"
+
+[cueTitle]
+other = "Accordo guida prima di ogni ripetizione"
+
+[cueLength]
+other = "Durata dell'accordo guida"
+
+[textLabel]
+other = "Testo dell'esercizio"
+
+[textHint]
+other = "Il formato .vex. Ogni modifica che si legge correttamente compare subito nella griglia e sul pentagramma."
+
+[errorsHeading]
+other = "Problemi"
+
+[errorPlace]
+other = "Riga {line}, colonna {column}:"
+
+[gridOff]
+other = "La griglia è spenta finché il testo ha errori."
+
+[editRefused]
+other = "Questa modifica qui non è possibile."
+
+[editInvalid]
+other = "Questa modifica romperebbe l'esercizio (riga {line}, colonna {column}): {message}"
+
+[preview]
+other = "Anteprima"
+
+[previewOff]
+other = "Correggi il testo per sentire l'anteprima dell'esercizio."

@@ -322,3 +322,170 @@ other = "Length"
 
 [fitsMyRange]
 other = "Fits my range"
+
+# The editor page (site/layouts/editor.html, site/assets/js/editor.ts).
+
+[editor]
+other = "Editor"
+
+[editorIntro]
+other = "Build an exercise on a grid or write it as text. Both views edit the same exercise, and the staff below plays it."
+
+[editorEdit]
+other = "Exercise"
+
+[editorViews]
+other = "Editor view"
+
+[tabGrid]
+other = "Grid"
+
+[tabText]
+other = "Text"
+
+[editorTitle]
+other = "Title"
+
+[editorStarterTitle]
+other = "New exercise"
+
+[gridUnit]
+other = "Grid cell"
+
+[unitBeat]
+other = "1 beat"
+
+[unitHalf]
+other = "½ beat"
+
+[unitQuarter]
+other = "¼ beat"
+
+[gridHint]
+other = "Press a cell to place a note. Press a note to change it below, or another row in its column to move it. Press a beat number to add or remove a bar line."
+
+[gridLabel]
+other = "Notes, chords and bar lines"
+
+[gridCell]
+other = "Degree {degree}, beat {beat}"
+
+[gridBar]
+other = "Bar line before beat {beat}"
+
+[gridChord]
+other = "Chord at beat {beat}"
+
+[chordLane]
+other = "Chord"
+
+[cueLane]
+other = "Cue"
+
+[cueNone]
+other = "none"
+
+[lockedLabel]
+other = "Locked"
+
+[lockedIf]
+other = "The grid cannot draw this block. Edit it in the text."
+
+[lockedChords]
+other = "Two chords start at the same time, so the chord lane is locked. Edit them in the text."
+
+[beatsOne]
+other = "1 beat"
+
+[beatsMany]
+other = "{n} beats"
+
+[inspectorNone]
+other = "Select a note, a chord or the cue to change it."
+
+[noteTitle]
+other = "Note at beat {beat}"
+
+[accidental]
+other = "Accidental"
+
+[accFlat]
+other = "Flat"
+
+[accNatural]
+other = "Natural"
+
+[accSharp]
+other = "Sharp"
+
+[noteSyllable]
+other = "Syllable"
+
+[noteGlide]
+other = "Glide to"
+
+[glideNone]
+other = "No glide"
+
+[noteLength]
+other = "Length"
+
+[noteShorter]
+other = "Shorter"
+
+[noteLonger]
+other = "Longer"
+
+[noteRemove]
+other = "Remove note"
+
+[chordTitle]
+other = "Chord at beat {beat}"
+
+[chordLabel]
+other = "Chord"
+
+[chordNone]
+other = "None"
+
+[chordStop]
+other = "[-] Stop the chord"
+
+[chordMajor]
+other = "Major"
+
+[chordMinor]
+other = "Minor"
+
+[cueTitle]
+other = "Cue before each repetition"
+
+[cueLength]
+other = "Cue length"
+
+[textLabel]
+other = "Exercise text"
+
+[textHint]
+other = "The .vex format. Each change that reads correctly shows in the grid and on the staff straight away."
+
+[errorsHeading]
+other = "Problems"
+
+[errorPlace]
+other = "Line {line}, column {column}:"
+
+[gridOff]
+other = "The grid is off while the text has errors."
+
+[editRefused]
+other = "That change is not possible here."
+
+[editInvalid]
+other = "That change would break the exercise (line {line}, column {column}): {message}"
+
+[preview]
+other = "Preview"
+
+[previewOff]
+other = "Fix the text to preview the exercise."

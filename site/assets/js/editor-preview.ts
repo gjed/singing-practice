@@ -1,0 +1,242 @@
+import { createPlayer, expand, hasRepetition } from "@singing-practice/engine";
+import type { Event, Exercise, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
+import { t } from "./i18n";
+import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
+import { savedRange } from "./layers";
+import { createPanel } from "./panel";
+import type { Panel } from "./panel";
+import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry } from "./staff";
+
+/*
+ * The editor's live preview: the staff of the exercise as it stands, the settings that run it and Play. It is
+ * the player page's pipeline over an exercise that changes: `expand` with the settings the panel gives, the staff
+ * from staff.ts, sound from the engine's Strudel adapter. Strudel is a separate bundle that loads on the first
+ * Play, so the page does not fetch it or the piano samples until then.
+ *
+ * `show` takes the exercise to preview, or nothing while the text has errors. It stops a run in progress and
+ * rebuilds the settings panel, which makes its `{param}` controls from the exercise. The values the singer set
+ * stay: they go to the new panel as a layer below it, so a tempo or a range survives an edit.
+ *
+ * Nothing here evaluates text. The exercise is parsed data and the adapter builds its pattern by calling Strudel's
+ * API with plain values.
+ */
+
+function must<T extends Element>(parent: ParentNode, selector: string): T {
+  const element = parent.querySelector<T>(selector);
+  if (!element) throw new Error(`editor markup is missing ${selector}`);
+  return element;
+}
+
+const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, vars: Record<string, number> = {}) => {
+  const created = document.createElement(tag);
+  created.className = className;
+  for (const [name, value] of Object.entries(vars)) created.style.setProperty(`--${name}`, String(value));
+  return created;
+};
+
+export interface Preview {
+  /** The exercise to show and play, or `undefined` when there is none to preview. */
+  show(exercise: Exercise | undefined): void;
+}
+
+export function createPreview(page: HTMLElement): Preview {
+  const playButton = must<HTMLButtonElement>(page, "[data-play]");
+  const stopButton = must<HTMLButtonElement>(page, "[data-stop]");
+  const status = must<HTMLElement>(page, "[data-status]");
+  const staffView = must<HTMLElement>(page, "[data-staff]");
+  const notesView = must<HTMLElement>(page, "[data-notes]");
+  const positionView = must<HTMLElement>(page, "[data-position]");
+  const note = must<HTMLElement>(page, "[data-preview-note]");
+  const host = must<HTMLElement>(page, "[data-settings-host]");
+  const template = must<HTMLTemplateElement>(page, "[data-settings-template]");
+
+  const mode = labelModeOf(t("defaultNoteLabels"));
+
+  let exercise: Exercise | undefined;
+  let panel: Panel | undefined;
+  // What the singer set in earlier panels: the layer under the one that is on the page now.
+  let carried: SettingsLayer = {};
+
+  const planOf = (ex: Exercise, settings: Settings) => {
+    const events = expand(ex, settings);
+    const scale = scaleOf(settings);
+    const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
+    return { exercise: ex, settings, events, roots: rootsOf(events), scale, sung, geometry: staffGeometry(sung, scale) };
+  };
+  type Plan = ReturnType<typeof planOf>;
+
+  // `next` is what the panel says now and what Play runs; `shown` is what the staff displays.
+  let next: Plan | undefined;
+  let shown: Plan | undefined;
+  let playing = false;
+  let repetition = 0;
+  let current: Event | undefined;
+  const chips = new Map<Event, HTMLElement>();
+  let cueBox: HTMLElement | undefined;
+
+  const isCue = (event: Event): boolean => event.kind === "chord" && event.time < (shown?.geometry.starts[event.repetition] ?? 0);
+
+  function renderStaff(): void {
+    chips.clear();
+    cueBox = undefined;
+    const plan = shown;
+    if (!plan || plan.sung.length === 0) {
+      staffView.replaceChildren(notesView);
+      notesView.replaceChildren();
+      staffView.classList.remove("has-cue");
+      return;
+    }
+    const { geometry, scale } = plan;
+    const root = plan.roots[repetition];
+    const placed = placeRepetition(plan.sung, repetition, geometry, scale);
+    const hasCue = plan.settings.cue && plan.exercise.cue !== undefined;
+    staffView.style.setProperty("--low", String(geometry.low));
+    staffView.style.setProperty("--high", String(geometry.high));
+    staffView.classList.toggle("has-cue", hasCue);
+
+    const decoration: HTMLElement[] = STAFF_LINES.map((step) => element("span", "staff-line", { s: step }));
+    const items = placed.map(({ event, step, toStep, left, width }) => {
+      const top = Math.max(step, toStep ?? step);
+      for (const ledger of new Set([...ledgerSteps(step), ...ledgerSteps(toStep ?? step)]))
+        decoration.push(element("span", "ledger", { x: left, w: width, s: ledger }));
+      const item = element("li", event.kind === "glide" ? "note note-glide" : "note", {
+        x: left,
+        w: width,
+        s: top,
+        n: Math.abs((toStep ?? step) - step),
+      });
+      item.textContent = root === undefined ? "" : eventLabel(event, root, scale, mode);
+      if (event === current) item.setAttribute("aria-current", "true");
+      chips.set(event, item);
+      return item;
+    });
+    notesView.replaceChildren(...items);
+
+    if (hasCue && plan.exercise.cue) {
+      cueBox = element("div", "cue");
+      cueBox.textContent = `${t("cue")} [${plan.exercise.cue.numeral}${plan.exercise.cue.quality}]`;
+      if (current && isCue(current)) cueBox.setAttribute("aria-current", "true");
+      decoration.push(cueBox);
+    }
+    staffView.replaceChildren(...decoration, notesView);
+  }
+
+  function renderPosition(): void {
+    const total = shown?.roots.length ?? 0;
+    const root = shown?.roots[repetition];
+    positionView.textContent = total > 0 && root !== undefined ? `${rootLabel(root, mode, shown?.scale)} · ${positionText(repetition, total)}` : "";
+  }
+
+  function showRepetition(rep: number, event?: Event): void {
+    repetition = rep;
+    current = event;
+    renderStaff();
+    renderPosition();
+  }
+
+  /** Moves the sounding mark to `event` without redrawing the repetition. */
+  function sound(event: Event): void {
+    if (current) {
+      chips.get(current)?.removeAttribute("aria-current");
+      if (isCue(current)) cueBox?.removeAttribute("aria-current");
+    }
+    current = event;
+    chips.get(event)?.setAttribute("aria-current", "true");
+    if (isCue(event)) cueBox?.setAttribute("aria-current", "true");
+  }
+
+  /** Nothing plays: the buttons and the staff show the exercise the panel describes. */
+  function idle(): void {
+    playing = false;
+    shown = next;
+    const playable = next !== undefined && hasRepetition(next.events);
+    const toPlay = document.activeElement === stopButton;
+    playButton.disabled = !playable;
+    stopButton.disabled = true;
+    if (toPlay && playable) playButton.focus();
+    status.textContent = "";
+    note.textContent = exercise === undefined ? t("previewOff") : playable ? "" : t("noRepetition");
+    showRepetition(0);
+  }
+
+  let player: Player | undefined;
+  // Counts plays and stops, so a play that was stopped while its sounds loaded does nothing when they arrive.
+  let run = 0;
+
+  async function ensurePlayer(): Promise<Player> {
+    if (player) return player;
+    const { loadStrudelRuntime } = (await import(page.dataset["runtime"] ?? "")) as typeof import("./runtime");
+    const runtime = await loadStrudelRuntime({ samples: page.dataset["samples"] ?? "" });
+    const created = createPlayer(runtime);
+    created.onEvent((event) => {
+      if (event.kind === "click") return;
+      if (event.repetition !== repetition) showRepetition(event.repetition, event);
+      else sound(event);
+    });
+    created.onEnd(idle);
+    player = created;
+    return created;
+  }
+
+  async function play(): Promise<void> {
+    if (!next) return;
+    const mine = ++run;
+    playing = true;
+    const plan = (shown = next);
+    showRepetition(0);
+    const toStop = document.activeElement === playButton;
+    playButton.disabled = true;
+    stopButton.disabled = false;
+    if (toStop) stopButton.focus();
+    status.textContent = t("loading");
+    try {
+      const ready = await ensurePlayer();
+      if (mine !== run) return;
+      status.textContent = t("playing");
+      await ready.play(plan.events, plan.settings);
+    } catch (error) {
+      console.error(error);
+      if (mine !== run) return;
+      idle();
+      status.textContent = t("failed");
+    }
+  }
+
+  function stop(): void {
+    run++;
+    player?.stop();
+    idle();
+  }
+
+  playButton.addEventListener("click", () => void play());
+  stopButton.addEventListener("click", stop);
+
+  return {
+    show(ex) {
+      run++;
+      player?.stop();
+      exercise = ex;
+      if (!ex) {
+        // The settings stay on the page, for the exercise that last parsed; they just do not run anything.
+        next = undefined;
+        idle();
+        return;
+      }
+      if (panel) carried = { ...carried, ...panel.layer() };
+      host.replaceChildren(template.content.cloneNode(true));
+      panel = createPanel({
+        root: must<HTMLElement>(host, "[data-settings]"),
+        exercise: ex,
+        below: { saved: savedRange(), url: carried },
+        ignoredText: t("settingIgnored"),
+        onChange(settings) {
+          if (exercise !== ex) return;
+          next = planOf(ex, settings);
+          if (!playing) idle();
+        },
+      });
+      next = planOf(ex, panel.settings());
+      idle();
+    },
+  };
+}

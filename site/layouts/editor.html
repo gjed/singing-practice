@@ -1,0 +1,86 @@
+{{ define "main" }}
+  {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
+  {{ with resources.Get "css/editor.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+  {{ end }}
+  <div class="page">
+    <p class="page-nav">
+      <a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a>
+      <a class="back" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
+    </p>
+    <article
+      class="ed"
+      data-editor
+      style="--accent: var(--site)"
+      data-samples="{{ "samples/strudel.json" | relURL }}"
+      data-runtime="{{ $runtime.RelPermalink }}"
+    >
+      <header class="player-head ed-head">
+        <h1>{{ i18n "editor" }}</h1>
+        <p class="description">{{ i18n "editorIntro" }}</p>
+      </header>
+
+      <section class="ed-edit" aria-labelledby="ed-edit-heading">
+        <div class="section-bar">
+          <h2 id="ed-edit-heading" class="section-label">{{ i18n "editorEdit" }}</h2>
+          <p class="status" role="status" data-edit-status></p>
+        </div>
+        <div class="ed-tabs" role="tablist" aria-label="{{ i18n "editorViews" }}">
+          <button type="button" class="ed-tab" role="tab" id="ed-tab-grid" aria-controls="ed-panel-grid" aria-selected="true" data-tab="grid">{{ i18n "tabGrid" }}</button>
+          <button type="button" class="ed-tab" role="tab" id="ed-tab-text" aria-controls="ed-panel-text" aria-selected="false" tabindex="-1" data-tab="text">{{ i18n "tabText" }}</button>
+        </div>
+
+        <div class="ed-panel" role="tabpanel" id="ed-panel-grid" aria-labelledby="ed-tab-grid" data-panel="grid">
+          <div class="ed-bar">
+            <p class="field ed-title">
+              <label for="ed-title">{{ i18n "editorTitle" }}</label>
+              <input type="text" id="ed-title" data-title autocomplete="off" spellcheck="false">
+            </p>
+            <p class="field ed-unit">
+              <label for="ed-unit">{{ i18n "gridUnit" }}</label>
+              <select id="ed-unit" data-unit>
+                <option value="4">{{ i18n "unitBeat" }}</option>
+                <option value="2">{{ i18n "unitHalf" }}</option>
+                <option value="1">{{ i18n "unitQuarter" }}</option>
+              </select>
+            </p>
+          </div>
+          <p class="hint">{{ i18n "gridHint" }}</p>
+          <div class="ed-grids" data-grid></div>
+          <form class="ed-inspector" data-inspector aria-live="polite"></form>
+        </div>
+
+        <div class="ed-panel" role="tabpanel" id="ed-panel-text" aria-labelledby="ed-tab-text" data-panel="text" hidden>
+          <label class="chip-label" for="ed-source">{{ i18n "textLabel" }}</label>
+          <p class="hint" id="ed-source-hint">{{ i18n "textHint" }}</p>
+          <textarea class="ed-source" id="ed-source" data-source rows="16" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ed-source-hint ed-errors"></textarea>
+          <div id="ed-errors" class="ed-errors" data-errors></div>
+        </div>
+      </section>
+
+      <section class="practice ed-preview" aria-labelledby="ed-preview-heading">
+        <div class="section-bar">
+          <h2 id="ed-preview-heading" class="section-label">{{ i18n "preview" }}</h2>
+          <p role="status" data-status></p>
+          <p class="position" data-position></p>
+        </div>
+        <div class="staff" data-staff>
+          <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>
+        </div>
+        <p class="hint" data-preview-note></p>
+        <p class="controls ed-play">
+          <button type="button" class="button-play" data-play>{{ i18n "play" }}</button>
+          <button type="button" class="button-secondary button-stop" data-stop disabled>{{ i18n "stop" }}</button>
+        </p>
+      </section>
+
+      <aside class="ed-settings" aria-label="{{ i18n "settings" }}">
+        <div data-settings-host></div>
+        <template data-settings-template>{{ partial "editor-settings.html" . }}</template>
+      </aside>
+    </article>
+  </div>
+  {{ with resources.Get "js/editor.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}

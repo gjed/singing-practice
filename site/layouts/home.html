@@ -4,7 +4,10 @@
     <p class="kicker">{{ i18n "heroKicker" }}</p>
     <h1>{{ i18n "heroTitle" }}</h1>
     <p class="lede">{{ i18n "siteTagline" }}</p>
-    <p><a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a></p>
+    <p class="band-links">
+      <a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
+      <a class="band-link" href="{{ "editor/" | relLangURL }}">{{ i18n "editor" }}</a>
+    </p>
   </section>
   <section
     class="filters"
