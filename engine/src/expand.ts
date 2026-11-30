@@ -165,6 +165,12 @@ function buildSlots(
   return { slots: slots.filter((s) => s.kind !== "chord" || s.duration > 0), length: at };
 }
 
+/**
+ * Whether a run has any repetition. It has none when the settings drop every root, for instance a saved range
+ * narrower than the pattern: `expand` then returns the count-in clicks and nothing else, and playing it is silent.
+ */
+export const hasRepetition = (events: readonly Event[]): boolean => events.some((event) => event.kind !== "click");
+
 /** The roots of a run in the order they are sung. `grid` ascends. */
 function ordered(grid: number[], direction: Direction): number[] {
   const down = [...grid].reverse();
