@@ -1168,10 +1168,15 @@ output {
 
 /* A phone. The Play bar and the settings sit in a dock fixed to the bottom: a big Play or Stop button (only the
    one that applies is shown), and under it the settings as a bottom sheet that the Settings bar opens. The page
-   leaves room under its end for the closed dock. */
+   leaves room under its end for the closed dock: --dock-height, the dock's closed height, plus the safe area that
+   the dock pads itself with. */
 @media (max-width: 600px) {
+  :root {
+    --dock-height: 132px;
+  }
+
   body:has([data-player]) {
-    padding-bottom: 132px;
+    padding-bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
   }
 
   [data-player] {
@@ -1248,6 +1253,7 @@ output {
     z-index: 10;
     display: flex;
     flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--paper);
   }
 
