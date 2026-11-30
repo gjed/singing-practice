@@ -146,10 +146,12 @@ export function toMidi(events: readonly Event[], options: MidiOptions): Uint8Arr
       case "glide": {
         const [from, to] = event.midi;
         melody.push({ tick: start, order: ON, bytes: noteOn(0, from, NOTE_VELOCITY) });
-        for (let tick = start + BEND_STEP; tick <= end; tick += BEND_STEP) {
-          const progress = Math.min((tick - start) / (end - start), 1);
+        for (let tick = start + BEND_STEP; tick < end + BEND_STEP; tick += BEND_STEP) {
+          // the last step lands on `end`, so the sweep always arrives at the end pitch
+          const at = Math.min(tick, end);
+          const progress = (at - start) / (end - start);
           const value = Math.round(BEND_CENTER + (((to - from) * progress) / bendSemitones) * BEND_CENTER);
-          melody.push({ tick, order: BEND, bytes: bend(0, Math.min(Math.max(value, 0), BEND_MAX)) });
+          melody.push({ tick: at, order: BEND, bytes: bend(0, Math.min(Math.max(value, 0), BEND_MAX)) });
         }
         melody.push({ tick: end, order: OFF, bytes: noteOff(0, from) });
         melody.push({ tick: end, order: RESET, bytes: bend(0, BEND_CENTER) });

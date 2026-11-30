@@ -164,6 +164,13 @@ describe("toMidi", () => {
     expect(bends.at(-1)).toMatchObject({ tick: 960, data: [8192] });
   });
 
+  it("lands the sweep on the end pitch when the glide is not a multiple of the bend step", () => {
+    // 1/16 beat is 30 ticks: bends at 20 and at 30, the end of the note
+    const glide: Event = { kind: "glide", time: 0, duration: 1 / 16, midi: [60, 62], repetition: 0, root: 60 };
+    const bends = named(read(toMidi([glide], { tempo: 100 })).tracks, "Melody")!.messages.filter((m) => m.kind === "bend");
+    expect(bends.map((m) => [m.tick, m.data[0]])).toEqual([[20, 8192 + Math.round((20 / 30) * 8192)], [30, 16383], [30, 8192]]);
+  });
+
   it("bends down for a glide that falls", () => {
     const glide: Event = { kind: "glide", time: 0, duration: 1, midi: [64, 60], repetition: 0, root: 60 };
     const bends = named(read(toMidi([glide], { tempo: 100 })).tracks, "Melody")!.messages.filter((m) => m.kind === "bend");
