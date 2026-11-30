@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { VOICE_NAMES } from "@singing-practice/engine";
-import { midiName } from "../midi.js";
+import { hasZip, midiName } from "../midi.js";
 import { run } from "../vex.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,8 +31,11 @@ describe("midiName", () => {
   });
 });
 
+// Only the archive needs the zip command, and the command refuses to start without it.
+const withZip = it.skipIf(!hasZip());
+
 describe("vex midi", () => {
-  it("writes one file per exercise and voice, and the archive", () => {
+  withZip("writes one file per exercise and voice, and the archive", () => {
     const root = scratch("midi-ok");
     const result = vex(["midi"], root);
     expect(result.code).toBe(0);
@@ -48,11 +51,19 @@ describe("vex midi", () => {
     expect(readFileSync(path.join(out, "exercises.zip")).subarray(0, 2).toString("latin1")).toBe("PK");
   });
 
-  it("writes to the folder --out names", () => {
+  withZip("writes to the folder --out names", () => {
     const root = scratch("midi-out");
     expect(vex(["midi", "--out", "elsewhere"], root).code).toBe(0);
     expect(existsSync(path.join(root, "elsewhere/exercises.zip"))).toBe(true);
     expect(existsSync(path.join(root, "dist"))).toBe(false);
+  });
+
+  withZip("keeps what else is in the --out folder", () => {
+    const root = scratch("midi-keep");
+    mkdirSync(path.join(root, "out/midi"), { recursive: true });
+    writeFileSync(path.join(root, "out/midi/mine.txt"), "mine");
+    expect(vex(["midi", "--out", "out"], root).code).toBe(0);
+    expect(readFileSync(path.join(root, "out/midi/mine.txt"), "utf8")).toBe("mine");
   });
 
   it("refuses to write when the library has a lint error", () => {

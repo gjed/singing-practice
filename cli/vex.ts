@@ -25,7 +25,7 @@ It prints the findings like lint and writes nothing when there is any error.
 midi lints the whole library, then writes one midi/<category>_<exercise>_<voice>.mid per exercise and voice
 preset into --out (default ${DEFAULT_OUT}, under the root; relative paths are from the current directory),
 plus ${ZIP} with exercises/ and collections/. Each file has the exercise's own defaults at the range of the
-voice. It needs the zip command, and writes nothing when there is a lint error.
+voice. It needs the zip command, writes nothing when there is a lint error, and keeps what else is in --out.
 
 contrast checks site/data/themes.yaml, every theme in both modes: text pairs at ${TEXT_MIN}:1, UI boundaries
 at ${CHROME_MIN}:1, and a category accent at least ${ACCENT_MIN_DISTANCE} OKLab units (x100) from the site colour.
@@ -113,7 +113,13 @@ function midiCommand(root: string, args: string[], io: Io): number {
     io.stderr(USAGE);
     return 2;
   }
-  const result = buildMidi(root, out);
+  let result;
+  try {
+    result = buildMidi(root, out);
+  } catch (error) {
+    io.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
   for (const finding of result.findings) io.stdout(`${format(finding)}\n`);
   if (!result.ok) {
     io.stderr("not written: fix the errors above\n");
