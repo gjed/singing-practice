@@ -1,0 +1,411 @@
+{
+  "ok": true,
+  "exercise": {
+    "title": "Octave and back",
+    "translations": {
+      "title": {
+        "it": "Ottava e ritorno"
+      },
+      "description": {
+        "it": "Salta un'ottava in su e torna indietro, in alto e ritorno"
+      }
+    },
+    "facets": {
+      "focus": [
+        "warm-up"
+      ],
+      "technique": [
+        "hum",
+        "lip trill",
+        "legato",
+        "staccato"
+      ],
+      "level": "beginner"
+    },
+    "defaults": [
+      {
+        "key": "start",
+        "value": "C3",
+        "keySpan": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 17
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 18,
+          "endLine": 8,
+          "endColumn": 20
+        },
+        "span": {
+          "line": 8,
+          "column": 12,
+          "endLine": 8,
+          "endColumn": 20
+        }
+      },
+      {
+        "key": "end",
+        "value": "G4",
+        "keySpan": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 24
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 25,
+          "endLine": 8,
+          "endColumn": 27
+        },
+        "span": {
+          "line": 8,
+          "column": 21,
+          "endLine": 8,
+          "endColumn": 27
+        }
+      },
+      {
+        "key": "tempo",
+        "value": "80",
+        "keySpan": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 33
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 34,
+          "endLine": 8,
+          "endColumn": 36
+        },
+        "span": {
+          "line": 8,
+          "column": 28,
+          "endLine": 8,
+          "endColumn": 36
+        }
+      },
+      {
+        "key": "step",
+        "value": "+1",
+        "keySpan": {
+          "line": 8,
+          "column": 37,
+          "endLine": 8,
+          "endColumn": 41
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 42,
+          "endLine": 8,
+          "endColumn": 44
+        },
+        "span": {
+          "line": 8,
+          "column": 37,
+          "endLine": 8,
+          "endColumn": 44
+        }
+      },
+      {
+        "key": "direction",
+        "value": "up-down",
+        "keySpan": {
+          "line": 8,
+          "column": 45,
+          "endLine": 8,
+          "endColumn": 54
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 55,
+          "endLine": 8,
+          "endColumn": 62
+        },
+        "span": {
+          "line": 8,
+          "column": 45,
+          "endLine": 8,
+          "endColumn": 62
+        }
+      }
+    ],
+    "params": [
+      {
+        "kind": "options",
+        "name": "vowel",
+        "values": [
+          "mm",
+          "brr",
+          "a",
+          "e",
+          "i",
+          "o",
+          "u"
+        ],
+        "nameSpan": {
+          "line": 9,
+          "column": 9,
+          "endLine": 9,
+          "endColumn": 14
+        },
+        "span": {
+          "line": 9,
+          "column": 1,
+          "endLine": 9,
+          "endColumn": 46
+        }
+      },
+      {
+        "kind": "options",
+        "name": "articulation",
+        "values": [
+          "legato",
+          "staccato"
+        ],
+        "nameSpan": {
+          "line": 10,
+          "column": 9,
+          "endLine": 10,
+          "endColumn": 21
+        },
+        "span": {
+          "line": 10,
+          "column": 1,
+          "endLine": 10,
+          "endColumn": 42
+        }
+      }
+    ],
+    "pattern": [
+      {
+        "kind": "chord",
+        "numeral": "I",
+        "degree": 1,
+        "quality": "",
+        "span": {
+          "line": 12,
+          "column": 1,
+          "endLine": 12,
+          "endColumn": 4
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 1,
+          "octave": 0,
+          "span": {
+            "line": 12,
+            "column": 5,
+            "endLine": 12,
+            "endColumn": 6
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 12,
+          "column": 5,
+          "endLine": 12,
+          "endColumn": 6
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 8,
+          "octave": 0,
+          "span": {
+            "line": 12,
+            "column": 7,
+            "endLine": 12,
+            "endColumn": 8
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 12,
+          "column": 7,
+          "endLine": 12,
+          "endColumn": 8
+        }
+      },
+      {
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 1,
+          "octave": 0,
+          "span": {
+            "line": 12,
+            "column": 9,
+            "endLine": 12,
+            "endColumn": 10
+          }
+        },
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 12,
+          "column": 9,
+          "endLine": 12,
+          "endColumn": 10
+        }
+      },
+      {
+        "kind": "rest",
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "span": {
+          "line": 12,
+          "column": 11,
+          "endLine": 12,
+          "endColumn": 12
+        }
+      }
+    ],
+    "directives": [
+      {
+        "name": "title",
+        "span": {
+          "line": 1,
+          "column": 1,
+          "endLine": 1,
+          "endColumn": 25
+        }
+      },
+      {
+        "name": "title",
+        "span": {
+          "line": 2,
+          "column": 1,
+          "endLine": 2,
+          "endColumn": 29
+        },
+        "lang": "it"
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 3,
+          "column": 1,
+          "endLine": 3,
+          "endColumn": 75
+        }
+      },
+      {
+        "name": "description",
+        "span": {
+          "line": 4,
+          "column": 1,
+          "endLine": 4,
+          "endColumn": 76
+        },
+        "lang": "it"
+      },
+      {
+        "name": "focus",
+        "span": {
+          "line": 5,
+          "column": 1,
+          "endLine": 5,
+          "endColumn": 17
+        }
+      },
+      {
+        "name": "technique",
+        "span": {
+          "line": 6,
+          "column": 1,
+          "endLine": 6,
+          "endColumn": 46
+        }
+      },
+      {
+        "name": "level",
+        "span": {
+          "line": 7,
+          "column": 1,
+          "endLine": 7,
+          "endColumn": 18
+        }
+      },
+      {
+        "name": "defaults",
+        "span": {
+          "line": 8,
+          "column": 1,
+          "endLine": 8,
+          "endColumn": 63
+        }
+      },
+      {
+        "name": "param",
+        "span": {
+          "line": 9,
+          "column": 1,
+          "endLine": 9,
+          "endColumn": 46
+        }
+      },
+      {
+        "name": "param",
+        "span": {
+          "line": 10,
+          "column": 1,
+          "endLine": 10,
+          "endColumn": 42
+        }
+      },
+      {
+        "name": "cue",
+        "span": {
+          "line": 11,
+          "column": 1,
+          "endLine": 11,
+          "endColumn": 13
+        }
+      }
+    ],
+    "description": "Leap up an octave and come back, up the range and back down",
+    "cue": {
+      "kind": "chord",
+      "numeral": "I",
+      "degree": 1,
+      "quality": "",
+      "span": {
+        "line": 11,
+        "column": 7,
+        "endLine": 11,
+        "endColumn": 12
+      },
+      "duration": {
+        "numerator": 2,
+        "denominator": 1,
+        "span": {
+          "line": 11,
+          "column": 9,
+          "endLine": 11,
+          "endColumn": 11
+        }
+      }
+    }
+  },
+  "errors": []
+}
