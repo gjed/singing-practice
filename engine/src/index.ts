@@ -1,4 +1,5 @@
 export { parse } from "./parse.js";
+export { print, printChord, printPattern } from "./print.js";
 export type * from "./ast.js";
 export { VOICES, VOICE_NAMES } from "./voices.js";
 export type { Voice, VoiceRange } from "./voices.js";
