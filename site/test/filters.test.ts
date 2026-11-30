@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chipCount, emptyFilters, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
+import { chipCount, emptyFilters, facetNarrows, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
 import type { FacetId, Filters, Item } from "../assets/js/filters";
 
 const item = (text: string, highest: number, facets: Partial<Record<FacetId, string[]>>, lowest = 0): Item => ({
@@ -75,6 +75,28 @@ describe("voice", () => {
   it("counts any-voice exercises on every voice chip", () => {
     expect(chipCount(voices, emptyFilters(), undefined, "voice", "soprano")).toBe(2);
     expect(chipCount(voices, emptyFilters(), undefined, "voice", "any")).toBe(1);
+  });
+});
+
+describe("facetNarrows", () => {
+  const anyVoice = [item("A", 7, {}), item("B", 7, {})];
+
+  it("hides a group with a single non-zero value, such as voice when every exercise is any", () => {
+    expect(facetNarrows(anyVoice, "voice")).toBe(false);
+    expect(facetNarrows(items, "voice")).toBe(false);
+  });
+
+  it("hides a group with no value at all", () => {
+    expect(facetNarrows(items, "span")).toBe(false);
+  });
+
+  it("shows the group again once an exercise declares a second voice", () => {
+    expect(facetNarrows([...anyVoice, item("C", 7, { voice: ["tenor"] })], "voice")).toBe(true);
+  });
+
+  it("shows a group with two values", () => {
+    expect(facetNarrows(items, "level")).toBe(true);
+    expect(facetNarrows(items, "focus")).toBe(true);
   });
 });
 

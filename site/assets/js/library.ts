@@ -1,4 +1,4 @@
-import { chipCount, emptyFilters, FACETS, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
+import { chipCount, emptyFilters, FACETS, facetNarrows, facetValues, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
 import type { FacetId, Filters, Item } from "./filters";
 import { t } from "./i18n";
 import { loadRange } from "./range";
@@ -40,10 +40,12 @@ function start(bar: HTMLElement): void {
   });
   const items = tiles.map((tile) => tile.item);
 
-  const vocabulary = Object.fromEntries(FACETS.map((facet) => [facet, new Set(items.flatMap((item) => item.facets[facet]))])) as Record<FacetId, Set<string>>;
-  // A chip for a value no exercise has would only ever show 0, so it is left out, and a group with no chip too.
+  const narrowing = Object.fromEntries(FACETS.map((facet) => [facet, facetNarrows(items, facet)])) as Record<FacetId, boolean>;
+  // A hidden group has no chip to release, so a hash that selects one of its values is dropped like an unknown value.
+  const vocabulary = Object.fromEntries(FACETS.map((facet) => [facet, narrowing[facet] ? facetValues(items, facet) : new Set<string>()])) as Record<FacetId, Set<string>>;
+  // A chip for a value no exercise has would only ever show 0, so it is left out. So is a group that cannot narrow the list.
   for (const chip of chips) chip.hidden = !vocabulary[chip.dataset["facet"] as FacetId].has(chip.dataset["value"] ?? "");
-  for (const group of bar.querySelectorAll<HTMLElement>("[data-group]")) group.hidden = [...group.querySelectorAll("button")].every((chip) => chip.hidden);
+  for (const group of bar.querySelectorAll<HTMLElement>("[data-group]")) group.hidden = !narrowing[group.dataset["group"] as FacetId];
 
   let range = loadRange();
   let filters: Filters = emptyFilters();
