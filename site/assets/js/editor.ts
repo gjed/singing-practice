@@ -146,7 +146,7 @@ export function createEditor(page: HTMLElement): Editor {
   // ---- the text tab -------------------------------------------------------------------------------------
 
   function renderErrors(): void {
-    textarea.toggleAttribute("aria-invalid", errors.length > 0);
+    textarea.setAttribute("aria-invalid", String(errors.length > 0));
     if (errors.length === 0) {
       errorsView.replaceChildren();
       return;
