@@ -5,6 +5,8 @@ import { parse, print } from "@singing-practice/engine";
 import type { Exercise, PatternItem } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import {
+  MAX_STEP,
+  MIN_STEP,
   chordValue,
   layoutOf,
   neededUnit,
@@ -14,6 +16,7 @@ import {
   reparse,
   resizeNote,
   rowLabel,
+  rowRange,
   segmentsOf,
   setAlter,
   setChord,
@@ -248,5 +251,44 @@ describe("offsetOf and rowLabel", () => {
 
   it("names a row like the pattern writes its degree", () => {
     expect([-3, 0, 6, 7, 9, 10, 14].map(rowLabel)).toEqual(["5,", "1", "7", "8", "10", "4'", "1''"]);
+  });
+});
+
+describe("rowRange", () => {
+  it("adds one empty row above and one below what is in use", () => {
+    expect(rowRange(layoutOf(itemsOf("1 3 5")))).toEqual({ low: -1, high: 8 });
+    expect(rowRange(layoutOf(itemsOf("5, 10")))).toEqual({ low: -4, high: 10 });
+  });
+
+  it("stops at the first and last row a note can take", () => {
+    expect(rowRange({ low: MIN_STEP, high: MAX_STEP })).toEqual({ low: MIN_STEP, high: MAX_STEP });
+  });
+
+  it("lets a note on every degree of the nine-note scale be placed from the grid alone", () => {
+    const source = parse(readFileSync(join(root, "exercises/agility/02-nine-note-scale.vex"), "utf8"));
+    if (!source.ok) throw new Error("the nine-note scale does not parse");
+    const wanted = layoutOf(source.exercise.pattern).notes;
+    expect(Math.max(...wanted.map((n) => n.step))).toBe(8);
+    // Start from a rest as long as the scale and press one cell for each note, always on a row the grid shows.
+    let items = itemsOf(`r:${layoutOf(source.exercise.pattern).length / 4}`);
+    for (const note of wanted) {
+      const rows = rowRange(layoutOf(items));
+      expect(note.step).toBeGreaterThanOrEqual(rows.low);
+      expect(note.step).toBeLessThanOrEqual(rows.high);
+      const placed = placeNote(items, note.at, note.step, note.length);
+      expect(placed).toBeDefined();
+      items = placed as PatternItem[];
+    }
+    expect(layoutOf(items).notes.map((n) => [n.at, n.length, n.step])).toEqual(wanted.map((n) => [n.at, n.length, n.step]));
+  });
+
+  it("reaches degree 10 one row at a time", () => {
+    let items = itemsOf("1 2 3 4 5 6 7 8");
+    for (const degree of [9, 10]) {
+      const step = degree - 1;
+      expect(step).toBeLessThanOrEqual(rowRange(layoutOf(items)).high);
+      items = placeNote(items, (degree - 1) * 4, step, 4) as PatternItem[];
+    }
+    expect(textOf(items)).toBe("1 2 3 4 5 6 7 8 9 10");
   });
 });

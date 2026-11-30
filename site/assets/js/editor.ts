@@ -3,8 +3,6 @@ import type { Exercise, ParseError, PatternItem } from "@singing-practice/engine
 import { createPreview } from "./editor-preview";
 import {
   MAJOR_CHORDS,
-  MAX_STEP,
-  MIN_STEP,
   MINOR_CHORDS,
   chordValue,
   layoutOf,
@@ -15,6 +13,7 @@ import {
   reparse,
   resizeNote,
   rowLabel,
+  rowRange,
   segmentsOf,
   setAlter,
   setChord,
@@ -255,11 +254,12 @@ export function createEditor(page: HTMLElement): Editor {
     const layout = layoutOf(segment.items);
     const cols = columnsOf(layout, unit);
     const steps: number[] = [];
-    for (let step = layout.high; step >= layout.low; step--) steps.push(step);
+    const rows = rowRange(layout);
+    for (let step = rows.high; step >= rows.low; step--) steps.push(step);
     const barCols = new Set(layout.bars.map((bar) => bar.at / unit));
     const chordRow = 2;
     const firstRow = 3;
-    const rowOf = (step: number) => firstRow + (layout.high - step);
+    const rowOf = (step: number) => firstRow + (rows.high - step);
     const col = (c: number) => c + 2;
 
     const wrap = el("section", "ed-segment");
@@ -607,9 +607,8 @@ export function createEditor(page: HTMLElement): Editor {
 
     const glide = el("select");
     glide.append(new Option(t("glideNone"), ""));
-    const lowest = Math.max(MIN_STEP, Math.min(layout.low, note.toStep ?? 0));
-    const highest = Math.min(MAX_STEP, Math.max(layout.high, note.toStep ?? 0));
-    for (let step = highest; step >= lowest; step--) glide.append(new Option(rowLabel(step), String(step)));
+    const rows = rowRange(layout);
+    for (let step = rows.high; step >= rows.low; step--) glide.append(new Option(rowLabel(step), String(step)));
     glide.value = note.toStep === undefined ? "" : String(note.toStep);
     glide.addEventListener("change", () => change((items) => setGlide(items, note.index, glide.value === "" ? undefined : Number(glide.value))));
 

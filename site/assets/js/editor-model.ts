@@ -126,7 +126,7 @@ export interface Layout {
   bars: PlacedBar[];
   /** Quarters from the start of the segment to the end of its last note or rest. */
   length: number;
-  /** The lowest and highest step the grid shows: the octave of degrees 1 to 8, or further for notes outside it. */
+  /** The lowest and highest step in use: the octave of degrees 1 to 8, or further for notes outside it. */
   low: number;
   high: number;
   /** Two chords start at the same time, which the chord lane cannot draw. */
@@ -168,6 +168,14 @@ export function layoutOf(items: readonly PatternItem[]): Layout {
   });
   layout.length = at;
   return layout;
+}
+
+/**
+ * The rows the grid shows: the rows of the layout and one empty row above and one below, so a singer can always
+ * reach the next degree, up to the first and last row a note can take (`MIN_STEP`, `MAX_STEP`).
+ */
+export function rowRange(layout: Pick<Layout, "low" | "high">): { low: number; high: number } {
+  return { low: Math.max(MIN_STEP, layout.low - 1), high: Math.min(MAX_STEP, layout.high + 1) };
 }
 
 /** The finest cell the segment needs, in quarters: 4 for whole beats, 2 for halves, 1 for quarters. */
