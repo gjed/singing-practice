@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { parse } from "@singing-practice/engine";
-import type { Exercise } from "@singing-practice/engine";
+import { contour, parse } from "@singing-practice/engine";
+import type { Contour, Exercise } from "@singing-practice/engine";
 import { parse as parseYaml } from "yaml";
 import { computeFacets } from "./computed.js";
 import type { ComputedFacets } from "./computed.js";
@@ -39,6 +39,8 @@ export interface SiteExercise {
   facets: Exercise["facets"];
   /** Span and length, worked out from the pattern (see computed.ts). */
   computed: ComputedFacets;
+  /** The melodic shape of one repetition, drawn on a staff: the cover of the tile (see engine/src/contour.ts). */
+  contour: Contour;
   /** The `{defaults}` pairs as written, `{ start: "C3", tempo: "100" }`. */
   defaults: Record<string, string>;
   params: SiteParam[];
@@ -166,6 +168,7 @@ export function buildData(root: string): BuildResult {
         translations: exercise.translations,
         facets: exercise.facets,
         computed: computeFacets(exercise),
+        contour: contour(exercise),
         defaults: Object.fromEntries(exercise.defaults.map((pair) => [pair.key, pair.value])),
         params: siteParams(exercise),
         source,

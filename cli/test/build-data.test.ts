@@ -58,6 +58,7 @@ describe("buildData", () => {
       translations: { title: { it: "Secondo" }, description: { it: "Dopo il primo" } },
       facets: { focus: ["range", "warm-up"], technique: ["legato"], level: "beginner", voice: "any" },
       computed: { span: "fifth", length: "short", semitones: 7, lowest: 0, highest: 7, seconds: 35 },
+      contour: expect.objectContaining({ lines: expect.any(Array), path: expect.stringMatching(/^M/) }),
       defaults: { tempo: "90", scale: "minor" },
       params: [
         { name: "scale", kind: "options", values: ["major", "minor"] },
@@ -71,6 +72,14 @@ describe("buildData", () => {
     const computed = Object.fromEntries(data.exercises.map((e) => [e.id, e.computed]));
     expect(computed["warm-up/siren"]).toMatchObject({ span: "octave", length: "short", semitones: 12, lowest: 0, highest: 12, seconds: 64 });
     expect(computed["misc/lonely"]).toMatchObject({ span: "third", length: "short", semitones: 0 });
+  });
+
+  it("draws a contour for every exercise, with the five staff lines", () => {
+    for (const exercise of data.exercises) {
+      expect(exercise.contour.lines, exercise.id).toHaveLength(5);
+      expect(exercise.contour.path, exercise.id).toMatch(/^M[\d. LM-]+$/);
+    }
+    expect(data.exercises.find((e) => e.id === "warm-up/siren")?.contour.path).toMatch(/^M8 /);
   });
 
   it("lists the filter vocabulary in the order of facets.yaml", () => {
