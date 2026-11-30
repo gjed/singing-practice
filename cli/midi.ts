@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expand, parse, resolveSettings, toMidi, VOICE_NAMES } from "@singing-practice/engine";
@@ -22,6 +22,9 @@ const ARCHIVED = ["exercises", "collections"];
  */
 export const midiName = (id: string, voice: Voice): string => `${id.replace("/", "_")}_${voice}.mid`;
 
+/** Whether the `zip` command is on the PATH. */
+export const hasZip = (): boolean => spawnSync("zip", ["-v"], { stdio: "ignore" }).error === undefined;
+
 export type MidiResult =
   | { ok: true; findings: Finding[]; midi: string[]; zip: string }
   | { ok: false; findings: Finding[] };
@@ -30,14 +33,18 @@ export type MidiResult =
  * Lints the library, then writes one `.mid` file per exercise and voice preset under `<out>/midi/` and the
  * archive of the library at `<out>/exercises.zip`. Each file is the exercise at its own `{defaults}` with the
  * range of the voice (an explicit `start` or `end` in the defaults gives way to it). Nothing is written when
- * there is a lint error. Paths come back relative to `out`.
+ * there is a lint error, and it throws before writing anything when `zip` is missing. Files already in `out`
+ * are kept: a `.mid` of the same name is overwritten, `exercises.zip` is replaced, and nothing else is deleted,
+ * so `--out` can point at a folder that holds other things. Paths come back relative to `out`.
  */
 export function buildMidi(root: string, out: string): MidiResult {
   const findings = lint({ root });
   if (findings.some((f) => f.severity === "error")) return { ok: false, findings };
 
+  if (!hasZip()) throw new Error("the zip command is not installed: vex midi needs it to write exercises.zip");
+
+  // SIMPLIFIED: a .mid of an exercise that was since removed stays in `out`; clear the folder to drop it.
   const midiDir = path.join(out, "midi");
-  rmSync(midiDir, { recursive: true, force: true });
   mkdirSync(midiDir, { recursive: true });
 
   const exercisesDir = path.join(root, "exercises");
