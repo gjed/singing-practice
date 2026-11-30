@@ -1,4 +1,4 @@
-import { createPlayer, expand, parse, toStrudelCode } from "@singing-practice/engine";
+import { createPlayer, expand, hasRepetition, parse, toStrudelCode } from "@singing-practice/engine";
 import type { Event, GlideEvent, NoteEvent, Player, Settings } from "@singing-practice/engine";
 import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
@@ -311,6 +311,11 @@ function start(page: HTMLElement): void {
 
   async function play(): Promise<void> {
     const mine = ++run;
+    if (!hasRepetition(next.events)) {
+      idle();
+      status.textContent = t("noRepetition");
+      return;
+    }
     playing = true;
     const plan = (shown = next);
     show(0);

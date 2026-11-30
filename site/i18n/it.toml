@@ -226,6 +226,9 @@ other = "In riproduzione"
 [failed]
 other = "Impossibile avviare il suono. Controlla la console e riprova."
 
+[noRepetition]
+other = "Nessuna ripetizione rientra nell'estensione attuale. Allarga l'estensione o alza la nota più acuta."
+
 [invalid]
 other = "Impossibile leggere questo esercizio."
 

@@ -229,6 +229,9 @@ other = "Playing"
 [failed]
 other = "The sound could not start. Check the console and try again."
 
+[noRepetition]
+other = "No repetition fits the current range. Widen the range or raise the highest note."
+
 [invalid]
 other = "This exercise could not be read."
 

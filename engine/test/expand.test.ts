@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { defaultSettings, expand } from "../src/index.js";
+import { defaultSettings, expand, hasRepetition, resolveSettings } from "../src/index.js";
 import type { Event, Settings } from "../src/index.js";
 import { exerciseOf, withHeader } from "./parse-helpers.js";
 
@@ -291,5 +293,43 @@ describe("expand, the root of each repetition", () => {
       [3, [51]],
       [4, [54]],
     ]);
+  });
+});
+
+describe("hasRepetition", () => {
+  const library = (id: string) =>
+    exerciseOf(readFileSync(fileURLToPath(new URL(`../../exercises/${id}.vex`, import.meta.url)), "utf8"));
+  const withSavedRange = (id: string, start: string, end: string) => {
+    const exercise = library(id);
+    return expand(exercise, resolveSettings(exercise, { saved: { start, end } }));
+  };
+
+  it("is true for the nine-note scale and the Rossini run at their own defaults", () => {
+    for (const id of ["agility/02-nine-note-scale", "agility/03-rossini-run"]) {
+      const exercise = library(id);
+      expect(hasRepetition(expand(exercise, defaultSettings(exercise)))).toBe(true);
+    }
+  });
+
+  it("is false when a saved range is narrower than a pattern that rises above the octave, though the count-in stays", () => {
+    for (const id of ["agility/02-nine-note-scale", "agility/03-rossini-run"]) {
+      const events = withSavedRange(id, "C3", "C4");
+      expect(events.length).toBeGreaterThan(0);
+      expect(events.every((e) => e.kind === "click")).toBe(true);
+      expect(hasRepetition(events)).toBe(false);
+    }
+  });
+
+  it("is true for a pattern that fits the same saved range, and for the span that just fits", () => {
+    expect(hasRepetition(withSavedRange("agility/01-five-note-scale", "C3", "C4"))).toBe(true);
+    // degree 9 is 14 semitones up, so C3 to D4 is the narrowest range the nine-note scale fits
+    expect(hasRepetition(withSavedRange("agility/02-nine-note-scale", "C3", "D4"))).toBe(true);
+    expect(hasRepetition(withSavedRange("agility/02-nine-note-scale", "C3", "C#4"))).toBe(false);
+  });
+
+  it("is false for no events and for a count-in alone, true once a note or a chord is there", () => {
+    expect(hasRepetition([])).toBe(false);
+    expect(hasRepetition([{ kind: "click", time: 0, duration: 1 }])).toBe(false);
+    expect(hasRepetition(run(body("1 5"), { start: 48, end: 60 }))).toBe(true);
   });
 });
