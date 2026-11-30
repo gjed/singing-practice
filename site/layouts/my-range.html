@@ -1,8 +1,11 @@
 {{ define "main" }}
+  {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
     <p class="page-nav"><a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a></p>
     <article
       data-my-range
+      data-samples="{{ "samples/strudel.json" | relURL }}"
+      data-runtime="{{ $runtime.RelPermalink }}"
       style="--accent: var(--site)"
     >
       <header class="player-head">
@@ -10,6 +13,15 @@
         <p class="description">{{ i18n "rangeIntro" }}</p>
       </header>
       <p class="status" data-range-current role="status"></p>
+
+      <section class="piano" aria-labelledby="piano-heading">
+        <h2 id="piano-heading" class="section-label">{{ i18n "pianoKeys" }}</h2>
+        <p id="piano-hint" class="hint">{{ i18n "pianoHint" }}</p>
+        <div class="piano-scroll">
+          <div class="piano-row" role="group" aria-labelledby="piano-heading" aria-describedby="piano-hint" data-piano></div>
+        </div>
+        <p class="status" role="status" data-piano-status></p>
+      </section>
 
       <form class="range-form" data-range-form>
         <p id="range-hint" class="hint">{{ i18n "noteHint" }}</p>

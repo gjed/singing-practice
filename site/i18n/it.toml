@@ -72,6 +72,12 @@ other = "Abbassa {name} di un semitono"
 [noteRaise]
 other = "Alza {name} di un semitono"
 
+[pianoKeys]
+other = "Tasti del pianoforte"
+
+[pianoHint]
+other = "Premi un tasto per sentire la nota. Trova la nota più grave e la più acuta che canti senza sforzo, poi impostale qui sotto. Le frecce sinistra e destra si spostano tra i tasti."
+
 [settingVoice]
 other = "Voce predefinita"
 

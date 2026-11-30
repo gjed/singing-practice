@@ -75,6 +75,12 @@ other = "Lower {name} by a semitone"
 [noteRaise]
 other = "Raise {name} by a semitone"
 
+[pianoKeys]
+other = "Piano keys"
+
+[pianoHint]
+other = "Press a key to hear its note. Find the lowest and highest notes you sing comfortably, then set them below. Left and right arrows move between keys."
+
 [settingVoice]
 other = "Voice preset"
 
