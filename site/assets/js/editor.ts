@@ -384,14 +384,12 @@ export function createEditor(page: HTMLElement): Editor {
       }
     });
 
-    const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset["key"] : undefined;
     gridHost.replaceChildren(...parts);
     // Only one place of a grid is a tab stop; the arrow keys move between its cells.
     const stops = gridHost.querySelectorAll<HTMLElement>("[data-key]");
     const first = [...stops].find((stop) => stop.dataset["role"] === "cell" && !(stop as HTMLButtonElement).disabled);
     const current = [...stops].find((stop) => stop.dataset["key"] === cursor) ?? first;
     for (const stop of stops) stop.tabIndex = stop === current ? 0 : -1;
-    if (active) gridHost.querySelector<HTMLElement>(`[data-key="${CSS.escape(active)}"]`)?.focus();
   }
 
   /** What the singer gets from pressing a cell: select the note there, move it to this row, or place a new one. */
@@ -519,6 +517,7 @@ export function createEditor(page: HTMLElement): Editor {
     const text = el("label", "", label);
     text.htmlFor = id;
     control.id = id;
+    control.dataset["key"] = `insp:${id}`;
     wrap.append(text, control);
     return wrap;
   };
@@ -644,9 +643,12 @@ export function createEditor(page: HTMLElement): Editor {
 
   /** Redraws the views. The preview is not part of it: it follows the exercise, not the selection. */
   function refresh(): void {
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset["key"] : undefined;
     renderGrid();
     renderInspector();
     renderTabs();
+    // The redraw replaces the control the singer was using; the one with the same key takes the focus.
+    if (active) page.querySelector<HTMLElement>(`[data-grid] [data-key="${CSS.escape(active)}"], [data-inspector] [data-key="${CSS.escape(active)}"]`)?.focus();
   }
 
   const starter = (): string =>
