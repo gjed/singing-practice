@@ -561,7 +561,7 @@ other = "Proponi alla libreria"
 other = "Correggi gli errori nel testo prima di proporlo."
 
 [submitTooLong]
-other = "Questo esercizio è troppo lungo per precompilare una segnalazione: il link sarebbe di {length} caratteri e GitHub ne accetta circa {max}. Copia il testo dalla scheda Testo in una nuova segnalazione a mano."
+other = "Questo esercizio è troppo lungo per precompilare una segnalazione: il link sarebbe di {length} caratteri e il limite è {max}. Copia il testo dalla scheda Testo in una nuova segnalazione a mano."
 
 [submitOpened]
 other = "GitHub si è aperto in una nuova scheda con il tuo esercizio. Non viene inviato nulla finché non invii la segnalazione lì."
