@@ -33,18 +33,29 @@ Tab, Space and Enter work on them as on any button.
 
 ## Restart, Loop and when a change applies
 
-A change does not interrupt a run in progress, so the roots, notes and tempo
-you see belong to that run. While nothing plays, the roots, the notes and the
-Strudel code follow the panel at once, and the next Play uses them.
+A change does not interrupt a run in progress, so the roots and notes you see
+belong to that run. The one exception is the tempo: moving the tempo slider (or
+the up and down arrow keys) while a run plays changes its speed live, without
+restarting it. The scheduler has already handed over the notes of the next
+quarter of a second, so those keep their length and the speed changes right
+after them: within a beat, up to about 240 beats per minute. Every note after
+that, and the pitch bend of a glide, follows the new tempo, and the run still
+ends with its last note. A glide that is sounding when the tempo changes keeps
+its length, so it can overlap the next one. While nothing plays, the roots, the
+notes and the Strudel code follow the panel at once, and the next Play uses
+them.
 
 - **Restart** is a button next to Stop, enabled while a run plays, and the
   `R` key does the same. It stops the run and plays again from the first root
   with the settings now in the panel, count-in included. The screen wake lock
   stays on.
-- **A change waiting.** When the panel differs from what the run started with,
-  the Restart button is marked (filled in the accent colour, with a dot) and the
-  status line reads "New settings: restart to apply". The status is a live
-  region, so a screen reader announces it once. Undoing the change clears it.
+- **A change waiting.** When any setting other than the tempo differs from what
+  the run started with, the Restart button is marked (filled in the accent
+  colour, with a dot) and the status line reads "New settings: restart to
+  apply". The status is a live region, so a screen reader announces it once.
+  Undoing the change clears it. A tempo change together with another one goes
+  live and leaves the other waiting. Restart and the next pass of a loop use the
+  tempo in the panel, the same one the run now has.
 - **Loop.** With Loop on, a pass that plays to its end is followed by the next
   one from the first root, until Stop or Space. Each pass uses the settings
   now in the panel, so a change made during a pass is heard on the next one

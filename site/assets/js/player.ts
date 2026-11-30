@@ -8,7 +8,7 @@ import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
-import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey } from "./run";
+import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
 import { screenWake } from "./wake-lock";
@@ -18,7 +18,8 @@ import { screenWake } from "./wake-lock";
  * else happens here: parse, resolve the settings the panel shows, expand, then play through the engine's
  * Strudel adapter.
  *
- * A change in the panel does not touch a run in progress: the run goes on with the settings it started with.
+ * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
+ * except for the tempo, which goes live through the player's `setTempo` from the next notes, without a restart.
  * The Restart button (or R) stops it and plays from the first root with the settings now in the panel; while a
  * change waits, the button is marked and the status says so (run.ts). With Loop on, the end of a pass starts the
  * next one with the settings of that moment, and only Stop (or Space) ends the run; the count-in plays on the
@@ -127,7 +128,10 @@ function start(page: HTMLElement): void {
       showSummary(settings);
       showRangeNote(notice, settings);
       if (phase === "idle") idle();
-      else showStatus();
+      else {
+        syncTempo();
+        showStatus();
+      }
       address.schedule(searchWith(location.search, layer));
     },
   });
@@ -276,6 +280,17 @@ function start(page: HTMLElement): void {
 
   const isRunning = () => phase !== "idle";
 
+  /**
+   * Gives the run in progress the tempo the panel has now. Only a tempo goes live: the rest of the panel stays
+   * pending, and `started` takes the new tempo so that a tempo-only change is not pending. While the piano loads
+   * there is nothing to change yet; `play` calls this again once the run has begun.
+   */
+  function syncTempo(): void {
+    if (phase !== "playing" || !started || started.tempo === next.settings.tempo) return;
+    started = withLiveTempo(started, next.settings);
+    player?.setTempo(started.tempo);
+  }
+
   const awake = screenWake();
   const loopNow = () => loopOf({ ...below.url, ...panel.layer() });
 
@@ -395,8 +410,10 @@ function start(page: HTMLElement): void {
       const ready = await ensurePlayer();
       if (mine !== run) return;
       phase = "playing";
+      const playing = ready.play(plan.events, plan.settings);
+      syncTempo();
       showStatus();
-      await ready.play(plan.events, plan.settings);
+      await playing;
       if (mine === run && isRunning()) awake.on();
     } catch (error) {
       console.error(error);
