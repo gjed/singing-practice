@@ -551,3 +551,17 @@ other = "L'esercizio condiviso ha errori (riga {line}, colonna {column}): {messa
 
 [shareReplace]
 other = "Aprire questo link e sostituire l'esercizio che stai modificando? Le tue modifiche andranno perse."
+
+# Submit to the library (site/assets/js/submit.ts, editor.ts).
+
+[submit]
+other = "Proponi alla libreria"
+
+[submitNeedsText]
+other = "Correggi gli errori nel testo prima di proporlo."
+
+[submitTooLong]
+other = "Questo esercizio è troppo lungo per precompilare una segnalazione: il link sarebbe di {length} caratteri e GitHub ne accetta circa {max}. Copia il testo dalla scheda Testo in una nuova segnalazione a mano."
+
+[submitOpened]
+other = "GitHub si è aperto in una nuova scheda con il tuo esercizio. Non viene inviato nulla finché non invii la segnalazione lì."

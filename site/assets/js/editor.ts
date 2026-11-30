@@ -2,6 +2,7 @@ import { parse, print, printChord, printPattern } from "@singing-practice/engine
 import type { Exercise, ParseError, PatternItem } from "@singing-practice/engine";
 import { createPreview } from "./editor-preview";
 import { MAX_BYTES, ShareError, readShare, shareLink } from "./share";
+import { MAX_URL, issueLink, libraryId } from "./submit";
 import {
   MAJOR_CHORDS,
   MINOR_CHORDS,
@@ -48,6 +49,9 @@ import { t } from "./i18n";
  * The Share button copies a link to this page with the text and the preview's settings in the hash (share.ts), and
  * a page opened on such a link loads it through `load`, so the text takes the same road as typed text: it is parsed
  * and nothing else. A link that cannot be read says so above the editor and leaves the starter exercise in place.
+ *
+ * The Submit button opens a prefilled GitHub issue form for the exercise (submit.ts), a fix form for a page opened
+ * with `?from=<library exercise id>` and the new-exercise form otherwise.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -98,6 +102,8 @@ export function createEditor(page: HTMLElement): Editor {
   const shareError = must<HTMLElement>(page, "[data-share-error]");
   const shareFallback = must<HTMLElement>(page, "[data-share-fallback]");
   const shareField = must<HTMLInputElement>(page, "[data-share-link]");
+  const submitButton = must<HTMLButtonElement>(page, "[data-submit]");
+  const submitStatus = must<HTMLElement>(page, "[data-submit-status]");
 
   let exercise: Exercise;
   let errors: ParseError[] = [];
@@ -728,6 +734,24 @@ export function createEditor(page: HTMLElement): Editor {
       shareField.select();
       shareStatus.textContent = t("shareCopyFailed");
     }
+  });
+
+  // ---- submit to the library ----------------------------------------------------------------------------
+
+  // A page opened with `?from=<exercise id>` holds a library exercise, so submitting it is a fix to that exercise.
+  const fromLibrary = libraryId(location.search);
+  submitButton.addEventListener("click", () => {
+    if (errors.length > 0) {
+      submitStatus.textContent = t("submitNeedsText");
+      return;
+    }
+    const link = issueLink(textarea.value, fromLibrary, exercise.title);
+    if (!link.ok) {
+      submitStatus.textContent = t("submitTooLong", { length: link.length, max: MAX_URL });
+      return;
+    }
+    submitStatus.textContent = t("submitOpened");
+    window.open(link.url, "_blank", "noopener");
   });
 
   let opening = 0;
