@@ -382,7 +382,7 @@ function start(page: HTMLElement): void {
       else void play();
       return;
     }
-    const patch = nudge(event.key, panel.settings());
+    const patch = nudge(event.key, rangeOf(panel.layer()).settings);
     if (patch) {
       event.preventDefault();
       panel.apply(patch);

@@ -1,5 +1,6 @@
 import { expand, formatNote, hasRepetition, parse } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
+import { nudge } from "../assets/js/keys";
 import { SAVED_RANGE_KEY, planRange, rangeSource, savedRange, searchWith, semitonesNeeded, urlLayer } from "../assets/js/layers";
 
 const storage = (value: string | null) => ({ getItem: (key: string) => (key === SAVED_RANGE_KEY ? value : null) });
@@ -123,5 +124,13 @@ describe("planRange", () => {
     expect(planRange(wide, { url: c3c4 }).notice).toBeDefined();
     expect(planRange(wide, { url: c3c4, panel: { end: "C5" } }).notice).toBeUndefined();
     expect(planRange(wide, {}).notice).toBeUndefined();
+  });
+
+  it("moves the range that is played when the singer transposes from the fallback", () => {
+    const patch = nudge("ArrowRight", planRange(wide, { saved: c3c4 }).settings);
+    expect(patch).toEqual({ start: "C#3", end: "C#5" });
+    const moved = planRange(wide, { saved: c3c4, panel: patch ?? {} });
+    expect(moved.notice).toBeUndefined();
+    expect([formatNote(moved.settings.start), formatNote(moved.settings.end)]).toEqual(["C#3", "C#5"]);
   });
 });
