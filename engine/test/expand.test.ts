@@ -263,6 +263,16 @@ describe("expand, glides, syllables and rests", () => {
     });
   });
 
+  it("with `written`, keeps the written durations and the branches of the staccato default", () => {
+    const source = body("{if articulation=staccato} 1:1/2 {else} 5:2 {end}", "{param: articulation = staccato | legato}\n");
+    const exercise = exerciseOf(source);
+    const settings = { ...defaultSettings(exercise), cue: false, countIn: 0, start: 60, end: 127 };
+    const first = (events: Event[]) => events.find((e) => e.kind === "note");
+    expect(first(expand(exercise, settings))).toMatchObject({ midi: 60, duration: 0.25, detached: true });
+    expect(first(expand(exercise, settings, { written: true }))).toMatchObject({ midi: 60, duration: 0.5 });
+    expect(first(expand(exercise, settings, { written: true }))).not.toHaveProperty("detached");
+  });
+
   it("advances time by rests and by fractional durations", () => {
     expect(firstRepetition(body("1:1/2 r:1/4 2:3/2 r 3")).map((e) => e.time)).toEqual([0, 0.75, 3.25]);
   });
