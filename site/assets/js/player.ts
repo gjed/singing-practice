@@ -1,10 +1,11 @@
-import { createPlayer, expand, hasRepetition, parse, toStrudelCode } from "@singing-practice/engine";
-import type { Event, GlideEvent, NoteEvent, Player, Settings } from "@singing-practice/engine";
+import { createPlayer, expand, formatNote, hasRepetition, parse, toStrudelCode } from "@singing-practice/engine";
+import type { Event, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
 import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
 import { t } from "./i18n";
 import { keyBelongsTo, nudge } from "./keys";
-import { savedRange, searchWith, urlLayer } from "./layers";
+import { planRange, savedRange, searchWith, urlLayer } from "./layers";
+import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
@@ -17,7 +18,9 @@ import { screenWake } from "./wake-lock";
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
  * and the next Play uses the new ones. While nothing plays, the roots, the notes and the Strudel code follow
- * the panel at once. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
+ * the panel at once. A saved range too narrow for the exercise gives way to the exercise's own `{defaults}`
+ * range (layers.ts `planRange`), and the page says so under the staff; a range set in the panel or the URL is
+ * kept as set and the same place says no repetition fits. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
  * (localStorage), the URL query, and the panel, which writes its values back into the query with
  * `replaceState`. The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
  *
@@ -54,6 +57,7 @@ function start(page: HTMLElement): void {
   const sheetToggle = must<HTMLButtonElement>(page, "[data-sheet-toggle]");
   const useRangeButton = must<HTMLButtonElement>(page, "[data-use-range]");
   const settingsStatus = must<HTMLElement>(page, "[data-settings-status]");
+  const rangeNote = must<HTMLElement>(page, "[data-range-note]");
   const code = must<HTMLElement>(page, "[data-code]");
 
   const parsed = parse(page.dataset["source"] ?? "");
@@ -73,18 +77,38 @@ function start(page: HTMLElement): void {
   };
   type Plan = ReturnType<typeof planOf>;
 
+  const below = { saved: savedRange(), url: urlLayer(location.search) };
+  /** The run the panel asks for: a saved range too narrow for this exercise gives way to the exercise's own. */
+  const rangeOf = (layer: SettingsLayer) => planRange(exercise, { ...below, panel: layer });
+
+  /** The notice under the staff: empty, and hidden, while the range leaves a repetition. */
+  function showRangeNote(notice: RangeNotice | undefined, settings: Settings): void {
+    rangeNote.hidden = notice === undefined;
+    rangeNote.textContent =
+      notice === undefined
+        ? ""
+        : t(notice.kind === "saved" ? "rangeFallback" : "rangeTooNarrow", {
+            needed: notice.needed,
+            available: notice.available,
+            start: formatNote(settings.start),
+            end: formatNote(settings.end),
+          });
+  }
+
   // `next` is what the panel says now and what the next Play runs; `shown` is what the page displays.
   let next: Plan;
   let shown: Plan;
   const panel = createPanel({
     root: must<HTMLElement>(page, "[data-settings]"),
     exercise,
-    below: { saved: savedRange(), url: urlLayer(location.search) },
+    below,
     ignoredText: t("settingIgnored"),
-    onChange(settings, layer) {
+    onChange(_settings, layer) {
+      const { settings, notice } = rangeOf(layer);
       next = planOf(settings);
       code.textContent = toStrudelCode(next.events, next.settings);
       showSummary(settings);
+      showRangeNote(notice, settings);
       if (!playing) idle();
       // The address follows the panel, so a reload or a shared link keeps the settings. No history entry. Safari
       // throws once `replaceState` runs too often, and the run must not depend on the address.
@@ -96,7 +120,9 @@ function start(page: HTMLElement): void {
       }
     },
   });
-  next = shown = planOf(panel.settings());
+  const first = rangeOf(panel.layer());
+  next = shown = planOf(first.settings);
+  showRangeNote(first.notice, first.settings);
   code.textContent = toStrudelCode(next.events, next.settings);
 
   /** The collapsed bottom sheet's one line: the range, the tempo and the direction now in the panel. */
@@ -313,7 +339,7 @@ function start(page: HTMLElement): void {
     const mine = ++run;
     if (!hasRepetition(next.events)) {
       idle();
-      status.textContent = t("noRepetition");
+      status.textContent = rangeNote.textContent || t("noRepetition");
       return;
     }
     playing = true;

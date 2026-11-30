@@ -1,4 +1,5 @@
-import type { SettingsLayer } from "@singing-practice/engine";
+import { VOICES, expand, hasRepetition, parseNote, resolveSettings } from "@singing-practice/engine";
+import type { Exercise, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
 
 /*
  * The two layers of the resolution order that come from the browser rather than from the panel: the URL
@@ -48,4 +49,77 @@ export function savedRange(storage?: Pick<Storage, "getItem">): SettingsLayer {
   } catch {
     return {};
   }
+}
+
+/** The layer that decided a run's `start` and `end`: `defaults` when none of the layers above them set a range. */
+export type RangeSource = "defaults" | "saved" | "url" | "panel";
+
+/** Whether `layer`, over the settings below it, sets a range the engine takes: a voice, or a note, that leaves `start` at or under `end`. */
+function setsRange(layer: SettingsLayer | undefined, below: Pick<Settings, "start" | "end">): boolean {
+  if (!layer) return false;
+  const voice = Object.hasOwn(layer, "voice") ? layer["voice"] : undefined;
+  const preset = voice !== undefined && Object.hasOwn(VOICES, voice) ? VOICES[voice as keyof typeof VOICES] : undefined;
+  const note = (key: "start" | "end") => (Object.hasOwn(layer, key) ? parseNote(layer[key] ?? "") : undefined);
+  const start = note("start") ?? preset?.lowest;
+  const end = note("end") ?? preset?.highest;
+  if (start === undefined && end === undefined) return false;
+  return (start ?? below.start) <= (end ?? below.end);
+}
+
+/** Which layer the range of `layers` comes from. */
+export function rangeSource(exercise: Exercise, layers: SettingsLayers): RangeSource {
+  const rungs = ["panel", "url", "saved"] as const;
+  const upTo: SettingsLayers[] = [{ saved: layers.saved, url: layers.url }, { saved: layers.saved }, {}];
+  for (const [index, name] of rungs.entries()) {
+    if (setsRange(layers[name], resolveSettings(exercise, upTo[index] ?? {}))) return name;
+  }
+  return "defaults";
+}
+
+/**
+ * The semitones from the root to the highest sung note of the exercise's pattern, which is the least `end - start`
+ * that leaves a repetition: `expand` drops a root whose highest note would pass `end`.
+ */
+export function semitonesNeeded(exercise: Exercise, settings: Settings): number {
+  const probe: Settings = { ...settings, start: 48, end: 127, step: 1, countIn: 0, cue: false, direction: "up" };
+  let top = 0;
+  for (const event of expand(exercise, probe)) {
+    if (event.kind === "click" || event.repetition > 0) continue;
+    if (event.kind === "note") top = Math.max(top, event.midi - event.root);
+    else if (event.kind === "glide") top = Math.max(top, ...event.midi.map((m) => m - event.root));
+  }
+  return top;
+}
+
+/** What the page tells the singer when the range leaves no repetition. */
+export interface RangeNotice {
+  /** `saved`: My range was too narrow and was not used. `set`: a Start / End from the panel or the URL, kept as set. */
+  kind: "saved" | "set";
+  needed: number;
+  /** The semitones of the range that was too narrow. */
+  available: number;
+}
+
+export interface RangePlan {
+  /** The settings to run: `{defaults}` range in place of a saved one that left no repetition. */
+  settings: Settings;
+  notice?: RangeNotice;
+}
+
+/**
+ * The settings a run uses and the notice the page shows. When the range is the saved My range and leaves no
+ * repetition, that layer is dropped for this exercise so its own `{defaults}` range applies; the other settings
+ * stay. A range set in the panel or the URL is never replaced: it keeps no repetition, and the notice says so.
+ */
+export function planRange(exercise: Exercise, layers: SettingsLayers): RangePlan {
+  const settings = resolveSettings(exercise, layers);
+  if (hasRepetition(expand(exercise, settings))) return { settings };
+  const needed = semitonesNeeded(exercise, settings);
+  const available = settings.end - settings.start;
+  if (needed <= available) return { settings };
+  const source = rangeSource(exercise, layers);
+  if (source !== "saved") return { settings, notice: { kind: "set", needed, available } };
+  const fallback = resolveSettings(exercise, { url: layers.url, panel: layers.panel });
+  if (!hasRepetition(expand(exercise, fallback))) return { settings, notice: { kind: "set", needed, available } };
+  return { settings: fallback, notice: { kind: "saved", needed, available } };
 }

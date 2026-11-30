@@ -241,6 +241,12 @@ other = "Impossibile avviare il suono. Controlla la console e riprova."
 [noRepetition]
 other = "Nessuna ripetizione rientra nell'estensione attuale. Allarga l'estensione o alza la nota più acuta."
 
+[rangeTooNarrow]
+other = "Questo esercizio richiede {needed} semitoni; la tua estensione ne ha {available}. Allarga Inizio / Fine o alza la nota più acuta per eseguirlo."
+
+[rangeFallback]
+other = "Questo esercizio richiede {needed} semitoni; La mia estensione ne ha {available}, quindi non è stata usata. Si esegue sull'estensione propria dell'esercizio, {start}–{end}."
+
 [invalid]
 other = "Impossibile leggere questo esercizio."
 

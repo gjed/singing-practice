@@ -778,6 +778,18 @@ p {
   text-transform: uppercase;
 }
 
+.range-note {
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.range-note[hidden] {
+  display: none;
+}
+
 .now {
   display: flex;
   align-items: baseline;
