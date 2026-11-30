@@ -7,7 +7,7 @@
         "it": "Nota vicina"
       },
       "description": {
-        "it": "Tocca la nota un tono o un semitono sopra e torna a casa, in alto e ritorno"
+        "it": "Tocca la nota sopra e torna a casa, in alto e ritorno"
       }
     },
     "facets": {
@@ -179,26 +179,6 @@
           "endLine": 10,
           "endColumn": 42
         }
-      },
-      {
-        "kind": "options",
-        "name": "interval",
-        "values": [
-          "tone",
-          "semitone"
-        ],
-        "nameSpan": {
-          "line": 11,
-          "column": 9,
-          "endLine": 11,
-          "endColumn": 17
-        },
-        "span": {
-          "line": 11,
-          "column": 1,
-          "endLine": 11,
-          "endColumn": 36
-        }
       }
     ],
     "pattern": [
@@ -208,9 +188,9 @@
         "degree": 1,
         "quality": "",
         "span": {
-          "line": 13,
+          "line": 12,
           "column": 1,
-          "endLine": 13,
+          "endLine": 12,
           "endColumn": 4
         }
       },
@@ -221,9 +201,9 @@
           "degree": 1,
           "octave": 0,
           "span": {
-            "line": 13,
+            "line": 12,
             "column": 5,
-            "endLine": 13,
+            "endLine": 12,
             "endColumn": 6
           }
         },
@@ -232,103 +212,34 @@
           "denominator": 1
         },
         "span": {
-          "line": 13,
+          "line": 12,
           "column": 5,
-          "endLine": 13,
+          "endLine": 12,
           "endColumn": 6
         }
       },
       {
-        "kind": "conditional",
-        "param": "interval",
-        "value": "semitone",
-        "paramSpan": {
-          "line": 13,
-          "column": 11,
-          "endLine": 13,
-          "endColumn": 19
-        },
-        "valueSpan": {
-          "line": 13,
-          "column": 20,
-          "endLine": 13,
-          "endColumn": 28
-        },
-        "then": [
-          {
-            "kind": "note",
-            "pitch": {
-              "alter": -1,
-              "degree": 2,
-              "octave": 0,
-              "span": {
-                "line": 13,
-                "column": 30,
-                "endLine": 13,
-                "endColumn": 32
-              }
-            },
-            "duration": {
-              "numerator": 1,
-              "denominator": 1
-            },
-            "span": {
-              "line": 13,
-              "column": 30,
-              "endLine": 13,
-              "endColumn": 32
-            }
+        "kind": "note",
+        "pitch": {
+          "alter": 0,
+          "degree": 2,
+          "octave": 0,
+          "span": {
+            "line": 12,
+            "column": 7,
+            "endLine": 12,
+            "endColumn": 8
           }
-        ],
-        "ifSpan": {
-          "line": 13,
-          "column": 7,
-          "endLine": 13,
-          "endColumn": 29
         },
-        "endSpan": {
-          "line": 13,
-          "column": 42,
-          "endLine": 13,
-          "endColumn": 47
+        "duration": {
+          "numerator": 1,
+          "denominator": 1
         },
         "span": {
-          "line": 13,
+          "line": 12,
           "column": 7,
-          "endLine": 13,
-          "endColumn": 47
-        },
-        "else": [
-          {
-            "kind": "note",
-            "pitch": {
-              "alter": 0,
-              "degree": 2,
-              "octave": 0,
-              "span": {
-                "line": 13,
-                "column": 40,
-                "endLine": 13,
-                "endColumn": 41
-              }
-            },
-            "duration": {
-              "numerator": 1,
-              "denominator": 1
-            },
-            "span": {
-              "line": 13,
-              "column": 40,
-              "endLine": 13,
-              "endColumn": 41
-            }
-          }
-        ],
-        "elseSpan": {
-          "line": 13,
-          "column": 33,
-          "endLine": 13,
-          "endColumn": 39
+          "endLine": 12,
+          "endColumn": 8
         }
       },
       {
@@ -338,10 +249,10 @@
           "degree": 1,
           "octave": 0,
           "span": {
-            "line": 13,
-            "column": 48,
-            "endLine": 13,
-            "endColumn": 49
+            "line": 12,
+            "column": 9,
+            "endLine": 12,
+            "endColumn": 10
           }
         },
         "duration": {
@@ -349,10 +260,10 @@
           "denominator": 1
         },
         "span": {
-          "line": 13,
-          "column": 48,
-          "endLine": 13,
-          "endColumn": 49
+          "line": 12,
+          "column": 9,
+          "endLine": 12,
+          "endColumn": 10
         }
       },
       {
@@ -362,10 +273,10 @@
           "denominator": 1
         },
         "span": {
-          "line": 13,
-          "column": 50,
-          "endLine": 13,
-          "endColumn": 51
+          "line": 12,
+          "column": 11,
+          "endLine": 12,
+          "endColumn": 12
         }
       }
     ],
@@ -395,7 +306,7 @@
           "line": 3,
           "column": 1,
           "endLine": 3,
-          "endColumn": 99
+          "endColumn": 78
         }
       },
       {
@@ -404,7 +315,7 @@
           "line": 4,
           "column": 1,
           "endLine": 4,
-          "endColumn": 94
+          "endColumn": 72
         },
         "lang": "it"
       },
@@ -463,43 +374,34 @@
         }
       },
       {
-        "name": "param",
+        "name": "cue",
         "span": {
           "line": 11,
           "column": 1,
           "endLine": 11,
-          "endColumn": 36
-        }
-      },
-      {
-        "name": "cue",
-        "span": {
-          "line": 12,
-          "column": 1,
-          "endLine": 12,
           "endColumn": 13
         }
       }
     ],
-    "description": "Touch the note a tone or a semitone above and come home, up the range and back down",
+    "description": "Touch the note above and come home, up the range and back down",
     "cue": {
       "kind": "chord",
       "numeral": "I",
       "degree": 1,
       "quality": "",
       "span": {
-        "line": 12,
+        "line": 11,
         "column": 7,
-        "endLine": 12,
+        "endLine": 11,
         "endColumn": 12
       },
       "duration": {
         "numerator": 2,
         "denominator": 1,
         "span": {
-          "line": 12,
+          "line": 11,
           "column": 9,
-          "endLine": 12,
+          "endLine": 11,
           "endColumn": 11
         }
       }
