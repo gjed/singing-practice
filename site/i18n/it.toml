@@ -64,7 +64,13 @@ other = "Inizio (tonica più bassa)"
 other = "Fine (nota più acuta)"
 
 [noteHint]
-other = "Un nome di nota in lettere, come C3 o Bb2."
+other = "Scrivi un nome di nota in lettere, come C3 o Bb2, oppure usa le frecce o i pulsanti meno e più per muoverti di un semitono. Pag su e Pag giù si muovono di un'ottava."
+
+[noteLower]
+other = "Abbassa {name} di un semitono"
+
+[noteRaise]
+other = "Alza {name} di un semitono"
 
 [settingVoice]
 other = "Voce predefinita"

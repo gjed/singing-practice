@@ -1,9 +1,11 @@
+import { BUILT_IN_SETTINGS, formatNote } from "@singing-practice/engine";
 import { t } from "./i18n";
+import { initNotePickers, showNote } from "./note-picker";
 import { clearRange, loadRange, saveRange } from "./range";
 
 /*
- * The My range page. A form with the lowest and highest comfortable note, saved on this device under the key
- * the player reads (see range.ts), and a button that forgets it. Nothing here evaluates text.
+ * The My range page. A form with the lowest and highest comfortable note (two note pickers), saved on this
+ * device under the key the player reads (see range.ts), and a button that forgets it. Nothing here evaluates text.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -19,6 +21,13 @@ function start(page: HTMLElement): void {
   const clear = must<HTMLButtonElement>(page, "[data-range-clear]");
   const current = must<HTMLElement>(page, "[data-range-current]");
   const status = must<HTMLElement>(page, "[data-range-status]");
+
+  initNotePickers(page);
+  const showRange = (start: string, end: string) => {
+    showNote(low, start);
+    showNote(high, end);
+  };
+  const defaults = () => showRange(formatNote(BUILT_IN_SETTINGS.start), formatNote(BUILT_IN_SETTINGS.end));
 
   const errors = {
     "invalid-start": t("rangeInvalidStart"),
@@ -37,10 +46,8 @@ function start(page: HTMLElement): void {
   };
 
   const saved = show();
-  if (saved) {
-    low.value = saved.start;
-    high.value = saved.end;
-  }
+  if (saved) showRange(saved.start, saved.end);
+  else defaults();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -49,8 +56,7 @@ function start(page: HTMLElement): void {
       status.textContent = errors[result.error];
       return;
     }
-    low.value = result.range.start;
-    high.value = result.range.end;
+    showRange(result.range.start, result.range.end);
     status.textContent = t("rangeSaved");
     show();
   });
@@ -60,8 +66,7 @@ function start(page: HTMLElement): void {
       status.textContent = errors.storage;
       return;
     }
-    low.value = "";
-    high.value = "";
+    defaults();
     status.textContent = t("rangeCleared");
     show();
   });
