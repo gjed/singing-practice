@@ -132,6 +132,31 @@ describe("planRange", () => {
     }
   });
 
+  it("moves End up to make room when a typed Start leaves the range too narrow", () => {
+    for (const layers of [{ saved: c3c4, panel: { start: "D4" } }, { panel: { start: "D4" } }, { saved: c3c4, url: { start: "D4" } }]) {
+      const plan = planRange(wide, layers);
+      expect([formatNote(plan.settings.start), formatNote(plan.settings.end)]).toEqual(["D4", "F#5"]);
+      expect(plan.notice).toBeUndefined();
+      expect(hasRepetition(expand(wide, plan.settings))).toBe(true);
+    }
+  });
+
+  it("moves Start down to make room when a typed End leaves the range too narrow", () => {
+    const plan = planRange(wide, { saved: c3c4, panel: { end: "B3" } });
+    expect([formatNote(plan.settings.start), formatNote(plan.settings.end)]).toEqual(["G2", "B3"]);
+    expect(plan.notice).toBeUndefined();
+    expect(hasRepetition(expand(wide, plan.settings))).toBe(true);
+  });
+
+  it("does not apply a typed end that leaves no room above or below it", () => {
+    const high = planRange(wide, { saved: c3c4, panel: { start: "C9" } });
+    expect([formatNote(high.settings.start), formatNote(high.settings.end)]).toEqual(["C3", "C5"]);
+    expect(high.notice?.kind).toBe("saved");
+    const low = planRange(wide, { saved: c3c4, panel: { end: "C0" } });
+    expect([formatNote(low.settings.start), formatNote(low.settings.end)]).toEqual(["C3", "C5"]);
+    expect(low.notice?.kind).toBe("saved");
+  });
+
   it("has no notice when the range fits, and clears it once it does", () => {
     expect(planRange(narrow, { saved: c3c4 })).toEqual({ settings: expect.objectContaining({ end: 60 }) });
     expect(planRange(narrow, { saved: c3c4 }).notice).toBeUndefined();

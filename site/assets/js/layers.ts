@@ -1,4 +1,4 @@
-import { VOICES, expand, hasRepetition, parseNote, resolveSettings } from "@singing-practice/engine";
+import { VOICES, expand, formatNote, hasRepetition, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Exercise, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
 
 /*
@@ -63,14 +63,19 @@ export function savedRange(storage?: Pick<Storage, "getItem">): SettingsLayer {
 /** The layer that decided a run's `start` and `end`: `defaults` when none of the layers above them set a range. */
 export type RangeSource = "defaults" | "saved" | "url" | "panel";
 
-/** Whether `layer`, over the settings below it, sets a range the engine takes: a voice, or a note, that leaves `start` at or under `end`. */
-function setsRange(layer: SettingsLayer | undefined, below: Pick<Settings, "start" | "end">): boolean {
-  if (!layer) return false;
+/** The `start` or `end` a layer sets: its own note, or the edge of its voice preset. `undefined` when it sets none the engine reads. */
+function layerNote(layer: SettingsLayer | undefined, key: "start" | "end"): number | undefined {
+  if (!layer) return undefined;
   const voice = Object.hasOwn(layer, "voice") ? layer["voice"] : undefined;
   const preset = voice !== undefined && Object.hasOwn(VOICES, voice) ? VOICES[voice as keyof typeof VOICES] : undefined;
-  const note = (key: "start" | "end") => (Object.hasOwn(layer, key) ? parseNote(layer[key] ?? "") : undefined);
-  const start = note("start") ?? preset?.lowest;
-  const end = note("end") ?? preset?.highest;
+  const note = Object.hasOwn(layer, key) ? parseNote(layer[key] ?? "") : undefined;
+  return note ?? (key === "start" ? preset?.lowest : preset?.highest);
+}
+
+/** Whether `layer`, over the settings below it, sets a range the engine takes: a voice, or a note, that leaves `start` at or under `end`. */
+function setsRange(layer: SettingsLayer | undefined, below: Pick<Settings, "start" | "end">): boolean {
+  const start = layerNote(layer, "start");
+  const end = layerNote(layer, "end");
   if (start === undefined && end === undefined) return false;
   return (start ?? below.start) <= (end ?? below.end);
 }
@@ -115,10 +120,17 @@ export interface RangePlan {
   notice?: RangeNotice;
 }
 
+/** Whether `note` is one the engine reads, so a range moved to it can still be sung. */
+const isNote = (note: number): boolean => parseNote(formatNote(note)) === note;
+
 /**
- * The settings a run uses and the notice the page shows. When the range is the saved My range and leaves no
- * repetition, that layer is dropped for this exercise so its own `{defaults}` range applies; the other settings
- * stay. A range set in the panel or the URL is never replaced: it keeps no repetition, and the notice says so.
+ * The settings a run uses and the notice the page shows. When the singer sets one end in the panel or the URL
+ * and the range then leaves no repetition, the other end moves to make room: End goes up to Start plus the
+ * semitones the pattern needs, or Start down from End. A typed end that leaves no room for that (past the
+ * top or the bottom of the notes the engine reads) is not applied. When the range is the saved My range and
+ * leaves no repetition, that layer is dropped for this exercise so its own `{defaults}` range applies; the
+ * other settings stay. A range set at both ends in the panel or the URL is never replaced: it keeps no
+ * repetition, and the notice says so.
  */
 export function planRange(exercise: Exercise, layers: SettingsLayers): RangePlan {
   const settings = resolveSettings(exercise, layers);
@@ -126,6 +138,12 @@ export function planRange(exercise: Exercise, layers: SettingsLayers): RangePlan
   const needed = semitonesNeeded(exercise, settings);
   const available = settings.end - settings.start;
   if (needed <= available) return { settings };
+  const typed = { start: layerNote(layers.panel, "start") ?? layerNote(layers.url, "start"), end: layerNote(layers.panel, "end") ?? layerNote(layers.url, "end") };
+  if ((typed.start === undefined) !== (typed.end === undefined)) {
+    const start = typed.start ?? (typed.end ?? 0) - needed;
+    const end = typed.end ?? start + needed;
+    if (isNote(start) && isNote(end)) return { settings: { ...settings, start, end } };
+  }
   const source = rangeSource(exercise, layers);
   if (source !== "saved") return { settings, notice: { kind: "set", needed, available } };
   const fallback = resolveSettings(exercise, { url: layers.url, panel: layers.panel });

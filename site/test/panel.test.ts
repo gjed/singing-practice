@@ -1,7 +1,10 @@
-import { VOICES, defaultSettings, parse, resolveSettings } from "@singing-practice/engine";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { VOICES, defaultSettings, expand, hasRepetition, parse, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Param } from "@singing-practice/engine";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { paramControl, paramLabel, settingText, settingsSummary, valueLabel, voiceOf } from "../assets/js/panel";
+import { planRange } from "../assets/js/layers";
+import { createPanel, paramControl, paramLabel, settingText, settingsSummary, valueLabel, voiceOf } from "../assets/js/panel";
 
 const exercise = (() => {
   const result = parse("{title: T}\n{param: scale = major | minor}\n{param: speed = 1..3}\n1 3 5\n");
@@ -111,5 +114,84 @@ describe("the labels of a {param} control", () => {
     const { control, field } = paramControl(exercise.params[0] as Param, "param-0");
     expect((((control as unknown as El).children[0]) as El).textContent).toBe("scale");
     expect(((field as unknown as El).children as El[]).map((o) => o.text)).toEqual(["major", "minor"]);
+  });
+});
+
+describe("createPanel on the range being played", () => {
+  const rossini = (() => {
+    const result = parse(readFileSync(join(import.meta.dirname, "../../exercises/agility/03-rossini-run.vex"), "utf8"));
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    return result.exercise;
+  })();
+  const saved = { start: "C3", end: "C4" };
+
+  // The suite runs without a DOM: a stub input stands in for every control, and the root only finds the Start and End fields.
+  class Input {
+    dataset: Record<string, string> = {};
+    htmlFor = new Set<string>();
+    value = "";
+    type = "";
+    min = "";
+    max = "";
+    step = "";
+    id = "";
+    append(): void {}
+    setAttribute(): void {}
+    getAttribute(): null {
+      return null;
+    }
+  }
+  const panelOf = (played: boolean) => {
+    vi.stubGlobal("HTMLInputElement", Input);
+    vi.stubGlobal("HTMLSelectElement", class {});
+    vi.stubGlobal("CSS", { escape: (text: string) => text });
+    vi.stubGlobal("document", { createElement: () => new Input() });
+    const fields = ["start", "end"].map((key) => Object.assign(new Input(), { dataset: { setting: key } }));
+    const root = {
+      querySelector: () => null,
+      querySelectorAll: (selector: string) => (selector === "[data-setting]" ? fields : []),
+      addEventListener: () => undefined,
+    };
+    const panel = createPanel({
+      root: root as unknown as HTMLElement,
+      exercise: rossini,
+      below: { saved },
+      labels: {},
+      ...(played ? { played: (layer) => planRange(rossini, { saved, panel: layer }).settings } : {}),
+    });
+    return { panel, fields };
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("takes a Start above the saved End, and moves End up to make room for the run", () => {
+    const { panel, fields } = panelOf(true);
+    expect(panel.settings()).toMatchObject({ start: parseNote("C3"), end: parseNote("C5") });
+    expect(panel.apply({ start: "D4" })).toBe(true);
+    expect(panel.layer()).toEqual({ start: "D4" });
+    expect(panel.settings()).toMatchObject({ start: parseNote("D4"), end: parseNote("F#5") });
+    expect([fields[0]?.value, fields[1]?.value]).toEqual(["D4", "F#5"]);
+    const plan = planRange(rossini, { saved, panel: panel.layer() });
+    expect(hasRepetition(expand(rossini, plan.settings))).toBe(true);
+    expect(plan.notice).toBeUndefined();
+  });
+
+  it("takes an End below the saved Start, and moves Start down to make room for the run", () => {
+    const { panel, fields } = panelOf(true);
+    expect(panel.apply({ end: "B3" })).toBe(true);
+    expect([fields[0]?.value, fields[1]?.value]).toEqual(["G2", "B3"]);
+  });
+
+  it("still refuses a value that leaves no room to sing the run", () => {
+    const { panel, fields } = panelOf(true);
+    expect(panel.apply({ start: "C9" })).toBe(false);
+    expect(panel.apply({ end: "C0" })).toBe(false);
+    expect(panel.layer()).toEqual({});
+    expect([fields[0]?.value, fields[1]?.value]).toEqual(["C3", "C5"]);
+  });
+
+  it("checks against the layers alone when the page gives it no played range, as the editor does", () => {
+    const { panel } = panelOf(false);
+    expect(panel.apply({ start: "D4" })).toBe(false);
+    expect(panel.apply({ start: "B3" })).toBe(true);
   });
 });
