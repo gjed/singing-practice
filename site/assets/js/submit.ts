@@ -7,8 +7,12 @@
 
 const NEW_ISSUE = "https://github.com/gjed/singing-practice/issues/new";
 
-/** The longest link, in characters, the button builds. GitHub refuses a request line of about 8 KB, so a longer link would open an error page or a cut-off issue. */
-export const MAX_URL = 8000;
+/**
+ * The longest link, in characters, the button builds. A visitor who is not signed in is first redirected to
+ * `/login?return_to=<the whole link, percent-encoded again>`, which grows the link by about two thirds and has to stay
+ * under GitHub's request-line limit of about 8 KB, or the page is an error or loses the prefill. 4000 leaves room for that.
+ */
+export const MAX_URL = 4000;
 
 /** What a library exercise id looks like: `<category>/<slug>`, both in kebab-case, as the file path says (AGENTS.md). */
 const LIBRARY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;

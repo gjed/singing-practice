@@ -564,7 +564,7 @@ other = "Submit to the library"
 other = "Fix the errors in the text before submitting."
 
 [submitTooLong]
-other = "This exercise is too long to prefill an issue: the link would be {length} characters and GitHub accepts about {max}. Copy the text from the Text tab into a new issue by hand."
+other = "This exercise is too long to prefill an issue: the link would be {length} characters and the limit is {max}. Copy the text from the Text tab into a new issue by hand."
 
 [submitOpened]
 other = "GitHub opened in a new tab with your exercise. Nothing is sent until you submit the issue there."
