@@ -117,6 +117,7 @@ export function createEditor(page: HTMLElement): Editor {
     errors = [];
     shareStatus.textContent = "";
     shareFallback.hidden = true;
+    showShareError("");
     if (!fromText) textarea.value = print(next);
     titleInput.value = next.title;
     redraw();
