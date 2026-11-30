@@ -91,6 +91,16 @@ files under `exercises/` for working examples.
 1. Commit: `fix(exercises): <what was wrong>`.
 1. Open a PR.
 
+## Sending an exercise without a PR
+
+The **Submit to the library** button in the site's editor opens a prefilled
+GitHub issue with the exercise's `.vex` text, for a maintainer to review. It
+opens the *Exercise fix* form (`.github/ISSUE_TEMPLATE/01-exercise-fix.yml`)
+when the editor was opened with `?from=<exercise id>`, and the *New exercise*
+form (`02-new-exercise.yml`) otherwise. Nothing is sent until you submit the
+issue on GitHub. An exercise too long for GitHub's link limit (about 8 KB) is
+not prefilled: the editor says so, and you paste the text into a new issue.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/):
