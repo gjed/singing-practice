@@ -119,12 +119,12 @@ workflow by hand from `main` (Actions → Release → Run workflow). It skips
 semantic-release and rebuilds and redeploys the site from the highest `v*` tag.
 `.releaserc.json` is authoritative.
 
-Each release carries `exercises.zip` (the `exercises/` and `collections/`
-folders) and one MIDI file per exercise and voice preset, named
-`<category>_<exercise>_<voice>.mid`, for example `range_major-arpeggio_tenor.mid`.
-Each file plays the exercise at its own defaults over the range of the voice.
-`make midi` writes them to `dist/release` locally; they are never committed. It
-needs the `zip` command.
+Each release carries two files. `exercises.zip` holds the `exercises/` and
+`collections/` folders. `midi.zip` holds one MIDI file per exercise and voice
+preset, all in one folder and named `<category>_<exercise>_<voice>.mid`, for
+example `range_major-arpeggio_tenor.mid`. Each MIDI file plays the exercise at its
+own defaults over the range of the voice. `make midi` writes both to
+`dist/release` locally; they are never committed. It needs the `zip` command.
 
 ## Security
 
