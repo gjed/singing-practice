@@ -52,9 +52,17 @@ export interface SiteFacet {
   values: { id: string; labels: Record<string, string> }[];
 }
 
+/** The labels of one `{param}` in the order of `site/data/params.yaml`: its control, and each value it lists. */
+export interface SiteParamLabels {
+  label: Record<string, string>;
+  values: Record<string, Record<string, string>>;
+}
+
 export interface SiteData {
   /** The filter vocabulary, one entry per facet in the order of the filter bar. Hugo sorts maps, so order lives here. */
   facets: SiteFacet[];
+  /** The labels of the `{param}` controls by parameter name, from `site/data/params.yaml`; empty without that file. */
+  params: Record<string, SiteParamLabels>;
   /** In the order of the focus vocabulary of `site/data/facets.yaml`, then alphabetical. */
   categories: SiteCategory[];
   /** Grouped by category in `categories` order, then by file name inside a category. */
@@ -109,6 +117,14 @@ function loadFacets(root: string): SiteFacet[] {
   }));
 }
 
+function loadParamLabels(root: string): Record<string, SiteParamLabels> {
+  if (!existsSync(path.join(root, "site/data/params.yaml"))) return {};
+  const vocabulary = (readYaml(root, "site/data/params.yaml") ?? {}) as Record<string, Partial<SiteParamLabels>>;
+  return Object.fromEntries(
+    Object.entries(vocabulary).map(([name, { label = {}, values = {} }]) => [name, { label, values }]),
+  );
+}
+
 function siteParams(exercise: Exercise): SiteParam[] {
   return exercise.params.map((param) =>
     param.kind === "options"
@@ -156,7 +172,7 @@ export function buildData(root: string): BuildResult {
       });
     }
   }
-  return { ok: true, data: { facets: loadFacets(root), categories, exercises }, findings };
+  return { ok: true, data: { facets: loadFacets(root), params: loadParamLabels(root), categories, exercises }, findings };
 }
 
 export const serialize = (data: SiteData): string => `${JSON.stringify(data, null, 2)}\n`;

@@ -22,7 +22,9 @@ The first form checks only the files you name. Each problem is one line,
 command fails when there is any error. Warnings, such as a missing Italian
 title, do not fail it, but fix them where you can. The facet values it accepts
 are listed in `site/data/facets.yaml` and the languages in
-`site/data/languages.yaml`. `make lint` also checks the site's UI strings: it
+`site/data/languages.yaml`. A `{param}` you add needs a label for its name, and
+for each of its values, in `site/data/params.yaml`; lint warns until it has
+one. `make lint` also checks the site's UI strings: it
 fails when a key of `site/i18n/en.toml` is missing in `site/i18n/it.toml` or the
 other way round (see `docs/languages.md`).
 

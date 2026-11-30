@@ -81,12 +81,15 @@ An exercise's `{title.it: …}` and `{description.it: …}`, a collection's
 `description.it` are used on Italian pages. When a translation is missing the
 page falls back to English, and `vex lint` warns about it without failing.
 The facet chips take their labels from `site/data/facets.yaml` in the language
-of the page, and the Theme select takes the theme names from `name.it` in
-`site/data/themes.yaml`, falling back to `name`.
+of the page, the `{param}` controls in the settings panel ("Scale", "Major")
+take theirs from `site/data/params.yaml`, and the Theme select takes the theme
+names from `name.it` in `site/data/themes.yaml`, falling back to `name`. A
+parameter or value with no label shows as written, and `vex lint` warns about
+it.
 
 ## Adding a language
 
 Add a `site/i18n/<lang>.toml` with every key, the language to
 `site/data/languages.yaml` and `[languages.<lang>]` to `site/hugo.toml`, a label
-for it on every facet value, and translations to the library. `vex lint` lists
-what is still missing.
+for it on every facet value and every parameter label, and translations to the
+library. `vex lint` lists what is still missing.

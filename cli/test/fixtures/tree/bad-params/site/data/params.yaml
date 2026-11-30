@@ -1,0 +1,7 @@
+scale:
+  label: { en: Scale, fr: Gamme }
+  values:
+    major: { en: "" }
+    minor: Minor
+  colour: red
+speed: Speed

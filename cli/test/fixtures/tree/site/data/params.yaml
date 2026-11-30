@@ -1,0 +1,7 @@
+scale:
+  label: { en: Scale, it: Scala }
+  values:
+    major: { en: Major, it: Maggiore }
+    minor: { en: Minor }
+speed:
+  label: { en: Speed }

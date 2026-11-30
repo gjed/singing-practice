@@ -223,6 +223,7 @@ The pattern is the union of the branches: the engine picks one branch per `{if}`
 - `scale` is special: it selects the scale for degree resolution, and its values must come from the scale list above. Without it the scale is `major`.
 - `vowel` as a parameter chooses the vowel for notes without a syllable. A file cannot have both `{vowel: …}` and `{param: vowel = …}`.
 - An `{if}` value must be one of the listed values for a dropdown, or an integer inside the range for a slider.
+- The settings panel shows a parameter by its label, not by its name: "Scale" and "Major" for `scale = major`. Labels are not written in the `.vex` file. They live in `site/data/params.yaml`, one entry per parameter name with a `label` and, for a list, the `values` it takes, each with a label per language. A name or value with no label shows as written, and `vex lint` warns about it, and about a missing Italian label. A value that is a whole number (`8 | 12 | 16`) needs no label, and a range only needs one for its name. The value itself, in the URL and in saved settings, stays as written.
 - `{defaults: name=value}` sets a different default for a parameter. A parameter's value for a run comes from the same layers as a setting (see [Resolution order](#resolution-order)).
 
 ## Settings

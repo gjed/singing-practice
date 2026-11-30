@@ -29,9 +29,16 @@ type Facet = (typeof FACETS)[number];
 /** Facets the build computes from the pattern. They are labelled in facets.yaml but never written in a .vex file. */
 export const COMPUTED_FACETS = ["span", "length"] as const;
 
+/** The labels of one parameter: its control, and each value it lists, by language code. */
+export interface ParamLabels {
+  label: Record<string, string>;
+  values: Map<string, Record<string, string>>;
+}
+
 interface Vocabulary {
   languages: string[];
   facets: Record<Facet, Set<string>>;
+  params: Map<string, ParamLabels>;
 }
 
 type Add = (line: number, column: number, severity: Finding["severity"], message: string) => void;
@@ -155,6 +162,85 @@ function loadFacets(root: string, languages: string[], add: Add): Record<Facet, 
   return facets;
 }
 
+/** A map of language code to non-empty label. Anything else is reported at its position and left out. */
+function readLabels(node: Node | null | undefined, languages: string[], lc: LineCounter, what: string, add: Add): Record<string, string> {
+  const labels: Record<string, string> = {};
+  if (!isMap(node)) {
+    const { line, column } = yamlPosition(lc, node);
+    add(line, column, "error", `${what} needs a map of language to label`);
+    return labels;
+  }
+  for (const pair of node.items) {
+    const at = yamlPosition(lc, pair.key as Node);
+    const code = isScalar(pair.key) ? pair.key.value : undefined;
+    const text = isScalar(pair.value) ? pair.value.value : undefined;
+    if (typeof code !== "string" || !languages.includes(code)) {
+      add(at.line, at.column, "error", `"${String(code)}" is not a shipped language`);
+    } else if (!isNonEmptyString(text)) {
+      add(at.line, at.column, "error", `the ${code} label of ${what} must be non-empty text`);
+    } else {
+      labels[code] = text;
+    }
+  }
+  return labels;
+}
+
+/**
+ * Reads site/data/params.yaml. The file is optional: without it every parameter an exercise declares has no label.
+ * A missing language is not an error here; the exercise that uses the parameter gets the warning.
+ */
+export function loadParams(root: string, languages: string[], add: Add): Map<string, ParamLabels> {
+  const params = new Map<string, ParamLabels>();
+  const text = readOptional(root, "site/data/params.yaml");
+  if (text === undefined) return params;
+  const parsed = parseYaml(text, add);
+  if (!parsed) return params;
+  const { doc, lc } = parsed;
+  if (doc.contents === null) return params;
+  if (!isMap(doc.contents)) {
+    add(1, 1, "error", "expected a map with one entry per parameter");
+    return params;
+  }
+  for (const pair of doc.contents.items) {
+    const at = yamlPosition(lc, pair.key as Node);
+    const name = isScalar(pair.key) ? pair.key.value : undefined;
+    if (typeof name !== "string") {
+      add(at.line, at.column, "error", "a parameter name must be text");
+      continue;
+    }
+    const entry = pair.value as Node | null;
+    if (!isMap(entry)) {
+      add(at.line, at.column, "error", `"${name}" needs a label and, for a parameter that lists values, a values map`);
+      continue;
+    }
+    for (const item of entry.items) {
+      const key = isScalar(item.key) ? item.key.value : undefined;
+      if (key === "label" || key === "values") continue;
+      const where = yamlPosition(lc, item.key as Node);
+      add(where.line, where.column, "error", `unknown key "${String(key)}" (known: label, values)`);
+    }
+    const labelNode = entry.get("label", true) as Node | undefined;
+    const label = labelNode === undefined ? {} : readLabels(labelNode, languages, lc, `parameter "${name}"`, add);
+    if (labelNode === undefined) add(at.line, at.column, "error", `"${name}" needs a label`);
+    const values = new Map<string, Record<string, string>>();
+    const valuesNode = entry.get("values", true) as Node | undefined;
+    if (valuesNode !== undefined) {
+      if (!isMap(valuesNode)) {
+        const position = yamlPosition(lc, valuesNode);
+        add(position.line, position.column, "error", `the values of "${name}" need a map of value to labels`);
+      } else {
+        for (const item of valuesNode.items) {
+          const value = isScalar(item.key) ? String(item.key.value) : undefined;
+          if (value === undefined) continue;
+          values.set(value, readLabels(item.value as Node | null, languages, lc, `value "${value}" of "${name}"`, add));
+        }
+      }
+    }
+    params.set(name, { label, values });
+  }
+  return params;
+}
+
 function loadVocabulary(root: string, findings: Finding[]): Vocabulary | undefined {
   const before = findings.length;
   const addTo =
@@ -163,7 +249,8 @@ function loadVocabulary(root: string, findings: Finding[]): Vocabulary | undefin
       findings.push({ file, line, column, severity, message });
   const languages = loadLanguages(root, addTo("site/data/languages.yaml"));
   const facets = loadFacets(root, languages, addTo("site/data/facets.yaml"));
-  return findings.length > before ? undefined : { languages, facets };
+  const params = loadParams(root, languages, addTo("site/data/params.yaml"));
+  return findings.length > before ? undefined : { languages, facets, params };
 }
 
 function listFiles(dir: string, match: (name: string) => boolean): string[] {
@@ -192,6 +279,39 @@ function facetColumns(lineText: string, directive: DirectiveNode, values: string
 
 interface Library {
   category: string;
+}
+
+/** A value that is a whole number reads the same in every language, so it needs no label. */
+const isNumeric = (value: string) => /^\d+$/.test(value);
+
+/** Warns when `labels` lacks the English label or a shipped language's; `what` names the thing, `at` where it is written. */
+function checkLabels(labels: Record<string, string> | undefined, what: string, at: { line: number; column: number }, vocabulary: Vocabulary, add: Add): void {
+  if (labels?.["en"] === undefined) {
+    add(at.line, at.column, "warning", `${what} has no label in site/data/params.yaml, the site shows it as written`);
+    return;
+  }
+  for (const language of vocabulary.languages) {
+    if (language === "en" || labels[language] !== undefined) continue;
+    add(at.line, at.column, "warning", `${what} has no ${language} label in site/data/params.yaml, the site falls back to English`);
+  }
+}
+
+/** Every `{param}` needs a label for its name, and a list parameter one for each value that is not a number. */
+function lintParamLabels(exercise: Exercise, lines: string[], vocabulary: Vocabulary, add: Add): void {
+  for (const param of exercise.params) {
+    const entry = vocabulary.params.get(param.name);
+    checkLabels(entry?.label, `parameter "${param.name}"`, param.nameSpan, vocabulary, add);
+    if (param.kind !== "options") continue;
+    const text = lines[param.span.line - 1] ?? "";
+    let cursor = text.indexOf("=", param.nameSpan.column - 1) + 1;
+    for (const value of param.values) {
+      const found = text.indexOf(value, cursor);
+      const column = found < 0 ? param.span.column : found + 1;
+      if (found >= 0) cursor = found + value.length;
+      if (isNumeric(value)) continue;
+      checkLabels(entry?.values.get(value), `value "${value}" of parameter "${param.name}"`, { line: param.span.line, column }, vocabulary, add);
+    }
+  }
 }
 
 function lintExerciseSemantics(exercise: Exercise, text: string, vocabulary: Vocabulary, library: Library | undefined, add: Add): void {
@@ -230,6 +350,8 @@ function lintExerciseSemantics(exercise: Exercise, text: string, vocabulary: Voc
       add(directive.span.line, directive.span.column, "warning", `missing ${name}.${language} translation, the site falls back to English`);
     }
   }
+
+  lintParamLabels(exercise, lines, vocabulary, add);
 
   if (!library) return;
   const focus = find("focus");
