@@ -92,7 +92,11 @@ The query string is the URL layer, for example:
   evaluated, and raw Strudel is never accepted from it.
 - The panel writes its values back into the query with `history.replaceState`,
   so a reload or a copied address keeps the settings. It adds no history
-  entries and leaves other parameters alone.
+  entries and leaves other parameters alone. The write waits until the panel has
+  been still for 250 ms (and happens at once when the page is hidden or left), so
+  a held arrow key or a dragged tempo slider is one write, not dozens: Safari
+  stops accepting `replaceState` after about 100 calls in 30 seconds. The panel
+  and the playback change immediately; only the address trails.
 - The hash is not used here. It is kept for share links of user exercises.
 
 ## Saved range
