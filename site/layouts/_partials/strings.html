@@ -3,4 +3,12 @@
 {{- with resources.Get (printf "i18n/%s.toml" site.Language.Lang) | transform.Unmarshal -}}
   {{- range $key, $entry := . }}{{ $bundle = merge $bundle (dict $key $entry.other) }}{{ end -}}
 {{- end -}}
+{{- /* The labels of the {param} controls (site/data/params.yaml, through exercises.json) join the bundle as `param.<name>` and `param.<name>.<value>`, in the page language or in English when it has none. A parameter or value with no label has no key, and the panel shows it as written. */ -}}
+{{- $lang := site.Language.Lang -}}
+{{- range $name, $param := hugo.Data.exercises.params }}
+  {{- with or (index $param.label $lang) $param.label.en }}{{ $bundle = merge $bundle (dict (printf "param.%s" $name) .) }}{{ end -}}
+  {{- range $value, $labels := $param.values }}
+    {{- with or (index $labels $lang) $labels.en }}{{ $bundle = merge $bundle (dict (printf "param.%s.%s" $name $value) .) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
 <script type="application/json" id="strings">{{ $bundle | jsonify | safeJS }}</script>

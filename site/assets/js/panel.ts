@@ -1,5 +1,7 @@
 import { VOICES, VOICE_NAMES, formatNote, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Exercise, Param, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
+import { pageStrings } from "./i18n";
+import type { Strings } from "./i18n";
 import { initNotePickers, syncNote } from "./note-picker";
 
 /*
@@ -14,6 +16,10 @@ import { initNotePickers, syncNote } from "./note-picker";
  * of chip buttons (an element with `data-setting` holding `button[data-value]`): the one whose value the run
  * has is `aria-pressed`, and pressing another applies its value like any other control. Start and End are note
  * pickers (note-picker.ts): text fields to the panel, which also tells the picker what the run really uses.
+ *
+ * A `{param}` control is labelled in the page language from the page's string bundle (`param.<name>` for the
+ * control, `param.<name>.<value>` for an option); a name or value with no label shows as written. Only the
+ * text is translated: the option's value, the URL and the saved settings keep the raw value.
  */
 
 export interface Panel {
@@ -34,6 +40,8 @@ export interface PanelOptions {
   onChange?(settings: Settings, layer: SettingsLayer): void;
   /** Text shown in the status line when a value is refused. */
   ignoredText?: string;
+  /** The strings that label `{param}` controls. Defaults to the page's own bundle. */
+  labels?: Strings;
 }
 
 type Field = HTMLInputElement | HTMLSelectElement;
@@ -82,16 +90,23 @@ function took(settings: Settings, key: string, value: string): boolean {
 /** `c3` is meant as `C3` and a phone's `BB2` as `Bb2`; the engine reads note names exactly, so the panel fixes the case. */
 const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 
-function paramControl(param: Param, id: string): { control: HTMLElement; field: Field } {
+/** The text of the control of parameter `name`: its label in `strings`, the name as written without one. */
+export const paramLabel = (strings: Strings, name: string): string => (Object.hasOwn(strings, `param.${name}`) ? (strings[`param.${name}`] as string) : name);
+
+/** The text of option `value` of parameter `name`: its label in `strings`, the value as written without one. */
+export const valueLabel = (strings: Strings, name: string, value: string): string =>
+  Object.hasOwn(strings, `param.${name}.${value}`) ? (strings[`param.${name}.${value}`] as string) : value;
+
+export function paramControl(param: Param, id: string, strings: Strings = {}): { control: HTMLElement; field: Field } {
   const label = document.createElement("label");
   label.htmlFor = id;
-  label.textContent = param.name;
+  label.textContent = paramLabel(strings, param.name);
   const control = document.createElement("p");
   control.append(label, " ");
   let field: Field;
   if (param.kind === "options") {
     field = document.createElement("select");
-    for (const value of param.values) field.append(new Option(value, value));
+    for (const value of param.values) field.append(new Option(valueLabel(strings, param.name, value), value));
     control.append(field);
   } else {
     field = document.createElement("input");
@@ -110,14 +125,14 @@ function paramControl(param: Param, id: string): { control: HTMLElement; field: 
 }
 
 export function createPanel(options: PanelOptions): Panel {
-  const { root, exercise, below = {}, onChange, ignoredText = "" } = options;
+  const { root, exercise, below = {}, onChange, ignoredText = "", labels = pageStrings() } = options;
   const status = root.querySelector<HTMLElement>("[data-settings-status]");
   const fields = new Map<string, Control>();
   for (const field of root.querySelectorAll<HTMLElement>("[data-setting]")) fields.set(field.dataset["setting"] ?? "", field);
 
   const container = root.querySelector<HTMLElement>("[data-params]");
   exercise.params.forEach((param, index) => {
-    const { control, field } = paramControl(param, `param-${index}`);
+    const { control, field } = paramControl(param, `param-${index}`, labels);
     container?.append(control);
     fields.set(param.name, field);
   });
