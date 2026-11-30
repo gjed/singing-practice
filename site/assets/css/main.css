@@ -393,7 +393,7 @@ p {
   line-height: 1.6;
 }
 
-/* The link to the My range page: an outlined stamp, tilted a little, in the band's accent. */
+/* The links to the My range and Editor pages: outlined stamps, tilted a little, in the band's accent. */
 .band-link {
   display: inline-block;
   padding: 7px 11px;
@@ -405,6 +405,12 @@ p {
   text-transform: uppercase;
   transform: rotate(-2deg);
   white-space: nowrap;
+}
+
+.band-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .band-link:hover {

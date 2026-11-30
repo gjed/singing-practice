@@ -1,0 +1,383 @@
+/* The editor page. Like main.css it writes no colour: it reads the tokens of the theme (--ink, --ink2, --rule,
+   --card, --paper, --site, --site-ink) and --accent, which the page sets to --site. The staff of the preview uses
+   the player's rules (.staff, .note, .cue) from main.css. */
+
+.ed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "edit" "preview" "settings";
+  gap: 24px 32px;
+}
+
+@media (min-width: 1000px) {
+  .ed {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas: "head head" "edit settings" "preview settings";
+  }
+}
+
+.ed-head {
+  grid-area: head;
+}
+
+.ed-edit {
+  grid-area: edit;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ed-preview {
+  grid-area: preview;
+}
+
+.ed-settings {
+  grid-area: settings;
+  min-width: 0;
+}
+
+.ed-settings form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ed-play {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ── Tabs ───────────────────────────────────────────────────────────── */
+
+.ed-tabs {
+  display: flex;
+}
+
+.ed-tab {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 400 11px/1.2 var(--font-text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ed-tab + .ed-tab {
+  border-left-width: 0;
+}
+
+.ed-tab[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ed-tab[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--ink2);
+  cursor: not-allowed;
+}
+
+.ed-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ed-panel[hidden] {
+  display: none;
+}
+
+.ed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 22px;
+}
+
+.ed-title {
+  flex: 1 1 14ch;
+}
+
+.ed-title input {
+  width: 100%;
+}
+
+/* ── The grid ───────────────────────────────────────────────────────── */
+
+.ed-grids {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ed-cue-lane {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ed-cue-button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1.5px dashed var(--ink2);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  font: 400 13px/1.2 var(--font-text);
+}
+
+.ed-cue-button[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--site);
+}
+
+.ed-scroll {
+  overflow-x: auto;
+  border: 1.5px solid var(--ink);
+  background: var(--card);
+}
+
+.ed-grid {
+  --label: 56px;
+  --cell: 44px;
+  --row: 28px;
+  display: grid;
+  grid-template-columns: var(--label) repeat(var(--cols), var(--cell));
+  grid-template-rows: 26px 30px;
+  grid-auto-rows: var(--row);
+  width: max-content;
+}
+
+.ed-grid[data-unit="2"] {
+  --cell: 36px;
+}
+
+.ed-grid[data-unit="1"] {
+  --cell: 30px;
+}
+
+.ed-head,
+.ed-chord-cell,
+.ed-cell {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.ed-head {
+  font: 400 10.5px/1 var(--font-text);
+  letter-spacing: 0.06em;
+  text-align: left;
+  padding-left: 3px;
+}
+
+.ed-head:disabled {
+  cursor: default;
+}
+
+.ed-head[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ed-chord-cell:disabled,
+.ed-cell:disabled {
+  cursor: not-allowed;
+}
+
+.ed-cell:hover:not(:disabled),
+.ed-chord-cell:hover:not(:disabled),
+.ed-head:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.ed-chord-cell:hover:not(:disabled)::after,
+.ed-chord-cell:focus-visible::after {
+  content: "+" / "";
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.ed-bar-line {
+  border-left: 2px solid var(--ink2);
+}
+
+.ed-row-label,
+.ed-lane-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  border-right: 1px solid var(--ink2);
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.ed-lane-label {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ed-row-label.ed-tonic {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ed-note,
+.ed-chord {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin: 2px 1px;
+  padding: 0 5px;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.ed-note {
+  background: var(--accent);
+  color: var(--site-ink);
+}
+
+.ed-note-glide {
+  align-items: flex-start;
+  padding-top: 3px;
+  border-style: dashed;
+}
+
+.ed-chord {
+  margin: 3px 1px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ed-note[data-selected],
+.ed-chord[data-selected] {
+  border-style: solid;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.ed-chord-locked {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.ed-locked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--ink2);
+  background: var(--card);
+}
+
+.ed-locked pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* ── The inspector under the grid ───────────────────────────────────── */
+
+.ed-inspector {
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--rule);
+}
+
+.ed-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 22px;
+}
+
+.ed-fields legend {
+  flex: 0 0 100%;
+  margin-bottom: 4px;
+}
+
+.ed-fields .field {
+  flex: 0 1 auto;
+  grid-column: auto;
+}
+
+.ed-fields select,
+.ed-fields input[type="text"] {
+  min-width: 11ch;
+}
+
+.ed-length {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ed-length output {
+  min-width: 8ch;
+  text-align: center;
+}
+
+/* ── The text tab ───────────────────────────────────────────────────── */
+
+.ed-source {
+  width: 100%;
+  min-height: 280px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: 400 14px/1.6 var(--font-text);
+  resize: vertical;
+  tab-size: 2;
+}
+
+.ed-source[aria-invalid] {
+  border-width: 2.5px;
+}
+
+.ed-error-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+@media (max-width: 719px) {
+  .ed {
+    gap: 14px;
+  }
+
+  .ed-grid {
+    --label: 48px;
+  }
+}
