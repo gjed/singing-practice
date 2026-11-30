@@ -122,6 +122,7 @@ export function createEditor(page: HTMLElement): Editor {
     exercise = next;
     errors = [];
     shareStatus.textContent = "";
+    submitStatus.textContent = "";
     shareFallback.hidden = true;
     showShareError("");
     if (!fromText) textarea.value = print(next);
@@ -198,6 +199,7 @@ export function createEditor(page: HTMLElement): Editor {
       return;
     }
     errors = result.errors;
+    submitStatus.textContent = "";
     view = "text";
     renderErrors();
     renderTabs();
