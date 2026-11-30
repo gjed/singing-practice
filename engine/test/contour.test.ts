@@ -167,6 +167,19 @@ describe("contourV2", () => {
     expect(v2("1:1/2 2:2", `${header}{technique: legato}\n`).notes.map((n) => n.dur)).toEqual([0.5, 2]);
   });
 
+  it("picks the branches of an {if} on the articulation from its real default", () => {
+    const pattern = "{if articulation=staccato} 1:1/2 2:1/2 {else} 5:2 6:2 {end}";
+    const header = "{param: articulation = staccato | legato}\n";
+    const staccato = v2(pattern, header);
+    expect(staccato.notes).toEqual([
+      { t: 0, dur: 0.5, s: 0, staccato: true },
+      { t: 0.5, dur: 0.5, s: 2, staccato: true },
+    ]);
+    expect(staccato.total).toBe(1);
+    const legato = v2(pattern, `${header}{defaults: articulation=legato}\n`);
+    expect(legato.notes.map((n) => [n.s, n.dur, n.staccato])).toEqual([[7, 2, false], [9, 2, false]]);
+  });
+
   it("never marks a glide as staccato or shortens it", () => {
     const c = v2("1~5:1/2", "{technique: staccato}\n");
     expect(c.glides).toEqual([{ t: 0, dur: 0.5, from: 0, to: 7 }]);

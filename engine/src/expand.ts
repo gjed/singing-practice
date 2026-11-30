@@ -214,8 +214,11 @@ function ordered(grid: number[], direction: Direction): number[] {
  *   the pattern, whichever is first. One cut off at its own start never sounds and gives no event.
  *
  * Parameter values missing from `settings.params` take their default.
+ *
+ * With `options.written` the `articulation` parameter still picks its `{if}` branches but no note is shortened or
+ * marked `detached`, so a view gets the durations as the pattern writes them.
  */
-export function expand(exercise: Exercise, settings: Settings): Event[] {
+export function expand(exercise: Exercise, settings: Settings, options: { written?: boolean } = {}): Event[] {
   if (!(settings.step >= 1)) throw new RangeError(`step must be at least 1, got ${settings.step}`);
 
   const events: Event[] = [];
@@ -226,7 +229,7 @@ export function expand(exercise: Exercise, settings: Settings): Event[] {
   const scaleName = paramValue(exercise, settings, "scale") ?? "major";
   const scale = SCALES[scaleName] ?? SCALES["major"]!;
   const vowel = paramValue(exercise, settings, "vowel") ?? exercise.vowel;
-  const detached = paramValue(exercise, settings, "articulation") === "staccato";
+  const detached = !options.written && paramValue(exercise, settings, "articulation") === "staccato";
   const { slots, length } = buildSlots(
     flatten(exercise.pattern, (name) => paramValue(exercise, settings, name)),
     scale,

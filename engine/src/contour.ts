@@ -140,19 +140,18 @@ export function contour(exercise: Exercise): Contour {
 
 /**
  * The contour of the first repetition at the exercise's default settings, as data (see `ContourV2`). Durations
- * are as written: the engine's own staccato cut is switched off, so `staccato` says what to draw, not what plays.
+ * are as written: the engine's staccato cut is left out, so `staccato` says what to draw, not what plays.
  * An exercise is staccato when its technique lists `staccato` or its default `articulation` is `staccato`.
  * Chords, the cue and the count-in are not part of the contour, and an exercise with no sung note is empty.
  */
 export function contourV2(exercise: Exercise): ContourV2 {
-  const base = firstRepetitionSettings(exercise);
-  const settings = { ...base, params: { ...base.params, articulation: "legato" } };
+  const settings = firstRepetitionSettings(exercise);
   const technique = exercise.facets.technique;
-  const staccato = technique.includes("staccato") || base.params["articulation"] === "staccato";
+  const staccato = technique.includes("staccato") || settings.params["articulation"] === "staccato";
 
   const notes: ContourV2["notes"] = [];
   const glides: ContourV2["glides"] = [];
-  for (const event of expand(exercise, settings)) {
+  for (const event of expand(exercise, settings, { written: true })) {
     if (event.kind === "click" || event.repetition !== 0) continue;
     if (event.kind === "note") {
       notes.push({ t: event.time, dur: event.duration, s: event.midi - event.root, staccato: staccato && event.duration <= STACCATO_MAX });
