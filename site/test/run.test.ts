@@ -1,6 +1,7 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { afterPass, createAddressWriter, passSettings, pendingChange, statusKey } from "../assets/js/run";
+import type { Event } from "@singing-practice/engine";
+import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey } from "../assets/js/run";
 
 const exercise = (() => {
   const result = parse("{title: T}\n{param: scale = major | minor}\n1 3 5\n");
@@ -9,6 +10,42 @@ const exercise = (() => {
 })();
 
 const settings = (panel: Record<string, string> = {}) => resolveSettings(exercise, { panel });
+
+describe("markHolder", () => {
+  const note = (time: number, repetition = 0): Event => ({ kind: "note", time, duration: 0.5, midi: 60, repetition, root: 60 });
+  const chord = (time: number, repetition = 0): Event => ({ kind: "chord", time, duration: 2, midi: [60, 64, 67], repetition, root: 60 });
+
+  it("keeps a note that a body chord starts with, whichever fires first", () => {
+    const first = note(4);
+    expect(markHolder(first, chord(4), false)).toBe(first);
+    const body = chord(4);
+    const second = note(4);
+    expect(markHolder(body, second, false)).toBe(second);
+  });
+
+  it("keeps a glide that a body chord starts with", () => {
+    const glide: Event = { kind: "glide", time: 4, duration: 2, midi: [60, 64], repetition: 0, root: 60 };
+    expect(markHolder(glide, chord(4), false)).toBe(glide);
+  });
+
+  it("gives the mark to the cue, which has its own box", () => {
+    const cue = chord(0);
+    expect(markHolder(note(0), cue, true)).toBe(cue);
+    const first = note(4);
+    expect(markHolder(cue, first, false)).toBe(first);
+  });
+
+  it("gives the mark to a later note, and to a body chord that is not together with the note", () => {
+    const later = note(5);
+    expect(markHolder(note(4), later, false)).toBe(later);
+    const apart = chord(6);
+    expect(markHolder(note(4), apart, false)).toBe(apart);
+    const next = chord(4, 1);
+    expect(markHolder(note(4), next, false)).toBe(next);
+    const alone = chord(4);
+    expect(markHolder(undefined, alone, false)).toBe(alone);
+  });
+});
 
 describe("pendingChange", () => {
   it("is false with no run, and while the panel says what the run has", () => {

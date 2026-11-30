@@ -8,7 +8,7 @@ import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
-import { afterPass, createAddressWriter, passSettings, pendingChange, statusKey } from "./run";
+import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey } from "./run";
 import type { Phase } from "./run";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
 import { screenWake } from "./wake-lock";
@@ -257,6 +257,8 @@ function start(page: HTMLElement): void {
 
   /** Moves the sounding mark to `event` without redrawing the repetition. */
   function sound(event: Event): void {
+    event = markHolder(current, event, isCue(event));
+    if (event === current) return;
     if (current) {
       chips.get(current)?.removeAttribute("aria-current");
       if (isCue(current)) cueBox?.removeAttribute("aria-current");

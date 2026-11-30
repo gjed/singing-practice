@@ -1,4 +1,4 @@
-import type { Settings } from "@singing-practice/engine";
+import type { Event, Settings } from "@singing-practice/engine";
 
 /*
  * The decisions of a run's lifecycle that need no DOM, so the player (player.ts) stays a wiring of them and
@@ -42,6 +42,17 @@ export function afterPass(loop: boolean, hasRepetition: boolean): "again" | "end
  */
 export function passSettings(settings: Settings, again: boolean): Settings {
   return again ? { ...settings, countIn: 0 } : settings;
+}
+
+/**
+ * The event that holds the sounding mark once `event` fires. The latest event takes it, except that a body
+ * chord (a chord that is not the cue, `cue` false) leaves a note or glide that starts with it where it is:
+ * the chord has no chip on the staff, and events that start together fire in no fixed order.
+ */
+export function markHolder(current: Event | undefined, event: Event, cue: boolean): Event {
+  if (cue || event.kind !== "chord") return event;
+  if (current?.kind !== "note" && current?.kind !== "glide") return event;
+  return current.time === event.time && current.repetition === event.repetition ? current : event;
 }
 
 export interface AddressWriter {
