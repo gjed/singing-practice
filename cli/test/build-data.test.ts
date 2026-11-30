@@ -79,6 +79,16 @@ describe("buildData", () => {
     expect(data.facets[4]?.values[0]).toEqual({ id: "third", labels: { en: "Within a 3rd", it: "Entro una terza" } });
   });
 
+  it("carries the parameter labels of params.yaml, which the page turns into the panel's labels", () => {
+    expect(data.params).toEqual({
+      scale: {
+        label: { en: "Scale", it: "Scala" },
+        values: { major: { en: "Major", it: "Maggiore" }, minor: { en: "Minor", it: "Minore" } },
+      },
+      reps: { label: { en: "Repeats", it: "Ripetizioni" }, values: {} },
+    });
+  });
+
   it("leaves out a description the exercise does not have", () => {
     const first = data.exercises.find((e) => e.id === "range/first");
     expect(first).not.toHaveProperty("description");

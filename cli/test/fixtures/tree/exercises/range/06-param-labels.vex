@@ -1,0 +1,8 @@
+{title: Param labels}
+{title.it: Etichette dei parametri}
+{focus: range}
+{param: scale = major | minor | dorian}
+{param: speed = 1..3}
+{param: length = 8 | 12}
+{param: tone = low | high}
+[I] 1 3 5

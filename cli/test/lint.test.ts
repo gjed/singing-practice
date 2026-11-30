@@ -180,6 +180,7 @@ describe("vex lint", () => {
         "exercises/range/03-bad-facets.vex",
         "exercises/range/04-bad-language.vex",
         "exercises/range/05-parse-error.vex",
+        "exercises/range/06-param-labels.vex",
         "exercises/range/bad-name.vex",
         "exercises/warm-up/01-wrong-folder.vex",
         "exercises/warm-up/02-no-focus.vex",
@@ -206,6 +207,37 @@ describe("vex lint", () => {
       'site/data/facets.yaml:1:1: error: missing facet "voice": expected a map of values to labels',
       'site/data/facets.yaml:1:1: error: missing facet "span": expected a map of values to labels',
       'site/data/facets.yaml:1:1: error: missing facet "length": expected a map of values to labels',
+    ]);
+    expect(result.code).toBe(1);
+  });
+
+  it("warns about a parameter name or value with no label, and about a missing Italian one", () => {
+    const file = "exercises/range/06-param-labels.vex";
+    const result = vex(["lint", file]);
+    expect(result.lines).toEqual([
+      `${file}:4:25: warning: value "minor" of parameter "scale" has no it label in site/data/params.yaml, the site falls back to English`,
+      `${file}:4:33: warning: value "dorian" of parameter "scale" has no label in site/data/params.yaml, the site shows it as written`,
+      `${file}:5:9: warning: parameter "speed" has no it label in site/data/params.yaml, the site falls back to English`,
+      `${file}:6:9: warning: parameter "length" has no label in site/data/params.yaml, the site shows it as written`,
+      `${file}:7:9: warning: parameter "tone" has no label in site/data/params.yaml, the site shows it as written`,
+      `${file}:7:16: warning: value "low" of parameter "tone" has no label in site/data/params.yaml, the site shows it as written`,
+      `${file}:7:22: warning: value "high" of parameter "tone" has no label in site/data/params.yaml, the site shows it as written`,
+    ]);
+    expect(result.code).toBe(0);
+  });
+
+  it("finds a label, in every language, for every parameter of the repository's own library", () => {
+    expect(vex(["lint"], repo).lines.filter((line) => line.includes("params.yaml"))).toEqual([]);
+  });
+
+  it("checks the labels in params.yaml for shape", () => {
+    const result = vex(["lint"], path.join(tree, "bad-params"));
+    expect(result.lines).toEqual([
+      'site/data/params.yaml:6:3: error: unknown key "colour" (known: label, values)',
+      'site/data/params.yaml:2:23: error: "fr" is not a shipped language',
+      'site/data/params.yaml:4:14: error: the en label of value "major" of "scale" must be non-empty text',
+      'site/data/params.yaml:5:12: error: value "minor" of "scale" needs a map of language to label',
+      'site/data/params.yaml:7:1: error: "speed" needs a label and, for a parameter that lists values, a values map',
     ]);
     expect(result.code).toBe(1);
   });

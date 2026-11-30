@@ -1,0 +1,34 @@
+# The labels of the `{param}` controls in the settings panel: one entry per parameter name, with the label of
+# the control and, for a parameter that lists values, the label of each value. `vex lint` warns about a
+# parameter or value an exercise uses that has no label here, and about a language in languages.yaml that
+# lacks one; the panel then shows the English label, or the name or value as written when there is none.
+# A value that is a whole number (`length = 8 | 12 | 16`) reads the same in every language and needs no
+# label, and neither does the value of a range (`speed = 1..3`), only its name.
+
+scale:
+  label:
+    en: Scale
+    it: Scala
+  values:
+    major:
+      en: Major
+      it: Maggiore
+    minor:
+      en: Minor
+      it: Minore
+    harmonic-minor:
+      en: Harmonic minor
+      it: Minore armonica
+    dorian:
+      en: Dorian
+      it: Dorico
+
+speed:
+  label:
+    en: Speed
+    it: Velocità
+
+length:
+  label:
+    en: Length (beats)
+    it: Durata (battiti)
