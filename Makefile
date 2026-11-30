@@ -2,7 +2,7 @@ NPM ?= npm
 HUGO ?= hugo
 HUGO_PORT ?= 1313
 
-.PHONY: all test typecheck lint contrast site site-serve
+.PHONY: all test typecheck lint contrast midi site site-serve
 
 all: typecheck lint contrast test
 
@@ -26,6 +26,11 @@ contrast: node_modules
 # Regenerate golden fixtures with: UPDATE_GOLDEN=1 make test
 test: node_modules
 	$(NPM) test
+
+# Render the release assets into dist/release: midi/<category>_<exercise>_<voice>.mid for every exercise and
+# voice preset, and exercises.zip. The release workflow attaches them to the GitHub release; they are not committed.
+midi: node_modules
+	$(NPM) run --silent vex -- midi
 
 # Build the site into site/public. `vex build-data` lints the library and writes site/data/exercises.json
 # first; that file is generated and not committed.

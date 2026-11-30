@@ -1,12 +1,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildData, writeData } from "./build-data.js";
+import { buildMidi, DEFAULT_OUT, ZIP } from "./midi.js";
 import { checkContrast, ACCENT_MIN_DISTANCE, CHROME_MIN, TEXT_MIN } from "./contrast.js";
 import { format, formatGithub, lint } from "./lint.js";
 import type { Finding } from "./lint.js";
 
 const USAGE = `usage: vex lint [--root dir] [--format text|github] [path...]
        vex build-data [--root dir]
+       vex midi [--root dir] [--out dir]
        vex contrast [--root dir] [--format text|github]
 
 Lints exercises/**/*.vex and collections/*.yaml, or only the files given. A run over everything also
@@ -19,6 +21,11 @@ Exits 1 when there is any error, 0 otherwise (warnings do not fail).
 
 build-data lints the whole library, then writes site/data/exercises.json for the Hugo site.
 It prints the findings like lint and writes nothing when there is any error.
+
+midi lints the whole library, then writes one midi/<category>_<exercise>_<voice>.mid per exercise and voice
+preset into --out (default ${DEFAULT_OUT}, under the root; relative paths are from the current directory),
+plus ${ZIP} with exercises/ and collections/. Each file has the exercise's own defaults at the range of the
+voice. It needs the zip command, and writes nothing when there is a lint error.
 
 contrast checks site/data/themes.yaml, every theme in both modes: text pairs at ${TEXT_MIN}:1, UI boundaries
 at ${CHROME_MIN}:1, and a category accent at least ${ACCENT_MIN_DISTANCE} OKLab units (x100) from the site colour.
@@ -43,6 +50,7 @@ export function run(argv: string[], io: Io): number {
     else root = path.resolve(io.cwd, dir);
   }
   if (command === "build-data") return buildDataCommand(root, rest, io);
+  if (command === "midi") return midiCommand(root, rest, io);
   let print = format;
   const fmt = rest.indexOf("--format");
   if (fmt >= 0) {
@@ -90,6 +98,28 @@ function buildDataCommand(root: string, args: string[], io: Io): number {
   }
   const file = writeData(root, result.data);
   io.stderr(`wrote ${file}: ${result.data.exercises.length} exercises in ${result.data.categories.length} categories\n`);
+  return 0;
+}
+
+function midiCommand(root: string, args: string[], io: Io): number {
+  let out = path.join(root, DEFAULT_OUT);
+  const at = args.indexOf("--out");
+  if (at >= 0) {
+    const dir = args.splice(at, 2)[1];
+    if (dir === undefined) args.push("--out");
+    else out = path.resolve(io.cwd, dir);
+  }
+  if (args.length > 0) {
+    io.stderr(USAGE);
+    return 2;
+  }
+  const result = buildMidi(root, out);
+  for (const finding of result.findings) io.stdout(`${format(finding)}\n`);
+  if (!result.ok) {
+    io.stderr("not written: fix the errors above\n");
+    return 1;
+  }
+  io.stderr(`wrote ${result.midi.length} MIDI files and ${result.zip} to ${out}\n`);
   return 0;
 }
 
