@@ -425,6 +425,29 @@ describe("player: tempo during a run", () => {
     }
   });
 
+  it("still ends when the scheduler drops the haps of a tick it ran late for", async () => {
+    const fake = fakeRuntime();
+    let lag = 0;
+    fake.runtime.now = () => fake.clock.now + lag;
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(SIREN);
+    const fired: Event[] = [];
+    let ended = 0;
+    player.onEvent((event) => fired.push(event));
+    player.onEnd(() => ended++);
+    await player.play(events, settings);
+    fake.clock.advanceTo(2);
+    // The clock callback runs 3 s behind, as in a throttled tab: Strudel skips the ticks it is late for.
+    lag = 3;
+    fake.clock.advanceTo(2.5);
+    lag = 0;
+    fake.clock.advanceTo(1000);
+    expect(fired.length).toBeLessThan(events.length);
+    expect(fake.played.length).toBeLessThan(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : 1), 0));
+    expect(ended).toBe(1);
+    expect(fake.clock.pending()).toBe(0);
+  });
+
   it("keeps the end of the last note when the tempo changes while it sounds", async () => {
     const fake = fakeRuntime();
     const player = createPlayer(fake.runtime);
