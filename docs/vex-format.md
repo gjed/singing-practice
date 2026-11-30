@@ -210,6 +210,7 @@ The pattern is the union of the branches: the engine picks one branch per `{if}`
 ```text
 {param: scale = major | minor | harmonic-minor | dorian}
 {param: vowel = ah | eh | ee | oh | oo}
+{param: articulation = legato | staccato}
 {param: speed = 1..3}
 ```
 
@@ -219,11 +220,25 @@ The pattern is the union of the branches: the engine picks one branch per `{if}`
 | `1..3`        | Slider   | Integers from the first number to the second, which must be larger; the first is the default. Both are 0 to 99 |
 
 - A name is lowercase letters, digits and hyphens, starting with a letter. A value is lowercase letters, digits and hyphens, starting with a letter or a digit.
+
 - A name must not be a setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `cue`, `count-in`).
+
 - `scale` is special: it selects the scale for degree resolution, and its values must come from the scale list above. Without it the scale is `major`.
+
 - `vowel` as a parameter chooses the vowel for notes without a syllable. A file cannot have both `{vowel: …}` and `{param: vowel = …}`.
+
+- `articulation` is special: it chooses how each sung note is cut, and its values must be `legato` and `staccato`, in either order, with no others and no range. The first listed is the default. `legato` is the pattern as written. `staccato` sounds each note for half its written duration, but at least a quarter of a beat and never more than it was written for; the note still starts on its beat and the rest of its time is silent. Glides, chords and the `{cue}` are not shortened. No `{if}` is needed in the pattern; the engine applies it, as it does `vowel`. A rejected value is `invalid-value` in the declaration, and `invalid-param-value` in `{defaults}` and `{if}`.
+
+  ```text
+  {param: articulation = legato | staccato}
+  {defaults: articulation=staccato}
+  1 3 5 3 1:2
+  ```
+
 - An `{if}` value must be one of the listed values for a dropdown, or an integer inside the range for a slider.
+
 - The settings panel shows a parameter by its label, not by its name: "Scale" and "Major" for `scale = major`. Labels are not written in the `.vex` file. They live in `site/data/params.yaml`, one entry per parameter name with a `label` and, for a list, the `values` it takes, each with a label per language. A name or value with no label shows as written, and `vex lint` warns about it, and about a missing Italian label. A value that is a whole number (`8 | 12 | 16`) needs no label, and a range only needs one for its name. The value itself, in the URL and in saved settings, stays as written.
+
 - `{defaults: name=value}` sets a different default for a parameter. A parameter's value for a run comes from the same layers as a setting (see [Resolution order](#resolution-order)).
 
 ## Settings
@@ -413,32 +428,32 @@ The column is the first character the grammar cannot accept. At the end of a lin
 
 ### Syntax errors
 
-| Code                       | Condition                                                                                                                                                                                                                                         | Position                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `file-too-large`           | More than 65 536 bytes                                                                                                                                                                                                                            | 1:1                                           |
-| `unexpected-character`     | A character that no rule accepts here: a lone `\r`, a control character, a stray `}`, or text after a directive's `}`                                                                                                                             | That character                                |
-| `unterminated`             | A `{` or `[` with no closing `}` or `]` on its line                                                                                                                                                                                               | The opening character                         |
-| `unknown-directive`        | A name not in the directive table, including reserved names (see [Reserved](#reserved))                                                                                                                                                           | Start of the name                             |
-| `misplaced-directive`      | A directive in the middle of a pattern line                                                                                                                                                                                                       | The `{`                                       |
-| `invalid-translation`      | A `.lang` on a directive that is not `title` or `description`, a malformed code, or `.en`                                                                                                                                                         | The `.`                                       |
-| `missing-value`            | No `:`, or an empty value                                                                                                                                                                                                                         | Where the `:` or the value was expected       |
-| `invalid-value`            | A value that does not match its directive's syntax, including a bad escape, a bad note name, a setting outside its range, a parameter list with one value or a repeated value, a range that does not increase, and a scale outside the scale list | See below the table                           |
-| `expected-blank`           | An item is followed by something other than a blank, `\|` or the end of the line                                                                                                                                                                  | That character                                |
-| `invalid-degree`           | A degree that is not 1 to 10, has a leading zero, or is missing after `b`, `#` or `~`                                                                                                                                                             | Start of the number, or where it should start |
-| `invalid-duration`         | A zero numerator, a denominator other than 2 or 4, or a value over 64 beats                                                                                                                                                                       | The `:`                                       |
-| `invalid-syllable`         | A `/` not followed by a letter, or a syllable over 16 code points                                                                                                                                                                                 | The character after the `/`                   |
-| `invalid-chord`            | Anything in brackets that is not a chord: an empty `[]`, a numeral that is not one of the seven forms, a suffix that is not allowed or does not match the case, `[-]` with a duration or as a `{cue}`, or text between the chord and the `]`      | The first character after `[`                 |
-| `invalid-conditional`      | A malformed `{if}`, `{else}` or `{end}`, including `{else if …}` and operators other than `=`                                                                                                                                                     | The offending character                       |
-| `nested-if`                | `IF` inside an open block                                                                                                                                                                                                                         | The inner `{if`                               |
-| `unmatched-conditional`    | `ELSE` or `END` with no open block, or a second `ELSE`                                                                                                                                                                                            | The `{` of that token                         |
-| `directive-in-conditional` | A directive line inside an open block                                                                                                                                                                                                             | The `{`                                       |
-| `unclosed-if`              | The file ends with a block still open                                                                                                                                                                                                             | The `{` of the `{if`                          |
-| `too-many-items`           | More than 1 024 pattern items                                                                                                                                                                                                                     | The 1 025th item                              |
+| Code                       | Condition                                                                                                                                                                                                                                                                                            | Position                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `file-too-large`           | More than 65 536 bytes                                                                                                                                                                                                                                                                               | 1:1                                           |
+| `unexpected-character`     | A character that no rule accepts here: a lone `\r`, a control character, a stray `}`, or text after a directive's `}`                                                                                                                                                                                | That character                                |
+| `unterminated`             | A `{` or `[` with no closing `}` or `]` on its line                                                                                                                                                                                                                                                  | The opening character                         |
+| `unknown-directive`        | A name not in the directive table, including reserved names (see [Reserved](#reserved))                                                                                                                                                                                                              | Start of the name                             |
+| `misplaced-directive`      | A directive in the middle of a pattern line                                                                                                                                                                                                                                                          | The `{`                                       |
+| `invalid-translation`      | A `.lang` on a directive that is not `title` or `description`, a malformed code, or `.en`                                                                                                                                                                                                            | The `.`                                       |
+| `missing-value`            | No `:`, or an empty value                                                                                                                                                                                                                                                                            | Where the `:` or the value was expected       |
+| `invalid-value`            | A value that does not match its directive's syntax, including a bad escape, a bad note name, a setting outside its range, a parameter list with one value or a repeated value, a range that does not increase, a scale outside the scale list, and an articulation other than `legato` or `staccato` | See below the table                           |
+| `expected-blank`           | An item is followed by something other than a blank, `\|` or the end of the line                                                                                                                                                                                                                     | That character                                |
+| `invalid-degree`           | A degree that is not 1 to 10, has a leading zero, or is missing after `b`, `#` or `~`                                                                                                                                                                                                                | Start of the number, or where it should start |
+| `invalid-duration`         | A zero numerator, a denominator other than 2 or 4, or a value over 64 beats                                                                                                                                                                                                                          | The `:`                                       |
+| `invalid-syllable`         | A `/` not followed by a letter, or a syllable over 16 code points                                                                                                                                                                                                                                    | The character after the `/`                   |
+| `invalid-chord`            | Anything in brackets that is not a chord: an empty `[]`, a numeral that is not one of the seven forms, a suffix that is not allowed or does not match the case, `[-]` with a duration or as a `{cue}`, or text between the chord and the `]`                                                         | The first character after `[`                 |
+| `invalid-conditional`      | A malformed `{if}`, `{else}` or `{end}`, including `{else if …}` and operators other than `=`                                                                                                                                                                                                        | The offending character                       |
+| `nested-if`                | `IF` inside an open block                                                                                                                                                                                                                                                                            | The inner `{if`                               |
+| `unmatched-conditional`    | `ELSE` or `END` with no open block, or a second `ELSE`                                                                                                                                                                                                                                               | The `{` of that token                         |
+| `directive-in-conditional` | A directive line inside an open block                                                                                                                                                                                                                                                                | The `{`                                       |
+| `unclosed-if`              | The file ends with a block still open                                                                                                                                                                                                                                                                | The `{` of the `{if`                          |
+| `too-many-items`           | More than 1 024 pattern items                                                                                                                                                                                                                                                                        | The 1 025th item                              |
 
 **Position of `invalid-value`.** If the value does not match the grammar, the column is the first character the grammar rejects: `{meter: 4/4}` is rejected at the `/`, and a one-value list such as `{param: a = x}` at the position just past the value. If the value is well formed but not allowed, the column is the first character of the offending value or list item:
 
 - `{defaults: tempo=500}` at the `500`, and `{meter: 17}` at the `17`.
-- `{param: scale = major | foo}` at the `foo`.
+- `{param: scale = major | foo}` at the `foo`, and `{param: articulation = legato | loud}` at the `loud`.
 - `{param: a = x | x}` at the second `x`.
 - `{param: speed = 3..1}` at the second number.
 
@@ -505,6 +520,7 @@ The directive lines of the four sample files and of the plan examples are valid 
 {param: scale = major | minor}
 {param: vowel = ah | eh | ee | oh | oo}
 {param: speed = 1..3}
+{param: articulation = legato | staccato}
 {vowel: ng}
 {cue: [I:2]}
 ```
