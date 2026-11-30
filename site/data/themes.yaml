@@ -24,7 +24,8 @@
 # colour in `exercises/<id>/category.yaml` fails on that theme and mode, or sits too close to the theme's site
 # colour (an OKLab distance under 8, times 100). A category's accent is drawn as text on the paper and the card
 # (4.5:1) and carries site-ink text on its fill (4.5:1), so every dark set overrides all five categories with a lighter shade of the same hue. The
-# general per-theme derivation of accents (an OKLCH lightness clamp) is issue #13.
+# overrides are written by hand, not derived: `vex contrast` fails on any accent that needs one. The same accent colours the
+# contour cover of every tile of the category.
 #
 # Light values for desk, paper, ink, site and the band come from the plan. Manuscript's dark desk, paper, ink
 # and site are drawn in the plan too. The rest are designed here: the dark variants keep each theme's hue,
