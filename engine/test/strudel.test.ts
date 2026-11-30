@@ -317,6 +317,182 @@ describe("player", () => {
   });
 });
 
+describe("player: tempo during a run", () => {
+  const beatsOf = (events: Event[]) => Math.max(...events.map((e) => e.time + e.duration));
+
+  /** Plays `source` at its tempo until `changeAt` seconds, switches to `tempo`, and plays on to the end. */
+  const retimed = async (source: string, changeAt: number, tempo: number) => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(source);
+    const fired: { event: Event; at: number }[] = [];
+    const ended: number[] = [];
+    player.onEvent((event) => fired.push({ event, at: fake.clock.now }));
+    player.onEnd(() => ended.push(fake.clock.now));
+    await player.play(events, settings);
+    fake.clock.advanceTo(changeAt);
+    player.setTempo(tempo);
+    fake.clock.advanceTo(changeAt + 600);
+    return { fake, events, settings, fired, ended };
+  };
+
+  /**
+   * Where the run turned from the old tempo to the new one: the beat and the audio time at which the line of the
+   * events before the change (seconds per beat `was`) meets the line of the last event (`now`).
+   */
+  const turnOf = (fired: { event: Event; at: number }[], was: number, now: number) => {
+    const first = fired[0]!;
+    const last = fired.at(-1)!;
+    const origin = first.at - first.event.time * was;
+    const beat = (last.at - last.event.time * now - origin) / (was - now);
+    return { beat, at: origin + beat * was, origin };
+  };
+
+  const sounded = (fake: { played: { time: number; duration: number }[] }) =>
+    Math.max(...fake.played.map((p) => p.time + p.duration));
+
+  it("speeds up within one beat, without restarting the run", async () => {
+    const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 200);
+    const was = 60 / settings.tempo;
+    const now = 60 / 200;
+
+    // Every event sounds once and in order: the run went on from where it was.
+    expect(fired.map((f) => f.event)).toEqual(events);
+
+    // Before the turn each event is on the old line, after it on the new one, and the turn is within one beat.
+    const turn = turnOf(fired, was, now);
+    expect(turn.at - 6).toBeGreaterThan(0);
+    expect(turn.at - 6).toBeLessThanOrEqual(was);
+    for (const { event, at } of fired) {
+      const expected = event.time <= turn.beat ? turn.origin + event.time * was : turn.at + (event.time - turn.beat) * now;
+      expect(at).toBeCloseTo(expected, 6);
+    }
+    expect(fired.filter((f) => f.event.time > turn.beat).length).toBeGreaterThan(30);
+
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toBeCloseTo(sounded(fake), 6);
+    expect(ended[0]).toBeCloseTo(turn.at + (beatsOf(events) - turn.beat) * now, 6);
+  });
+
+  it("slows down within one beat, and the run still ends with its last note", async () => {
+    const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 50);
+    const was = 60 / settings.tempo;
+    const now = 60 / 50;
+    const turn = turnOf(fired, was, now);
+    expect(turn.at - 6).toBeGreaterThan(0);
+    expect(turn.at - 6).toBeLessThanOrEqual(was);
+    for (const { event, at } of fired) {
+      const expected = event.time <= turn.beat ? turn.origin + event.time * was : turn.at + (event.time - turn.beat) * now;
+      expect(at).toBeCloseTo(expected, 6);
+    }
+
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toBeCloseTo(sounded(fake), 6);
+    expect(ended[0]).toBeCloseTo(turn.at + (beatsOf(events) - turn.beat) * now, 6);
+    expect(fake.clock.pending()).toBe(0);
+    expect(fake.errors).toEqual([]);
+  });
+
+  it("ends once however often the tempo changes", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(SIREN);
+    const fired: Event[] = [];
+    let ended = 0;
+    player.onEvent((event) => fired.push(event));
+    player.onEnd(() => ended++);
+    await player.play(events, settings);
+    for (let time = 1; time < 40; time += 0.7) {
+      fake.clock.advanceTo(time);
+      player.setTempo(30 + ((time * 37) % 200));
+    }
+    fake.clock.advanceTo(1000);
+    expect(fired).toEqual(events);
+    expect(ended).toBe(1);
+    expect(fake.clock.pending()).toBe(0);
+  });
+
+  it("ends after the sounds already scheduled, whatever the new tempo", async () => {
+    // At 6.5 s the first glide and the body chord are scheduled at 60 bpm, the second glide is not.
+    for (const tempo of [300, 30]) {
+      const { fake, events, ended } = await retimed(SIREN, 6.5, tempo);
+      expect(ended, String(tempo)).toHaveLength(1);
+      expect(ended[0], String(tempo)).toBeCloseTo(sounded(fake), 6);
+      const chord = fake.played.find((p) => p.hap.value["gain"] === 0.5 && p.duration > 10)!;
+      expect(ended[0]!, String(tempo)).toBeGreaterThanOrEqual(chord.time + chord.duration - 1e-6);
+      expect(chord.duration).toBeCloseTo(12, 6);
+      expect(events).toHaveLength(8);
+    }
+  });
+
+  it("keeps the end of the last note when the tempo changes while it sounds", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(SIREN);
+    const fired: number[] = [];
+    const ended: number[] = [];
+    player.onEvent(() => fired.push(fake.clock.now));
+    player.onEnd(() => ended.push(fake.clock.now));
+    await player.play(events, settings);
+    const beat = 60 / settings.tempo;
+    const lastStart = Math.max(...events.filter((e) => e.duration > 0).map((e) => e.time));
+    fake.clock.advanceTo(0.5);
+    const start = fired[0]! - events[0]!.time * beat;
+
+    // The last note was scheduled with the old tempo, so it ends when it was going to.
+    fake.clock.advanceTo(start + (lastStart + 1) * beat);
+    player.setTempo(300);
+    fake.clock.advanceTo(1000);
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toBeCloseTo(start + beatsOf(events) * beat, 6);
+  });
+
+  it("gives a glide that starts after the change a bend as long as its note", async () => {
+    const { fake, settings } = await retimed(SIREN, 6.5, 120);
+    const glides = fake.played.filter((p) => p.hap.value["penv"] !== undefined);
+    expect(glides).toHaveLength(2);
+    for (const { hap, duration } of glides) expect(hap.value["pattack"]).toBeCloseTo(duration, 6);
+    // The first glide was handed over before the change, and keeps the length it was scheduled with.
+    const [first, second] = glides;
+    expect(first!.cps).toBeCloseTo(settings.tempo / 60 / 18, 9);
+    expect(first!.hap.value["pattack"]).toBeCloseTo((4 * 60) / settings.tempo, 6);
+    expect(second!.cps).toBeCloseTo(120 / 60 / 18, 9);
+    expect(second!.hap.value["pattack"]).toBeCloseTo((4 * 60) / 120, 6);
+  });
+
+  it("starts at the new tempo when it changes while the sounds are still loading", async () => {
+    const fake = fakeRuntime();
+    const release = fake.hold();
+    const player = createPlayer(fake.runtime);
+    const { events, settings } = runOf(SIREN);
+    const fired: number[] = [];
+    player.onEvent(() => fired.push(fake.clock.now));
+    const started = player.play(events, settings);
+    player.setTempo(120);
+    release();
+    await started;
+    fake.clock.advanceTo(1000);
+    expect(fired).toHaveLength(events.length);
+    expect(fake.played.every((p) => p.cps === 120 / 60 / 18)).toBe(true);
+  });
+
+  it("does nothing with no run, after stop, and after the end, and rejects a tempo that is not above 0", async () => {
+    const fake = fakeRuntime();
+    const player = createPlayer(fake.runtime);
+    player.setTempo(120);
+    const { events, settings } = runOf(SIREN);
+    await player.play(events, settings);
+    expect(() => player.setTempo(0)).toThrow(RangeError);
+    expect(() => player.setTempo(Number.NaN)).toThrow(RangeError);
+    player.stop();
+    const sent = fake.played.length;
+    player.setTempo(120);
+    fake.clock.advanceTo(1000);
+    expect(fake.played).toHaveLength(sent);
+    expect(fake.clock.pending()).toBe(0);
+  });
+});
+
 describe("security: syllables are data", () => {
   const nasty = [
     'say "hi"',
