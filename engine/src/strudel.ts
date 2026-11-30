@@ -23,6 +23,11 @@ import type { Settings } from "./settings.js";
  * per second is `tempo / 60 / total`. Seconds follow from the beats and the tempo; nothing rounds a beat to a
  * grid.
  *
+ * `Player.setTempo` changes the scheduler's cycles per second in the middle of a run. The scheduler turns a
+ * cycle position into audio time at the speed in force when it looks ahead, so the sounds it has already handed
+ * to the output keep their length and the ones after them follow the new tempo, a glide's bend included (the
+ * trigger gives it the hap's length in seconds). The run ends when the last sound handed over ends.
+ *
  * ## Sync
  *
  * Highlighting follows the audio clock. Strudel's `Cyclist` scheduler calls the trigger a little ahead of
@@ -108,6 +113,13 @@ export interface Player {
   play(events: readonly Event[], settings: Settings): Promise<void>;
   /** Stops now. After it returns, no `onEvent` callback runs and nothing new is scheduled. */
   stop(): void;
+  /**
+   * Changes the tempo of the run in progress, in beats per minute, without restarting it. Notes the scheduler
+   * has already handed to the output keep their length (it looks ahead by a fraction of a second), and every
+   * note after them sounds at the new tempo, a glide's pitch bend included. The run still ends with its last
+   * note. It does nothing when no run is in progress, and throws a `RangeError` for a tempo not above 0.
+   */
+  setTempo(tempo: number): void;
   /** Subscribes to the events as they sound, in order. Returns the function that unsubscribes. */
   onEvent(callback: (event: Event) => void): () => void;
   /** Subscribes to the end of a run that played to its end. `stop` does not call it. */
@@ -129,6 +141,8 @@ export interface BuiltPattern {
   cps: number;
   /** Length of the one cycle in beats: the end of the last event. */
   cycleBeats: number;
+  /** How many sounds the cycle has: one per event, one per tone for a chord, none for a rest. */
+  voices: number;
 }
 
 const PIANO = "piano";
@@ -195,8 +209,15 @@ function sounds(event: Event, tempo: number): SoundValue[] {
   }
 }
 
-function voicesOf(events: readonly Event[], tempo: number): Voice[] {
+function checkTempo(tempo: number): void {
   if (!(tempo > 0)) throw new RangeError(`tempo must be above 0, got ${tempo}`);
+}
+
+/** The scheduler's cycles per second: the run is one cycle of `cycleBeats` beats (at least 1). */
+const cpsOf = (tempo: number, cycleBeats: number): number => tempo / 60 / Math.max(cycleBeats, 1);
+
+function voicesOf(events: readonly Event[], tempo: number): Voice[] {
+  checkTempo(tempo);
   return events.flatMap((event, index) =>
     event.duration > 0
       ? sounds(event, tempo).map((value, tone) => ({
@@ -230,7 +251,7 @@ export function buildPattern(core: StrudelCore, events: readonly Event[], settin
         ._compress(voice.begin / cycleBeats, voice.end / cycleBeats),
     ),
   );
-  return { pattern, cps: settings.tempo / 60 / Math.max(cycleBeats, 1), cycleBeats };
+  return { pattern, cps: cpsOf(settings.tempo, cycleBeats), cycleBeats, voices: voices.length };
 }
 
 /**
@@ -284,8 +305,15 @@ export function toStrudelCode(events: readonly Event[], settings: Settings): str
 
 interface Run {
   scheduler?: StrudelScheduler;
-  /** Audio time the run ends, once the first hap has shown where the clock is. */
-  endsAt?: number;
+  /** Length of the run in beats, to turn a tempo into the scheduler's cycles per second. */
+  cycleBeats: number;
+  /** Cycles per second the scheduler runs at, or will start at while the sounds load. */
+  cps: number;
+  /** How many sounds the run has, and how many the scheduler has handed over so far. */
+  voices: number;
+  handedOver: number;
+  /** Audio time the last sound handed over stops. It is the end of the run once every sound is handed over. */
+  soundsEnd: number;
 }
 
 export function createPlayer(runtime: PlayerRuntime): Player {
@@ -314,13 +342,13 @@ export function createPlayer(runtime: PlayerRuntime): Player {
   const play = async (events: readonly Event[], settings: Settings): Promise<void> => {
     stop();
     const list = [...events];
-    const { pattern, cps } = buildPattern(runtime.core, list, settings);
+    const { pattern, cps, cycleBeats, voices } = buildPattern(runtime.core, list, settings);
     if (!list.some((event) => event.duration > 0)) {
       notify(endListeners);
       return;
     }
 
-    const run: Run = {};
+    const run: Run = { cycleBeats, cps, voices, handedOver: 0, soundsEnd: 0 };
     current = run;
 
     const finish = () => {
@@ -335,10 +363,12 @@ export function createPlayer(runtime: PlayerRuntime): Player {
       const begin = hap.whole?.begin.valueOf();
       // the pattern repeats every cycle, a run does not
       if (begin === undefined || begin >= 1) return;
-      if (run.endsAt === undefined) {
-        run.endsAt = time + (1 - begin) / hapCps;
-        runtime.at(run.endsAt, finish);
-      }
+      // A sound is timed at the tempo of the moment it is handed over, so a tempo change moves the sounds after
+      // it and leaves the ones before. The run ends when the last of them does, which is known once all are here.
+      run.soundsEnd = Math.max(run.soundsEnd, time + duration);
+      if (++run.handedOver === run.voices) runtime.at(run.soundsEnd, finish);
+      // A glide's bend spans its note: the pattern holds it for the tempo the run began at, the hap for the tempo now.
+      if (typeof hap.value["pattack"] === "number") hap.value["pattack"] = round(duration);
       try {
         const out = runtime.output(hap, deadline, duration, hapCps, time);
         if (out instanceof Promise) out.catch(runtime.onError);
@@ -362,7 +392,7 @@ export function createPlayer(runtime: PlayerRuntime): Player {
         ...runtime.timers,
       });
       run.scheduler = scheduler;
-      scheduler.setCps(cps);
+      scheduler.setCps(run.cps);
       await scheduler.setPattern(pattern, true);
     } catch (error) {
       if (current === run) current = undefined;
@@ -373,6 +403,13 @@ export function createPlayer(runtime: PlayerRuntime): Player {
   return {
     play,
     stop,
+    setTempo(tempo) {
+      checkTempo(tempo);
+      const run = current;
+      if (!run) return;
+      run.cps = cpsOf(tempo, run.cycleBeats);
+      run.scheduler?.setCps(run.cps);
+    },
     onEvent(callback) {
       eventListeners.add(callback);
       return () => void eventListeners.delete(callback);
