@@ -10,3 +10,5 @@ export { createPlayer, toStrudelCode } from "./strudel.js";
 export type { Player, PlayerRuntime } from "./strudel.js";
 export { loadStrudelRuntime } from "./strudel-web.js";
 export type { WebRuntimeOptions } from "./strudel-web.js";
+export { toMidi } from "./midi.js";
+export type { MidiOptions } from "./midi.js";
