@@ -11,10 +11,15 @@ dropdown for a list, a native slider for a range. Direction is a row of chip
 buttons: the one in use is `aria-pressed`, and pressing another applies it.
 Tab, Space and Enter work on them as on any button.
 
-- **Start and end** are text boxes taking a note name (`C3`, `Bb2`, `F#4`).
-  The value applies when you leave the box or press Enter. A value that does
-  not fit the syntax, or that would put start above end, is ignored: the box
-  goes back to the value in use and a line under the panel says so.
+- **Start and end** are note pickers: a note field between a minus and a plus
+  button. A button, the up and down arrows or the page keys apply at once, one
+  semitone at a time (Page Up and Page Down move an octave), and the pickers
+  stop at MIDI 0 and 127. A held arrow key applies when it is released. The
+  field is a spinbutton with the note name as its value text, and it still takes
+  a typed note name (`C3`, `Bb2`, `F#4`), which applies when you leave the field
+  or press Enter. A value that does not fit the syntax, or that would put start
+  above end, is ignored: the field goes back to the value in use and a line
+  under the panel says so.
 - **Voice preset** fills start and end together. It shows a voice only while
   the range is exactly that voice's range.
 - **Use my range** (next to the panel's title) sets start and end to the saved
@@ -105,8 +110,12 @@ It sets only `start` and `end`. Nothing is saved by default.
 
 The singer sets the saved range once on the My range page (`/my-range/`),
 linked from the library page and from every exercise page. It has a lowest and
-a highest comfortable note, taking note names like the panel's start and end,
-and a Save and a Clear button.
+a highest comfortable note, set with the same note pickers as the panel's start
+and end, and a Save and a Clear button. With nothing saved they start at C3 and
+C4. Above them is a row of piano keys from C2 to C6, each a button that plays
+its note with the player's piano, so the singer can find the lowest and highest
+comfortable notes by ear. The keys are one tab stop, and the left and right
+arrows, Home and End move between them.
 
 - Save refuses a note that does not fit the syntax and a lowest note above the
   highest, says which, and keeps what was saved before.
@@ -117,10 +126,12 @@ and a Save and a Clear button.
   it, and the panel overrides both.
 - The range stays on the device and is never sent anywhere.
 
-The page script is `site/assets/js/my-range.ts`. `site/assets/js/range.ts` has
-the DOM-free helpers it uses: `checkRange`, `saveRange`, `clearRange` and
-`loadRange`, which returns the stored range with its MIDI notes, or nothing when
-the stored text is not a usable range.
+The page script is `site/assets/js/my-range.ts`; the picker is
+`site/assets/js/note-picker.ts` and the keys are
+`site/assets/js/note-keyboard.ts`. `site/assets/js/range.ts` has the DOM-free
+helpers it uses: `checkRange`, `saveRange`, `clearRange` and `loadRange`, which
+returns the stored range with its MIDI notes, or nothing when the stored text is
+not a usable range.
 
 ## Keyboard
 
@@ -130,7 +141,7 @@ the stored text is not a usable range.
 | Up and down arrows    | Tempo up or down by 5 beats per minute, within 20 to 300 |
 | Left and right arrows | Moves start and end together down or up by a semitone    |
 
-While a text box, dropdown, slider or checkbox has the focus, it keeps the key.
+While a note picker, dropdown, slider or checkbox has the focus, it keeps the key.
 Space on a button or a link presses it, as usual. A move that would leave the
 range outside MIDI 0 to 127 is ignored.
 
