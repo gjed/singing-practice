@@ -1,0 +1,12 @@
+{title: Arpeggio and back}
+{title.it: Arpeggio e ritorno}
+{description: Up the arpeggio and down the scale to the root, then a semitone higher, up the range and back down}
+{description.it: Su per l'arpeggio e giù per la scala fino alla tonica, poi un semitono più su, in alto e ritorno}
+{focus: warm-up}
+{technique: hum, lip trill, legato, staccato}
+{level: beginner}
+{defaults: start=C3 end=G4 tempo=80 step=+1 direction=up-down}
+{param: vowel = mm | brr | a | e | i | o | u}
+{param: articulation = legato | staccato}
+{cue: [I:2]}
+[I] 1 3 5 3 | 2 1:2 r
