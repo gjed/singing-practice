@@ -37,6 +37,8 @@ export interface PanelOptions {
   exercise: Exercise;
   /** The layers below the panel: the saved range and the URL parameters. */
   below?: Omit<SettingsLayers, "panel">;
+  /** The settings a run plays for a panel layer, when that is not what the layers resolve to (the player's fallback range). Defaults to the layers. */
+  played?(layer: SettingsLayer): Settings;
   /** Runs after every accepted change, with the settings now in force and the panel layer. */
   onChange?(settings: Settings, layer: SettingsLayer): void;
   /** Text shown in the status line when a value is refused. */
@@ -127,7 +129,7 @@ export function paramControl(param: Param, id: string, strings: Strings = {}): {
 }
 
 export function createPanel(options: PanelOptions): Panel {
-  const { root, exercise, below = {}, onChange, ignoredText = "", labels = pageStrings() } = options;
+  const { root, exercise, below = {}, played, onChange, ignoredText = "", labels = pageStrings() } = options;
   const status = root.querySelector<HTMLElement>("[data-settings-status]");
   const fields = new Map<string, Control>();
   for (const field of root.querySelectorAll<HTMLElement>("[data-setting]")) fields.set(field.dataset["setting"] ?? "", field);
@@ -140,7 +142,7 @@ export function createPanel(options: PanelOptions): Panel {
   });
 
   let panel: Record<string, string> = {};
-  const resolve = (layer: SettingsLayer = panel): Settings => resolveSettings(exercise, { ...below, panel: layer });
+  const resolve = (layer: SettingsLayer = panel): Settings => played?.(layer) ?? resolveSettings(exercise, { ...below, panel: layer });
 
   function render(settings: Settings): void {
     for (const [key, field] of fields) {

@@ -118,6 +118,7 @@ function start(page: HTMLElement): void {
     root: must<HTMLElement>(page, "[data-settings]"),
     exercise,
     below,
+    played: (layer) => rangeOf(layer).settings,
     ignoredText: t("settingIgnored"),
     onChange(_settings, layer) {
       const { settings, notice } = rangeOf(layer);
