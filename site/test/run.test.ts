@@ -1,7 +1,7 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Event } from "@singing-practice/engine";
-import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey } from "../assets/js/run";
+import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "../assets/js/run";
 
 const exercise = (() => {
   const result = parse("{title: T}\n{param: scale = major | minor}\n1 3 5\n");
@@ -65,6 +65,49 @@ describe("pendingChange", () => {
     const running = settings();
     expect(pendingChange(running, settings({ tempo: "120" }))).toBe(true);
     expect(pendingChange(running, settings({ tempo: "100" }))).toBe(false);
+  });
+});
+
+describe("withLiveTempo", () => {
+  it("takes the tempo of the panel and leaves the rest of the run as it started", () => {
+    const running = settings();
+    const live = withLiveTempo(running, settings({ tempo: "120" }));
+    expect(live).toEqual({ ...running, tempo: 120 });
+    expect(running.tempo).toBe(100);
+  });
+
+  it("returns the run itself when the tempo is the same", () => {
+    const running = settings();
+    expect(withLiveTempo(running, settings({ tempo: "100", direction: "down" }))).toBe(running);
+  });
+
+  it("leaves a tempo-only change not pending, and any other change pending", () => {
+    const running = settings();
+    const pendingAfter = (change: Record<string, string>) => {
+      const next = settings(change);
+      return pendingChange(withLiveTempo(running, next), next);
+    };
+    expect(pendingAfter({ tempo: "120" })).toBe(false);
+    expect(pendingAfter({ tempo: "60" })).toBe(false);
+    const others: Record<string, string>[] = [{ start: "C3", end: "D4" }, { step: "+2" }, { direction: "down" }, { cue: "off" }, { "count-in": "off" }, { scale: "minor" }];
+    for (const change of others) {
+      expect(pendingAfter(change), JSON.stringify(change)).toBe(true);
+      expect(pendingAfter({ ...change, tempo: "120" }), JSON.stringify(change)).toBe(true);
+    }
+  });
+
+  it("clears the pending change once only the tempo is left to differ, and sets it again when the tempo goes back", () => {
+    let running = settings();
+    const move = (change: Record<string, string>) => {
+      const next = settings(change);
+      running = withLiveTempo(running, next);
+      return pendingChange(running, next);
+    };
+    expect(move({ tempo: "120", direction: "down" })).toBe(true);
+    expect(running.tempo).toBe(120);
+    expect(move({ tempo: "90" })).toBe(false);
+    expect(running.tempo).toBe(90);
+    expect(move({ tempo: "100", direction: "down" })).toBe(true);
   });
 });
 

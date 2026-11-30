@@ -15,6 +15,15 @@ export function pendingChange(running: Settings | undefined, next: Settings): bo
   return running !== undefined && JSON.stringify(running) !== JSON.stringify(next);
 }
 
+/**
+ * The settings of the run in progress once the tempo of `next` is in force. Tempo is the one setting that goes
+ * live (the player's `setTempo`), so the run now has the panel's tempo and every other setting as it started
+ * with it; `pendingChange` against the result is true only for those others.
+ */
+export function withLiveTempo(running: Settings, next: Settings): Settings {
+  return running.tempo === next.tempo ? running : { ...running, tempo: next.tempo };
+}
+
 /** Where a run is: nothing, loading the piano, or sounding. */
 export type Phase = "idle" | "loading" | "playing";
 
