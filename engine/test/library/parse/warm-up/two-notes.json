@@ -7,7 +7,7 @@
         "it": "Due note"
       },
       "description": {
-        "it": "Canta una nota e quella un tono sopra, poi ripeti un semitono più su, in alto e ritorno"
+        "it": "Canta una nota e quella un tono o un semitono sopra, poi ripeti un semitono più su, in alto e ritorno"
       }
     },
     "facets": {
@@ -179,6 +179,26 @@
           "endLine": 10,
           "endColumn": 42
         }
+      },
+      {
+        "kind": "options",
+        "name": "interval",
+        "values": [
+          "tone",
+          "semitone"
+        ],
+        "nameSpan": {
+          "line": 11,
+          "column": 9,
+          "endLine": 11,
+          "endColumn": 17
+        },
+        "span": {
+          "line": 11,
+          "column": 1,
+          "endLine": 11,
+          "endColumn": 36
+        }
       }
     ],
     "pattern": [
@@ -188,9 +208,9 @@
         "degree": 1,
         "quality": "",
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 1,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 4
         }
       },
@@ -201,9 +221,9 @@
           "degree": 1,
           "octave": 0,
           "span": {
-            "line": 12,
+            "line": 13,
             "column": 5,
-            "endLine": 12,
+            "endLine": 13,
             "endColumn": 6
           }
         },
@@ -212,40 +232,115 @@
           "denominator": 1
         },
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 5,
-          "endLine": 12,
+          "endLine": 13,
           "endColumn": 6
         }
       },
       {
-        "kind": "note",
-        "pitch": {
-          "alter": 0,
-          "degree": 2,
-          "octave": 0,
-          "span": {
-            "line": 12,
-            "column": 7,
-            "endLine": 12,
-            "endColumn": 8
-          }
+        "kind": "conditional",
+        "param": "interval",
+        "value": "semitone",
+        "paramSpan": {
+          "line": 13,
+          "column": 11,
+          "endLine": 13,
+          "endColumn": 19
         },
-        "duration": {
-          "numerator": 2,
-          "denominator": 1,
-          "span": {
-            "line": 12,
-            "column": 8,
-            "endLine": 12,
-            "endColumn": 10
+        "valueSpan": {
+          "line": 13,
+          "column": 20,
+          "endLine": 13,
+          "endColumn": 28
+        },
+        "then": [
+          {
+            "kind": "note",
+            "pitch": {
+              "alter": -1,
+              "degree": 2,
+              "octave": 0,
+              "span": {
+                "line": 13,
+                "column": 30,
+                "endLine": 13,
+                "endColumn": 32
+              }
+            },
+            "duration": {
+              "numerator": 2,
+              "denominator": 1,
+              "span": {
+                "line": 13,
+                "column": 32,
+                "endLine": 13,
+                "endColumn": 34
+              }
+            },
+            "span": {
+              "line": 13,
+              "column": 30,
+              "endLine": 13,
+              "endColumn": 34
+            }
           }
+        ],
+        "ifSpan": {
+          "line": 13,
+          "column": 7,
+          "endLine": 13,
+          "endColumn": 29
+        },
+        "endSpan": {
+          "line": 13,
+          "column": 46,
+          "endLine": 13,
+          "endColumn": 51
         },
         "span": {
-          "line": 12,
+          "line": 13,
           "column": 7,
-          "endLine": 12,
-          "endColumn": 10
+          "endLine": 13,
+          "endColumn": 51
+        },
+        "else": [
+          {
+            "kind": "note",
+            "pitch": {
+              "alter": 0,
+              "degree": 2,
+              "octave": 0,
+              "span": {
+                "line": 13,
+                "column": 42,
+                "endLine": 13,
+                "endColumn": 43
+              }
+            },
+            "duration": {
+              "numerator": 2,
+              "denominator": 1,
+              "span": {
+                "line": 13,
+                "column": 43,
+                "endLine": 13,
+                "endColumn": 45
+              }
+            },
+            "span": {
+              "line": 13,
+              "column": 42,
+              "endLine": 13,
+              "endColumn": 45
+            }
+          }
+        ],
+        "elseSpan": {
+          "line": 13,
+          "column": 35,
+          "endLine": 13,
+          "endColumn": 41
         }
       },
       {
@@ -255,10 +350,10 @@
           "denominator": 1
         },
         "span": {
-          "line": 12,
-          "column": 11,
-          "endLine": 12,
-          "endColumn": 12
+          "line": 13,
+          "column": 52,
+          "endLine": 13,
+          "endColumn": 53
         }
       }
     ],
@@ -288,7 +383,7 @@
           "line": 3,
           "column": 1,
           "endLine": 3,
-          "endColumn": 114
+          "endColumn": 128
         }
       },
       {
@@ -297,7 +392,7 @@
           "line": 4,
           "column": 1,
           "endLine": 4,
-          "endColumn": 106
+          "endColumn": 120
         },
         "lang": "it"
       },
@@ -356,34 +451,43 @@
         }
       },
       {
-        "name": "cue",
+        "name": "param",
         "span": {
           "line": 11,
           "column": 1,
           "endLine": 11,
+          "endColumn": 36
+        }
+      },
+      {
+        "name": "cue",
+        "span": {
+          "line": 12,
+          "column": 1,
+          "endLine": 12,
           "endColumn": 13
         }
       }
     ],
-    "description": "Sing a note and the one a tone above it, then repeat a semitone higher, up the range and back down",
+    "description": "Sing a note and the one a tone or a semitone above it, then repeat a semitone higher, up the range and back down",
     "cue": {
       "kind": "chord",
       "numeral": "I",
       "degree": 1,
       "quality": "",
       "span": {
-        "line": 11,
+        "line": 12,
         "column": 7,
-        "endLine": 11,
+        "endLine": 12,
         "endColumn": 12
       },
       "duration": {
         "numerator": 2,
         "denominator": 1,
         "span": {
-          "line": 11,
+          "line": 12,
           "column": 9,
-          "endLine": 11,
+          "endLine": 12,
           "endColumn": 11
         }
       }

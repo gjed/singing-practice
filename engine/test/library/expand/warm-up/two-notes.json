@@ -9,7 +9,8 @@
     "countIn": 1,
     "params": {
       "vowel": "mm",
-      "articulation": "legato"
+      "articulation": "legato",
+      "interval": "tone"
     }
   },
   "events": [
