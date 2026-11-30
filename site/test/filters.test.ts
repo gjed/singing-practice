@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chipCount, emptyFilters, facetNarrows, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
+import { activeCount, chipCount, emptyFilters, facetNarrows, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
 import type { FacetId, Filters, Item } from "../assets/js/filters";
 
 const item = (text: string, highest: number, facets: Partial<Record<FacetId, string[]>>, lowest = 0): Item => ({
@@ -156,5 +156,24 @@ describe("isActive", () => {
   it("is false for released chips", () => {
     expect(isActive(toggled(toggled(emptyFilters(), "focus", "range"), "focus", "range"))).toBe(false);
     expect(isActive(filters({}, { query: "a" }))).toBe(true);
+  });
+});
+
+describe("activeCount", () => {
+  it("is zero with nothing pressed", () => {
+    expect(activeCount(emptyFilters())).toBe(0);
+  });
+
+  it("counts every pressed chip across facets, and Fits my range", () => {
+    expect(activeCount(filters({ focus: ["range", "agility"], level: ["beginner"] }))).toBe(3);
+    expect(activeCount(filters({ focus: ["range"] }, { fits: true }))).toBe(2);
+  });
+
+  it("does not count the search text, whose box is always on screen", () => {
+    expect(activeCount(filters({}, { query: "lip" }))).toBe(0);
+  });
+
+  it("ignores a facet whose last chip was released", () => {
+    expect(activeCount(toggled(toggled(emptyFilters(), "focus", "range"), "focus", "range"))).toBe(0);
   });
 });

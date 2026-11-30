@@ -30,6 +30,13 @@ export const emptyFilters = (): Filters => ({ facets: {}, fits: false, query: ""
 export const isActive = (filters: Filters): boolean =>
   filters.fits || filters.query !== "" || FACETS.some((facet) => (filters.facets[facet]?.length ?? 0) > 0);
 
+/**
+ * The number on the phone's Filters button: every pressed chip, and "Fits my range". The search text is not counted:
+ * its box stays on screen, so it is already visible.
+ */
+export const activeCount = (filters: Filters): number =>
+  (filters.fits ? 1 : 0) + FACETS.reduce((total, facet) => total + (filters.facets[facet]?.length ?? 0), 0);
+
 /** Lower case with the accents taken off, so "agilita" finds "Agilità". */
 export const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
