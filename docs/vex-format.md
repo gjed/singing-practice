@@ -227,7 +227,7 @@ The pattern is the union of the branches: the engine picks one branch per `{if}`
 
 - `vowel` as a parameter chooses the vowel for notes without a syllable. A file cannot have both `{vowel: …}` and `{param: vowel = …}`.
 
-- `articulation` is special: it chooses how each sung note is cut, and its values must be `legato` and `staccato`, in either order, with no others and no range. The first listed is the default. `legato` is the pattern as written. `staccato` sounds each note for half its written duration, but at least a quarter of a beat and never more than it was written for; the note still starts on its beat and the rest of its time is silent. Glides, chords and the `{cue}` are not shortened. No `{if}` is needed in the pattern; the engine applies it, as it does `vowel`. A rejected value is `invalid-value` in the declaration, and `invalid-param-value` in `{defaults}` and `{if}`.
+- `articulation` is special: it chooses how each sung note is cut, and its values must be `legato` and `staccato`, in either order, with no others and no range. The first listed is the default. `legato` is the pattern as written. `staccato` sounds each note for half its written duration, but at least a quarter of a beat and never more than it was written for; the note still starts on its beat and the rest of its time is silent, and the player cuts the fade after the note short too. Glides, chords and the `{cue}` are not shortened. No `{if}` is needed in the pattern; the engine applies it, as it does `vowel`. A rejected value is `invalid-value` in the declaration, and `invalid-param-value` in `{defaults}` and `{if}`.
 
   ```text
   {param: articulation = legato | staccato}

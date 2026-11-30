@@ -115,26 +115,27 @@ describe("event to pattern mapping", () => {
       const { events, settings } = runOf(source, { params: { articulation } });
       return sounding(events, settings.tempo)
         .filter((v) => v.start >= 4)
-        .map(({ start, length, value }) => [start, length, value["note"], value["penv"]]);
+        .map(({ start, length, value }) => [start, length, value["note"], value["penv"], value["release"]]);
     };
     expect(shape("legato")).toEqual([
-      [4, 4.5, 48, undefined],
-      [4, 4.5, 52, undefined],
-      [4, 4.5, 55, undefined],
-      [4, 2, 48, undefined],
-      [6, 0.5, 52, undefined],
-      [6.5, 2, 55, 5],
+      [4, 4.5, 48, undefined, 0.25],
+      [4, 4.5, 52, undefined, 0.25],
+      [4, 4.5, 55, undefined, 0.25],
+      [4, 2, 48, undefined, 0.25],
+      [6, 0.5, 52, undefined, 0.25],
+      [6.5, 2, 55, 5, 0.25],
     ]);
+    // a staccato note also gets a short release, so its tail does not fill the silence after it
     expect(shape("staccato")).toEqual([
-      [4, 4.5, 48, undefined],
-      [4, 4.5, 52, undefined],
-      [4, 4.5, 55, undefined],
-      [4, 1, 48, undefined],
-      [6, 0.25, 52, undefined],
-      [6.5, 2, 55, 5],
+      [4, 4.5, 48, undefined, 0.25],
+      [4, 4.5, 52, undefined, 0.25],
+      [4, 4.5, 55, undefined, 0.25],
+      [4, 1, 48, undefined, 0.08],
+      [6, 0.25, 52, undefined, 0.08],
+      [6.5, 2, 55, 5, 0.25],
     ]);
     const { events, settings } = runOf(source, { params: { articulation: "staccato" } });
-    expect(toStrudelCode(events, settings)).toContain("pure({ s: 'piano', note: 48, release: 0.25 }).compress(4 / 8.5, 5 / 8.5),");
+    expect(toStrudelCode(events, settings)).toContain("pure({ s: 'piano', note: 48, release: 0.08 }).compress(4 / 8.5, 5 / 8.5),");
   });
 
   it("maps every voice back to the event it came from", () => {

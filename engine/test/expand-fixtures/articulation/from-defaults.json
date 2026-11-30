@@ -18,7 +18,8 @@
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 48
+      "midi": 48,
+      "detached": true
     },
     {
       "kind": "note",
@@ -26,7 +27,8 @@
       "duration": 0.25,
       "repetition": 0,
       "root": 48,
-      "midi": 52
+      "midi": 52,
+      "detached": true
     },
     {
       "kind": "note",
@@ -34,7 +36,8 @@
       "duration": 0.5,
       "repetition": 0,
       "root": 48,
-      "midi": 55
+      "midi": 55,
+      "detached": true
     },
     {
       "kind": "note",
@@ -42,7 +45,8 @@
       "duration": 1,
       "repetition": 1,
       "root": 49,
-      "midi": 49
+      "midi": 49,
+      "detached": true
     },
     {
       "kind": "note",
@@ -50,7 +54,8 @@
       "duration": 0.25,
       "repetition": 1,
       "root": 49,
-      "midi": 53
+      "midi": 53,
+      "detached": true
     },
     {
       "kind": "note",
@@ -58,7 +63,8 @@
       "duration": 0.5,
       "repetition": 1,
       "root": 49,
-      "midi": 56
+      "midi": 56,
+      "detached": true
     },
     {
       "kind": "note",
@@ -66,7 +72,8 @@
       "duration": 1,
       "repetition": 2,
       "root": 50,
-      "midi": 50
+      "midi": 50,
+      "detached": true
     },
     {
       "kind": "note",
@@ -74,7 +81,8 @@
       "duration": 0.25,
       "repetition": 2,
       "root": 50,
-      "midi": 54
+      "midi": 54,
+      "detached": true
     },
     {
       "kind": "note",
@@ -82,7 +90,8 @@
       "duration": 0.5,
       "repetition": 2,
       "root": 50,
-      "midi": 57
+      "midi": 57,
+      "detached": true
     },
     {
       "kind": "note",
@@ -90,7 +99,8 @@
       "duration": 1,
       "repetition": 3,
       "root": 51,
-      "midi": 51
+      "midi": 51,
+      "detached": true
     },
     {
       "kind": "note",
@@ -98,7 +108,8 @@
       "duration": 0.25,
       "repetition": 3,
       "root": 51,
-      "midi": 55
+      "midi": 55,
+      "detached": true
     },
     {
       "kind": "note",
@@ -106,7 +117,8 @@
       "duration": 0.5,
       "repetition": 3,
       "root": 51,
-      "midi": 58
+      "midi": 58,
+      "detached": true
     },
     {
       "kind": "note",
@@ -114,7 +126,8 @@
       "duration": 1,
       "repetition": 4,
       "root": 52,
-      "midi": 52
+      "midi": 52,
+      "detached": true
     },
     {
       "kind": "note",
@@ -122,7 +135,8 @@
       "duration": 0.25,
       "repetition": 4,
       "root": 52,
-      "midi": 56
+      "midi": 56,
+      "detached": true
     },
     {
       "kind": "note",
@@ -130,7 +144,8 @@
       "duration": 0.5,
       "repetition": 4,
       "root": 52,
-      "midi": 59
+      "midi": 59,
+      "detached": true
     },
     {
       "kind": "note",
@@ -138,7 +153,8 @@
       "duration": 1,
       "repetition": 5,
       "root": 53,
-      "midi": 53
+      "midi": 53,
+      "detached": true
     },
     {
       "kind": "note",
@@ -146,7 +162,8 @@
       "duration": 0.25,
       "repetition": 5,
       "root": 53,
-      "midi": 57
+      "midi": 57,
+      "detached": true
     },
     {
       "kind": "note",
@@ -154,7 +171,8 @@
       "duration": 0.5,
       "repetition": 5,
       "root": 53,
-      "midi": 60
+      "midi": 60,
+      "detached": true
     }
   ]
 }
