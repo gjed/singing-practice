@@ -71,6 +71,22 @@ export function chipCount(items: readonly Item[], filters: Filters, width: numbe
   return items.filter((item) => hasValue(item, facet, value) && matches(item, filters, width, facet)).length;
 }
 
+/** The values of `facet` that at least one exercise declares. */
+export const facetValues = (items: readonly Item[], facet: FacetId): Set<string> => new Set(items.flatMap((item) => item.facets[facet]));
+
+/**
+ * Whether the chip group of `facet` can narrow the list: at least two of its values have a non-zero count. The
+ * count is over the whole library, with no filter applied, so a group does not appear and vanish as the user
+ * filters. A library where every exercise is `voice: any` has one voice chip, "Any voice", which does nothing.
+ */
+export function facetNarrows(items: readonly Item[], facet: FacetId): boolean {
+  let counted = 0;
+  for (const value of facetValues(items, facet)) {
+    if (chipCount(items, emptyFilters(), undefined, facet, value) > 0 && ++counted === 2) return true;
+  }
+  return false;
+}
+
 /** The number on the "Fits my range" chip: the exercises that fit and pass every other condition. */
 export function fitsCount(items: readonly Item[], filters: Filters, width: number): number {
   return items.filter((item) => fitsRange(item, width) && matches(item, filters, width, "fits")).length;
