@@ -554,3 +554,17 @@ other = "The shared exercise has errors (line {line}, column {column}): {message
 
 [shareReplace]
 other = "Open this link and replace the exercise you are editing? Your changes will be lost."
+
+# Submit to the library (site/assets/js/submit.ts, editor.ts).
+
+[submit]
+other = "Submit to the library"
+
+[submitNeedsText]
+other = "Fix the errors in the text before submitting."
+
+[submitTooLong]
+other = "This exercise is too long to prefill an issue: the link would be {length} characters and GitHub accepts about {max}. Copy the text from the Text tab into a new issue by hand."
+
+[submitOpened]
+other = "GitHub opened in a new tab with your exercise. Nothing is sent until you submit the issue there."
