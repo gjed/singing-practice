@@ -783,6 +783,21 @@ p {
   content: "■" / "";
 }
 
+.controls .button-restart::before {
+  content: "↻" / "";
+}
+
+/* A setting changed during the run: the button takes the accent and a dot, so it is not the colour alone that says so. */
+.controls .button-restart[data-pending] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--site-ink);
+}
+
+.controls .button-restart[data-pending]::after {
+  content: "●" / "";
+}
+
 .controls button:disabled {
   border-color: var(--rule);
   background: transparent;
@@ -817,6 +832,7 @@ p {
 
 .position {
   margin-left: auto;
+  white-space: nowrap;
   color: var(--accent);
   font: 400 10.5px/1.5 var(--font-text);
   letter-spacing: 0.22em;
@@ -1495,6 +1511,13 @@ output {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--site-ink);
+  }
+
+  .controls .button-restart:not([data-pending]),
+  .controls:has(.button-restart[data-pending]) .button-stop {
+    border-color: var(--ink);
+    background: transparent;
+    color: var(--ink);
   }
 
   .settings {

@@ -145,7 +145,16 @@ other = "{n} bars"
 other = "That value was not used: it does not fit the settings around it. A start, for one, cannot be above the end."
 
 [settingsNote]
-other = "Changes apply the next time you press Play. A run in progress is not interrupted."
+other = "A change applies to the next run. While a run plays, press Restart to hear it from the first root."
+
+[restart]
+other = "Restart"
+
+[keyRestart]
+other = "R: restart a run from the first root with the current settings."
+
+[pendingChange]
+other = "New settings: restart to apply"
 
 [rangeIntro]
 other = "Set the lowest and highest note you sing comfortably. Every exercise then starts and ends inside it, unless a link or the settings panel says otherwise."

@@ -1,6 +1,29 @@
+import type { Settings } from "@singing-practice/engine";
+
 /*
- * The trailing-edge write of the address bar, kept out of player.ts so it can be tested without a DOM.
+ * The decisions of a run's lifecycle that need no DOM, so the player (player.ts) stays a wiring of them and
+ * they can be tested on their own: whether a changed setting is waiting for a restart, what the status line
+ * says, and the trailing-edge write of the address.
  */
+
+/**
+ * Whether the settings now in the panel differ from the ones the run in progress was started with, so that a
+ * restart would sound different. `undefined` is no run in progress.
+ * Settings from `resolveSettings` always list their keys in the same order, so their JSON is comparable.
+ */
+export function pendingChange(running: Settings | undefined, next: Settings): boolean {
+  return running !== undefined && JSON.stringify(running) !== JSON.stringify(next);
+}
+
+/** Where a run is: nothing, loading the piano, or sounding. */
+export type Phase = "idle" | "loading" | "playing";
+
+/** The key of the string the status line shows for a run, or `undefined` when it shows nothing. */
+export function statusKey(phase: Phase, pending: boolean): "loading" | "playing" | "pendingChange" | undefined {
+  if (phase === "idle") return undefined;
+  if (phase === "loading") return "loading";
+  return pending ? "pendingChange" : "playing";
+}
 
 export interface AddressWriter {
   /** Writes `value` after `delay` ms with no further call; a call before then replaces it. */

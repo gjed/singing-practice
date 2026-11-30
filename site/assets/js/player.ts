@@ -3,12 +3,13 @@ import type { Event, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } fr
 import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
 import type { LabelMode } from "./labels";
 import { t } from "./i18n";
-import { keyBelongsTo, nudge } from "./keys";
+import { isRestart, keyBelongsTo, nudge } from "./keys";
 import { planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
-import { createAddressWriter } from "./run";
+import { createAddressWriter, pendingChange, statusKey } from "./run";
+import type { Phase } from "./run";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
 import { screenWake } from "./wake-lock";
 
@@ -17,13 +18,16 @@ import { screenWake } from "./wake-lock";
  * else happens here: parse, resolve the settings the panel shows, expand, then play through the engine's
  * Strudel adapter.
  *
- * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
- * and the next Play uses the new ones. While nothing plays, the roots, the notes and the Strudel code follow
- * the panel at once. A saved range too narrow for the exercise gives way to the exercise's own `{defaults}`
- * range (layers.ts `planRange`), and the page says so under the staff; a range set in the panel or the URL is
- * kept as set and the same place says no repetition fits. The settings come from the layers of docs/vex-format.md: `{defaults}`, the saved range
+ * A change in the panel does not touch a run in progress: the run goes on with the settings it started with.
+ * The Restart button (or R) stops it and plays from the first root with the settings now in the panel; while a
+ * change waits, the button is marked and the status says so (run.ts). While nothing plays, the roots, the notes
+ * and the Strudel code follow the panel at once. A saved range too narrow for the exercise gives way to the
+ * exercise's own `{defaults}` range (layers.ts `planRange`), and the page says so under the staff; a range set in
+ * the panel or the URL is kept as set and the same place says no repetition fits. The settings come from the
+ * layers of docs/vex-format.md: `{defaults}`, the saved range
  * (localStorage), the URL query, and the panel, which writes its values back into the query with
- * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
+ * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard
+ * shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
  *
  * The practice view follows the run through the engine's `onEvent`: the repetition's notes on the staff
  * (staff.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
@@ -45,6 +49,7 @@ function start(page: HTMLElement): void {
   const text = (name: string) => page.dataset[name] ?? "";
   const playButton = must<HTMLButtonElement>(page, "[data-play]");
   const stopButton = must<HTMLButtonElement>(page, "[data-stop]");
+  const restartButton = must<HTMLButtonElement>(page, "[data-restart]");
   const modeButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-label-mode]")];
   const status = must<HTMLElement>(page, "[data-status]");
   const rootsView = must<HTMLElement>(page, "[data-roots]");
@@ -119,7 +124,8 @@ function start(page: HTMLElement): void {
       code.textContent = toStrudelCode(next.events, next.settings);
       showSummary(settings);
       showRangeNote(notice, settings);
-      if (!playing) idle();
+      if (phase === "idle") idle();
+      else showStatus();
       address.schedule(searchWith(location.search, layer));
     },
   });
@@ -260,21 +266,36 @@ function start(page: HTMLElement): void {
     renderVowel();
   }
 
-  // Whether a run is going or loading, from Play to its end or Stop.
-  let playing = false;
+  // Where a run is, from Play to its end or Stop, and the settings the pass in progress was taken from.
+  let phase: Phase = "idle";
+  let started: Settings | undefined;
+
+  const isRunning = () => phase !== "idle";
 
   const awake = screenWake();
 
+  /** The status line, and the mark on Restart, for the run and the panel as they are now. */
+  function showStatus(): void {
+    const pending = pendingChange(started, next.settings);
+    restartButton.toggleAttribute("data-pending", pending);
+    const key = statusKey(phase, pending);
+    const text = key === undefined ? "" : t(key);
+    // The same text again would be announced again by a screen reader.
+    if (status.textContent !== text) status.textContent = text;
+  }
+
   function idle(): void {
-    playing = false;
+    phase = "idle";
+    started = undefined;
     awake.off();
     shown = next;
     // A disabled button gives up the focus, so it goes to the one that takes over: Space and Tab carry on from there.
-    const toPlay = document.activeElement === stopButton;
+    const toPlay = document.activeElement === stopButton || document.activeElement === restartButton;
     playButton.disabled = false;
     stopButton.disabled = true;
+    restartButton.disabled = true;
     if (toPlay) playButton.focus();
-    status.textContent = "";
+    showStatus();
     show(0);
   }
 
@@ -345,20 +366,23 @@ function start(page: HTMLElement): void {
       status.textContent = rangeNote.textContent || t("noRepetition");
       return;
     }
-    playing = true;
     const plan = (shown = next);
+    started = plan.settings;
+    phase = "loading";
     show(0);
     const toStop = document.activeElement === playButton;
     playButton.disabled = true;
     stopButton.disabled = false;
+    restartButton.disabled = false;
     if (toStop) stopButton.focus();
-    status.textContent = t("loading");
+    showStatus();
     try {
       const ready = await ensurePlayer();
       if (mine !== run) return;
-      status.textContent = t("playing");
+      phase = "playing";
+      showStatus();
       await ready.play(plan.events, plan.settings);
-      if (mine === run && playing) awake.on();
+      if (mine === run && isRunning()) awake.on();
     } catch (error) {
       console.error(error);
       if (mine !== run) return;
@@ -373,16 +397,31 @@ function start(page: HTMLElement): void {
     idle();
   }
 
-  playButton.addEventListener("click", play);
+  /** Stops the run and plays again from the first root. The wake lock is not let go in between. */
+  function restart(): void {
+    if (phase === "idle") return;
+    run++;
+    player?.stop();
+    void play();
+  }
+
+  playButton.addEventListener("click", () => void play());
   stopButton.addEventListener("click", stop);
+  restartButton.addEventListener("click", restart);
 
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     if (keyBelongsTo(event.target as Element | null, event.key)) return;
     if (event.key === " ") {
       event.preventDefault();
-      if (playing) stop();
+      if (phase !== "idle") stop();
       else void play();
+      return;
+    }
+    if (isRestart(event.key)) {
+      if (phase === "idle") return;
+      event.preventDefault();
+      restart();
       return;
     }
     const patch = nudge(event.key, rangeOf(panel.layer()).settings);

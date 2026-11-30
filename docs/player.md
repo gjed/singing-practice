@@ -28,9 +28,23 @@ Tab, Space and Enter work on them as on any button.
 - Every control applies the same way as any other layer, through
   `resolveSettings` in `engine/src/settings.ts`.
 
-A change applies to the next Play. A run in progress is not interrupted, so
-the roots, notes and tempo you see belong to that run. While nothing plays,
-the roots, the notes and the Strudel code follow the panel at once.
+## Restart and when a change applies
+
+A change does not interrupt a run in progress, so the roots, notes and tempo
+you see belong to that run. While nothing plays, the roots, the notes and the
+Strudel code follow the panel at once, and the next Play uses them.
+
+- **Restart** is a button next to Stop, enabled while a run plays, and the
+  `R` key does the same. It stops the run and plays again from the first root
+  with the settings now in the panel, count-in included. The screen wake lock
+  stays on.
+- **A change waiting.** When the panel differs from what the run started with,
+  the Restart button is marked (filled in the accent colour, with a dot) and the
+  status line reads "New settings: restart to apply". The status is a live
+  region, so a screen reader announces it once. Undoing the change clears it.
+- The played range always comes from the same place as for Play: a saved My
+  range too narrow for the exercise gives way to the exercise's own range, for
+  Restart too.
 
 ## The practice view
 
@@ -66,8 +80,9 @@ The view follows the run through the player's `onEvent`:
 
 ### On a phone
 
-At 600px and narrower the Play and Stop button is a bar fixed to the bottom of
-the screen, showing only the button that applies. Under it the settings are a
+At 600px and narrower the Play, Stop and Restart buttons are a bar fixed to the
+bottom of the screen, showing only the ones that apply: Play, or Stop and Restart
+side by side. Under it the settings are a
 bottom sheet: the Settings bar shows the range, the tempo and the direction, and
 opens the panel upwards. The bar is a button with `aria-expanded`, so Enter and
 Space open and close it; Escape closes it and returns the focus to the bar, and
@@ -142,6 +157,7 @@ not a usable range.
 | Key                   | Does                                                     |
 | --------------------- | -------------------------------------------------------- |
 | Space                 | Plays, or stops a run                                    |
+| R                     | Restarts a run in progress from the first root           |
 | Up and down arrows    | Tempo up or down by 5 beats per minute, within 20 to 300 |
 | Left and right arrows | Moves start and end together down or up by a semitone    |
 
@@ -152,6 +168,6 @@ range outside MIDI 0 to 127 is ignored.
 ## Screen wake lock
 
 While a run plays the page asks for a screen wake lock, so the screen does not
-sleep. It lets go on Stop and when the run ends, and asks again when the tab
-becomes visible while a run is still on. Browsers without the Wake Lock API,
+sleep. It stays on through a Restart, lets go on Stop and when the run ends, and
+asks again when the tab becomes visible while a run is still on. Browsers without the Wake Lock API,
 and requests they refuse, change nothing.
