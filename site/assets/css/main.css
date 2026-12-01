@@ -300,7 +300,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 
 /* ── Buttons, chips and inputs ─────────────────────────────────────────── */
 
-.controls button, .band-link, .filter-clear, .filter-toggle {
+.controls button, .band-link, .filter-clear, .filter-menu-button, .filter-fits {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -346,7 +346,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; }
 .filter-clear { min-height: 36px; padding: 0 14px; font-size: 14px; }
 .empty .filter-clear { margin-left: 10px; }
-.chips, .labels, .filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chips, .labels, .active-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .chip, .facet-chip {
   display: inline-flex;
@@ -362,9 +362,9 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   font: 600 14px/1.2 var(--font-text);
 }
 
-.chip[aria-pressed="true"],
-.facet-chip[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
-.facet-chip.is-zero[aria-pressed="false"] { border-style: dashed; }
+.chip[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
+.facet-chip { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
+.facet-chip:hover { background: var(--surface-2); }
 .facet-count { color: var(--ink2); font-weight: 700; }
 
 .link-button {
@@ -446,8 +446,64 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   font-weight: 600;
 }
 .filter-status { color: var(--ink2); }
-.filter-groups { display: flex; flex-wrap: wrap; gap: 12px 28px; }
-.filter-name { min-width: 9ch; color: var(--ink2); font-size: 14px; font-weight: 600; }
+
+/* The five dropdowns and "Fits my range". A dropdown is a button that shows a panel of checkboxes under it. */
+.filter-menus { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.filter-menu { position: relative; }
+.filter-menu-button[aria-expanded="true"], .filter-fits[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); }
+.filter-menu-button:hover, .filter-fits:hover { background: var(--surface-2); }
+.filter-menu-button[aria-expanded="true"] .filter-caret { transform: rotate(180deg); }
+
+.filter-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  min-width: 240px;
+  max-height: min(60vh, 420px);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.filter-option:hover { background: var(--surface-2); }
+.filter-option:has(input:checked) { font-weight: 700; }
+.filter-option:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+.filter-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent-strong); }
+.filter-option-label { flex: 1; }
+.filter-option.is-zero:not(:has(input:checked)) .filter-option-label { color: var(--ink2); }
+
+.filter-fits-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.filter-fits[aria-pressed="true"] .filter-fits-box { background: var(--accent-strong); border-color: var(--accent-strong); }
+.filter-fits[aria-pressed="true"] .filter-fits-box::after { content: "✓" / ""; color: var(--surface); font-size: 12px; font-weight: 700; line-height: 1; }
+.filter-fits.is-zero { border-style: dashed; }
+
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.active-chips { margin: 0; padding: 0; list-style: none; }
 
 .empty {
   padding: 40px var(--card-pad);
@@ -456,10 +512,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   color: var(--ink2);
 }
 
-/* On a phone the chip groups fold behind a Filters button that carries the number of pressed chips. Search, the
-   count of shown exercises and Clear stay on screen. Wider screens never show the button. */
-.filter-toggle { display: none; }
-
+/* The number of selected options on a dropdown's button. */
 .filter-badge {
   min-width: 22px;
   padding: 2px 7px;
@@ -541,16 +594,14 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   .band { padding-block: 28px; }
   .band h1 { font-size: 32px; }
   .search { flex-basis: 100%; }
-  .filter-group, .filter-name { flex: 1 1 100%; }
 }
 
+/* On a phone a dropdown's panel opens across the whole filter bar, under the row of buttons, so it never runs off the edge. */
 @media (max-width: 600px) {
-  .filter-toggle { display: inline-flex; }
-  .filter-toggle::after { content: " ▾" / ""; white-space: pre; }
-  .filter-toggle[aria-expanded="true"]::after { content: " ▴" / ""; }
-  .filters { gap: 12px; padding: 12px 16px; }
+  .filters { position: relative; gap: 12px; padding: 12px 16px; }
   .filter-top { gap: 10px 12px; }
-  .filters:not([data-open]) .filter-groups { display: none; }
+  .filter-menu { position: static; }
+  .filter-panel { right: 16px; left: 16px; top: auto; margin-top: 6px; }
 }
 
 @media (pointer: coarse) {

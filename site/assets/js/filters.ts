@@ -4,8 +4,11 @@
  * "Fits my range" are further AND conditions. The state is written to the URL hash, `#focus=range,agility&level=beginner`.
  */
 
-/** The chip groups, in the order of the filter bar. */
-export const FACETS = ["focus", "level", "technique", "voice", "span", "length"] as const;
+/**
+ * The dropdowns of the filter bar, in order. `span` is not one of them: "Fits my range" covers it, and an old `span=`
+ * in a link is ignored like any other unknown key.
+ */
+export const FACETS = ["focus", "level", "technique", "voice", "length"] as const;
 export type FacetId = (typeof FACETS)[number];
 
 /** What the filters need to know about one exercise. A facet it has no value for is an empty list. */
@@ -30,13 +33,6 @@ export const emptyFilters = (): Filters => ({ facets: {}, fits: false, query: ""
 export const isActive = (filters: Filters): boolean =>
   filters.fits || filters.query !== "" || FACETS.some((facet) => (filters.facets[facet]?.length ?? 0) > 0);
 
-/**
- * The number on the phone's Filters button: every pressed chip, and "Fits my range". The search text is not counted:
- * its box stays on screen, so it is already visible.
- */
-export const activeCount = (filters: Filters): number =>
-  (filters.fits ? 1 : 0) + FACETS.reduce((total, facet) => total + (filters.facets[facet]?.length ?? 0), 0);
-
 /** Lower case with the accents taken off, so "agilita" finds "Agilità". */
 export const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -50,7 +46,7 @@ export const fold = (text: string): string => text.normalize("NFD").replace(/\p{
  */
 export const fitsRange = (item: Item, width: number): boolean => item.lowest >= 0 && item.highest <= width;
 
-/** A voice chip also matches an exercise written for any voice, since "any" means every voice can sing it. */
+/** A voice option also matches an exercise written for any voice, since "any" means every voice can sing it. */
 const hasValue = (item: Item, facet: FacetId, value: string): boolean =>
   item.facets[facet].includes(value) || (facet === "voice" && item.facets.voice.includes("any"));
 
@@ -71,8 +67,8 @@ export function matches(item: Item, filters: Filters, width: number | undefined,
 }
 
 /**
- * The number on a chip: how many exercises would show if the chip were pressed, given every other condition.
- * The chip's own facet is left out of the filters, so pressing another value of it adds to the result (OR).
+ * The number on an option: how many exercises would show if the option were selected, given every other condition.
+ * The option's own facet is left out of the filters, so selecting another value of it adds to the result (OR).
  */
 export function chipCount(items: readonly Item[], filters: Filters, width: number | undefined, facet: FacetId, value: string): number {
   return items.filter((item) => hasValue(item, facet, value) && matches(item, filters, width, facet)).length;
@@ -82,9 +78,9 @@ export function chipCount(items: readonly Item[], filters: Filters, width: numbe
 export const facetValues = (items: readonly Item[], facet: FacetId): Set<string> => new Set(items.flatMap((item) => item.facets[facet]));
 
 /**
- * Whether the chip group of `facet` can narrow the list: at least two of its values have a non-zero count. The
- * count is over the whole library, with no filter applied, so a group does not appear and vanish as the user
- * filters. A library where every exercise is `voice: any` has one voice chip, "Any voice", which does nothing.
+ * Whether the dropdown of `facet` can narrow the list: at least two of its values have a non-zero count. The
+ * count is over the whole library, with no filter applied, so a dropdown does not appear and vanish as the user
+ * filters. A library where every exercise is `voice: any` has one voice option, "Any voice", which does nothing.
  */
 export function facetNarrows(items: readonly Item[], facet: FacetId): boolean {
   let counted = 0;
@@ -94,7 +90,7 @@ export function facetNarrows(items: readonly Item[], facet: FacetId): boolean {
   return false;
 }
 
-/** The number on the "Fits my range" chip: the exercises that fit and pass every other condition. */
+/** The number on the "Fits my range" toggle: the exercises that fit and pass every other condition. */
 export function fitsCount(items: readonly Item[], filters: Filters, width: number): number {
   return items.filter((item) => fitsRange(item, width) && matches(item, filters, width, "fits")).length;
 }
@@ -149,7 +145,7 @@ export function sanitize(filters: Filters, vocabulary: Record<FacetId, ReadonlyS
   return clean;
 }
 
-/** A filter with the chip `facet`/`value` pressed or released. */
+/** A filter with the option `facet`/`value` selected or cleared. */
 export function toggled(filters: Filters, facet: FacetId, value: string): Filters {
   const current = filters.facets[facet] ?? [];
   const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
