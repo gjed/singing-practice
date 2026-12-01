@@ -8,9 +8,10 @@
  */
 
 import { t } from "./i18n";
+import { KEYS } from "./store-keys";
 
-export const PALETTE_KEY = "singing-practice.palette";
-export const MODE_KEY = "singing-practice.mode";
+export const PALETTE_KEY = KEYS.palette;
+export const MODE_KEY = KEYS.mode;
 
 export type Mode = "light" | "dark" | "system";
 

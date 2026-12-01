@@ -613,5 +613,44 @@ other = "Cambia la mia estensione"
 [settingsBackup]
 other = "Backup e ripristino"
 
-[settingsBackupSoon]
-other = "Non ancora disponibile."
+[settingsBackupHint]
+other = "La tua lingua, i colori, i nomi delle note, l'estensione e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Il ripristino sostituisce ciò che questo dispositivo conserva ora."
+
+[backupButton]
+other = "Salva i miei dati"
+
+[restoreButton]
+other = "Ripristina da un file"
+
+[backupDone]
+other = "Backup scaricato come {name}."
+
+[restoreConfirm]
+other = "Sostituire tutto ciò che il sito conserva su questo dispositivo con il contenuto di questo backup? Quello che c'è ora andrà perso."
+
+[restoreDone]
+other = "Ripristinato. Ricarico la pagina."
+
+[restoreTooLarge]
+other = "Il file è troppo grande per essere un backup (oltre {mb} MB). Non è cambiato nulla."
+
+[restoreUnreadable]
+other = "Non è stato possibile leggere il file. Non è cambiato nulla."
+
+[restoreMalformed]
+other = "Non è un file di backup leggibile. Non è cambiato nulla."
+
+[restoreFormat]
+other = "Il file non è un backup di questo sito. Non è cambiato nulla."
+
+[restoreNewer]
+other = "Il backup è stato fatto da una versione del sito più recente di questa. Aprila e ripristina il backup da lì. Non è cambiato nulla."
+
+[restoreUnknownKey]
+other = "Il backup contiene «{name}», che questa versione del sito non conosce. Non è cambiato nulla."
+
+[restoreInvalid]
+other = "«{name}» in questo backup non è valido. Non è cambiato nulla."
+
+[restoreStorage]
+other = "Il browser non ha voluto conservare il backup. Non è cambiato nulla."
