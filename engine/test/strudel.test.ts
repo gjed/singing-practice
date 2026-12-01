@@ -1,6 +1,6 @@
 import * as core from "@strudel/core";
 import { describe, expect, it } from "vitest";
-import type { Event } from "../src/index.js";
+import type { Event, Settings } from "../src/index.js";
 import { buildPattern, createPlayer, toStrudelCode } from "../src/strudel.js";
 import type { PlayerRuntime, StrudelCore, StrudelHap } from "../src/strudel.js";
 import { MAJOR_ARPEGGIO, SIREN, fakeRuntime, runOf } from "./strudel-helpers.js";
@@ -177,10 +177,10 @@ describe("event to pattern mapping", () => {
 });
 
 describe("player", () => {
-  const playToEnd = async (source: string) => {
+  const playToEnd = async (source: string, overrides: Partial<Settings> = {}) => {
     const fake = fakeRuntime();
     const player = createPlayer(fake.runtime);
-    const { events, settings } = runOf(source);
+    const { events, settings } = runOf(source, overrides);
     const fired: { event: Event; at: number }[] = [];
     let ended: number[] = [];
     player.onEvent((event) => fired.push({ event, at: fake.clock.now }));
@@ -192,7 +192,7 @@ describe("player", () => {
   };
 
   it("fires onEvent once per event, in order, at the audio time of the event", async () => {
-    const { fake, events, settings, fired } = await playToEnd(MAJOR_ARPEGGIO);
+    const { fake, events, settings, fired } = await playToEnd(MAJOR_ARPEGGIO, { step: 8 });
     const beat = 60 / settings.tempo;
     expect(fired.map((f) => f.event)).toHaveLength(events.length);
     expect(fired.every((f, i) => f.event === events[i])).toBe(true);
@@ -320,11 +320,15 @@ describe("player", () => {
 describe("player: tempo during a run", () => {
   const beatsOf = (events: Event[]) => Math.max(...events.map((e) => e.time + e.duration));
 
-  /** Plays `source` at its tempo until `changeAt` seconds, switches to `tempo`, and plays on to the end. */
-  const retimed = async (source: string, changeAt: number, tempo: number) => {
+  /**
+   * Plays `source` at its tempo until `changeAt` seconds, switches to `tempo`, and plays on to the end. The scheduler
+   * ticks ten times a second until the run ends, so the cost of a test is the length of its run: a few repetitions
+   * (`overrides`) keep it short, and the clock stops a margin after the slowest the run can end.
+   */
+  const retimed = async (source: string, changeAt: number, tempo: number, overrides: Partial<Settings> = {}) => {
     const fake = fakeRuntime();
     const player = createPlayer(fake.runtime);
-    const { events, settings } = runOf(source);
+    const { events, settings } = runOf(source, overrides);
     const fired: { event: Event; at: number }[] = [];
     const ended: number[] = [];
     player.onEvent((event) => fired.push({ event, at: fake.clock.now }));
@@ -332,7 +336,7 @@ describe("player: tempo during a run", () => {
     await player.play(events, settings);
     fake.clock.advanceTo(changeAt);
     player.setTempo(tempo);
-    fake.clock.advanceTo(changeAt + 600);
+    fake.clock.advanceTo(changeAt + beatsOf(events) * (60 / Math.min(settings.tempo, tempo)) + 5);
     return { fake, events, settings, fired, ended };
   };
 
@@ -352,7 +356,7 @@ describe("player: tempo during a run", () => {
     Math.max(...fake.played.map((p) => p.time + p.duration));
 
   it("speeds up within one beat, without restarting the run", async () => {
-    const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 200);
+    const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 200, { step: 4 });
     const was = 60 / settings.tempo;
     const now = 60 / 200;
 
@@ -375,7 +379,7 @@ describe("player: tempo during a run", () => {
   });
 
   it("slows down within one beat, and the run still ends with its last note", async () => {
-    const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 50);
+    const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 50, { step: 8 });
     const was = 60 / settings.tempo;
     const now = 60 / 50;
     const turn = turnOf(fired, was, now);
