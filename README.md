@@ -11,8 +11,8 @@
 
 ## Design direction
 
-Songbooks site design unchanged in structure (typewriter fonts, paper sheet on a desk, 1.5px ink borders, radius 0, hard offset shadows, dark masthead band, square tiles), recoloured by a Theme dropdown with six palettes, each with light and dark variants, plus a Light / Dark / System control. The palettes and how themes are built are in the plan's Visual design section; `PaletteOptions.dc.html` shows the four orange/red ones side by side.
+The site follows the redesign: Unbounded for headings and note names, Figtree for text, white cards on a quiet ground, corner radii of 10, 14, 20 and 24 px, pills only for actions, segmented controls and chips, and no shadows. An accent colour select with six palettes (Tangerine by default), each with a light and a dark variant, plus a Light / Dark / System control, recolours it. The palettes are in `site/data/themes.yaml`.
 
-Personal touches: staff lines in the masthead band, melodic contours drawn on a staff as exercise covers, category accent colours, and gjed only in the footer.
+Personal touches: melodic contours drawn as exercise covers in each category's colours, and gjed only in the footer.
 
 The `.dc.html` files need the Claude Design canvas runtime to render; use them as a reference for markup and colour values.
