@@ -699,3 +699,42 @@ other = "The “{name}” in that backup is not valid. Nothing was changed."
 
 [restoreStorage]
 other = "The browser would not store the backup. Nothing was changed."
+
+[artic-legato]
+other = "Legato"
+
+[artic-staccato]
+other = "Staccato"
+
+[artic-separate]
+other = "Separate notes"
+
+[artic-glide]
+other = "Glide"
+
+[artic-legato-glide]
+other = "Legato with a glide"
+
+[artic-staccato-glide]
+other = "Staccato with a glide"
+
+[artic-separate-glide]
+other = "Separate notes with a glide"
+
+[shape-level]
+other = "on one pitch"
+
+[shape-rising]
+other = "rising"
+
+[shape-falling]
+other = "falling"
+
+[shape-rising-falling]
+other = "rising then falling"
+
+[shape-falling-rising]
+other = "falling then rising"
+
+[shape-weaving]
+other = "up and down in turns"

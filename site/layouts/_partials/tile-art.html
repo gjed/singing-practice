@@ -1,0 +1,84 @@
+{{- /* The picture of one repetition of an exercise, as an SVG: time runs left to right and pitch bottom to top.
+
+  .contour  the ContourV2 of the exercise (engine/src/contour.ts), or a hand-made one for a legend sample
+  .label    the accessible name; without it the picture is hidden from assistive technology
+  .size     "tile" (the default: a 200 x 80 box with three guide lines) or "sample" (a 56 x 20 box without guides)
+
+  A note is a bar with round ends and a gap after it, a staccato note a dot, a glide one sloped stroke. A legato
+  exercise joins the notes with thin ties; a rest breaks the line. A semitone is 5 units tall in an 80 unit box,
+  which is what lets an octave fit; the bars are as thick as the shortest note allows. Colours come from CSS
+  (--stroke of the category), so nothing here is a colour. */ -}}
+{{- $contour := .contour -}}
+{{- $sample := eq .size "sample" -}}
+{{- $width := cond $sample 56.0 200.0 -}}
+{{- $height := cond $sample 20.0 80.0 -}}
+{{- $left := cond $sample 4.0 12.0 -}}
+{{- $span := cond $sample 48.0 176.0 -}}
+{{- $room := cond $sample 12.0 60.0 -}}
+{{- $thickest := cond $sample 5.0 7.0 -}}
+{{- $thinnest := cond $sample 5.0 3.0 -}}
+{{- $tie := cond $sample 1.5 2.0 -}}
+
+{{- $events := partial "tile-events.html" $contour -}}
+{{- $anyStaccato := false -}}
+{{- $shortest := $contour.total | float -}}
+{{- range $events }}
+  {{- if .staccato }}{{ $anyStaccato = true }}{{ end -}}
+  {{- $shortest = math.Min $shortest .dur -}}
+{{- end -}}
+
+{{- $perBeat := 0.0 -}}
+{{- if gt $contour.total 0 }}{{ $perBeat = div $span (float $contour.total) }}{{ end -}}
+{{- $perSemitone := 0.0 -}}
+{{- if gt $contour.high $contour.low }}{{ $perSemitone = math.Min (div $room (sub (float $contour.high) (float $contour.low))) 5.0 }}{{ end -}}
+{{- $middle := div (add (float $contour.high) (float $contour.low)) 2.0 -}}
+{{- $thickness := math.Max $thinnest (math.Min $thickest (mul (mul $shortest $perBeat) 0.55)) -}}
+{{- $radius := div $thickness 2.0 -}}
+{{- $gap := math.Max 1.5 (mul $thickness 0.5) -}}
+
+{{- $bars := "" -}}
+{{- $slopes := "" -}}
+{{- $ties := "" -}}
+{{- $joined := false -}}
+{{- $px := 0.0 -}}
+{{- $py := 0.0 -}}
+{{- $until := 0.0 -}}
+{{- range $events -}}
+  {{- $from := add $left (mul .t $perBeat) -}}
+  {{- $to := add $left (mul (add .t .dur) $perBeat) -}}
+  {{- if gt (sub .t $until) 0.001 }}{{ $joined = false }}{{ end -}}
+  {{- $until = add .t .dur -}}
+  {{- if eq .kind "glide" -}}
+    {{- $y1 := add (div $height 2.0) (mul (sub $middle .from) $perSemitone) -}}
+    {{- $y2 := add (div $height 2.0) (mul (sub $middle .to) $perSemitone) -}}
+    {{- $slopes = printf "%sM%.1f %.1fL%.1f %.1f" $slopes (add $from $radius) $y1 (sub $to $radius) $y2 -}}
+    {{- if and $joined (not $anyStaccato) }}{{ $ties = printf "%sM%.1f %.1fL%.1f %.1f" $ties $px $py (add $from $radius) $y1 }}{{ end -}}
+    {{- $px = sub $to $radius -}}
+    {{- $py = $y2 -}}
+    {{- $joined = true -}}
+  {{- else -}}
+    {{- $y := add (div $height 2.0) (mul (sub $middle .s) $perSemitone) -}}
+    {{- $start := add $from (add $radius (div $gap 2.0)) -}}
+    {{- $end := math.Max (add $start 0.01) (sub $to (add $radius (div $gap 2.0))) -}}
+    {{- if .staccato }}{{ $start = add $from $radius }}{{ $end = add $start 0.01 }}{{ end -}}
+    {{- $bars = printf "%sM%.1f %.1fH%.1f" $bars $start $y $end -}}
+    {{- if and $joined $contour.legato -}}
+      {{- $bend := div (add $px $start) 2.0 -}}
+      {{- $ties = printf "%sM%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f" $ties $px $py $bend $py $bend $y $start $y -}}
+    {{- end -}}
+    {{- $px = $end -}}
+    {{- $py = $y -}}
+    {{- $joined = true -}}
+  {{- end -}}
+{{- end -}}
+
+<svg class="tile-art{{ if $sample }} tile-art-sample{{ end }}" viewBox="0 0 {{ $width }} {{ $height }}"{{ with .label }} role="img" aria-label="{{ . }}"{{ else }} aria-hidden="true"{{ end }} focusable="false">
+  {{- if not $sample }}
+  <g class="art-guides">
+    {{- range slice (sub (div $height 2.0) (div $room 2.0)) (div $height 2.0) (add (div $height 2.0) (div $room 2.0)) }}<line x1="0" x2="{{ $width }}" y1="{{ . }}" y2="{{ . }}"/>{{ end -}}
+  </g>
+  {{- end }}
+  {{- with $ties }}<path class="art-tie" stroke-width="{{ $tie }}" d="{{ . }}"/>{{ end }}
+  {{- with $slopes }}<path class="art-slope" stroke-width="{{ printf "%.1f" $thickness }}" d="{{ . }}"/>{{ end }}
+  {{- with $bars }}<path class="art-bar" stroke-width="{{ printf "%.1f" $thickness }}" d="{{ . }}"/>{{ end }}
+</svg>

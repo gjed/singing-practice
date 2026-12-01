@@ -695,3 +695,42 @@ other = "«{name}» in questo backup non è valido. Non è cambiato nulla."
 
 [restoreStorage]
 other = "Il browser non ha voluto conservare il backup. Non è cambiato nulla."
+
+[artic-legato]
+other = "Legato"
+
+[artic-staccato]
+other = "Staccato"
+
+[artic-separate]
+other = "Note separate"
+
+[artic-glide]
+other = "Scivolo"
+
+[artic-legato-glide]
+other = "Legato con uno scivolo"
+
+[artic-staccato-glide]
+other = "Staccato con uno scivolo"
+
+[artic-separate-glide]
+other = "Note separate con uno scivolo"
+
+[shape-level]
+other = "su una sola nota"
+
+[shape-rising]
+other = "in salita"
+
+[shape-falling]
+other = "in discesa"
+
+[shape-rising-falling]
+other = "in salita e poi in discesa"
+
+[shape-falling-rising]
+other = "in discesa e poi in salita"
+
+[shape-weaving]
+other = "su e giù a onde"

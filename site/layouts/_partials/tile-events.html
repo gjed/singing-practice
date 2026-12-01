@@ -1,0 +1,9 @@
+{{- /* The notes and glides of a contour (`ContourV2` in engine/src/contour.ts, as stored in site/data/exercises.json) as one list in the order they are sung. A note is `{kind: "note", t, dur, s, staccato}` and a glide `{kind: "glide", t, dur, from, to}`; every number is a float, so the arithmetic of the callers is never integer division. */ -}}
+{{- $events := slice -}}
+{{- range .notes -}}
+  {{- $events = $events | append (dict "kind" "note" "t" (float .t) "dur" (float .dur) "s" (float .s) "staccato" .staccato) -}}
+{{- end -}}
+{{- range .glides -}}
+  {{- $events = $events | append (dict "kind" "glide" "t" (float .t) "dur" (float .dur) "from" (float .from) "to" (float .to)) -}}
+{{- end -}}
+{{- return sort $events "t" -}}
