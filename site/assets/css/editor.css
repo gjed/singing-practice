@@ -354,7 +354,7 @@
   border-radius: 0;
   background: var(--card);
   color: var(--ink);
-  font: 400 14px/1.6 var(--font-text);
+  font: 400 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   resize: vertical;
   tab-size: 2;
 }

@@ -9,27 +9,19 @@
 /* ── 1. Fonts ──────────────────────────────────────────────────────────── */
 
 @font-face {
-  font-family: "Special Elite";
+  font-family: "Unbounded";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 500 700;
   font-display: swap;
-  src: url("../fonts/special-elite-latin-400-normal.woff2") format("woff2");
+  src: url("../fonts/unbounded-latin-wght-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Courier Prime";
+  font-family: "Figtree";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: url("../fonts/courier-prime-latin-400-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Courier Prime";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/courier-prime-latin-700-normal.woff2") format("woff2");
+  src: url("../fonts/figtree-latin-wght-normal.woff2") format("woff2");
 }
 
 /* ── 2. Tokens ─────────────────────────────────────────────────────────── */
@@ -53,8 +45,8 @@
    A category's own colour is not a token: each tile and player page sets `--accent` from category.yaml, which
    a theme may override in themes.yaml. */
 :root {
-  --font-display: "Special Elite", "Courier Prime", "Courier New", monospace;
-  --font-text: "Courier Prime", "Courier New", monospace;
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --font-text: "Figtree", system-ui, sans-serif;
 }
 
 /* ── 3. Reset and base ─────────────────────────────────────────────────── */
