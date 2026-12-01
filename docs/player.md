@@ -92,8 +92,9 @@ The view follows the run through the player's `onEvent`:
   pattern gives one), or of the first note while nothing sounds yet.
 - **Note labels** are three chip buttons (`1 3 5`, `do mi sol`, `C E G`). They
   change what the notes and roots say, never the settings. A page opens with
-  solfège in Italian and letters in English (see `languages.md`), until a chip
-  is pressed. The settings keep letter names, because that is what the engine
+  the note names saved on the settings page (`singing-practice.noteLabels`),
+  or with solfège in Italian and letters in English (see `languages.md`) when
+  none is saved. A chip changes them for that page only and saves nothing. The settings keep letter names, because that is what the engine
   reads. In the letter and
   solfège modes a note is spelled following its degree: a flat degree gets a flat
   name and a sharp degree a sharp one (`b3` at C is `Eb` or `MIb`, `b7` at D is
@@ -111,9 +112,8 @@ side by side. Under it the settings are a
 bottom sheet: the Settings bar shows the range, the tempo and the direction, and
 opens the panel upwards. The bar is a button with `aria-expanded`, so Enter and
 Space open and close it; Escape closes it and returns the focus to the bar, and
-so does a click outside it. The language switcher, the accent select and the Light, Dark and System
-control move from the masthead into the sheet at this width, and back above it:
-the player moves the one element, so nothing is duplicated.
+so does a click outside it. The tab bar of the app shell (see `shell.md`) stays
+under the dock, which sits on top of it.
 
 ## URL parameters
 
