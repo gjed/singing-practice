@@ -1,5 +1,5 @@
-/* The base of the redesign: Unbounded for headings and note names, Figtree for text, cards on a quiet ground, and
-   pills only for actions, segmented controls and chips. There are no shadows.
+/* The base of the redesign: Figtree throughout (headings and note names at weight 600), cards on a quiet ground,
+   and pills only for actions, segmented controls and chips. There are no shadows.
 
    No colour is written in this file. Components read the tokens of `site/data/themes.yaml`, which `themes.css`
    renders: ground, surface, surface-2, ink, ink2, line, line-strong, accent, accent-ink, accent-tint, accent-strong,
@@ -12,14 +12,6 @@
 /* ── Fonts and tokens ──────────────────────────────────────────────────── */
 
 @font-face {
-  font-family: "Unbounded";
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-  src: url("../fonts/unbounded-latin-wght-normal.woff2") format("woff2");
-}
-
-@font-face {
   font-family: "Figtree";
   font-style: normal;
   font-weight: 400 700;
@@ -28,7 +20,6 @@
 }
 
 :root {
-  --font-display: "Unbounded", system-ui, sans-serif;
   --font-text: "Figtree", system-ui, sans-serif;
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -67,7 +58,7 @@ button, input, select, textarea { font-family: var(--font-text); }
   outline-offset: 2px;
 }
 
-h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+h1, h2 { margin: 0; font-family: var(--font-text); font-weight: 600; letter-spacing: -0.01em; }
 p { margin: 0; }
 [hidden] { display: none !important; }
 
@@ -133,7 +124,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   gap: 10px;
   padding: 0 10px;
   color: var(--ink);
-  font: 600 17px/1.15 var(--font-display);
+  font: 600 17px/1.15 var(--font-text);
   letter-spacing: -0.01em;
   text-decoration: none;
 }
@@ -193,9 +184,9 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .range-card:hover { background: var(--surface-2); color: var(--ink); }
 .range-card-label { color: var(--ink2); font-size: 13px; }
 
-/* "A2 – E4" is set in the display face; the invitation that stands in for it before a range is saved is plain text. */
+/* "A2 – E4" is set at 18 px; the invitation that stands in for it before a range is saved keeps the surrounding size. */
 [data-saved-range] { font-weight: 600; }
-[data-saved-range][data-has-range] { font: 600 18px/1.3 var(--font-display); }
+[data-saved-range][data-has-range] { font: 600 18px/1.3 var(--font-text); }
 
 .nav-tools { display: flex; gap: 8px; }
 
@@ -628,7 +619,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   border-bottom: 1px solid var(--line);
 }
 
-.section-label { padding: 0; font: 700 17px/1.3 var(--font-text); letter-spacing: 0; }
+.section-label { padding: 0; font: 600 17px/1.3 var(--font-text); letter-spacing: 0; }
 .position { margin-left: auto; white-space: nowrap; }
 
 .range-note {
@@ -640,9 +631,9 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 }
 
 .now { display: flex; align-items: baseline; gap: 22px; }
-.roots { display: flex; align-items: baseline; gap: 22px; min-height: 84px; font-family: var(--font-display); }
+.roots { display: flex; align-items: baseline; gap: 22px; min-height: 84px; font-family: var(--font-text); }
 .root { min-width: 64px; text-align: center; }
-.root-current { font-size: 80px; font-weight: 700; line-height: 1; }
+.root-current { font-size: 80px; font-weight: 600; line-height: 1; }
 .root-previous, .root-next { color: var(--ink2); font-size: 26px; font-weight: 600; }
 .vowel { font: italic 400 30px/1.2 var(--font-text); }
 .vowel-inline { margin-left: auto; }
@@ -719,7 +710,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   border-radius: var(--radius-sm);
   background: var(--tint);
   color: var(--ink);
-  font: 600 12px/1 var(--font-display);
+  font: 600 12px/1 var(--font-text);
   white-space: nowrap;
 }
 
@@ -833,7 +824,7 @@ output { font-size: 14px; font-weight: 600; }
   border: 0;
   border-radius: 0;
   cursor: pointer;
-  font: 500 10px/1 var(--font-display);
+  font: 600 10px/1 var(--font-text);
 }
 
 .piano-white {
