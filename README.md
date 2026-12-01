@@ -11,7 +11,7 @@
 
 ## Design direction
 
-The site follows the redesign: Unbounded for headings and note names, Figtree for text, white cards on a quiet ground, corner radii of 10, 14, 20 and 24 px, pills only for actions, segmented controls and chips, and no shadows. An accent colour select with six palettes (Tangerine by default), each with a light and a dark variant, plus a Light / Dark / System control, recolours it. The palettes are in `site/data/themes.yaml`.
+The site follows the redesign: Figtree for text, with headings and note names in it at weight 600, white cards on a quiet ground, corner radii of 10, 14, 20 and 24 px, pills only for actions, segmented controls and chips, and no shadows. An accent colour select with six palettes (Tangerine by default), each with a light and a dark variant, plus a Light / Dark / System control, recolours it. The palettes are in `site/data/themes.yaml`.
 
 Personal touches: melodic contours drawn as exercise covers in each category's colours, and gjed only in the sidebar and on the settings page.
 
