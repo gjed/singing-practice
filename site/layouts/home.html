@@ -55,6 +55,7 @@
   {{ range .Site.RegularPages }}
     {{ $pages = merge $pages (dict .Params.exercise.id .) }}
   {{ end }}
+  {{ partial "tile-legend.html" . }}
   {{ range hugo.Data.exercises.categories }}
     {{ $category := . }}
     {{ $categoryName := partial "localise.html" (dict "item" . "field" "name" "lang" $lang) }}
