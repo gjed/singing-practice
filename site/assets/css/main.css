@@ -1,12 +1,15 @@
-/* ==========================================================================
-   The songbooks design, ported: Special Elite for display, Courier Prime for
-   everything else, a paper sheet on a desk with a 1.5px ink border, radius 0
-   everywhere, hard offset shadows (0 blur) and uppercase letter-spaced labels.
-   Sizes are literal px on a fixed scale; do not convert them to rem.
-   Reference: design/artboards/ and plan/vocal-exercises-site-plan.md.
-   ========================================================================== */
+/* The base of the redesign: Unbounded for headings and note names, Figtree for text, cards on a quiet ground, and
+   pills only for actions, segmented controls and chips. There are no shadows.
 
-/* ── 1. Fonts ──────────────────────────────────────────────────────────── */
+   No colour is written in this file. Components read the tokens of `site/data/themes.yaml`, which `themes.css`
+   renders: ground, surface, surface-2, ink, ink2, line, line-strong, accent, accent-ink, accent-tint, accent-strong,
+   and --strip, --tint and --stroke of a category (a tile and a player page set them from their own category).
+     accent         the fill of a button or a large shape, with accent-ink as its text
+     accent-tint    a solid band or selection, with ink as its text
+     accent-strong  rings, lines, outlines and links
+   The head script in `_partials/theme-init.html` sets data-palette and data-theme before the first paint. */
+
+/* ── Fonts and tokens ──────────────────────────────────────────────────── */
 
 @font-face {
   font-family: "Unbounded";
@@ -24,157 +27,51 @@
   src: url("../fonts/figtree-latin-wght-normal.woff2") format("woff2");
 }
 
-/* ── 2. Tokens ─────────────────────────────────────────────────────────── */
-
-/* No colour is written in this file. Components read the custom properties below and nothing else, so a theme
-   never touches the component rules. The values come from `site/data/themes.yaml`, which `themes.css` renders
-   into `:root[data-palette="…"]` blocks (light) and `:root[data-palette="…"][data-theme="dark"]` blocks (dark);
-   the head script in `_partials/theme-init.html` sets both attributes before first paint. Manuscript is the
-   default, and also what a bare :root gets.
-
-   The twelve tokens:
-     desk, paper   the page, and the sheet on it.
-     card          the brightest surface, for inputs and boxes that sit on the paper.
-     ink, ink2     primary and secondary text.
-     rule          hairlines and dividers only; they carry no meaning, so they are quiet. Anything a singer has
-                   to find, such as a control's border, uses ink or ink2.
-     site          the theme's colour: links and the focus ring.
-     site-ink      ink placed on a site or category-accent fill.
-     band, band-ink, band-ink2, band-accent
-                   the masthead band, its text, its secondary text and its accent.
-   A category's own colour is not a token: each tile and player page sets `--accent` from category.yaml, which
-   a theme may override in themes.yaml. */
 :root {
   --font-display: "Unbounded", system-ui, sans-serif;
   --font-text: "Figtree", system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --card-pad: 28px;
+  --gutter: 24px;
 }
 
-/* ── 3. Reset and base ─────────────────────────────────────────────────── */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@media (max-width: 719px) {
+  :root { --card-pad: 20px; --gutter: 16px; }
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
+/* ── Base ──────────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--desk);
+  background: var(--ground);
   color: var(--ink);
-  font: 400 15px/1.5 var(--font-text);
+  font: 400 16px/1.5 var(--font-text);
   -webkit-font-smoothing: antialiased;
 }
 
-a {
-  color: var(--site);
-}
+a { color: var(--accent-strong); }
+a:hover { color: var(--ink); }
+button, input, select, textarea { font-family: var(--font-text); }
+::selection { background: var(--accent-tint); color: var(--ink); }
 
-a:hover {
-  color: var(--ink);
-}
-
-button,
-input,
-select {
-  font-family: var(--font-text);
-}
-
-::selection {
-  background: var(--site);
-  color: var(--site-ink);
-}
-
-:where(a, button, summary, select, input, [tabindex]):focus-visible {
-  outline: 2px solid var(--site);
+:where(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
 }
 
-h1,
-h2 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  margin: 0;
-}
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+[hidden] { display: none !important; }
 
-p {
-  margin: 0;
-}
-
-/* ── 4. Sheet on desk and header ───────────────────────────────────────── */
-
-.sheet {
-  max-width: 1120px;
-  margin: 30px auto;
-  background: var(--paper);
-  border: 1.5px solid var(--ink);
-  box-shadow: 0 20px 44px color-mix(in srgb, var(--ink) 22%, transparent);
-  overflow: hidden;
-}
-
-.masthead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 11px 18px;
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.brand {
-  color: var(--ink);
-  font: 400 18px/1 var(--font-display);
-  text-decoration: none;
-}
-
-.brand:hover {
-  color: var(--site);
-}
-
-/* The Theme select and the Light / Dark / System radio group. They are one element, `.appearance`, so a
-   settings sheet can take the whole group. The radios are native and sit invisibly over their labels; the
-   label's span draws the segment, so the arrow keys, focus and screen readers all work on the real inputs. */
-.appearance {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.field-theme {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.field-theme label,
-.mode legend {
-  color: var(--ink2);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.appearance select {
-  height: 36px;
-  font-size: 13px;
-}
-
-.mode {
-  display: inline-flex;
-  gap: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 1.5px solid var(--ink);
-}
-
-.mode legend {
+.visually-hidden, .mode legend {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -186,743 +83,432 @@ p {
   white-space: nowrap;
 }
 
-.mode label {
-  position: relative;
-  display: block;
-}
+/* ── Layout and masthead ───────────────────────────────────────────────── */
 
-.mode label + label {
-  border-left: 1.5px solid var(--ink);
-}
+.sheet { max-width: 1180px; margin: 0 auto; padding: 0 var(--gutter) 40px; }
+main, .page { display: flex; flex-direction: column; gap: 24px; }
 
-.mode input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.mode span {
+.masthead {
   display: flex;
   align-items: center;
-  min-height: 33px;
-  padding: 0 12px;
-  color: var(--ink);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.mode input:checked + span {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-/* Windows High Contrast overrides the ink fill, which would leave the three segments identical. */
-@media (forced-colors: active) {
-  .mode input:checked + span {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-}
-
-.mode input:focus-visible + span {
-  outline: 2px solid var(--site);
-  outline-offset: 2px;
-}
-
-/* The language switcher: one link per language, drawn like the colour-mode segments. The current one is filled. */
-.language {
-  display: inline-flex;
-  border: 1.5px solid var(--ink);
-}
-
-.language a {
-  display: flex;
-  align-items: center;
-  min-height: 33px;
-  padding: 0 12px;
-  color: var(--ink);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.language a + a {
-  border-left: 1.5px solid var(--ink);
-}
-
-.language a[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.language a:focus-visible {
-  outline: 2px solid var(--site);
-  outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  .language a[aria-current] {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-}
-
-@media (max-width: 719px) {
-  .sheet {
-    margin: 14px 10px;
-  }
-
-  .masthead {
-    padding: 10px 14px;
-  }
-
-  .appearance {
-    flex: 1 1 100%;
-    justify-content: space-between;
-  }
-
-  .appearance select,
-  .mode span {
-    min-height: 44px;
-    height: auto;
-  }
-
-  .appearance select {
-    height: 44px;
-  }
-
-  .field-theme {
-    flex: 1 1 auto;
-  }
-
-  .language {
-    display: flex;
-    flex: 1 1 100%;
-  }
-
-  .language a {
-    flex: 1 1 0;
-    justify-content: center;
-    min-height: 44px;
-  }
-
-  .mode {
-    display: flex;
-    flex: 1 1 100%;
-  }
-
-  .mode label {
-    flex: 1 1 0;
-  }
-
-  .mode span {
-    justify-content: center;
-  }
-
-  .field-theme select {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-}
-
-/* The wrapper adds no box, so the group lays out in the masthead as it always did. On a phone (the width the player
-   moves it into its settings sheet at) the group folds behind the Appearance button once theme.ts has run. The fold
-   only applies while the group is inside the wrapper: the player takes it out, and the button goes with it. */
-.appearance-menu {
-  display: contents;
-}
-
-.appearance-toggle {
-  display: none;
-}
-
-@media (max-width: 600px) {
-  .appearance-toggle {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid var(--ink);
-    background: transparent;
-    color: var(--ink);
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .appearance-toggle::after {
-    content: " ▾" / "";
-    white-space: pre;
-  }
-
-  .appearance-toggle[aria-expanded="true"]::after {
-    content: " ▴" / "";
-  }
-
-  .appearance-toggle[aria-expanded="true"] {
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  .appearance-toggle:focus-visible {
-    outline: 2px solid var(--site);
-    outline-offset: 2px;
-  }
-
-  .appearance-menu:not(:has(.appearance)) .appearance-toggle {
-    display: none;
-  }
-
-  .appearance-menu[data-enhanced]:not([data-open]) > .appearance {
-    display: none;
-  }
-}
-
-/* ── 5. Masthead band (home page) ──────────────────────────────────────── */
-
-.band {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 46px 52px 44px;
-  background: var(--band);
-  color: var(--band-ink);
-}
-
-/* Five faint staff lines behind the heading: 1px lines 24px apart, from the top of the band's text block. */
-.band::before {
-  content: "";
-  position: absolute;
-  top: 34px;
-  left: 0;
-  right: 0;
-  height: 97px;
-  background: repeating-linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--band-ink) 9%, transparent) 0 1px,
-    transparent 1px 24px
-  );
-  pointer-events: none;
-}
-
-.band > * {
-  position: relative;
-  max-width: 620px;
-}
-
-.band .kicker {
-  color: var(--band-accent);
-  font-size: 11px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-}
-
-.band h1 {
-  font-size: 56px;
-  line-height: 1.02;
-}
-
-.band .lede {
-  max-width: 52ch;
-  color: var(--band-ink2);
-  line-height: 1.6;
-}
-
-/* The links to the My range and Editor pages: outlined stamps, tilted a little, in the band's accent. */
-.band-link {
-  display: inline-block;
-  padding: 7px 11px;
-  border: 2px solid var(--band-accent);
-  color: var(--band-accent);
-  font-size: 11.5px;
-  letter-spacing: 0.2em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transform: rotate(-2deg);
-  white-space: nowrap;
-}
-
-.band-links {
-  display: flex;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 12px 16px;
+  padding: 20px 0;
 }
 
-.band-link:hover {
-  border-color: var(--band-ink);
-  color: var(--band-ink);
-}
+.brand { color: var(--ink); font: 600 20px/1 var(--font-display); letter-spacing: -0.02em; text-decoration: none; }
+.brand:hover { color: var(--accent-strong); }
 
-.band a:focus-visible {
-  outline-color: var(--band-accent);
-}
+/* The language links, the accent select and the Light / Dark / System radios are one element, `.appearance`, so a
+   settings sheet can take the whole group. The radios are native and sit invisibly over their labels; the label's
+   span draws the segment, so the arrow keys, focus and screen readers all work on the real inputs. */
+.appearance-menu { display: contents; }
+.appearance { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.field-theme { display: flex; align-items: center; gap: 8px; }
+.field-theme label, .field label, .params label, .chip-label { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.appearance select { height: 40px; font-size: 14px; }
 
-/* ── 6. Library: categories and tiles ──────────────────────────────────── */
-
-.category {
-  padding: 30px 52px 36px;
-}
-
-.category + .category {
-  padding-top: 6px;
-}
-
-.category h2 {
-  display: inline-block;
-  padding-bottom: 4px;
-  border-bottom: 2px solid var(--accent);
-  font-size: 26px;
-  line-height: 1.2;
-}
-
-.category-description {
-  margin-top: 8px;
-  color: var(--ink2);
-  font-size: 14.5px;
-  line-height: 1.6;
-  max-width: 56ch;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 34px 30px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A square-cornered card with a hard shadow in the category colour. The title link stretches over the whole
-   tile, so the tile is one target. */
-.tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
+.mode, .language, .ed-tabs {
+  display: inline-flex;
+  gap: 4px;
   min-width: 0;
-  padding: 16px 16px 14px;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  box-shadow: 5px 5px 0 var(--accent);
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
 }
 
-.tile:hover {
-  box-shadow: 7px 7px 0 var(--accent);
-  transform: translate(-1px, -1px);
-}
+.mode label { position: relative; display: block; }
+.mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
-/* The cover: the melody of one repetition on a five-line staff, in the category colour. It is decoration, so it is
-   hidden from assistive technology and the title stays the tile's name. Strokes keep their width at any size, so
-   a phone can squash the picture to a strip without thickening the line (the media query below). */
-.cover {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-}
-
-.cover-staff {
-  stroke: var(--rule);
-  stroke-width: 1px;
-}
-
-.cover-staff line,
-.cover-line {
-  vector-effect: non-scaling-stroke;
-}
-
-.cover-line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3px;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
-}
-
-.label,
-.chip,
-.tempo {
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.tile .label {
-  color: var(--accent);
-}
-
-.tile-title {
+.mode span, .language a, .ed-tab {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--ink);
-  font-size: 16.5px;
-  font-weight: 700;
-  line-height: 1.22;
+  cursor: pointer;
+  font: 600 14px/1.2 var(--font-text);
   text-decoration: none;
 }
 
-.tile-title::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.mode input:checked + span, .language a[aria-current], .ed-tab[aria-selected="true"] {
+  background: var(--surface);
+  font-weight: 700;
 }
 
-.tile-title:focus-visible {
-  outline: none;
-}
+.mode input:focus-visible + span { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 
-.tile:has(.tile-title:focus-visible) {
-  outline: 2px solid var(--site);
-  outline-offset: 4px;
-}
-
-.description {
-  display: block;
-  color: var(--ink2);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.tile-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 2px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 22px;
-  padding: 3px 7px;
-  background: var(--accent);
-  color: var(--site-ink);
-}
-
-.tempo {
-  color: var(--ink2);
+/* Windows High Contrast overrides the fill, which would leave the segments identical. */
+@media (forced-colors: active) {
+  .mode input:checked + span,
+  .language a[aria-current],
+  .ed-tab[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
 @media (max-width: 719px) {
-  .band {
-    padding: 32px 20px 30px;
-  }
-
-  .band h1 {
-    font-size: 34px;
-  }
-
-  .category {
-    padding: 24px 16px 28px;
-  }
-
-  .tiles {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  /* One column: a full-width cover would push the first tile's text off a 390 x 844 screen, so it becomes a small
-     one beside the label and the title and the tile is no taller than without it. */
-  .tile {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px;
-    align-items: start;
-    column-gap: 8px;
-  }
-
-  .tile > * {
-    grid-column: 1 / -1;
-  }
-
-  .tile > .label,
-  .tile > .tile-title {
-    grid-column: 1;
-  }
-
-  .tile > .cover {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    height: 44px;
-  }
+  .appearance { flex: 1 1 100%; justify-content: space-between; }
+  .appearance select, .mode span, .language a { min-height: 44px; height: 44px; }
+  .field-theme { flex: 1 1 auto; }
+  .field-theme select { flex: 1 1 auto; min-width: 0; }
+  .language, .mode { display: flex; flex: 1 1 100%; }
+  .language a, .mode label { flex: 1 1 0; justify-content: center; }
+  .mode span { justify-content: center; }
 }
 
-/* ── 7. Player and the pages around it ────────────────────────────────── */
+/* ── Buttons, chips and inputs ─────────────────────────────────────────── */
 
-/* A page sets --accent: the exercise's category colour on a player page, the site colour elsewhere. The site
-   colour (--site) is also the hard shadow under the sounding note and the focus ring. */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 30px 52px 40px;
-}
-
-.page-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: 24px;
-  color: var(--ink2);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.back:hover {
-  color: var(--ink);
-}
-
-[data-my-range] {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-/* The player is a grid so the Play bar and the settings can move: under the title on a desktop, in a dock
-   fixed to the bottom of the screen on a phone. The dock is a wrapper that vanishes (`display: contents`) until
-   then. One column below 1000px, two above. */
-[data-player] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "head" "controls" "practice" "settings";
-  gap: 24px 32px;
-}
-
-@media (min-width: 1000px) {
-  [data-player] {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    grid-template-areas: "head head" "controls controls" "practice settings";
-  }
-}
-
-.dock {
-  display: contents;
-}
-
-.player-head {
-  grid-area: head;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.player-head .label {
-  color: var(--accent);
-}
-
-.player-head h1 {
-  font-size: 40px;
-  line-height: 1.08;
-}
-
-.player-head .description {
-  max-width: 56ch;
-  font-size: 14.5px;
-  line-height: 1.6;
-}
-
-.controls {
-  grid-area: controls;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.controls button {
+.controls button, .band-link, .filter-clear, .filter-toggle, .appearance-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6ch;
   min-height: 44px;
-  padding: 11px 18px;
-  border: 1.5px solid var(--accent);
-  background: var(--accent);
-  color: var(--site-ink);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.controls .button-play::before {
-  content: "▸" / "";
-}
-
-.controls .button-secondary {
-  border-color: var(--ink);
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink);
+  cursor: pointer;
+  font: 600 15px/1.2 var(--font-text);
+  text-decoration: none;
 }
 
-.controls .button-stop::before {
-  content: "■" / "";
-}
+.controls button { border-color: transparent; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.controls .button-secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
 
-.controls .button-restart::before {
-  content: "↻" / "";
+.controls .button-secondary:hover, .band-link:hover, .filter-clear:hover {
+  background: var(--surface-2);
+  color: var(--ink);
 }
+.controls .button-play::before { content: "▸" / ""; }
+.controls .button-stop::before { content: "■" / ""; }
+.controls .button-restart::before { content: "↻" / ""; }
 
 /* A setting changed during the run: the button takes the accent and a dot, so it is not the colour alone that says so. */
 .controls .button-restart[data-pending] {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent);
-  color: var(--site-ink);
+  color: var(--accent-ink);
 }
 
-.controls .button-restart[data-pending]::after {
-  content: "●" / "";
-}
+.controls .button-restart[data-pending]::after { content: "●" / ""; }
 
 .controls button:disabled {
-  border-color: var(--rule);
+  border-color: var(--line);
   background: transparent;
   color: var(--ink2);
   cursor: not-allowed;
 }
 
-.practice {
-  grid-area: practice;
-  min-width: 0;
+.controls { display: flex; flex-wrap: wrap; gap: 12px; }
+.filter-clear { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.empty .filter-clear { margin-left: 10px; }
+.chips, .labels, .filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.chip, .facet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 14px/1.2 var(--font-text);
+}
+
+.chip[aria-pressed="true"],
+.facet-chip[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); }
+.facet-chip.is-zero[aria-pressed="false"] { border-style: dashed; }
+.facet-count { color: var(--ink2); font-weight: 700; }
+
+.link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  cursor: pointer;
+  font: 600 14px/1.5 var(--font-text);
+}
+
+.link-button:hover { color: var(--ink); text-decoration: underline; }
+
+select, input[type="text"], input[type="search"], textarea {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+select, input[type="text"], input[type="search"] { height: 44px; padding: 0 12px; }
+textarea { padding: 10px 12px; }
+
+:is(input, textarea)[aria-invalid="true"], .note-picker:has([aria-invalid="true"]) { border: 2px solid var(--ink); }
+input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
+input[type="range"] { width: 100%; }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+
+/* ── Home: hero band, filters, tiles ───────────────────────────────────── */
+
+.band {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
+  padding: 40px var(--card-pad);
+  border-radius: var(--radius-xl);
+  background: var(--accent-tint);
 }
+
+.band > * { max-width: 640px; }
+.band .kicker { color: var(--accent-strong); font-weight: 700; }
+.band h1 { font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; }
+.band .lede { max-width: 52ch; color: var(--ink); }
+.band-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.band-link { border-color: var(--accent-strong); }
+
+.filters {
+  display: grid;
+  gap: 16px;
+  padding: 20px var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.filter-top { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 340px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.search > span[aria-hidden] { color: var(--accent-strong); }
+.search input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: none; background: transparent; }
+.search:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+
+.filter-status, [data-status], .status, .position {
+  min-height: 1.5em;
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.filter-status { color: var(--ink2); }
+.filter-groups { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.filter-name { min-width: 9ch; color: var(--ink2); font-size: 14px; font-weight: 600; }
+
+.empty {
+  padding: 40px var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink2);
+}
+
+/* On a phone the chip groups fold behind a Filters button that carries the number of pressed chips. Search, the
+   count of shown exercises and Clear stay on screen. Wider screens never show the button. */
+.filter-toggle, .appearance-toggle { display: none; }
+
+.filter-badge {
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.category h2, .player-head .label { display: flex; align-items: center; gap: 10px; }
+
+.category h2::before, .player-head .label::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--strip);
+}
+
+.category h2 { font-size: 26px; line-height: 1.2; }
+.category-description { max-width: 56ch; margin-top: 6px; color: var(--ink2); }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The title link stretches over the whole tile, so the tile is one target. */
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 18px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.tile:hover { background: var(--surface-2); }
+.tile > :not(.cover) { margin-inline: 18px; }
+
+/* The picture of one repetition of the melody, in the category's colours. It is decoration, so it is hidden from
+   assistive technology and the title stays the tile's name. Strokes keep their width at any size, so a phone can
+   squash the picture to a strip without thickening the line. */
+.cover { display: block; width: 100%; height: auto; margin-bottom: 10px; background: var(--tint); }
+.cover-staff { stroke: var(--stroke); stroke-width: 1px; opacity: 0.3; }
+.cover-staff line, .cover-line { vector-effect: non-scaling-stroke; }
+.cover-line { fill: none; stroke: var(--stroke); stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; }
+.label, .tempo { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.tile-title { color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.25; text-decoration: none; }
+.tile-title::after { content: ""; position: absolute; inset: 0; }
+.tile-title:focus-visible { outline: none; }
+.tile:has(.tile-title:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+.description { display: block; color: var(--ink2); font-size: 14px; line-height: 1.45; }
+.tile-foot { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 6px; }
+
+.tile .chip {
+  min-height: 32px;
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: inherit;
+}
+
+@media (max-width: 719px) {
+  .band { padding-block: 28px; }
+  .band h1 { font-size: 32px; }
+  .search { flex-basis: 100%; }
+  .filter-group, .filter-name { flex: 1 1 100%; }
+  .cover { height: 56px; }
+}
+
+@media (max-width: 600px) {
+  .appearance-toggle, .filter-toggle { display: inline-flex; }
+  .appearance-toggle::after, .filter-toggle::after { content: " ▾" / ""; white-space: pre; }
+  .appearance-toggle[aria-expanded="true"]::after, .filter-toggle[aria-expanded="true"]::after { content: " ▴" / ""; }
+  .appearance-toggle[aria-expanded="true"] { background: var(--surface); }
+  .filters { gap: 12px; padding: 12px 16px; }
+  .filter-top { gap: 10px 12px; }
+  .filters:not([data-open]) .filter-groups { display: none; }
+
+  /* The wrapper adds no box, so the group lays out in the masthead as it always did. Once theme.ts has run, the
+     group folds behind the Appearance button; the player takes it out of the wrapper, and the button goes with it. */
+  .appearance-menu:not(:has(.appearance)) .appearance-toggle { display: none; }
+  .appearance-menu[data-enhanced]:not([data-open]) > .appearance { display: none; }
+}
+
+@media (pointer: coarse) {
+  .chip, .facet-chip, .filter-clear { min-height: 44px; }
+}
+
+/* ── Exercise page ─────────────────────────────────────────────────────── */
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover { color: var(--ink); }
+.page-nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+[data-my-range] { display: flex; flex-direction: column; gap: 24px; }
+
+/* The player is a grid so the Play bar and the settings can move: under the title on a desktop, in a dock fixed to
+   the bottom of the screen on a phone. The dock is a wrapper that vanishes (`display: contents`) until then. One
+   column below 1000px, two above. */
+[data-player] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "controls" "practice" "settings";
+  gap: 24px;
+}
+
+@media (min-width: 1000px) {
+  [data-player] {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas: "head head" "controls controls" "practice settings";
+  }
+}
+
+.dock { display: contents; }
+.player-head { grid-area: head; display: flex; flex-direction: column; gap: 10px; }
+.player-head h1 { font-size: 38px; line-height: 1.1; letter-spacing: -0.02em; }
+.player-head .description { max-width: 56ch; font-size: 16px; line-height: 1.6; }
+[data-player] > .controls { grid-area: controls; }
+
+.practice, .settings, .piano, .range-form, .ed-edit, .ed-settings {
+  min-width: 0;
+  padding: var(--card-pad);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.practice { grid-area: practice; display: flex; flex-direction: column; gap: 18px; }
+.settings { grid-area: settings; align-self: start; border-radius: var(--radius-lg); }
 
 .section-bar {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--accent);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
-.section-label {
-  padding: 0;
-  color: var(--ink2);
-  font: 400 10.5px/1.5 var(--font-text);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.position {
-  margin-left: auto;
-  white-space: nowrap;
-  color: var(--accent);
-  font: 400 10.5px/1.5 var(--font-text);
-  letter-spacing: 0.22em;
-}
-
-[data-status],
-.status {
-  min-height: 1.5em;
-  color: var(--accent);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
+.section-label { padding: 0; font: 700 17px/1.3 var(--font-text); letter-spacing: 0; }
+.position { margin-left: auto; white-space: nowrap; }
 
 .range-note {
-  padding: 8px 12px;
-  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 15px;
 }
 
-.range-note[hidden] {
-  display: none;
-}
+.now { display: flex; align-items: baseline; gap: 22px; }
+.roots { display: flex; align-items: baseline; gap: 22px; min-height: 84px; font-family: var(--font-display); }
+.root { min-width: 64px; text-align: center; }
+.root-current { font-size: 80px; font-weight: 700; line-height: 1; }
+.root-previous, .root-next { color: var(--ink2); font-size: 26px; font-weight: 600; }
+.vowel { font: italic 400 30px/1.2 var(--font-text); }
+.vowel-inline { margin-left: auto; }
+.vowel-row { display: none; }
 
-.now {
-  display: flex;
-  align-items: baseline;
-  gap: 22px;
-}
+/* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come an outline. */
+.progress { display: flex; align-items: flex-end; gap: 3px; }
+.tick { flex: 1; min-width: 1px; height: 9px; border: 1px solid var(--ink2); border-radius: 3px; }
+.tick[data-state="done"] { border-color: var(--ink); background: var(--ink); }
+.tick[data-state="current"] { height: 18px; border-color: var(--accent-strong); background: var(--accent); }
 
-.roots {
-  display: flex;
-  align-items: baseline;
-  gap: 22px;
-  min-height: 84px;
-  font-family: var(--font-display);
-}
-
-.root {
-  min-width: 64px;
-  text-align: center;
-}
-
-.root-current {
-  font-size: 84px;
-  line-height: 1;
-}
-
-.root-previous,
-.root-next {
-  color: var(--ink2);
-  font-size: 26px;
-}
-
-.vowel {
-  font: italic 400 30px/1.2 var(--font-text);
-}
-
-.vowel-inline {
-  margin-left: auto;
-}
-
-.vowel-row {
-  display: none;
-}
-
-/* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come an ink2 outline. */
-.progress {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.progress[hidden] {
-  display: none;
-}
-
-.tick {
-  flex: 1;
-  min-width: 1px;
-  height: 9px;
-  box-shadow: inset 0 0 0 1px var(--ink2);
-}
-
-.tick[data-state="done"] {
-  background: var(--ink);
-}
-
-.tick[data-state="current"] {
-  height: 18px;
-  background: var(--accent);
-}
-
-/* The staff places a note by its scale step above the root (see staff.ts): the lines are steps 0, 2, 4, 6, 8 and
-   script sets --low and --high to the lowest and highest step of the run, so the box fits it. A note's own
-   --x and --w are percentages of the notes' width, --s its step and --n the steps a glide covers above that. */
+/* The staff places a note by its scale step above the root (see staff.ts): the lines are steps 0, 2, 4, 6, 8, and
+   the player script sets --low and --high to the lowest and highest step of the run, so the box fits it. A note's
+   own --x and --w are percentages of the notes' width, --s its step and --n the steps a glide covers above that. */
 .staff {
   --step: 16px;
   --pad: 31px;
@@ -933,26 +519,20 @@ p {
   --notes-right: 2%;
   position: relative;
   height: calc(2 * var(--pad) + (var(--high) - var(--low)) * var(--step));
-  background: var(--card);
-  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
 }
 
-.staff.has-cue {
-  --notes-left: 21%;
-}
+.staff.has-cue { --notes-left: 21%; }
 
-.staff-line,
-.ledger {
+.staff-line, .ledger {
   position: absolute;
   top: calc(var(--pad) + (var(--high) - var(--s)) * var(--step));
   height: 0;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--line-strong);
 }
 
-.staff-line {
-  left: 0;
-  right: 0;
-}
+.staff-line { left: 0; right: 0; }
 
 .ledger {
   left: calc(var(--notes-left) + (100% - var(--notes-left) - var(--notes-right)) * var(--x) / 100 - 4px);
@@ -969,19 +549,13 @@ p {
   display: grid;
   place-items: center;
   border: 1.5px dashed var(--ink2);
+  border-radius: var(--radius-sm);
   color: var(--ink2);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.notes {
-  position: absolute;
-  inset: 0 var(--notes-right) 0 var(--notes-left);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.notes { position: absolute; inset: 0 var(--notes-right) 0 var(--notes-left); margin: 0; padding: 0; list-style: none; }
 
 .note {
   position: absolute;
@@ -993,136 +567,29 @@ p {
   align-items: center;
   padding: 0 4px 0 8px;
   overflow: hidden;
-  border: 1.5px solid var(--ink);
-  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-sm);
+  background: var(--tint);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
+  font: 600 12px/1 var(--font-display);
   white-space: nowrap;
 }
 
-.note[aria-current],
-.cue[aria-current] {
-  border-style: solid;
-  border-color: var(--ink);
+.note[aria-current], .cue[aria-current] {
+  border: 1px solid var(--accent-strong);
   background: var(--accent);
-  color: var(--site-ink);
-  box-shadow: 4px 4px 0 var(--site);
-  transform: translate(-2px, -2px);
+  color: var(--accent-ink);
+  outline: 4px solid var(--accent-tint);
 }
 
-.note[aria-current] {
-  overflow: visible;
-}
+.note[aria-current] { overflow: visible; }
+.params, .field, .hint { grid-column: 1 / -1; }
+.hint { color: var(--ink2); font-size: 14px; line-height: 1.45; }
 
-.labels {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
+/* ── Settings form ─────────────────────────────────────────────────────── */
 
-.labels .chip-label {
-  margin-right: 6px;
-}
-
-.chip-label,
-.field label,
-.params label {
-  color: var(--ink2);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.labels .chip-label {
-  letter-spacing: 0.2em;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.chip {
-  min-height: 32px;
-  padding: 7px 10px;
-  border: 1.5px solid var(--ink2);
-  background: transparent;
-  color: var(--ink2);
-  cursor: pointer;
-  font: 400 10.5px/1.2 var(--font-text);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.chip[aria-pressed="true"] {
-  border-color: var(--site);
-  background: var(--site);
-  color: var(--site-ink);
-}
-
-.link-button {
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--site);
-  cursor: pointer;
-  font: 400 10.5px/1.5 var(--font-text);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.link-button:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
-
-select,
-input[type="text"] {
-  height: 44px;
-  padding: 0 10px;
-  border: 1.5px solid var(--ink);
-  border-radius: 0;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 15px;
-}
-
-input[type="range"] {
-  accent-color: var(--accent);
-  width: 100%;
-}
-
-input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-.settings {
-  grid-area: settings;
-  min-width: 0;
-}
-
-.sheet-toggle {
-  display: none;
-}
-
-.settings-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.settings form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+.settings-body, .settings form, .range-form { display: flex; flex-direction: column; gap: 16px; }
+.sheet-toggle { display: none; }
 
 fieldset {
   display: grid;
@@ -1134,63 +601,14 @@ fieldset {
   border: 0;
 }
 
-.legend-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-legend {
-  width: 100%;
-  margin-bottom: 16px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--accent);
-}
-
-.hint {
-  grid-column: 1 / -1;
-  color: var(--ink2);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.range-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 420px;
-}
-
-.field,
-.params > p {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 5px;
-  min-width: 0;
-}
-
-.field-half {
-  grid-column: auto;
-}
-
-.field-tempo {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-}
-
-.field-tempo input {
-  grid-column: 1 / -1;
-}
-
-output {
-  color: var(--ink);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-}
+legend { width: 100%; margin-bottom: 4px; padding: 0; }
+.legend-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.range-form { max-width: 420px; }
+.field, .params > p { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
+.field-half { grid-column: auto; }
+.field-tempo { display: grid; grid-template-columns: 1fr auto; }
+.field-tempo input { grid-column: 1 / -1; }
+output { font-size: 14px; font-weight: 600; }
 
 .field-check {
   flex-direction: row;
@@ -1199,67 +617,55 @@ output {
   gap: 10px;
   min-height: 44px;
   padding-top: 8px;
-  border-top: 1px dotted var(--rule);
+  border-top: 1px solid var(--line);
 }
 
-.field-check label {
-  color: var(--ink);
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-}
+.field-check label { color: var(--ink); font-size: 15px; }
+.params { display: grid; gap: 12px; }
 
-.params {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 12px;
-}
-
-/* The note picker (a spinbutton input between two step buttons) and the piano keys of the My range page. Colours are
-   the pairs vex contrast already checks: ink on card, paper on ink, site-ink on site, and the site focus ring. */
+/* The note picker is a spinbutton input between two step buttons, drawn as one control. */
 .note-picker {
   display: flex;
   align-items: stretch;
   min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
 }
 
 .note-picker input[type="text"] {
   flex: 1 1 0;
   min-width: 0;
-  border-inline-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   text-align: center;
 }
+
+.note-picker :focus-visible { outline-offset: -2px; }
 
 .note-step {
   flex: 0 0 44px;
   height: 44px;
   padding: 0;
-  border: 1.5px solid var(--ink);
-  border-radius: 0;
-  background: var(--card);
+  border: 0;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
   font: 400 22px/1 var(--font-text);
 }
 
-.note-step:active,
-.piano-white:active {
-  background: var(--site);
-  color: var(--site-ink);
-}
+.note-step:active, .piano-white:active { background: var(--accent-tint); }
 
-.piano {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 18px 0;
-  min-width: 0;
-}
+/* The piano keys of the My range page: white keys are the surface, black keys the ink. */
+.piano { display: flex; flex-direction: column; gap: 8px; }
 
 .piano-scroll {
   overflow-x: auto;
-  border: 1.5px solid var(--ink);
-  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .piano-row {
@@ -1279,13 +685,13 @@ output {
   border: 0;
   border-radius: 0;
   cursor: pointer;
-  font: 400 10px/1 var(--font-text);
+  font: 500 10px/1 var(--font-display);
 }
 
 .piano-white {
   flex: 0 0 var(--white);
-  border-right: 1.5px solid var(--ink);
-  background: var(--card);
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -1296,184 +702,58 @@ output {
   left: calc(var(--whites) * var(--white) - var(--black) / 2);
   width: var(--black);
   height: 60%;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   background: var(--ink);
-  color: var(--paper);
+  color: var(--surface);
   font-size: 9px;
 }
 
-.piano-black:active {
-  outline: 2px solid var(--paper);
-  outline-offset: -3px;
-}
-
-.piano-white:focus-visible {
-  outline-offset: -4px;
-}
-
-.piano-black:focus-visible {
-  outline: 2px solid var(--paper);
-  outline-offset: -3px;
-}
-
-.fold {
-  padding-top: 8px;
-  border-top: 1px dotted var(--rule);
-}
-
-.fold summary {
-  min-height: 32px;
-  color: var(--ink2);
-  cursor: pointer;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.fold ul {
-  margin: 8px 0;
-  padding-left: 18px;
-  font-size: 13px;
-}
-
-.fold p {
-  color: var(--ink2);
-  font-size: 12px;
-  line-height: 1.45;
-}
+.piano-black:active { outline: 2px solid var(--surface); outline-offset: -3px; }
+.piano-white:focus-visible { outline-offset: -4px; }
+.piano-black:focus-visible { outline: 2px solid var(--surface); outline-offset: -3px; }
+.fold { padding-top: 12px; border-top: 1px solid var(--line); }
+.fold summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.fold ul { margin: 8px 0; padding-left: 18px; font-size: 14px; }
+.fold p { color: var(--ink2); font-size: 14px; line-height: 1.45; }
 
 .fold pre {
   margin: 8px 0 0;
   padding: 12px;
   overflow-x: auto;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  font-size: 12.5px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
 }
 
 @media (max-width: 719px) {
-  .page {
-    gap: 14px;
-    padding: 16px;
-  }
-
-  [data-player] {
-    gap: 14px;
-  }
-
-  .player-head {
-    gap: 4px;
-  }
-
-  .player-head h1 {
-    font-size: 30px;
-  }
-
-  .practice {
-    gap: 14px;
-  }
-
-  .roots {
-    justify-content: center;
-    gap: 18px;
-    min-height: 76px;
-  }
-
-  .root {
-    min-width: 48px;
-  }
-
-  .root-current {
-    font-size: 76px;
-  }
-
-  .root-previous,
-  .root-next {
-    font-size: 22px;
-  }
-
-  .settings {
-    padding-top: 12px;
-    border-top: 1.5px solid var(--ink);
-  }
+  .page, [data-player], main { gap: 16px; }
+  .player-head h1 { font-size: 30px; }
+  .practice { gap: 14px; }
+  .roots { justify-content: center; gap: 18px; min-height: 76px; }
+  .root { min-width: 48px; }
+  .root-current { font-size: 72px; }
+  .root-previous, .root-next { font-size: 22px; }
 }
 
-/* A phone. The Play bar and the settings sit in a dock fixed to the bottom: a big Play or Stop button (only the
-   one that applies is shown), and under it the settings as a bottom sheet that the Settings bar opens. The page
-   leaves room under its end for the closed dock. */
+/* A phone. The Play bar and the settings sit in a dock fixed to the bottom: a big Play or Stop button (only the one
+   that applies is shown), and under it the settings as a bottom sheet that the Settings bar opens. The page leaves
+   room under its end for the closed dock. */
 @media (max-width: 600px) {
-  body:has([data-player]) {
-    padding-bottom: 132px;
-  }
-
-  [data-player] {
-    grid-template-areas: "head" "practice";
-  }
-
-  .now {
-    justify-content: center;
-  }
-
-  .vowel-inline {
-    display: none;
-  }
-
-  .vowel-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-
-  .vowel-row .vowel {
-    font-size: 26px;
-  }
-
-  .progress {
-    gap: 3px;
-  }
-
-  .tick {
-    height: 8px;
-  }
-
-  .tick[data-state="current"] {
-    height: 16px;
-  }
-
-  .staff {
-    --step: 11px;
-    --pad: 22px;
-    --box: 24px;
-    --notes-left: 4%;
-    --notes-right: 4%;
-  }
-
-  .staff.has-cue {
-    --notes-left: 22%;
-  }
-
-  .cue {
-    left: 2%;
-    width: 18%;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-  }
-
-  .note {
-    justify-content: center;
-    padding: 0 2px;
-    font-size: 12px;
-  }
-
-  .note[aria-current],
-  .cue[aria-current] {
-    box-shadow: 3px 3px 0 var(--site);
-  }
-
-  .chip {
-    min-height: 40px;
-  }
+  body:has([data-player]) { padding-bottom: 132px; }
+  [data-player] { grid-template-areas: "head" "practice"; }
+  .now { justify-content: center; }
+  .vowel-inline { display: none; }
+  .vowel-row { display: flex; align-items: baseline; justify-content: space-between; }
+  .vowel-row .vowel { font-size: 26px; }
+  .tick { height: 8px; }
+  .tick[data-state="current"] { height: 16px; }
+  .staff { --step: 11px; --pad: 22px; --box: 24px; --notes-left: 4%; --notes-right: 4%; }
+  .staff.has-cue { --notes-left: 22%; }
+  .cue { left: 2%; width: 18%; font-size: 12px; }
+  .note { justify-content: center; padding: 0 2px; font-size: 11px; }
+  .chip { min-height: 40px; }
 
   .dock {
     position: fixed;
@@ -1481,42 +761,23 @@ output {
     z-index: 10;
     display: flex;
     flex-direction: column;
-    background: var(--paper);
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--surface);
   }
 
-  .controls {
-    padding: 12px 16px;
-    border-top: 1.5px solid var(--ink);
-  }
+  .controls { padding: 12px 16px; }
+  .controls button { flex: 1; min-height: 56px; font-size: 16px; }
+  .controls button:disabled { display: none; }
+  .controls .button-secondary { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
 
-  .controls button {
-    flex: 1;
-    min-height: 56px;
-    font-size: 13px;
-  }
-
-  .controls button:disabled {
-    display: none;
-  }
-
-  .controls .button-secondary {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--site-ink);
-  }
-
-  .controls .button-restart:not([data-pending]),
-  .controls:has(.button-restart[data-pending]) .button-stop {
-    border-color: var(--ink);
+  .controls .button-restart:not([data-pending]), .controls:has(.button-restart[data-pending]) .button-stop {
+    border-color: var(--line-strong);
     background: transparent;
     color: var(--ink);
   }
 
-  .settings {
-    padding: 0;
-    border-top: 1.5px solid var(--ink);
-    background: var(--card);
-  }
+  .settings { align-self: stretch; padding: 0; border-top: 1px solid var(--line); border-radius: 0; }
 
   .sheet-toggle {
     display: flex;
@@ -1530,47 +791,21 @@ output {
     background: none;
     color: var(--ink);
     cursor: pointer;
-    font-size: 12px;
+    font-size: 14px;
     text-align: left;
   }
 
-  .sheet-title {
-    color: var(--ink2);
-    font-size: 10.5px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-  }
-
-  .sheet-title::after {
-    content: " ▴" / "";
-  }
-
-  .sheet-toggle[aria-expanded="true"] .sheet-title::after {
-    content: " ▾" / "";
-  }
-
-  .settings-body {
-    display: none;
-    max-height: 60vh;
-    padding: 4px 16px 16px;
-    overflow-y: auto;
-  }
-
-  .settings[data-open] .settings-body {
-    display: flex;
-  }
+  .sheet-title { font-weight: 700; }
+  .sheet-title::after { content: " ▴" / ""; }
+  .sheet-toggle[aria-expanded="true"] .sheet-title::after { content: " ▾" / ""; }
+  .settings-body { display: none; max-height: 60vh; padding: 4px 16px 16px; overflow-y: auto; }
+  .settings[data-open] .settings-body { display: flex; }
 
   /* The appearance controls arrive here from the masthead (player.ts). */
-  .settings-body .appearance {
-    flex: none;
-    padding-top: 8px;
-    border-top: 1px dotted var(--rule);
-  }
+  .settings-body .appearance { flex: none; padding-top: 8px; border-top: 1px solid var(--line); }
 
   /* The Settings bar already says it; the legend keeps the fieldset's name for screen readers only. */
-  .legend-row {
-    justify-content: flex-end;
-  }
+  .legend-row { justify-content: flex-end; }
 
   .legend-row > span {
     position: absolute;
@@ -1582,7 +817,7 @@ output {
   }
 }
 
-/* ── 8. Footer ─────────────────────────────────────────────────────────── */
+/* ── Footer ────────────────────────────────────────────────────────────── */
 
 .sheet > footer {
   display: flex;
@@ -1590,308 +825,23 @@ output {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 0 52px;
-  padding: 16px 0 28px;
-  border-top: 1.5px solid var(--ink);
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
   color: var(--ink2);
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 14px;
 }
 
-.sheet > footer a {
-  color: var(--ink2);
-}
+.sheet > footer a { color: var(--ink2); }
+.sheet > footer a:hover { color: var(--ink); }
+.credits { flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; }
 
-.sheet > footer a:hover {
-  color: var(--ink);
-}
-
-.credits {
-  flex: 1 1 320px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* The gjed mark: 28px tall (the minimum is 24px), never stretched, alone with no typed wordmark, with clear
-   space of a quarter of its height (7px) on every side. See brand/gjed-logo-usage.md. */
-.made-by {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 0;
-}
-
-.made-by a {
-  display: block;
-  padding: 0 7px;
-}
-
-.made-by img {
-  display: block;
-  width: auto;
-  height: 28px;
-}
+/* The gjed mark: 28px tall (the minimum is 24px), never stretched, alone with no typed wordmark, with clear space
+   of a quarter of its height (7px) on every side. See brand/gjed-logo-usage.md. */
+.made-by { display: inline-flex; align-items: center; gap: 7px; padding: 7px 0; }
+.made-by a { display: block; padding: 0 7px; }
+.made-by img { display: block; width: auto; height: 28px; }
 
 /* Both marks are in the page; the one for the ground is shown. The light mark is for the light themes. */
-.made-by .mark-dark,
-:root[data-theme="dark"] .made-by .mark-light {
-  display: none;
-}
-
-:root[data-theme="dark"] .made-by .mark-dark {
-  display: block;
-}
-
-@media (max-width: 719px) {
-  .sheet > footer {
-    margin: 0 16px;
-  }
-}
-
-/* ── 9. Library: filter bar ────────────────────────────────────────────── */
-
-[hidden] {
-  display: none !important;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.filters {
-  display: grid;
-  gap: 18px;
-  padding: 26px 52px;
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.filter-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px 24px;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: 0 1 320px;
-  padding: 10px 13px;
-  border: 1.5px solid var(--ink);
-  background: var(--card);
-}
-
-.search > span[aria-hidden] {
-  color: var(--site);
-  font-size: 13px;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font-size: 15px;
-}
-
-.search:has(input:focus-visible) {
-  outline: 2px solid var(--site);
-  outline-offset: 2px;
-}
-
-.filter-status {
-  color: var(--ink2);
-  font-size: 10.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.filter-clear {
-  min-height: 30px;
-  padding: 6px 10px;
-  border: 1.5px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.filter-clear:hover {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.empty .filter-clear {
-  margin-left: 10px;
-}
-
-.filter-groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 28px;
-}
-
-.filter-group {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.filter-name {
-  min-width: 9ch;
-  color: var(--ink2);
-  font-size: 10.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.facet-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  padding: 7px 10px;
-  border: 1.5px solid var(--ink2);
-  background: transparent;
-  color: var(--ink2);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.facet-chip:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
-.facet-chip[aria-pressed="true"] {
-  border-color: var(--site);
-  background: var(--site);
-  color: var(--site-ink);
-}
-
-.facet-chip.is-zero[aria-pressed="false"] {
-  border-style: dashed;
-}
-
-.facet-count {
-  letter-spacing: 0;
-  font-weight: 700;
-}
-
-.empty {
-  padding: 40px 52px;
-  color: var(--ink2);
-}
-
-@media (max-width: 719px) {
-  .filters {
-    padding: 20px 16px;
-  }
-
-  .search {
-    flex-basis: 100%;
-  }
-
-  .filter-group {
-    flex: 1 1 100%;
-  }
-
-  .filter-name {
-    flex: 1 1 100%;
-  }
-
-  .empty {
-    padding: 28px 16px;
-  }
-}
-
-/* On a phone the chip groups fold behind a Filters button that carries the number of pressed chips. Search, the
-   count of shown exercises and Clear stay on screen. Wider screens never show the button. */
-.filter-toggle {
-  display: none;
-}
-
-@media (max-width: 600px) {
-  /* A little tighter above the first tile, so a whole tile shows on a 390 x 844 screen in Italian, whose heading is a line longer. */
-  .band {
-    gap: 12px;
-    padding: 22px 20px;
-  }
-
-  .filters {
-    gap: 12px;
-    padding: 12px 16px;
-  }
-
-  .filters + .category {
-    padding-top: 18px;
-  }
-
-  .filter-top {
-    gap: 10px 12px;
-  }
-
-  .filter-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid var(--ink);
-    background: transparent;
-    color: var(--ink);
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .filter-toggle::after {
-    content: " ▾" / "";
-    white-space: pre;
-  }
-
-  .filter-toggle[aria-expanded="true"]::after {
-    content: " ▴" / "";
-  }
-
-  .filter-toggle:focus-visible {
-    outline: 2px solid var(--site);
-    outline-offset: 2px;
-  }
-
-  .filter-badge {
-    min-width: 20px;
-    padding: 2px 6px;
-    background: var(--site);
-    color: var(--site-ink);
-    font-weight: 700;
-    letter-spacing: 0;
-    text-align: center;
-  }
-
-  .filters:not([data-open]) .filter-groups {
-    display: none;
-  }
-}
-
-@media (pointer: coarse) {
-  .facet-chip,
-  .filter-clear {
-    min-height: 44px;
-  }
-}
+.made-by .mark-dark, :root[data-theme="dark"] .made-by .mark-light { display: none; }
+:root[data-theme="dark"] .made-by .mark-dark { display: block; }
