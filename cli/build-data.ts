@@ -11,8 +11,11 @@ import type { Finding } from "./lint.js";
 /** Where `vex build-data` writes, relative to the repository root. Hugo reads it as `site.Data.exercises`. */
 export const OUTPUT = "site/data/exercises.json";
 
-/** The facets of the filter bar, in order. "Fits my range" is not here: it depends on the singer. */
-const FILTER_FACETS = ["focus", "level", "technique", "voice", "span", "length"] as const;
+/**
+ * The dropdowns of the filter bar, in order. "Fits my range" is not here: it depends on the singer. `span` is
+ * computed and carries labels in facets.yaml, but the bar does not filter on it.
+ */
+const FILTER_FACETS = ["focus", "level", "technique", "voice", "length"] as const;
 
 type Translations = Record<string, Record<string, string>>;
 

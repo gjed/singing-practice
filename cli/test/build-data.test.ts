@@ -82,9 +82,9 @@ describe("buildData", () => {
   });
 
   it("lists the filter vocabulary in the order of facets.yaml", () => {
-    expect(data.facets.map((f) => f.id)).toEqual(["focus", "level", "technique", "voice", "span", "length"]);
+    expect(data.facets.map((f) => f.id)).toEqual(["focus", "level", "technique", "voice", "length"]);
     expect(data.facets[0]?.values.map((v) => v.id)).toEqual(["warm-up", "range", "misc"]);
-    expect(data.facets[4]?.values[0]).toEqual({ id: "third", labels: { en: "Within a 3rd", it: "Entro una terza" } });
+    expect(data.facets[4]?.values[0]).toEqual({ id: "short", labels: { en: "Under 2 min", it: "Meno di 2 min" } });
   });
 
   it("carries the parameter labels of params.yaml, which the page turns into the panel's labels", () => {
