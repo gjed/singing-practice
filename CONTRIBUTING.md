@@ -96,8 +96,9 @@ files under `exercises/` for working examples.
 The **Submit to the library** button in the site's editor opens a prefilled
 GitHub issue with the exercise's `.vex` text, for a maintainer to review. It
 opens the *Exercise fix* form (`.github/ISSUE_TEMPLATE/01-exercise-fix.yml`)
-when the editor was opened with `?from=<exercise id>`, and the *New exercise*
-form (`02-new-exercise.yml`) otherwise. Nothing is sent until you submit the
+when the editor was opened with `?from=<exercise id>`, which the *Open in the
+editor* link on every exercise page does and which loads that exercise's text,
+and the *New exercise* form (`02-new-exercise.yml`) otherwise. Nothing is sent until you submit the
 issue on GitHub. An exercise whose link would pass 4000 characters, which
 GitHub's sign-in redirect cannot carry, is not prefilled: the editor says so, and you paste the text into a new issue.
 
