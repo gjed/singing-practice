@@ -352,6 +352,9 @@ other = "Nella mia estensione"
 [editor]
 other = "Editor"
 
+[openInEditor]
+other = "Apri nell'editor"
+
 [editorIntro]
 other = "Costruisci un esercizio su una griglia o scrivilo come testo. Le due viste modificano lo stesso esercizio e il pentagramma qui sotto lo suona."
 

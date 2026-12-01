@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_URL, issueLink, libraryId } from "../assets/js/submit";
+import { MAX_URL, issueLink, libraryExercise, libraryId, openingText } from "../assets/js/submit";
 
 const open = (link: ReturnType<typeof issueLink>): URL => {
   if (!link.ok) throw new Error("link too long");
@@ -16,6 +16,42 @@ describe("libraryId", () => {
     for (const search of ["", "?x=1", "?from=", "?from=range", "?from=../etc/passwd", "?from=Range/Major", "?from=a/b/c", "?from=a/b%0Ac"]) {
       expect(libraryId(search)).toBeUndefined();
     }
+  });
+});
+
+describe("libraryExercise", () => {
+  const library = { "range/major-arpeggio": "{title: Major arpeggio}\n[I] 1 3 5\n", "warmup/siren": "{title: Siren}\n" };
+
+  it("finds the source of the exercise ?from names", () => {
+    expect(libraryExercise("?from=range/major-arpeggio", library)).toEqual({ id: "range/major-arpeggio", source: library["range/major-arpeggio"] });
+    expect(libraryExercise("?x=1&from=warmup%2Fsiren", library)?.source).toBe("{title: Siren}\n");
+  });
+
+  it("ignores an id the library does not have, a malformed one and a missing one", () => {
+    for (const search of ["?from=range/unknown", "?from=constructor/x", "?from=range/major-arpeggio/", "?from=..%2Fa", "?from=", ""]) {
+      expect(libraryExercise(search, library)).toBeUndefined();
+    }
+  });
+
+  it("ignores an entry that is not text", () => {
+    expect(libraryExercise("?from=a/b", { "a/b": 1 } as unknown as Record<string, string>)).toBeUndefined();
+  });
+});
+
+describe("openingText", () => {
+  const fromLibrary = { source: "library text" };
+
+  it("opens the library exercise when there is no share link", () => {
+    expect(openingText(undefined, fromLibrary)).toBe("library text");
+  });
+
+  it("lets a share link win over ?from=", () => {
+    expect(openingText("shared text", fromLibrary)).toBe("shared text");
+    expect(openingText("", fromLibrary)).toBe("");
+  });
+
+  it("leaves the starter exercise when there is neither", () => {
+    expect(openingText(undefined, undefined)).toBeUndefined();
   });
 });
 

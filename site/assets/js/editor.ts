@@ -2,7 +2,8 @@ import { parse, print, printChord, printPattern } from "@singing-practice/engine
 import type { Exercise, ParseError, PatternItem } from "@singing-practice/engine";
 import { createPreview } from "./editor-preview";
 import { MAX_BYTES, ShareError, readShare, shareLink } from "./share";
-import { MAX_URL, issueLink, libraryId } from "./submit";
+import { MAX_URL, issueLink, libraryExercise, openingText } from "./submit";
+import type { Library } from "./submit";
 import {
   MAJOR_CHORDS,
   MINOR_CHORDS,
@@ -51,7 +52,8 @@ import { t } from "./i18n";
  * and nothing else. A link that cannot be read says so above the editor and leaves the starter exercise in place.
  *
  * The Submit button opens a prefilled GitHub issue form for the exercise (submit.ts), a fix form for a page opened
- * with `?from=<library exercise id>` and the new-exercise form otherwise.
+ * with `?from=<library exercise id>` and the new-exercise form otherwise. That page also opens the library exercise's
+ * text, from the library the page embeds, when no share link is given; the text is parsed like any other.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -740,14 +742,22 @@ export function createEditor(page: HTMLElement): Editor {
 
   // ---- submit to the library ----------------------------------------------------------------------------
 
-  // A page opened with `?from=<exercise id>` holds a library exercise, so submitting it is a fix to that exercise.
-  const fromLibrary = libraryId(location.search);
+  // A page opened with `?from=<exercise id>` holds that library exercise unless a share link says otherwise, so
+  // submitting it is a fix to that exercise. An id the library does not have is ignored.
+  const library = (): Library => {
+    try {
+      return JSON.parse(page.dataset.library ?? "{}") as Library;
+    } catch {
+      return {};
+    }
+  };
+  const fromLibrary = libraryExercise(location.search, library());
   submitButton.addEventListener("click", () => {
     if (errors.length > 0) {
       submitStatus.textContent = t("submitNeedsText");
       return;
     }
-    const link = issueLink(textarea.value, fromLibrary, exercise.title);
+    const link = issueLink(textarea.value, fromLibrary?.id, exercise.title);
     if (!link.ok) {
       submitStatus.textContent = t("submitTooLong", { length: link.length, max: MAX_URL });
       return;
@@ -766,11 +776,14 @@ export function createEditor(page: HTMLElement): Editor {
       if (mine === opening) showShareError(problemOf(error));
       return;
     }
-    if (!shared || mine !== opening) return;
+    if (mine !== opening) return;
+    const text = openingText(shared?.text, confirmReplace ? undefined : fromLibrary);
+    if (text === undefined) return;
     if (confirmReplace && textarea.value !== loaded && !window.confirm(t("shareReplace"))) return;
     selection = undefined;
-    preview.configure(shared.layer);
-    load(shared.text);
+    if (shared) preview.configure(shared.layer);
+    load(text);
+    if (!shared) return;
     const first = errors[0];
     showShareError(first ? t("shareParse", { line: first.line, column: first.column, message: first.message }) : "");
   }
