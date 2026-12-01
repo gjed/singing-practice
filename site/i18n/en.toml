@@ -572,6 +572,47 @@ other = "This exercise is too long to prefill an issue: the link would be {lengt
 [submitOpened]
 other = "GitHub opened in a new tab with your exercise. Nothing is sent until you submit the issue there."
 
+# My exercises and .vex files in the editor (site/assets/js/storage.ts, files.ts, editor.ts).
+
+[saveExercise]
+other = "Save to my exercises"
+
+[exportVex]
+other = "Export .vex"
+
+[importVex]
+other = "Import .vex"
+
+[saveNeedsText]
+other = "Fix the errors in the text before saving."
+
+[saved]
+other = "Saved “{title}” to my exercises."
+
+[saveFailed]
+other = "The browser would not store it. Nothing was saved."
+
+[saveTooLarge]
+other = "This exercise is too long to save (over {kb} KB)."
+
+[exported]
+other = "Downloaded {name}."
+
+[imported]
+other = "Opened {name}."
+
+[importTooLarge]
+other = "That file is too large to be an exercise (over {kb} KB). Nothing was opened."
+
+[importUnreadable]
+other = "The file could not be read. Nothing was opened."
+
+[importInvalid]
+other = "{name} was not opened. Line {line}, column {column}: {message}"
+
+[importReplace]
+other = "Open this file and replace the exercise you are editing? Your changes will be lost."
+
 # The app shell: the sidebar and the tab bar (layouts/_partials/nav.html, assets/js/nav.ts) and the settings page
 # (layouts/settings.html, assets/js/settings.ts). `settings` above is the player's panel heading; `settingsTitle` is the page.
 
