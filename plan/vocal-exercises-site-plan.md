@@ -323,7 +323,7 @@ The site reuses the songbooks site design as is, and a Theme dropdown recolours 
 
 ### From songbooks, unchanged
 
-- Typewriter type: Special Elite for display, Courier Prime for everything else, on a fixed px scale.
+- Type: Unbounded for display, Figtree for everything else (the redesign replaced the songbooks typewriter pair), on a fixed px scale.
 - A paper sheet on a desk, framed by a 1.5px ink border; radius 0 everywhere; hard offset shadows with 0 blur.
 - The dark masthead band on the home page, square cover tiles, uppercase letter-spaced labels and chips.
 - Light and dark variants through `data-theme`, with System following `prefers-color-scheme` (see Appearance).
