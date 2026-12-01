@@ -7,8 +7,8 @@ export { BUILT_IN_SETTINGS, defaultSettings, formatNote, paramDefault, parseNote
 export type { Direction, Settings, SettingsLayer, SettingsLayers } from "./settings.js";
 export { expand, hasRepetition, SCALES } from "./expand.js";
 export type { ChordEvent, ClickEvent, Event, GlideEvent, NoteEvent } from "./expand.js";
-export { contour, contourV2, degreePosition } from "./contour.js";
-export type { Contour, ContourV2 } from "./contour.js";
+export { contourV2, degreePosition } from "./contour.js";
+export type { ContourV2 } from "./contour.js";
 export { createPlayer, toStrudelCode } from "./strudel.js";
 export type { Player, PlayerRuntime } from "./strudel.js";
 export { loadStrudelRuntime } from "./strudel-web.js";
