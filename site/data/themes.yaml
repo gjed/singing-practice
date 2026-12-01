@@ -1,261 +1,184 @@
-# The themes. Each has a light and a dark token set over the same 12 tokens, and `site/assets/css/themes.tmpl.css`
-# renders them (as `css/themes.css`) into :root[data-palette="<id>"] and :root[data-palette="<id>"][data-theme="dark"] blocks.
-# Components read only these tokens, so adding a theme is one entry here with no CSS. Hugo fails the build
-# when an entry lacks a token or a mode.
+# The colours of the site. `neutrals` and `categories` are the same in every palette; a palette changes only the
+# four accent tokens. `site/assets/css/themes.tmpl.css` renders them (as `css/themes.css`): the neutrals and the
+# category colours into :root and :root[data-theme="dark"], and each palette's accent tokens into
+# :root[data-palette="<id>"] and :root[data-palette="<id>"][data-theme="dark"]. Components read only these tokens, so
+# adding a palette is one entry here with no CSS. Hugo fails the build when an entry lacks a token or a mode, or
+# when a category folder under exercises/ has no colours.
 #
-# Each theme has a `name` (English) and may have `name.<lang>`, such as `name.it`, for the other languages the site
-# ships; the Theme select shows the one in the page language and falls back to `name`.
+# Each value is a hex colour with its OKLCH value in the comment after it. The palette was set in OKLCH at one
+# lightness and a moderate chroma per accent, so no accent shouts and none turns muddy; hue is the only thing that
+# tells them apart.
+#
+# Each palette has a `name` (English) and may have `name.<lang>`, such as `name.it`, for the other languages the site
+# ships; the Appearance select shows the one in the page language and falls back to `name`.
 #
 # Tokens:
-#   desk, paper, card        surfaces: the page, the sheet on it, and the brightest box that sits on the sheet
-#   ink, ink2                text on those surfaces, primary and secondary
-#   rule                     hairlines and dividers only; they carry no meaning, so they are quiet
-#   site, site-ink           the theme's colour (links, focus ring), and the ink placed on a fill of it
-#   band, band-ink,          the masthead band: its fill, its text, its secondary text and its accent
-#   band-ink2, band-accent
+#   ground, surface, surface-2   the page, the cards on it, and a panel inside a card
+#   ink, ink2                    text, primary and secondary
+#   line, line-strong            hairlines and dividers, and the border of an outlined control
+#   accent                       the fill: buttons and large shapes
+#   accent-ink                   the text on an accent fill: always dark ink, never white
+#   accent-tint                  a solid colour for bands and selections, never an alpha overlay
+#   accent-strong                rings, lines, outlines and links
+#   strip, tint, stroke          per category: the session-strip segment, the pale (or deep, in dark) ground of a
+#                                thumbnail, and the line drawn on it. Rendered as --strip-<id>, --tint-<id> and
+#                                --stroke-<id>.
 #
 # Contrast every combination must keep (`npm run vex -- contrast` checks it, and the `Contrast` PR job runs it; the
-# pair table is in cli/contrast.ts): 4.5:1 for text (ink and ink2 on desk,
-# paper and card; site on paper and card; site-ink on site; band-ink, band-ink2 and band-accent on band) and
-# 3:1 for chrome (the ink border, the site colour's focus ring and band-accent's stamp border, against the
-# surface each sits on). No text sits on the desk, so site only has to reach 3:1 there.
+# pair table is in cli/contrast.ts): 4.5:1 for text (ink and ink2 on ground, surface and surface-2; ink on
+# accent-tint; accent-ink on accent; accent-strong on ground, surface, surface-2 and accent-tint) and 3:1 for each
+# category's stroke on its tint.
 #
-# Each mode may carry `accents:`, category-accent overrides keyed by category id, for when the category's own
-# colour in `exercises/<id>/category.yaml` fails on that theme and mode, or sits too close to the theme's site
-# colour (an OKLab distance under 8, times 100). A category's accent is drawn as text on the paper and the card
-# (4.5:1) and carries site-ink text on its fill (4.5:1), so every dark set overrides all five categories with a lighter shade of the same hue. The
-# overrides are written by hand, not derived: `vex contrast` fails on any accent that needs one. The same accent colours the
-# contour cover of every tile of the category.
-#
-# Light values for desk, paper, ink, site and the band come from the plan. Manuscript's dark desk, paper, ink
-# and site are drawn in the plan too. The rest are designed here: the dark variants keep each theme's hue,
-# lift the site colour to the light end of it, and put dark ink on that fill.
+# Every value comes from the Palette artboard of the redesign, with two exceptions: the dark surface-2 is not on it,
+# and was derived in the family of the dark surface (same hue and chroma, lightness 27% between the surface at 23%
+# and the line at 32%). The light surface-2 and both line-strong values are the ones the other artboards draw.
 
-default: manuscript
+default: tangerine
 
-themes:
-  - id: manuscript
-    name: Manuscript
-    name.it: Manoscritto
+# The neutrals, the same in every palette: the greys the page is built from.
+neutrals:
+  light:
+    ground: "#f2f3f6" # oklch(96.4% 0.004 271)
+    surface: "#ffffff" # oklch(100.0% 0.000 0)
+    surface-2: "#f6f7f9" # oklch(97.6% 0.003 265)
+    ink: "#1e212a" # oklch(24.9% 0.018 271)
+    ink2: "#595d68" # oklch(47.9% 0.018 270)
+    line: "#dfe1e5" # oklch(90.9% 0.006 265)
+    line-strong: "#c9ccd3" # oklch(84.5% 0.010 267)
+  dark:
+    ground: "#101115" # oklch(17.8% 0.008 274)
+    surface: "#1a1c20" # oklch(22.6% 0.008 264)
+    surface-2: "#25272b" # oklch(27.2% 0.008 264)
+    ink: "#edeef2" # oklch(94.9% 0.005 275)
+    ink2: "#abaeb6" # oklch(75.1% 0.012 270)
+    line: "#313338" # oklch(32.1% 0.009 268)
+    line-strong: "#3d4046" # oklch(37.1% 0.011 264)
+
+# The five category colours, the same in every palette. The key is the category folder under exercises/.
+categories:
+  warm-up:
     light:
-      desk: "#e9e2d3"
-      paper: "#faf6ee"
-      card: "#ffffff"
-      ink: "#2a1f1a"
-      ink2: "#6b5d52"
-      rule: "#ddd3c2"
-      site: "#8c2f39"
-      site-ink: "#faf6ee"
-      band: "#2b2320"
-      band-ink: "#f3ece2"
-      band-ink2: "#d4c8b8"
-      band-accent: "#f0a3a8"
+      strip: "#d2a061" # oklch(73.9% 0.100 72)
+      tint: "#fdf0e0" # oklch(96.1% 0.025 73)
+      stroke: "#8f5d04" # oklch(52.0% 0.110 72)
     dark:
-      desk: "#1a1512"
-      paper: "#241d19"
-      card: "#2e2520"
-      ink: "#f1e9de"
-      ink2: "#b9ab9c"
-      rule: "#3c322b"
-      site: "#f0a3a8"
-      site-ink: "#241d19"
-      band: "#120e0c"
-      band-ink: "#f3ece2"
-      band-ink2: "#d4c8b8"
-      band-accent: "#f0a3a8"
-      accents:
-        warm-up: "#d27742"
-        range: "#5d90dd"
-        agility: "#539e6e"
-        intervals: "#ac7ad1"
-        breath: "#459ba8"
-
-  - id: vermilion
-    name: Vermilion
-    name.it: Vermiglione
+      strip: "#c89b64" # oklch(71.9% 0.090 71)
+      tint: "#392b1a" # oklch(30.0% 0.035 71)
+      stroke: "#e2b57c" # oklch(80.1% 0.090 73)
+  range:
     light:
-      desk: "#f4dcd0"
-      paper: "#fff7f2"
-      card: "#ffffff"
-      ink: "#2a1512"
-      ink2: "#74514a"
-      rule: "#ecd3c8"
-      site: "#c2321a"
-      site-ink: "#fff7f2"
-      band: "#3b1410"
-      band-ink: "#fde9df"
-      band-ink2: "#e9c9bb"
-      band-accent: "#ff9b80"
-      accents:
-        warm-up: "#93430b"
+      strip: "#83adea" # oklch(74.1% 0.100 258)
+      tint: "#e8f3ff" # oklch(95.9% 0.020 250)
+      stroke: "#3f69a7" # oklch(52.0% 0.109 258)
     dark:
-      desk: "#1d100d"
-      paper: "#281814"
-      card: "#33201b"
-      ink: "#fbe9e1"
-      ink2: "#d0a99d"
-      rule: "#472923"
-      site: "#ff9b80"
-      site-ink: "#281814"
-      band: "#150806"
-      band-ink: "#fde9df"
-      band-ink2: "#e9c9bb"
-      band-accent: "#ff9b80"
-      accents:
-        warm-up: "#d17541"
-        range: "#5c8edb"
-        agility: "#529c6c"
-        intervals: "#aa79cf"
-        breath: "#4299a6"
+      strip: "#81a6dd" # oklch(71.9% 0.090 258)
+      tint: "#232e3f" # oklch(29.9% 0.035 259)
+      stroke: "#9ac0f8" # oklch(80.1% 0.090 258)
+  agility:
+    light:
+      strip: "#7cbd89" # oklch(74.1% 0.100 150)
+      tint: "#e7f7e9" # oklch(96.0% 0.025 149)
+      stroke: "#317a45" # oklch(51.9% 0.110 150)
+    dark:
+      strip: "#7bb587" # oklch(72.1% 0.090 150)
+      tint: "#213324" # oklch(30.0% 0.036 149)
+      stroke: "#94cf9f" # oklch(80.1% 0.091 150)
+  intervals:
+    light:
+      strip: "#d293c4" # oklch(74.0% 0.099 335)
+      tint: "#fdecf9" # oklch(96.0% 0.025 334)
+      stroke: "#8f4e82" # oklch(51.9% 0.111 335)
+    dark:
+      strip: "#c88fbb" # oklch(71.9% 0.090 335)
+      tint: "#392735" # oklch(30.0% 0.036 335)
+      stroke: "#e3a8d5" # oklch(80.0% 0.091 335)
+  breath:
+    light:
+      strip: "#51bcce" # oklch(74.0% 0.100 210)
+      tint: "#e0f7fb" # oklch(96.1% 0.025 209)
+      stroke: "#00798c" # oklch(53.0% 0.093 214)
+    dark:
+      strip: "#58b4c4" # oklch(72.0% 0.090 210)
+      tint: "#173337" # oklch(30.1% 0.035 208)
+      stroke: "#72cede" # oklch(80.0% 0.091 210)
 
+# The palettes: only the accent tokens change from one to the next. accent-ink is the dark ink on a fill in both modes.
+palettes:
   - id: tangerine
     name: Tangerine
     name.it: Mandarino
     light:
-      desk: "#fbd9b8"
-      paper: "#fff8ef"
-      card: "#ffffff"
-      ink: "#2b1a10"
-      ink2: "#7a5232"
-      rule: "#f0d6bd"
-      site: "#b84508"
-      site-ink: "#fff8ef"
-      band: "#4a1f08"
-      band-ink: "#fff1e2"
-      band-ink2: "#f1d3b7"
-      band-accent: "#ffb26b"
-      accents:
-        warm-up: "#8a5d00"
+      accent: "#ec9d53" # oklch(76.1% 0.130 62)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#ffecde" # oklch(95.5% 0.028 59)
+      accent-strong: "#995600" # oklch(52.0% 0.120 62)
     dark:
-      desk: "#1e1209"
-      paper: "#291a0f"
-      card: "#352214"
-      ink: "#fdeedd"
-      ink2: "#d3b293"
-      rule: "#4a3320"
-      site: "#ffb26b"
-      site-ink: "#291a0f"
-      band: "#160a03"
-      band-ink: "#fff1e2"
-      band-ink2: "#f1d3b7"
-      band-accent: "#ffb26b"
-      accents:
-        warm-up: "#d39b24"
-        range: "#5c8fdc"
-        agility: "#539d6d"
-        intervals: "#ab7ad0"
-        breath: "#439aa7"
-
-  - id: tomato
-    name: Tomato
-    name.it: Pomodoro
+      accent: "#eea563" # oklch(77.9% 0.120 62)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#3f2c1b" # oklch(31.1% 0.040 62)
+      accent-strong: "#f5b57c" # oklch(82.0% 0.104 62)
+  - id: rose
+    name: Rose
+    name.it: Rosa
     light:
-      desk: "#f7d4cb"
-      paper: "#fffaf7"
-      card: "#ffffff"
-      ink: "#2a1210"
-      ink2: "#7a4a42"
-      rule: "#f0d7d0"
-      site: "#b3261e"
-      site-ink: "#fffaf7"
-      band: "#b3261e"
-      band-ink: "#fff4ef"
-      band-ink2: "#ffdccf"
-      band-accent: "#ffd3a8"
-      accents:
-        warm-up: "#8e410b"
+      accent: "#ef91a7" # oklch(76.0% 0.116 5)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#ffe9ed" # oklch(95.3% 0.025 5)
+      accent-strong: "#9e4960" # oklch(52.0% 0.115 5)
     dark:
-      desk: "#1f100e"
-      paper: "#2a1714"
-      card: "#361e1a"
-      ink: "#ffeee8"
-      ink2: "#d6aaa1"
-      rule: "#4a2b26"
-      site: "#ff8a7e"
-      site-ink: "#2a1714"
-      band: "#8c1c16"
-      band-ink: "#fff4ef"
-      band-ink2: "#ffdccf"
-      band-accent: "#ffd3a8"
-      accents:
-        warm-up: "#d07440"
-        range: "#5b8dda"
-        agility: "#519b6b"
-        intervals: "#a978ce"
-        breath: "#4198a5"
-
-  - id: blood-orange
-    name: Blood orange
-    name.it: Arancia rossa
+      accent: "#f19aae" # oklch(77.9% 0.106 5)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#42282e" # oklch(31.1% 0.040 5)
+      accent-strong: "#f8abbc" # oklch(82.0% 0.093 5)
+  - id: meadow
+    name: Meadow
+    name.it: Prato
     light:
-      desk: "#fde0cc"
-      paper: "#fff5ec"
-      card: "#ffffff"
-      ink: "#24110b"
-      ink2: "#734a36"
-      rule: "#f2d6c3"
-      site: "#a8320c"
-      site-ink: "#fff5ec"
-      band: "#f97316"
-      band-ink: "#1a0a04"
-      band-ink2: "#3a1708"
-      band-accent: "#4a1205"
-      accents:
-        warm-up: "#8a5d00"
+      accent: "#a2c17b" # oklch(77.1% 0.100 128)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#ebf4e0" # oklch(95.5% 0.028 127)
+      accent-strong: "#587430" # oklch(52.1% 0.101 128)
     dark:
-      desk: "#1c100a"
-      paper: "#281710"
-      card: "#331f16"
-      ink: "#fdebdd"
-      ink2: "#d2ac93"
-      rule: "#4a3022"
-      site: "#ff8a4c"
-      site-ink: "#281710"
-      band: "#f97316"
-      band-ink: "#1a0a04"
-      band-ink2: "#3a1708"
-      band-accent: "#4a1205"
-      accents:
-        warm-up: "#e0b04a"
-        range: "#5b8dda"
-        agility: "#509b6b"
-        intervals: "#a978ce"
-        breath: "#4198a5"
-
-  - id: songbooks-classic
-    name: Songbooks classic
-    name.it: Songbooks classico
+      accent: "#a6c383" # oklch(78.0% 0.092 128)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#2a341e" # oklch(30.9% 0.040 128)
+      accent-strong: "#b5cf97" # oklch(82.1% 0.081 128)
+  - id: aqua
+    name: Aqua
+    name.it: Acqua
     light:
-      desk: "#dde2ee"
-      paper: "#f6f8fc"
-      card: "#ffffff"
-      ink: "#1b2338"
-      ink2: "#515a77"
-      rule: "#d3d9e6"
-      site: "#0e7c87"
-      site-ink: "#f6f8fc"
-      band: "#232c42"
-      band-ink: "#eef1f7"
-      band-ink2: "#c2c9da"
-      band-accent: "#5fd0d8"
-      accents:
-        breath: "#0b5660"
+      accent: "#6dc5c5" # oklch(76.9% 0.085 196)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#dcf6f6" # oklch(95.4% 0.027 197)
+      accent-strong: "#117878" # oklch(52.0% 0.085 195)
     dark:
-      desk: "#161d2e"
-      paper: "#212a3f"
-      card: "#28324a"
-      ink: "#eaeef7"
-      ink2: "#a3adc7"
-      rule: "#3a4560"
-      site: "#5fd0d8"
-      site-ink: "#161d2e"
-      band: "#0f1524"
-      band-ink: "#eef1f7"
-      band-ink2: "#c2c9da"
-      band-accent: "#5fd0d8"
-      accents:
-        warm-up: "#e18450"
-        range: "#6a9deb"
-        agility: "#61ab7a"
-        intervals: "#b987df"
-        breath: "#52a8b5"
+      accent: "#78c7c7" # oklch(77.9% 0.078 196)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#143737" # oklch(31.1% 0.040 195)
+      accent-strong: "#8fd2d2" # oklch(81.9% 0.068 196)
+  - id: blue
+    name: Blue
+    name.it: Blu
+    light:
+      accent: "#85a8e7" # oklch(73.0% 0.100 262)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#e6f1ff" # oklch(95.4% 0.022 254)
+      accent-strong: "#4868a2" # oklch(52.0% 0.100 262)
+    dark:
+      accent: "#97b8f3" # oklch(78.0% 0.092 262)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#253045" # oklch(30.9% 0.041 263)
+      accent-strong: "#a8c5f9" # oklch(82.0% 0.080 262)
+  - id: violet
+    name: Violet
+    name.it: Viola
+    light:
+      accent: "#b59ce3" # oklch(74.1% 0.104 300)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#f3ecff" # oklch(95.4% 0.026 303)
+      accent-strong: "#735a9c" # oklch(52.1% 0.104 300)
+    dark:
+      accent: "#c1aaec" # oklch(78.1% 0.095 300)
+      accent-ink: "#1e212a" # oklch(24.9% 0.018 271)
+      accent-tint: "#332c42" # oklch(31.1% 0.040 299)
+      accent-strong: "#ccb8f3" # oklch(81.9% 0.084 300)

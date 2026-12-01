@@ -1,6 +1,6 @@
 {{- /* Inline, so it runs before first paint and before the stylesheets apply: there is no flash of the wrong theme. The saved palette and mode come from localStorage; nothing saved is the default theme in System mode. System resolves to light or dark here, and assets/js/theme.ts keeps it live afterwards. The keys and the resolution are the same as in theme.ts. */ -}}
 {{- $ids := slice -}}
-{{- range hugo.Data.themes.themes }}{{ $ids = $ids | append .id }}{{ end -}}
+{{- range hugo.Data.themes.palettes }}{{ $ids = $ids | append .id }}{{ end -}}
 <script>
 (function () {
   var root = document.documentElement;

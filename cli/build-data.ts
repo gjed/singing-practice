@@ -20,7 +20,6 @@ export interface SiteCategory {
   id: string;
   name: string;
   description: string;
-  accent: string;
   /** `translations.name.it`, `translations.description.it`, … */
   translations: Translations;
 }
@@ -89,11 +88,11 @@ function translationsOf(map: Record<string, unknown>, bases: string[]): Translat
   return out;
 }
 
-/** Reads a category.yaml. `lint` has already checked it, so name, description and accent are all there. */
+/** Reads a category.yaml. `lint` has already checked it, so name and description are both there. */
 function loadCategory(root: string, id: string): SiteCategory {
   const fields = readYaml(root, `exercises/${id}/category.yaml`) as Record<string, string>;
-  const { name, description, accent } = fields as { name: string; description: string; accent: string };
-  return { id, name, description, accent, translations: translationsOf(fields, ["name", "description"]) };
+  const { name, description } = fields as { name: string; description: string };
+  return { id, name, description, translations: translationsOf(fields, ["name", "description"]) };
 }
 
 function sortedDirs(dir: string): string[] {

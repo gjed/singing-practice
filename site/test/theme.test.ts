@@ -39,13 +39,13 @@ describe("savedMode", () => {
 });
 
 describe("savedPalette", () => {
-  const valid = ["manuscript", "vermilion"];
+  const valid = ["tangerine", "rose"];
 
   it("reads a saved palette that exists and falls back to the default for anything else", () => {
-    expect(savedPalette(valid, "manuscript", memory({ [PALETTE_KEY]: "vermilion" }))).toBe("vermilion");
-    expect(savedPalette(valid, "manuscript", memory({ [PALETTE_KEY]: "retired" }))).toBe("manuscript");
-    expect(savedPalette(valid, "manuscript", memory())).toBe("manuscript");
-    expect(savedPalette(valid, "manuscript", refusing)).toBe("manuscript");
+    expect(savedPalette(valid, "tangerine", memory({ [PALETTE_KEY]: "rose" }))).toBe("rose");
+    expect(savedPalette(valid, "tangerine", memory({ [PALETTE_KEY]: "manuscript" }))).toBe("tangerine");
+    expect(savedPalette(valid, "tangerine", memory())).toBe("tangerine");
+    expect(savedPalette(valid, "tangerine", refusing)).toBe("tangerine");
   });
 });
 

@@ -2,65 +2,85 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkContrast, contrastRatio, oklabDistance } from "../contrast.js";
+import { checkContrast, contrastRatio } from "../contrast.js";
 import { run } from "../vex.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
 
-const LIGHT: Record<string, string> = {
-  desk: "#e9e2d3",
-  paper: "#faf6ee",
-  card: "#ffffff",
-  ink: "#2a1f1a",
-  ink2: "#6b5d52",
-  rule: "#ddd3c2",
-  site: "#8c2f39",
-  "site-ink": "#faf6ee",
-  band: "#2b2320",
-  "band-ink": "#f3ece2",
-  "band-ink2": "#d4c8b8",
-  "band-accent": "#f0a3a8",
+type Tokens = Record<string, string>;
+
+const NEUTRALS: Record<"light" | "dark", Tokens> = {
+  light: { ground: "#f2f3f6", surface: "#ffffff", "surface-2": "#f6f7f9", ink: "#1e212a", ink2: "#595d68", line: "#dfe1e5", "line-strong": "#c9ccd3" },
+  dark: { ground: "#101115", surface: "#1a1c20", "surface-2": "#25272b", ink: "#edeef2", ink2: "#abaeb6", line: "#313338", "line-strong": "#3d4046" },
 };
 
-const DARK: Record<string, string> = {
-  desk: "#1a1512",
-  paper: "#241d19",
-  card: "#2e2520",
-  ink: "#f1e9de",
-  ink2: "#b9ab9c",
-  rule: "#3c322b",
-  site: "#f0a3a8",
-  "site-ink": "#241d19",
-  band: "#120e0c",
-  "band-ink": "#f3ece2",
-  "band-ink2": "#d4c8b8",
-  "band-accent": "#f0a3a8",
+const CATEGORIES: Record<string, Record<"light" | "dark", Tokens>> = {
+  range: {
+    light: { strip: "#83adea", tint: "#e8f3ff", stroke: "#3f69a7" },
+    dark: { strip: "#81a6dd", tint: "#232e3f", stroke: "#9ac0f8" },
+  },
+  "warm-up": {
+    light: { strip: "#d2a061", tint: "#fdf0e0", stroke: "#8f5d04" },
+    dark: { strip: "#c89b64", tint: "#392b1a", stroke: "#e2b57c" },
+  },
 };
 
-const ACCENTS: Record<string, string> = { range: "#2f5fa8", "warm-up": "#a14a0c" };
-const DARK_ACCENTS: Record<string, string> = { range: "#5d90dd", "warm-up": "#d27742" };
+const ACCENTS: Record<string, Record<"light" | "dark", Tokens>> = {
+  tangerine: {
+    light: { accent: "#ec9d53", "accent-ink": "#1e212a", "accent-tint": "#ffecde", "accent-strong": "#995600" },
+    dark: { accent: "#eea563", "accent-ink": "#1e212a", "accent-tint": "#3f2c1b", "accent-strong": "#f5b57c" },
+  },
+  rose: {
+    light: { accent: "#ef91a7", "accent-ink": "#1e212a", "accent-tint": "#ffe9ed", "accent-strong": "#9e4960" },
+    dark: { accent: "#f19aae", "accent-ink": "#1e212a", "accent-tint": "#42282e", "accent-strong": "#f8abbc" },
+  },
+};
 
-function themeYaml(light: Record<string, string>, dark: Record<string, string>, darkAccents = DARK_ACCENTS): string {
-  const set = (tokens: Record<string, string>, accents?: Record<string, string>) =>
-    [
-      ...Object.entries(tokens).map(([k, v]) => `      ${k}: "${v}"`),
-      ...(accents ? ["      accents:", ...Object.entries(accents).map(([k, v]) => `        ${k}: "${v}"`)] : []),
-    ].join("\n");
-  return `default: sample\nthemes:\n  - id: sample\n    name: Sample\n    light:\n${set(light)}\n    dark:\n${set(dark, darkAccents)}\n`;
+interface Parts {
+  neutrals?: Record<"light" | "dark", Tokens>;
+  categories?: Record<string, Record<"light" | "dark", Tokens>>;
+  accents?: Record<string, Record<"light" | "dark", Tokens>>;
 }
 
-/** A scratch repository root with two categories and the given themes.yaml. */
-function scratch(name: string, themes: string): string {
+const lines = (tokens: Tokens, indent: string) => Object.entries(tokens).map(([k, v]) => `${indent}${k}: "${v}"`);
+
+function themesYaml({ neutrals = NEUTRALS, categories = CATEGORIES, accents = ACCENTS }: Parts = {}): string {
+  const modes = (sets: Record<"light" | "dark", Tokens>, indent: string) =>
+    (["light", "dark"] as const).flatMap((mode) => [`${indent}${mode}:`, ...lines(sets[mode], `${indent}  `)]);
+  return [
+    "default: tangerine",
+    "neutrals:",
+    ...modes(neutrals, "  "),
+    "categories:",
+    ...Object.entries(categories).flatMap(([id, sets]) => [`  ${id}:`, ...modes(sets, "    ")]),
+    "palettes:",
+    ...Object.entries(accents).flatMap(([id, sets]) => [`  - id: ${id}`, `    name: ${id}`, ...modes(sets, "    ")]),
+    "",
+  ].join("\n");
+}
+
+/** A scratch repository root with two category folders and the given themes.yaml. */
+function scratch(name: string, themes: string, folders = Object.keys(CATEGORIES)): string {
   const root = path.join(here, ".tmp-scratch", name);
   rmSync(root, { recursive: true, force: true });
-  for (const [id, accent] of Object.entries(ACCENTS)) {
+  for (const id of folders) {
     mkdirSync(path.join(root, "exercises", id), { recursive: true });
-    writeFileSync(path.join(root, "exercises", id, "category.yaml"), `name: ${id}\naccent: "${accent}"\n`);
+    writeFileSync(path.join(root, "exercises", id, "category.yaml"), `name: ${id}\n`);
   }
   mkdirSync(path.join(root, "site/data"), { recursive: true });
   writeFileSync(path.join(root, "site/data/themes.yaml"), themes);
   return root;
+}
+
+/** The 1-based line and column of the value `needle` appears as, the nth time (default the first). */
+function at(text: string, needle: string, nth = 1): string {
+  const found = text
+    .split("\n")
+    .map((l, i) => ({ l, i }))
+    .filter(({ l }) => l.includes(needle))[nth - 1];
+  if (!found) throw new Error(`no ${needle}`);
+  return `site/data/themes.yaml:${found.i + 1}:${found.l.indexOf(needle.slice(needle.indexOf('"'))) + 1}`;
 }
 
 function vex(root: string, argv: string[]) {
@@ -75,89 +95,114 @@ describe("colour maths", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
   });
-
-  it("measures OKLab distance times 100", () => {
-    expect(oklabDistance("#336699", "#336699")).toBe(0);
-    expect(oklabDistance("#000000", "#ffffff")).toBeCloseTo(100, 0);
-  });
 });
 
 describe("checkContrast", () => {
-  it("passes a palette that keeps every pair", () => {
-    const root = scratch("pass", themeYaml(LIGHT, DARK));
-    const { findings, minimums } = checkContrast(root);
+  it("passes palettes that keep every pair, and reports the lowest ratios", () => {
+    const { findings, minimums } = checkContrast(scratch("pass", themesYaml()));
     expect(findings).toEqual([]);
     expect(minimums.map((m) => `${m.theme} ${m.mode} ${m.kind}`)).toEqual([
-      "sample light text",
-      "sample light chrome",
-      "sample dark text",
-      "sample dark chrome",
+      "neutrals light text",
+      "neutrals dark text",
+      "categories light chrome",
+      "categories dark chrome",
+      "tangerine light text",
+      "tangerine dark text",
+      "rose light text",
+      "rose dark text",
     ]);
+    expect(minimums.find((m) => m.theme === "tangerine" && m.mode === "light")?.pair).toBe("accent-strong on accent-tint");
   });
 
-  it("flags a text pair under 4.5:1 at the token's line and column", () => {
-    const text = themeYaml({ ...LIGHT, ink2: "#857a6f" }, DARK);
-    const findings = checkContrast(scratch("text", text)).findings;
-    const line = text.split("\n").findIndex((l) => l.includes('ink2: "#857a6f"')) + 1;
-    expect(findings.map((f) => `${f.file}:${f.line}:${f.column}`)).toEqual(Array(3).fill(`site/data/themes.yaml:${line}:13`));
+  it("flags ink2 under 4.5:1 once, not once per palette, at the token's line and column", () => {
+    const text = themesYaml({ neutrals: { ...NEUTRALS, light: { ...NEUTRALS.light, ink2: "#8a8d96" } } });
+    const findings = checkContrast(scratch("ink2", text)).findings;
+    expect(findings.map((f) => `${f.file}:${f.line}:${f.column}`)).toEqual(Array(3).fill(at(text, 'ink2: "#8a8d96"')));
     expect(findings.map((f) => f.message)).toEqual([
-      expect.stringContaining("sample light: ink2 #857a6f on desk #e9e2d3 is 3.25:1, text needs 4.5:1"),
-      expect.stringContaining("on paper"),
-      expect.stringContaining("on card"),
+      expect.stringContaining("neutrals light: ink2 #8a8d96 on ground #f2f3f6 is 2.99"),
+      expect.stringContaining("on surface #ffffff"),
+      expect.stringContaining("on surface-2 #f6f7f9"),
     ]);
     expect(findings.every((f) => f.severity === "error")).toBe(true);
   });
 
-  it("flags a chrome pair under 3:1: the focus ring on the sheet, not on the desk", () => {
-    const text = themeYaml({ ...LIGHT, site: "#c9a3a8" }, DARK);
-    const findings = checkContrast(scratch("chrome", text)).findings;
-    const chrome = findings.filter((f) => f.message.includes("UI boundaries"));
-    expect(chrome.map((f) => f.message)).toEqual([
-      expect.stringContaining("sample light: site #c9a3a8 on paper #faf6ee is 2.10:1, UI boundaries need 3:1 (focus ring on the sheet)"),
-      expect.stringContaining("sample light: site #c9a3a8 on card #ffffff is 2.26:1, UI boundaries need 3:1 (focus ring around a box)"),
+  it("never allows white text on an accent fill", () => {
+    const text = themesYaml({ accents: { tangerine: { ...ACCENTS.tangerine!, light: { ...ACCENTS.tangerine!.light, "accent-ink": "#ffffff" } } } });
+    const findings = checkContrast(scratch("white", text)).findings;
+    expect(findings.map((f) => f.message)).toEqual([
+      expect.stringContaining("tangerine light: accent-ink #ffffff on accent #ec9d53 is 2.21"),
     ]);
-    expect(findings.some((f) => f.message.includes("on desk"))).toBe(false);
+    expect(findings[0]?.message).toContain("text needs 4.5:1 (text on an accent fill)");
+    expect(`${findings[0]?.file}:${findings[0]?.line}:${findings[0]?.column}`).toBe(at(text, 'accent-ink: "#ffffff"'));
   });
 
-  it("holds the progress ticks to come to 3:1 as an ink2 outline on the paper", () => {
-    const text = themeYaml({ ...LIGHT, ink2: "#a39a90" }, DARK);
-    const chrome = checkContrast(scratch("ticks", text)).findings.filter((f) => f.message.includes("UI boundaries"));
-    expect(chrome.map((f) => f.message)).toEqual([expect.stringContaining("ink2 #a39a90 on paper #faf6ee is 2.57:1")]);
+  it("holds accent-strong to 4.5:1 on the ground, the surfaces and the tint, in its own palette only", () => {
+    const text = themesYaml({ accents: { ...ACCENTS, rose: { ...ACCENTS.rose!, light: { ...ACCENTS.rose!.light, "accent-strong": "#d27a92" } } } });
+    const findings = checkContrast(scratch("strong", text)).findings;
+    expect(findings.map((f) => f.message.slice(0, f.message.indexOf(" is ")))).toEqual([
+      "rose light: accent-strong #d27a92 on ground #f2f3f6",
+      "rose light: accent-strong #d27a92 on surface #ffffff",
+      "rose light: accent-strong #d27a92 on surface-2 #f6f7f9",
+      "rose light: accent-strong #d27a92 on accent-tint #ffe9ed",
+    ]);
   });
 
-  it("flags an accent too close to the site colour, at the override when there is one", () => {
-    const text = themeYaml(LIGHT, DARK, { ...DARK_ACCENTS, range: "#f0a8ad" });
-    const findings = checkContrast(scratch("close", text)).findings;
-    const near = findings.filter((f) => f.message.includes("too close"));
-    expect(near).toHaveLength(1);
-    expect(near[0]?.message).toContain("sample dark: accent range #f0a8ad is too close to site #f0a3a8");
-    expect(near[0]?.line).toBe(text.split("\n").findIndex((l) => l.includes('range: "#f0a8ad"')) + 1);
+  it("holds ink to 4.5:1 on the accent tint", () => {
+    const text = themesYaml({ accents: { ...ACCENTS, tangerine: { ...ACCENTS.tangerine!, dark: { ...ACCENTS.tangerine!.dark, "accent-tint": "#c0c0c0" } } } });
+    const messages = checkContrast(scratch("tint", text)).findings.map((f) => f.message);
+    expect(messages.some((m) => m.startsWith("tangerine dark: ink #edeef2 on accent-tint #c0c0c0"))).toBe(true);
   });
 
-  it("checks a category with no override from its category.yaml, pointing at the mode", () => {
-    const text = themeYaml({ ...LIGHT, site: "#2f60a8" }, DARK);
-    const near = checkContrast(scratch("base", text)).findings.filter((f) => f.message.includes("too close"));
-    expect(near.map((f) => f.message)).toEqual([expect.stringContaining("sample light: accent range #2f5fa8")]);
-    expect(near[0]?.line).toBe(text.split("\n").findIndex((l) => l.includes("light:")) + 1);
+  it("holds a category stroke to 3:1 on its tint, naming the category", () => {
+    const text = themesYaml({ categories: { ...CATEGORIES, range: { ...CATEGORIES.range!, light: { ...CATEGORIES.range!.light, stroke: "#9cb8e0" } } } });
+    const findings = checkContrast(scratch("stroke", text)).findings;
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("category range light: stroke #9cb8e0 on tint #e8f3ff is 1.8");
+    expect(findings[0]?.message).toContain("UI boundaries need 3:1");
+    expect(`${findings[0]?.file}:${findings[0]?.line}:${findings[0]?.column}`).toBe(at(text, 'stroke: "#9cb8e0"'));
+  });
+
+  it("flags a token that is not a #rrggbb colour", () => {
+    const text = themesYaml({ neutrals: { ...NEUTRALS, dark: { ...NEUTRALS.dark, ink: "white" } } });
+    const findings = checkContrast(scratch("hex", text)).findings;
+    expect(findings.map((f) => f.message)).toContain("neutrals dark: token ink must be a #rrggbb colour");
+    expect(`${findings[0]?.file}:${findings[0]?.line}:${findings[0]?.column}`).toBe(at(text, 'ink: "white"'));
+  });
+
+  it("flags a category folder with no colours and colours for a folder that does not exist", () => {
+    const text = themesYaml();
+    const missing = checkContrast(scratch("missing", text, ["range", "warm-up", "agility"])).findings;
+    expect(missing.map((f) => f.message)).toEqual(["category agility has no colours under categories:"]);
+    expect(missing[0]?.line).toBe(text.split("\n").findIndex((l) => l === "categories:") + 1);
+    const extra = checkContrast(scratch("extra", text, ["range"])).findings;
+    expect(extra.map((f) => f.message)).toEqual(["categories: warm-up is not a category folder under exercises/"]);
+    expect(extra[0]?.line).toBe(text.split("\n").findIndex((l) => l === "  warm-up:") + 1);
+  });
+
+  it("asks for the three sections", () => {
+    expect(checkContrast(scratch("empty", "default: tangerine\n")).findings.map((f) => f.message)).toEqual([
+      "themes.yaml needs `neutrals:`, `categories:` and a `palettes:` list",
+    ]);
   });
 });
 
 describe("vex contrast", () => {
   it("prints annotations with --format github and exits 1", () => {
-    const root = scratch("cli", themeYaml({ ...LIGHT, ink2: "#857a6f" }, DARK));
+    const root = scratch("cli", themesYaml({ neutrals: { ...NEUTRALS, light: { ...NEUTRALS.light, ink2: "#8a8d96" } } }));
     const result = vex(root, ["contrast", "--format", "github"]);
     expect(result.code).toBe(1);
-    expect(result.lines[0]).toMatch(/^::error file=site\/data\/themes\.yaml,line=\d+,col=\d+::sample light: ink2 /);
+    expect(result.lines[0]).toMatch(/^::error file=site\/data\/themes\.yaml,line=\d+,col=\d+::neutrals light: ink2 /);
     expect(result.stderr).toContain("3 contrast problems");
   });
 
-  it("exits 0 on a clean palette and prints the lowest ratios", () => {
-    const result = vex(scratch("clean", themeYaml(LIGHT, DARK)), ["contrast"]);
+  it("exits 0 on clean palettes and prints the lowest ratios", () => {
+    const result = vex(scratch("clean", themesYaml()), ["contrast"]);
     expect(result.code).toBe(0);
-    expect(result.stderr).toContain("sample light: lowest text");
+    expect(result.stderr).toContain("tangerine light: lowest text");
+    expect(result.stderr).toContain("categories dark: lowest chrome");
   });
 
-  it("passes on the real themes", () => {
+  it("passes on the real palettes", () => {
     const result = vex(repo, ["contrast"]);
     expect(result.lines).toEqual([]);
     expect(result.code).toBe(0);

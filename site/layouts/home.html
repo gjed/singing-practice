@@ -59,7 +59,7 @@
     {{ $category := . }}
     {{ $categoryName := partial "localise.html" (dict "item" . "field" "name" "lang" $lang) }}
     {{ $categoryDescription := partial "localise.html" (dict "item" . "field" "description" "lang" $lang) }}
-    <section class="category" id="{{ .id }}" data-category style="--accent: var(--accent-{{ .id }}, {{ .accent }})">
+    <section class="category" id="{{ .id }}" data-category style="--strip: var(--strip-{{ .id }}); --tint: var(--tint-{{ .id }}); --stroke: var(--stroke-{{ .id }})">
       <h2>{{ $categoryName }}</h2>
       {{ with $categoryDescription }}<p class="category-description">{{ . }}</p>{{ end }}
       <ul class="tiles">

@@ -1,7 +1,4 @@
-# The accent colours are provisional until https://github.com/gjed/singing-practice/issues/13 settles the
-# category palette.
 name: Breath
 name.it: Respiro
 description: Sustained and pulsed notes that build breath control.
 description.it: Note tenute e pulsate che sviluppano il controllo del fiato.
-accent: "#0f7380"

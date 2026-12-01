@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildData, writeData } from "./build-data.js";
 import { buildMidi, DEFAULT_OUT, MIDI_ZIP, ZIP } from "./midi.js";
-import { checkContrast, ACCENT_MIN_DISTANCE, CHROME_MIN, TEXT_MIN } from "./contrast.js";
+import { checkContrast, CHROME_MIN, TEXT_MIN } from "./contrast.js";
 import { format, formatGithub, lint } from "./lint.js";
 import type { Finding } from "./lint.js";
 
@@ -28,9 +28,11 @@ preset, each with the exercise's own defaults at the range of the voice. ${ZIP},
 goes in --out too. It needs the zip command, writes nothing when there is a lint error, and keeps what else is
 in --out.
 
-contrast checks site/data/themes.yaml, every theme in both modes: text pairs at ${TEXT_MIN}:1, UI boundaries
-at ${CHROME_MIN}:1, and a category accent at least ${ACCENT_MIN_DISTANCE} OKLab units (x100) from the site colour.
-It prints findings like lint, the lowest ratios per theme and mode on stderr, and exits 1 on any finding.
+contrast checks site/data/themes.yaml: the neutrals, the category colours and every palette, in both modes. Text pairs
+need ${TEXT_MIN}:1 (ink on the surfaces, accent-ink on the accent fill, accent-strong on the surfaces and the tint) and
+a category's stroke on its tint needs ${CHROME_MIN}:1. It also fails when a category folder has no colours or the
+other way round.
+It prints findings like lint, the lowest ratios per palette and mode on stderr, and exits 1 on any finding.
 `;
 
 export interface Io {
