@@ -21,34 +21,39 @@
         <span class="visually-hidden">{{ i18n "searchExercises" }}</span>
         <input type="search" data-search placeholder="{{ i18n "searchPlaceholder" }}" autocomplete="off" spellcheck="false">
       </label>
-      <button type="button" class="filter-toggle" data-filters-toggle aria-expanded="false" aria-controls="filter-groups">
-        <span>{{ i18n "filters" }}</span>
-        <span class="filter-badge" data-filters-count aria-hidden="true" hidden></span>
-        <span class="visually-hidden" data-filters-active></span>
-      </button>
       <p class="filter-status" role="status" data-status></p>
-      <button type="button" class="filter-clear" data-clear hidden>{{ i18n "clearFilters" }}</button>
     </div>
-    <div class="filter-groups" id="filter-groups" data-filter-groups>
+    <div class="filter-menus" data-filter-menus>
       {{ range hugo.Data.exercises.facets }}
         {{ $facet := . }}
-        <div class="filter-group" role="group" aria-labelledby="facet-{{ .id }}" data-group="{{ .id }}">
-          <span class="filter-name" id="facet-{{ .id }}">{{ i18n (printf "facet-%s" .id) }}</span>
-          {{ range .values }}
-            <button type="button" class="facet-chip" aria-pressed="false" data-facet="{{ $facet.id }}" data-value="{{ .id }}">
-              <span>{{ or (index .labels $lang) .labels.en }}</span>
-              <span class="facet-count" data-count></span>
-            </button>
-          {{ end }}
+        {{ $name := i18n (printf "facet-%s" .id) }}
+        <div class="filter-menu" data-group="{{ .id }}">
+          <button type="button" class="filter-menu-button" aria-expanded="false" aria-controls="menu-{{ .id }}" data-menu-button>
+            <span>{{ $name }}</span>
+            <span class="filter-badge" data-menu-count aria-hidden="true" hidden></span>
+            <span class="visually-hidden" data-menu-active></span>
+            <svg class="filter-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="filter-panel" id="menu-{{ .id }}" role="group" aria-label="{{ $name }}" data-menu-panel hidden>
+            {{ range .values }}
+              <label class="filter-option">
+                <input type="checkbox" data-facet="{{ $facet.id }}" data-value="{{ .id }}">
+                <span class="filter-option-label">{{ or (index .labels $lang) .labels.en }}</span>
+                <span class="facet-count" data-count></span>
+              </label>
+            {{ end }}
+          </div>
         </div>
       {{ end }}
-      <div class="filter-group" role="group" aria-labelledby="facet-fits" data-fits-group hidden>
-        <span class="filter-name" id="facet-fits">{{ i18n "myRange" }}</span>
-        <button type="button" class="facet-chip" aria-pressed="false" data-fits>
-          <span>{{ i18n "fitsMyRange" }}</span>
-          <span class="facet-count" data-count></span>
-        </button>
-      </div>
+      <button type="button" class="filter-fits" aria-pressed="false" data-fits hidden>
+        <span class="filter-fits-box" aria-hidden="true"></span>
+        <span>{{ i18n "fitsMyRange" }}</span>
+        <span class="facet-count" data-count></span>
+      </button>
+    </div>
+    <div class="active-filters" role="group" aria-label="{{ i18n "activeFilters" }}" data-active hidden>
+      <ul class="active-chips" data-active-chips></ul>
+      <button type="button" class="filter-clear" data-clear>{{ i18n "clearFilters" }}</button>
     </div>
   </section>
   {{ $pages := dict }}

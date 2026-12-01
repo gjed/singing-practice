@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { activeCount, chipCount, emptyFilters, facetNarrows, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
+import { chipCount, emptyFilters, facetNarrows, fitsCount, fitsRange, formatHash, isActive, matches, parseHash, sanitize, toggled } from "../assets/js/filters";
 import type { FacetId, Filters, Item } from "../assets/js/filters";
 
 const item = (text: string, highest: number, facets: Partial<Record<FacetId, string[]>>, lowest = 0): Item => ({
   text,
   lowest,
   highest,
-  facets: { focus: [], level: [], technique: [], voice: ["any"], span: [], length: [], ...facets },
+  facets: { focus: [], level: [], technique: [], voice: ["any"], length: [], ...facets },
 });
 
 const items = [
@@ -81,27 +81,27 @@ describe("voice", () => {
 describe("facetNarrows", () => {
   const anyVoice = [item("A", 7, {}), item("B", 7, {})];
 
-  it("hides a group with a single non-zero value, such as voice when every exercise is any", () => {
+  it("hides a dropdown with a single non-zero value, such as voice when every exercise is any", () => {
     expect(facetNarrows(anyVoice, "voice")).toBe(false);
     expect(facetNarrows(items, "voice")).toBe(false);
   });
 
-  it("hides a group with no value at all", () => {
-    expect(facetNarrows(items, "span")).toBe(false);
+  it("hides a dropdown with no value at all", () => {
+    expect(facetNarrows(items, "length")).toBe(false);
   });
 
-  it("shows the group again once an exercise declares a second voice", () => {
+  it("shows the dropdown again once an exercise declares a second voice", () => {
     expect(facetNarrows([...anyVoice, item("C", 7, { voice: ["tenor"] })], "voice")).toBe(true);
   });
 
-  it("shows a group with two values", () => {
+  it("shows a dropdown with two values", () => {
     expect(facetNarrows(items, "level")).toBe(true);
     expect(facetNarrows(items, "focus")).toBe(true);
   });
 });
 
 describe("chipCount", () => {
-  it("counts a chip's exercises under the other facets, leaving its own facet out", () => {
+  it("counts an option's exercises under the other facets, leaving its own facet out", () => {
     const f = filters({ focus: ["range"], level: ["beginner"] });
     // level counts ignore the level filter: range exercises per level
     expect(chipCount(items, f, undefined, "level", "intermediate")).toBe(1);
@@ -111,7 +111,7 @@ describe("chipCount", () => {
     expect(chipCount(items, f, undefined, "focus", "range")).toBe(2);
   });
 
-  it("equals the visible tiles when a facet has one pressed chip and no other filter", () => {
+  it("equals the visible tiles when a facet has one selected option and no other filter", () => {
     const f = filters({ technique: ["legato"] });
     expect(chipCount(items, f, undefined, "technique", "legato")).toBe(shown(f).length);
   });
@@ -140,10 +140,14 @@ describe("hash", () => {
   it("ignores unknown keys, empty values and bad escapes", () => {
     expect(parseHash("#range&nope=1&focus=&level=%E0%A4%A")).toEqual(filters({ level: ["%E0%A4%A"] }));
   });
+
+  it("still loads a link from before the span dropdown was dropped, minus the span", () => {
+    expect(parseHash("#focus=range&span=third&fits=1")).toEqual(filters({ focus: ["range"] }, { fits: true }));
+  });
 });
 
 describe("sanitize", () => {
-  const vocabulary = { focus: new Set(["range"]), level: new Set<string>(), technique: new Set<string>(), voice: new Set<string>(), span: new Set<string>(), length: new Set<string>() };
+  const vocabulary = { focus: new Set(["range"]), level: new Set<string>(), technique: new Set<string>(), voice: new Set<string>(), length: new Set<string>() };
 
   it("drops unknown values, and fits without a saved range", () => {
     const f = filters({ focus: ["range", "nope"], level: ["beginner"] }, { fits: true, query: "x" });
@@ -153,27 +157,8 @@ describe("sanitize", () => {
 });
 
 describe("isActive", () => {
-  it("is false for released chips", () => {
+  it("is false for released options", () => {
     expect(isActive(toggled(toggled(emptyFilters(), "focus", "range"), "focus", "range"))).toBe(false);
     expect(isActive(filters({}, { query: "a" }))).toBe(true);
-  });
-});
-
-describe("activeCount", () => {
-  it("is zero with nothing pressed", () => {
-    expect(activeCount(emptyFilters())).toBe(0);
-  });
-
-  it("counts every pressed chip across facets, and Fits my range", () => {
-    expect(activeCount(filters({ focus: ["range", "agility"], level: ["beginner"] }))).toBe(3);
-    expect(activeCount(filters({ focus: ["range"] }, { fits: true }))).toBe(2);
-  });
-
-  it("does not count the search text, whose box is always on screen", () => {
-    expect(activeCount(filters({}, { query: "lip" }))).toBe(0);
-  });
-
-  it("ignores a facet whose last chip was released", () => {
-    expect(activeCount(toggled(toggled(emptyFilters(), "focus", "range"), "focus", "range"))).toBe(0);
   });
 });
