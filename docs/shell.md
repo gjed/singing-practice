@@ -29,15 +29,53 @@ carries the piano credit. The session player will use this for its focus mode.
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the saved range
-and, later, back up and restore. All of it stays on the device:
+and back up and restore. All of it stays on the device:
 
-| Setting | `localStorage` key |
-| --- | --- |
-| Language | `singing-practice.language` |
-| Colour mode | `singing-practice.mode` |
-| Accent | `singing-practice.palette` |
-| Note names | `singing-practice.noteLabels` (`letters`, `solfege` or `degrees`) |
-| My range | `singing-practice.range` |
+| Setting      | `localStorage` key                                                |
+| ------------ | ----------------------------------------------------------------- |
+| Language     | `singing-practice.language`                                       |
+| Colour mode  | `singing-practice.mode`                                           |
+| Accent       | `singing-practice.palette`                                        |
+| Note names   | `singing-practice.noteLabels` (`letters`, `solfege` or `degrees`) |
+| My range     | `singing-practice.range`                                          |
+| My exercises | `singing-practice.myExercises` (saved from the editor)            |
 
 The player and the editor start from the saved note names. The chips in the
 player change them for that page only.
+
+## Back up and restore
+
+`site/assets/js/storage.ts` lists every key above, with a check for each value
+and the backup format. "Back up my data" downloads
+`singing-practice-backup-<date>.json`:
+
+```json
+{
+  "format": "singing-practice-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "data": { "language": "it", "mode": "dark", "range": { "start": "A2", "end": "E4" } }
+}
+```
+
+The values are under the store's name, not its `localStorage` key, so the file
+does not depend on where the data is kept. "Restore from a file" checks every
+value, asks, then replaces what is stored (a store the file lacks is cleared)
+and reloads, in the file's language when the site has it. A language or accent
+this build does not ship is left out and the rest is restored. A file that is not
+JSON, is not a backup of this site, comes from a newer version, has a name no
+store has or has a value its store refuses is refused with a message and
+nothing changes.
+
+A feature that keeps something new on the device adds its key to `KEYS` and one
+entry to `STORES` in `storage.ts`; the backup, the restore and the tests then
+cover it. The keys are in `store-keys.ts`, which has no imports, so pages that run
+everywhere can use them without the engine's parser.
+
+## Exercise files
+
+The editor saves the exercise to My exercises (the `.vex` text, an id, the title
+it parsed to and the time), exports the text as `<title-slug>.vex` and imports a
+`.vex` file. An imported file is only parsed, like any other editor text: one
+with errors is refused with the parser's line and column and the editor keeps
+what it had. The library's Made by me tab will list the saved exercises.
