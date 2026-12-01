@@ -59,6 +59,14 @@
           <textarea class="ed-source" id="ed-source" data-source rows="16" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ed-source-hint ed-errors"></textarea>
           <div id="ed-errors" class="ed-errors" data-errors></div>
         </div>
+
+        <p class="controls ed-files">
+          <button type="button" class="button-secondary" data-save>{{ i18n "saveExercise" }}</button>
+          <button type="button" class="button-secondary" data-export>{{ i18n "exportVex" }}</button>
+          <button type="button" class="button-secondary" data-import>{{ i18n "importVex" }}</button>
+          <input type="file" accept=".vex" hidden data-import-file>
+        </p>
+        <p class="hint" role="status" data-files-status></p>
       </section>
 
       <section class="practice ed-preview" aria-labelledby="ed-preview-heading">

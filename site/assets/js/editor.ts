@@ -1,6 +1,7 @@
 import { parse, print, printChord, printPattern } from "@singing-practice/engine";
 import type { Exercise, ParseError, PatternItem } from "@singing-practice/engine";
 import { createPreview } from "./editor-preview";
+import { download, slugOf } from "./files";
 import { MAX_BYTES, ShareError, readShare, shareLink } from "./share";
 import { MAX_URL, issueLink, libraryExercise, openingText } from "./submit";
 import type { Library } from "./submit";
@@ -31,6 +32,7 @@ import {
 } from "./editor-model";
 import type { Layout, PlacedNote, Segment } from "./editor-model";
 import { t } from "./i18n";
+import { MAX_TEXT, saveMyExercise } from "./storage";
 
 /*
  * The editor page. One parsed Exercise is the truth, and the two tabs are views of it. The grid changes it
@@ -106,6 +108,11 @@ export function createEditor(page: HTMLElement): Editor {
   const shareField = must<HTMLInputElement>(page, "[data-share-link]");
   const submitButton = must<HTMLButtonElement>(page, "[data-submit]");
   const submitStatus = must<HTMLElement>(page, "[data-submit-status]");
+  const saveButton = must<HTMLButtonElement>(page, "[data-save]");
+  const exportButton = must<HTMLButtonElement>(page, "[data-export]");
+  const importButton = must<HTMLButtonElement>(page, "[data-import]");
+  const importInput = must<HTMLInputElement>(page, "[data-import-file]");
+  const filesStatus = must<HTMLElement>(page, "[data-files-status]");
 
   let exercise: Exercise;
   let errors: ParseError[] = [];
@@ -125,6 +132,7 @@ export function createEditor(page: HTMLElement): Editor {
     errors = [];
     shareStatus.textContent = "";
     submitStatus.textContent = "";
+    filesStatus.textContent = "";
     shareFallback.hidden = true;
     showShareError("");
     if (!fromText) textarea.value = print(next);
@@ -764,6 +772,56 @@ export function createEditor(page: HTMLElement): Editor {
     }
     submitStatus.textContent = t("submitOpened");
     window.open(link.url, "_blank", "noopener");
+  });
+
+  // ---- my exercises and .vex files ----------------------------------------------------------------------
+
+  const showFiles = (text: string): void => void (filesStatus.textContent = text);
+
+  saveButton.addEventListener("click", () => {
+    if (errors.length > 0) {
+      showFiles(t("saveNeedsText"));
+      return;
+    }
+    const saved = saveMyExercise(textarea.value);
+    if (saved.ok) showFiles(t("saved", { title: saved.exercise.title }));
+    else showFiles(saved.error === "too-large" ? t("saveTooLarge", { kb: MAX_TEXT / 1024 }) : t("saveFailed"));
+  });
+
+  exportButton.addEventListener("click", () => {
+    const name = `${slugOf(exercise.title)}.vex`;
+    download(name, textarea.value, "text/plain;charset=utf-8");
+    showFiles(t("exported", { name }));
+  });
+
+  importButton.addEventListener("click", () => importInput.click());
+
+  // The file is parsed and nothing else: text with errors is refused with the parser's message and the editor is left as it was.
+  importInput.addEventListener("change", async () => {
+    const file = importInput.files?.[0];
+    importInput.value = "";
+    if (!file) return;
+    if (file.size > MAX_TEXT) {
+      showFiles(t("importTooLarge", { kb: MAX_TEXT / 1024 }));
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      showFiles(t("importUnreadable"));
+      return;
+    }
+    const result = parse(text);
+    if (!result.ok) {
+      const first = result.errors[0];
+      showFiles(first ? t("importInvalid", { name: file.name, line: first.line, column: first.column, message: first.message }) : t("importUnreadable"));
+      return;
+    }
+    if (textarea.value !== loaded && !window.confirm(t("importReplace"))) return;
+    selection = undefined;
+    load(text);
+    showFiles(t("imported", { name: file.name }));
   });
 
   let opening = 0;

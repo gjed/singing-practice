@@ -569,6 +569,47 @@ other = "Questo esercizio è troppo lungo per precompilare una segnalazione: il 
 [submitOpened]
 other = "GitHub si è aperto in una nuova scheda con il tuo esercizio. Non viene inviato nulla finché non invii la segnalazione lì."
 
+# I miei esercizi e i file .vex nell'editor (site/assets/js/storage.ts, files.ts, editor.ts).
+
+[saveExercise]
+other = "Salva nei miei esercizi"
+
+[exportVex]
+other = "Esporta .vex"
+
+[importVex]
+other = "Importa .vex"
+
+[saveNeedsText]
+other = "Correggi gli errori nel testo prima di salvare."
+
+[saved]
+other = "«{title}» salvato nei miei esercizi."
+
+[saveFailed]
+other = "Il browser non ha voluto conservarlo. Non è stato salvato nulla."
+
+[saveTooLarge]
+other = "L'esercizio è troppo lungo per essere salvato (oltre {kb} KB)."
+
+[exported]
+other = "Scaricato {name}."
+
+[imported]
+other = "Aperto {name}."
+
+[importTooLarge]
+other = "Il file è troppo grande per essere un esercizio (oltre {kb} KB). Non è stato aperto nulla."
+
+[importUnreadable]
+other = "Non è stato possibile leggere il file. Non è stato aperto nulla."
+
+[importInvalid]
+other = "{name} non è stato aperto. Riga {line}, colonna {column}: {message}"
+
+[importReplace]
+other = "Aprire questo file e sostituire l'esercizio che stai modificando? Le tue modifiche andranno perse."
+
 # La struttura dell'app: la barra laterale e la barra a schede, e la pagina delle impostazioni.
 
 [navMain]
