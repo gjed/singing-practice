@@ -1,7 +1,4 @@
-# The accent colours are provisional until https://github.com/gjed/singing-practice/issues/13 settles the
-# category palette.
 name: Range
 name.it: Estensione
 description: Arpeggios and leaps that stretch the voice up and down.
 description.it: Arpeggi e salti che allargano la voce verso l'alto e verso il basso.
-accent: "#2f5fa8"

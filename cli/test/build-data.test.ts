@@ -36,16 +36,15 @@ describe("buildData", () => {
     expect(data.exercises.map((e) => e.id)).toEqual(["warm-up/siren", "range/first", "range/second", "misc/lonely"]);
   });
 
-  it("takes the category name, accent and translations from category.yaml", () => {
+  it("takes the category name, description and translations from category.yaml", () => {
     expect(data.categories[0]).toEqual({
       id: "warm-up",
       name: "Warm-up",
       description: "Gentle exercises.",
-      accent: "#a14a0c",
       translations: { name: { it: "Riscaldamento" }, description: {} },
     });
     expect(data.categories[1]?.translations).toEqual({ name: {}, description: { it: "Arpeggi e salti." } });
-    expect(data.categories[2]).toEqual({ id: "misc", name: "Misc", description: "Anything else.", accent: "#444444", translations: { name: {}, description: {} } });
+    expect(data.categories[2]).toEqual({ id: "misc", name: "Misc", description: "Anything else.", translations: { name: {}, description: {} } });
   });
 
   it("carries titles, facets, defaults, params and the raw source of an exercise", () => {

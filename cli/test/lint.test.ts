@@ -93,27 +93,20 @@ describe("vex lint", () => {
     });
   });
 
-  it("requires name, description and accent in category.yaml", () => {
+  it("requires name and description in category.yaml", () => {
     expect(vex(["lint", "exercises/bad-missing-key/category.yaml"])).toMatchObject({
       lines: [
         "exercises/bad-missing-key/category.yaml:1:1: error: missing description",
-        "exercises/bad-missing-key/category.yaml:1:1: error: missing accent",
       ],
       code: 1,
     });
   });
 
   it("rejects unknown keys in category.yaml, including a translation of anything but name and description", () => {
-    const known = "known: name, description, accent, name.<lang>, description.<lang>";
+    const known = "known: name, description, name.<lang>, description.<lang>";
     expect(vex(["lint", "exercises/bad-unknown-key/category.yaml"]).lines).toEqual([
-      `exercises/bad-unknown-key/category.yaml:6:1: error: unknown key "colour" (${known})`,
-      `exercises/bad-unknown-key/category.yaml:7:1: error: unknown key "title.it" (${known})`,
-    ]);
-  });
-
-  it("requires accent to be a #rrggbb colour", () => {
-    expect(vex(["lint", "exercises/bad-accent/category.yaml"]).lines).toEqual([
-      'exercises/bad-accent/category.yaml:5:9: error: accent must be a quoted #rrggbb hex colour, such as "#2e7a4c"',
+      `exercises/bad-unknown-key/category.yaml:5:1: error: unknown key "colour" (${known})`,
+      `exercises/bad-unknown-key/category.yaml:6:1: error: unknown key "title.it" (${known})`,
     ]);
   });
 
@@ -167,7 +160,6 @@ describe("vex lint", () => {
     const files = new Set(result.lines.map((l) => l.split(":")[0]));
     expect(files).toEqual(
       new Set([
-        "exercises/bad-accent/category.yaml",
         "exercises/bad-en/category.yaml",
         "exercises/bad-language/category.yaml",
         "exercises/bad-missing-key/category.yaml",
@@ -257,8 +249,7 @@ describe("vex lint", () => {
     );
     expect(vex(["lint", "--format", "github", "exercises/range/02-no-italian.vex"]).code).toBe(0);
     expect(vex(["lint", "--format", "text", "exercises/range/01-clean.vex"]).lines).toEqual([]);
-    expect(vex(["lint", "--format", "github", "exercises/bad-accent/category.yaml", "exercises/no-italian/category.yaml"]).lines).toEqual([
-      '::error file=exercises/bad-accent/category.yaml,line=5,col=9::accent must be a quoted #rrggbb hex colour, such as "#2e7a4c"',
+    expect(vex(["lint", "--format", "github", "exercises/no-italian/category.yaml"]).lines).toEqual([
       "::warning file=exercises/no-italian/category.yaml,line=1,col=1::missing name.it translation, the site falls back to English",
       "::warning file=exercises/no-italian/category.yaml,line=2,col=1::missing description.it translation, the site falls back to English",
     ]);

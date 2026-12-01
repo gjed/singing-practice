@@ -396,9 +396,8 @@ function translationKeyProblem(key: string, base: string, language: string, voca
   return undefined;
 }
 
-const ACCENT = /^#[0-9a-fA-F]{6}$/;
 const CATEGORY_TEXT = ["name", "description"] as const;
-const CATEGORY_KEYS = [...CATEGORY_TEXT, "accent"];
+const CATEGORY_KEYS: string[] = [...CATEGORY_TEXT];
 
 function lintCategoryFile(text: string | undefined, vocabulary: Vocabulary, add: Add): void {
   if (text === undefined) {
@@ -413,7 +412,7 @@ function lintCategoryFile(text: string | undefined, vocabulary: Vocabulary, add:
     add(line, column, severity, message);
   };
   if (!isMap(doc.contents)) {
-    add(1, 1, "error", "a category.yaml is a map with a name, a description and an accent");
+    add(1, 1, "error", "a category.yaml is a map with a name and a description");
     return;
   }
   const keys = new Map<string, { key: Node; value: Node | null }>();
@@ -452,13 +451,6 @@ function lintCategoryFile(text: string | undefined, vocabulary: Vocabulary, add:
         report(entry.key, "warning", `missing ${name}.${language} translation, the site falls back to English`);
       }
     }
-  }
-
-  const accent = keys.get("accent");
-  if (!accent) {
-    add(1, 1, "error", "missing accent");
-  } else if (!ACCENT.test(String(isScalar(accent.value) ? accent.value.value : ""))) {
-    report(accent.value ?? accent.key, "error", 'accent must be a quoted #rrggbb hex colour, such as "#2e7a4c"');
   }
 }
 

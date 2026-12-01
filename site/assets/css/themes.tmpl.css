@@ -1,28 +1,51 @@
-{{- /* The palette blocks, one light and one dark per theme in site/data/themes.yaml. The default theme's light block
-also answers a bare :root, so a page without the head script (no JavaScript) still has colours. */ -}}
-{{- $tokens := slice "desk" "paper" "card" "ink" "ink2" "rule" "site" "site-ink" "band" "band-ink" "band-ink2" "band-accent" -}}
+{{- /* The colour tokens from site/data/themes.yaml. The neutrals and the category colours are the same in every palette, so they are rendered once per mode, into :root and :root[data-theme="dark"]. A palette changes only its accent tokens: one light and one dark block each. The default palette's light block also answers a bare :root, so a page without the head script (no JavaScript) still has colours. */ -}}
+{{- $neutrals := slice "ground" "surface" "surface-2" "ink" "ink2" "line" "line-strong" -}}
+{{- $accents := slice "accent" "accent-ink" "accent-tint" "accent-strong" -}}
+{{- $categoryTokens := slice "strip" "tint" "stroke" -}}
 {{- $default := hugo.Data.themes.default -}}
-{{- range hugo.Data.themes.themes -}}
-  {{- $theme := . -}}
+{{- range hugo.Data.exercises.categories }}
+  {{- if not (index hugo.Data.themes.categories .id) }}{{ errorf "themes.yaml: category %q has no colours under categories:" .id }}{{ end }}
+{{- end -}}
+{{- range slice "light" "dark" -}}
+  {{- $mode := . -}}
+  {{- $set := index hugo.Data.themes.neutrals $mode -}}
+  {{- if not $set }}{{ errorf "themes.yaml: neutrals has no %s token set" $mode }}{{ end -}}
+  {{- $selector := ":root" -}}
+  {{- if eq $mode "dark" }}{{ $selector = `:root[data-theme="dark"]` }}{{ end }}
+{{ $selector | safeCSS }} {
+  color-scheme: {{ $mode }};
+  {{- range $name := $neutrals }}
+  {{- $value := index $set $name }}
+  {{- if not $value }}{{ errorf "themes.yaml: neutrals (%s) has no %q token" $mode $name }}{{ end }}
+  --{{ $name }}: {{ $value }};
+  {{- end }}
+  {{- range $id, $category := hugo.Data.themes.categories }}
+  {{- $colours := index $category $mode }}
+  {{- range $name := $categoryTokens }}
+  {{- $value := index $colours $name }}
+  {{- if not $value }}{{ errorf "themes.yaml: category %q (%s) has no %q token" $id $mode $name }}{{ end }}
+  --{{ $name }}-{{ $id }}: {{ $value }};
+  {{- end }}
+  {{- end }}
+}
+{{ end -}}
+{{- range hugo.Data.themes.palettes -}}
+  {{- $palette := . -}}
   {{- range slice "light" "dark" -}}
     {{- $mode := . -}}
-    {{- $set := index $theme $mode -}}
-    {{- if not $set }}{{ errorf "themes.yaml: theme %q has no %s token set" $theme.id $mode }}{{ end -}}
-    {{- $selector := printf `:root[data-palette="%s"]` $theme.id -}}
+    {{- $set := index $palette $mode -}}
+    {{- if not $set }}{{ errorf "themes.yaml: palette %q has no %s token set" $palette.id $mode }}{{ end -}}
+    {{- $selector := printf `:root[data-palette="%s"]` $palette.id -}}
     {{- if eq $mode "dark" -}}
       {{- $selector = printf `%s[data-theme="dark"]` $selector -}}
-    {{- else if eq $theme.id $default -}}
+    {{- else if eq $palette.id $default -}}
       {{- $selector = printf ":root,\n%s" $selector -}}
     {{- end }}
 {{ $selector | safeCSS }} {
-  color-scheme: {{ $mode }};
-  {{- range $name := $tokens }}
+  {{- range $name := $accents }}
   {{- $value := index $set $name }}
-  {{- if not $value }}{{ errorf "themes.yaml: theme %q (%s) has no %q token" $theme.id $mode $name }}{{ end }}
+  {{- if not $value }}{{ errorf "themes.yaml: palette %q (%s) has no %q token" $palette.id $mode $name }}{{ end }}
   --{{ $name }}: {{ $value }};
-  {{- end }}
-  {{- range $category, $colour := $set.accents }}
-  --accent-{{ $category }}: {{ $colour }};
   {{- end }}
 }
 {{ end -}}

@@ -11,7 +11,7 @@
     </p>
     <article
       data-player
-      style="--accent: var(--accent-{{ $category.id }}, {{ $category.accent }})"
+      style="--strip: var(--strip-{{ $category.id }}); --tint: var(--tint-{{ $category.id }}); --stroke: var(--stroke-{{ $category.id }})"
       data-source="{{ $exercise.source }}"
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
