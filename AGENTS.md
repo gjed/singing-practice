@@ -28,7 +28,7 @@ engine/                      TypeScript package, no DOM dependencies
   src/parse.ts               .vex -> Exercise AST, with line/column errors
   src/expand.ts              AST + settings -> event list
   src/strudel.ts             event list -> Strudel pattern
-  src/contour.ts             AST -> card contour line
+  src/contour.ts             AST -> notes and glides of a tile picture
   test/                      fixtures: .vex in, events JSON out
 collections/                 library collections, one YAML file each
 api/                         Lambda handlers (TypeScript, reuse engine/)
