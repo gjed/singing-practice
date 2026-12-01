@@ -753,7 +753,6 @@ output { font-size: 14px; font-weight: 600; }
   .staff.has-cue { --notes-left: 22%; }
   .cue { left: 2%; width: 18%; font-size: 12px; }
   .note { justify-content: center; padding: 0 2px; font-size: 11px; }
-  .chip { min-height: 40px; }
 
   .dock {
     position: fixed;
