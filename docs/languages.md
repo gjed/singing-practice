@@ -80,7 +80,7 @@ An exercise's `{title.it: …}` and `{description.it: …}`, a collection's
 `title.it` and `description.it`, and a category's `name.it` and
 `description.it` are used on Italian pages. When a translation is missing the
 page falls back to English, and `vex lint` warns about it without failing.
-The facet chips take their labels from `site/data/facets.yaml` in the language
+The filter dropdowns take their labels from `site/data/facets.yaml` in the language
 of the page, the `{param}` controls in the settings panel ("Scale", "Major")
 take theirs from `site/data/params.yaml`, and the accent select takes the palette
 names from `name.it` in `site/data/themes.yaml`, falling back to `name`. A
