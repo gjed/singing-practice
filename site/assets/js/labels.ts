@@ -8,6 +8,23 @@ export type LabelMode = "degrees" | "solfege" | "letters";
 /** A mode from its name in the page's strings; an unknown name is `degrees`, the mode that needs no language. */
 export const labelModeOf = (name: string): LabelMode => (name === "solfege" || name === "letters" ? name : "degrees");
 
+/** Where the settings page keeps how the singer wants notes named; the player and the editor start from it. */
+export const LABELS_KEY = "singing-practice.noteLabels";
+
+/** The saved mode, or `undefined` when none is saved, the value is unknown or the storage cannot be read. */
+export function savedLabelMode(storage?: Pick<Storage, "getItem">): LabelMode | undefined {
+  try {
+    const value = (storage ?? localStorage).getItem(LABELS_KEY);
+    return value === "degrees" || value === "solfege" || value === "letters" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The mode a page starts in: the saved one, else the one `languageDefault` (the page language's `defaultNoteLabels`) names. */
+export const startLabelMode = (languageDefault: string, storage?: Pick<Storage, "getItem">): LabelMode =>
+  savedLabelMode(storage) ?? labelModeOf(languageDefault);
+
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"] as const;
 const SOLFEGE = ["DO", "RE", "MI", "FA", "SOL", "LA", "SI"] as const;
 /** Semitones of each natural note above C, indexed like `LETTERS`. */

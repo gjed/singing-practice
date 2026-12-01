@@ -1,7 +1,7 @@
 import { defaultSettings, expand, parse, SCALES } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import type { NoteEvent } from "@singing-practice/engine";
-import { degreeLabel, eventLabel, rootLabel, rootsOf, scaleOf } from "../assets/js/labels";
+import { degreeLabel, eventLabel, LABELS_KEY, rootLabel, rootsOf, savedLabelMode, scaleOf, startLabelMode } from "../assets/js/labels";
 
 const exercise = (source: string) => {
   const result = parse(source);
@@ -131,5 +131,29 @@ describe("spelling follows the degree", () => {
     expect(rootLabel(49, "letters", minor)).toBe("C#3");
     expect(at(49, [0, 2, 3, 5, 7, 8, 10], minor, "letters")).toEqual(["C#", "D#", "E", "F#", "G#", "A", "B"]);
     expect(rootLabel(70, "letters", major)).toBe("Bb4");
+  });
+});
+
+describe("the saved note names", () => {
+  const store = (value: string | null) => ({ getItem: (key: string) => (key === LABELS_KEY ? value : null) });
+  const refusing = {
+    getItem: () => {
+      throw new Error("storage is off");
+    },
+  };
+
+  it("reads one of the three modes and nothing else", () => {
+    expect(savedLabelMode(store("solfege"))).toBe("solfege");
+    expect(savedLabelMode(store("letters"))).toBe("letters");
+    expect(savedLabelMode(store("degrees"))).toBe("degrees");
+    expect(savedLabelMode(store("roman"))).toBeUndefined();
+    expect(savedLabelMode(store(null))).toBeUndefined();
+    expect(savedLabelMode(refusing)).toBeUndefined();
+  });
+
+  it("starts a page from the saved mode, else from the page language's own", () => {
+    expect(startLabelMode("letters", store("degrees"))).toBe("degrees");
+    expect(startLabelMode("solfege", store(null))).toBe("solfege");
+    expect(startLabelMode("solfege", refusing)).toBe("solfege");
   });
 });

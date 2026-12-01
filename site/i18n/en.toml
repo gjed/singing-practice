@@ -601,3 +601,21 @@ other = "Colour mode: dark. Switch to light"
 
 [settingsTitle]
 other = "Settings"
+
+[settingsIntro]
+other = "Kept on this device. They apply to every page."
+
+[settingsNoteNames]
+other = "Note names"
+
+[settingsNoteNamesHint]
+other = "How the player and the editor name notes. The buttons in the player change it for that page only."
+
+[settingsRangeLink]
+other = "Change my range"
+
+[settingsBackup]
+other = "Back up and restore"
+
+[settingsBackupSoon]
+other = "Not available yet."

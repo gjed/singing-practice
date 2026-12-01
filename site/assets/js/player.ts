@@ -1,6 +1,6 @@
 import { createPlayer, expand, formatNote, hasRepetition, parse, toStrudelCode } from "@singing-practice/engine";
 import type { Event, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
-import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
+import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import type { LabelMode } from "./labels";
 import { t } from "./i18n";
 import { isRestart, keyBelongsTo, nudge } from "./keys";
@@ -149,8 +149,8 @@ function start(page: HTMLElement): void {
 
   const chips = new Map<Event, HTMLElement>();
   let cueBox: HTMLElement | undefined;
-  // The page language says how notes are named until a chip is pressed: solfège in Italian, letters in English.
-  let mode: LabelMode = labelModeOf(t("defaultNoteLabels"));
+  // Notes are named as the settings page says. With nothing saved the page language does: solfège in Italian, letters in English. A chip changes it for this page only.
+  let mode: LabelMode = startLabelMode(t("defaultNoteLabels"));
   for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset["labelMode"] === mode));
   let repetition = 0;
   let current: Event | undefined;

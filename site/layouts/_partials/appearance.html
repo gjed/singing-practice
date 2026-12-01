@@ -1,21 +1,17 @@
-{{- /* The language switch, the theme dropdown and the colour mode, together so a settings sheet can take the whole group (assets/js/player.ts moves `[data-appearance]` out of this wrapper on a phone). assets/js/theme.ts sets their state from what is saved and applies changes. A native select and native radios keep the keyboard, screen readers and mobile pickers working without code. On a phone the group folds behind the Appearance button: the button is hidden until theme.ts runs, so a page without scripts keeps the controls on show. */ -}}
-<div class="appearance-menu" data-appearance-menu>
-  <button type="button" class="appearance-toggle" data-appearance-toggle aria-expanded="false" aria-controls="appearance-panel" hidden>{{ i18n "appearance" }}</button>
-  <div class="appearance" id="appearance-panel" data-appearance>
-    {{ partial "language-switch.html" . }}
-    <p class="field-theme">
-      <label for="theme-select">{{ i18n "theme" }}</label>
-      <select id="theme-select" data-palette-select data-default="{{ hugo.Data.themes.default }}">
-        {{- range hugo.Data.themes.palettes }}
-        <option value="{{ .id }}"{{ if eq .id hugo.Data.themes.default }} selected{{ end }}>{{ or (index . (printf "name.%s" site.Language.Lang)) .name }}</option>
-        {{- end }}
-      </select>
-    </p>
-    <fieldset class="mode">
-      <legend>{{ i18n "colourMode" }}</legend>
-      <label><input type="radio" name="mode" value="light"><span>{{ i18n "modeLight" }}</span></label>
-      <label><input type="radio" name="mode" value="dark"><span>{{ i18n "modeDark" }}</span></label>
-      <label><input type="radio" name="mode" value="system" checked><span>{{ i18n "modeSystem" }}</span></label>
-    </fieldset>
-  </div>
+{{- /* The accent select and the colour mode, on the settings page. assets/js/theme.ts sets their state from what is saved and applies changes; it finds them through `[data-appearance]`, `[data-palette-select]` and `input[name=mode]`. A native select and native radios keep the keyboard, screen readers and mobile pickers working without code. */ -}}
+<div class="appearance" data-appearance>
+  <p class="field-theme">
+    <label for="theme-select">{{ i18n "theme" }}</label>
+    <select id="theme-select" data-palette-select>
+      {{- range hugo.Data.themes.palettes }}
+      <option value="{{ .id }}"{{ if eq .id hugo.Data.themes.default }} selected{{ end }}>{{ or (index . (printf "name.%s" site.Language.Lang)) .name }}</option>
+      {{- end }}
+    </select>
+  </p>
+  <fieldset class="mode">
+    <legend>{{ i18n "colourMode" }}</legend>
+    <label><input type="radio" name="mode" value="light"><span>{{ i18n "modeLight" }}</span></label>
+    <label><input type="radio" name="mode" value="dark"><span>{{ i18n "modeDark" }}</span></label>
+    <label><input type="radio" name="mode" value="system" checked><span>{{ i18n "modeSystem" }}</span></label>
+  </fieldset>
 </div>

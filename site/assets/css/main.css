@@ -609,7 +609,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .player-head .description { max-width: 56ch; font-size: 16px; line-height: 1.6; }
 [data-player] > .controls { grid-area: controls; }
 
-.practice, .settings, .piano, .range-form, .ed-edit, .ed-settings {
+.practice, .settings, .piano, .range-form, .ed-edit, .ed-settings, .pref {
   min-width: 0;
   padding: var(--card-pad);
   border-radius: var(--radius-xl);
@@ -989,3 +989,8 @@ output { font-size: 14px; font-weight: 600; }
 /* Both marks are in the page; the one for the ground is shown. The light mark is for the light themes. */
 .made-by .mark-dark, :root[data-theme="dark"] .made-by .mark-light { display: none; }
 :root[data-theme="dark"] .made-by .mark-dark { display: block; }
+
+/* ── Settings page ─────────────────────────────────────────────────────── */
+
+.pref { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.pref .band-link { min-height: 44px; }

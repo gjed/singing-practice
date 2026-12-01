@@ -1,0 +1,46 @@
+{{ define "main" }}
+  {{ $default := i18n "defaultNoteLabels" }}
+  <div class="page">
+    <header class="player-head">
+      <h1>{{ i18n "settingsTitle" }}</h1>
+      <p class="description">{{ i18n "settingsIntro" }}</p>
+    </header>
+
+    <section class="pref" aria-labelledby="pref-language">
+      <h2 id="pref-language" class="section-label">{{ i18n "language" }}</h2>
+      {{ partial "language-switch.html" . }}
+    </section>
+
+    <section class="pref" aria-labelledby="pref-appearance">
+      <h2 id="pref-appearance" class="section-label">{{ i18n "appearance" }}</h2>
+      {{ partial "appearance.html" . }}
+    </section>
+
+    <section class="pref" aria-labelledby="pref-labels" data-note-labels>
+      <h2 id="pref-labels" class="section-label">{{ i18n "settingsNoteNames" }}</h2>
+      <p class="hint" id="pref-labels-hint">{{ i18n "settingsNoteNamesHint" }}</p>
+      <fieldset class="mode" aria-describedby="pref-labels-hint">
+        <legend>{{ i18n "settingsNoteNames" }}</legend>
+        <label><input type="radio" name="noteLabels" value="letters" aria-label="{{ i18n "labelLetters" }}"{{ if eq $default "letters" }} checked{{ end }}><span>{{ i18n "labelChipLetters" }}</span></label>
+        <label><input type="radio" name="noteLabels" value="solfege" aria-label="{{ i18n "labelSolfege" }}"{{ if eq $default "solfege" }} checked{{ end }}><span>{{ i18n "labelChipSolfege" }}</span></label>
+        <label><input type="radio" name="noteLabels" value="degrees" aria-label="{{ i18n "labelDegrees" }}"{{ if eq $default "degrees" }} checked{{ end }}><span>{{ i18n "labelChipDegrees" }}</span></label>
+      </fieldset>
+    </section>
+
+    <section class="pref" aria-labelledby="pref-range">
+      <h2 id="pref-range" class="section-label">{{ i18n "myRange" }}</h2>
+      <p data-saved-range>{{ i18n "rangeNone" }}</p>
+      <p><a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "settingsRangeLink" }}</a></p>
+    </section>
+
+    <section class="pref" aria-labelledby="pref-backup">
+      <h2 id="pref-backup" class="section-label">{{ i18n "settingsBackup" }}</h2>
+      <p class="hint">{{ i18n "settingsBackupSoon" }}</p>
+    </section>
+
+    <div class="pref-credit">{{ partial "made-by.html" . }}</div>
+  </div>
+  {{ with resources.Get "js/settings.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}

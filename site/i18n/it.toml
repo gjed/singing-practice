@@ -597,3 +597,21 @@ other = "Modalità colore: scuro. Passa a chiaro"
 
 [settingsTitle]
 other = "Impostazioni"
+
+[settingsIntro]
+other = "Restano su questo dispositivo e valgono per tutte le pagine."
+
+[settingsNoteNames]
+other = "Nomi delle note"
+
+[settingsNoteNamesHint]
+other = "Come il lettore e l'editor chiamano le note. I pulsanti nel lettore cambiano la scelta solo per quella pagina."
+
+[settingsRangeLink]
+other = "Cambia la mia estensione"
+
+[settingsBackup]
+other = "Backup e ripristino"
+
+[settingsBackupSoon]
+other = "Non ancora disponibile."
