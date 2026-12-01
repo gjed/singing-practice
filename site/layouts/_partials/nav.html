@@ -1,0 +1,83 @@
+{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is the library); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". The Create item, the range card and the settings button belong to pages the shell always has. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
+{{- $current := .Params.nav -}}
+{{- if .IsHome }}{{ $current = "library" }}{{ end -}}
+{{- $marked := dict -}}
+{{- with $current }}{{ $marked = dict . (cond $.Params.navDeep "true" "page") }}{{ end -}}
+{{- $other := "" -}}
+{{- range .AllTranslations }}{{ if ne .Language.Lang site.Language.Lang }}{{ $other = . }}{{ end }}{{ end -}}
+<nav class="sidebar" aria-label="{{ i18n "navMain" }}">
+  <a class="brand" href="{{ "" | relLangURL }}">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="12" width="5" height="16" rx="2.5"></rect><rect x="9" y="6" width="5" height="22" rx="2.5"></rect><rect class="brand-lead" x="16" y="2" width="5" height="26" rx="2.5"></rect><rect x="23" y="9" width="5" height="19" rx="2.5"></rect></svg>
+    <span>{{ i18n "siteTitle" }}</span>
+  </a>
+
+  <ul class="nav-items">
+    {{- range hugo.Data.nav }}
+    <li>
+      <a href="{{ .path | relLangURL }}"{{ with index $marked .id }} aria-current="{{ . }}"{{ end }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ .icon }}"></path></svg>
+        <span>{{ i18n .titleKey }}</span>
+      </a>
+    </li>
+    {{- end }}
+  </ul>
+
+  <a class="nav-create" href="{{ "editor/" | relLangURL }}"{{ with index $marked "create" }} aria-current="{{ . }}"{{ end }}>
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+    {{ i18n "navCreate" }}
+  </a>
+
+  <div class="nav-foot">
+    <a class="range-card" href="{{ "my-range/" | relLangURL }}"{{ with index $marked "range" }} aria-current="{{ . }}"{{ end }}>
+      <span class="range-card-label">{{ i18n "myRange" }}</span>
+      <span class="range-card-value" data-saved-range>{{ i18n "rangeInvite" }}</span>
+    </a>
+    <div class="nav-tools">
+      {{- with $other }}
+      <a class="nav-tool nav-tool-language" href="{{ .RelPermalink }}" lang="{{ .Language.Lang }}" hreflang="{{ .Language.Lang }}" data-language="{{ .Language.Lang }}" aria-label="{{ i18n "languageSwitchTo" (dict "Current" site.Language.Label "Other" .Language.Label) }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"></path></svg>
+        <span aria-hidden="true">{{ upper site.Language.Lang }}</span>
+      </a>
+      {{- end }}
+      <button type="button" class="nav-tool" data-mode-toggle aria-label="{{ i18n "modeToDark" }}" hidden>
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg>
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      </button>
+      <a class="nav-tool" href="{{ "settings/" | relLangURL }}" aria-label="{{ i18n "settingsTitle" }}"{{ with index $marked "settings" }} aria-current="{{ . }}"{{ end }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+      </a>
+    </div>
+    {{ partial "made-by.html" . }}
+  </div>
+</nav>
+
+<nav class="tabbar" aria-label="{{ i18n "navMain" }}">
+  <ul>
+    {{- range hugo.Data.nav }}
+    <li>
+      <a href="{{ .path | relLangURL }}"{{ with index $marked .id }} aria-current="{{ . }}"{{ end }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ .icon }}"></path></svg>
+        <span>{{ i18n .titleKey }}</span>
+      </a>
+    </li>
+    {{- end }}
+    <li>
+      <a href="{{ "editor/" | relLangURL }}"{{ with index $marked "create" }} aria-current="{{ . }}"{{ end }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span>{{ i18n "navCreateShort" }}</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ "my-range/" | relLangURL }}"{{ with index $marked "range" }} aria-current="{{ . }}"{{ end }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"></path></svg>
+        <span>{{ i18n "navRangeShort" }}</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ "settings/" | relLangURL }}"{{ with index $marked "settings" }} aria-current="{{ . }}"{{ end }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+        <span>{{ i18n "settingsTitle" }}</span>
+      </a>
+    </li>
+  </ul>
+</nav>

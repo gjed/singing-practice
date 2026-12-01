@@ -1,11 +1,13 @@
 /*
- * The theme controls in the masthead: a native <select> for the palette and a Light / Dark / System radio
- * group for the mode. The choice is per device, kept in localStorage, and never goes into a link. The inline
- * script in `_partials/theme-init.html` applies it before first paint with the same keys and the same
- * resolution; this script keeps the controls in step with it and keeps System live.
+ * The theme controls: a native <select> for the palette and a Light / Dark / System radio group for the mode, both
+ * on the settings page, and the light / dark button in the sidebar, on every page. The choice is per device, kept
+ * in localStorage, and never goes into a link. The inline script in `_partials/theme-init.html` applies it before
+ * first paint with the same keys and the same resolution; this script keeps the controls in step with it and keeps
+ * System live. The valid palettes are on <body> (`data-palettes`), so a page with no select still follows a change
+ * made in another tab.
  */
 
-import { disclosure } from "./disclosure";
+import { t } from "./i18n";
 
 export const PALETTE_KEY = "singing-practice.palette";
 export const MODE_KEY = "singing-practice.mode";
@@ -55,39 +57,36 @@ export function save(key: string, value: string, storage?: Store): boolean {
   }
 }
 
-/** On a phone the group folds behind the Appearance button. The button stays hidden until this runs, so no script means no fold. */
-function fold(group: HTMLElement): void {
-  const menu = group.closest<HTMLElement>("[data-appearance-menu]");
-  const button = menu?.querySelector<HTMLButtonElement>("[data-appearance-toggle]");
-  if (!menu || !button) return;
-  disclosure(button, group, menu);
-  menu.setAttribute("data-enhanced", "");
-  button.hidden = false;
-}
-
-function start(group: HTMLElement): void {
+function start(): void {
   const root = document.documentElement;
-  const select = group.querySelector<HTMLSelectElement>("[data-palette-select]");
-  const radios = [...group.querySelectorAll<HTMLInputElement>("input[name=mode]")];
-  if (!select || radios.length === 0) return;
+  const group = document.querySelector<HTMLElement>("[data-appearance]");
+  const select = group?.querySelector<HTMLSelectElement>("[data-palette-select]") ?? null;
+  const radios = [...(group?.querySelectorAll<HTMLInputElement>("input[name=mode]") ?? [])];
+  const toggle = document.querySelector<HTMLButtonElement>("[data-mode-toggle]");
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
-  fold(group);
-
-  const palettes = [...select.options].map((option) => option.value);
-  const fallback = select.dataset.default ?? palettes[0] ?? "";
+  const palettes = (document.body.dataset["palettes"] ?? "").split(" ").filter(Boolean);
+  const fallback = document.body.dataset["defaultPalette"] ?? palettes[0] ?? "";
   let mode = savedMode();
 
   const apply = (): void => {
-    root.setAttribute("data-theme", resolveMode(mode, dark.matches));
+    const resolved = resolveMode(mode, dark.matches);
+    root.setAttribute("data-theme", resolved);
     for (const radio of radios) radio.checked = radio.value === mode;
+    toggle?.setAttribute("aria-label", t(resolved === "dark" ? "modeToLight" : "modeToDark"));
   };
 
-  select.value = savedPalette(palettes, fallback);
-  root.setAttribute("data-palette", select.value);
-  apply();
+  const applyPalette = (): void => {
+    const palette = savedPalette(palettes, fallback);
+    if (select) select.value = palette;
+    root.setAttribute("data-palette", palette);
+  };
 
-  select.addEventListener("change", () => {
+  applyPalette();
+  apply();
+  if (toggle) toggle.hidden = false;
+
+  select?.addEventListener("change", () => {
     root.setAttribute("data-palette", select.value);
     save(PALETTE_KEY, select.value);
   });
@@ -101,6 +100,13 @@ function start(group: HTMLElement): void {
     });
   }
 
+  // The button flips what is on screen: from the dark theme to Light, from the light theme to Dark, whatever System resolved to.
+  toggle?.addEventListener("click", () => {
+    mode = resolveMode(mode, dark.matches) === "dark" ? "light" : "dark";
+    save(MODE_KEY, mode);
+    apply();
+  });
+
   // System follows the operating system live. Under an explicit Light or Dark it changes nothing.
   dark.addEventListener("change", () => {
     if (mode === "system") apply();
@@ -110,11 +116,9 @@ function start(group: HTMLElement): void {
   window.addEventListener("storage", (event) => {
     if (event.key !== PALETTE_KEY && event.key !== MODE_KEY) return;
     mode = savedMode();
-    select.value = savedPalette(palettes, fallback);
-    root.setAttribute("data-palette", select.value);
+    applyPalette();
     apply();
   });
 }
 
-const group = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-appearance]");
-if (group) start(group);
+if (typeof document !== "undefined") start();

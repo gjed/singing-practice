@@ -13,7 +13,11 @@
 }
 
 @media (min-width: 1000px) {
-  .ed { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "head head" "edit settings" "preview settings"; }
+  body:not(.has-shell) .ed { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "head head" "edit settings" "preview settings"; }
+}
+
+@media (min-width: 1232px) {
+  body.has-shell .ed { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "head head" "edit settings" "preview settings"; }
 }
 
 .ed-page-head { grid-area: head; }

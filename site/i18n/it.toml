@@ -1,6 +1,6 @@
 # Every Italian string of the pages and the scripts: the same keys as en.toml, which explains how they are used.
 [siteTitle]
-other = "Esercizi di canto"
+other = "Singing Practice"
 
 [siteTagline]
 other = "Scegli un esercizio e premi Avvia. Ognuno funziona in qualsiasi tonalità."
@@ -568,3 +568,32 @@ other = "Questo esercizio è troppo lungo per precompilare una segnalazione: il 
 
 [submitOpened]
 other = "GitHub si è aperto in una nuova scheda con il tuo esercizio. Non viene inviato nulla finché non invii la segnalazione lì."
+
+# La struttura dell'app: la barra laterale e la barra a schede, e la pagina delle impostazioni.
+
+[navMain]
+other = "Principale"
+
+[navCreate]
+other = "Crea un esercizio"
+
+[navRangeShort]
+other = "Estensione"
+
+[navCreateShort]
+other = "Crea"
+
+[rangeInvite]
+other = "Imposta la tua estensione"
+
+[languageSwitchTo]
+other = "Lingua: {{ .Current }}. Passa a {{ .Other }}"
+
+[modeToDark]
+other = "Modalità colore: chiaro. Passa a scuro"
+
+[modeToLight]
+other = "Modalità colore: scuro. Passa a chiaro"
+
+[settingsTitle]
+other = "Impostazioni"

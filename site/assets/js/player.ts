@@ -342,20 +342,6 @@ function start(page: HTMLElement): void {
     setSheet(false);
     sheetToggle.focus();
   });
-  // The appearance controls live in the masthead; on a phone they move into the settings sheet. It is the one
-  // element either way, so theme.ts keeps its listeners and the saved state.
-  const appearance = document.querySelector<HTMLElement>("[data-appearance]");
-  if (appearance?.parentElement) {
-    const home = { parent: appearance.parentElement, next: appearance.nextSibling };
-    const body = must<HTMLElement>(sheet, ".settings-body");
-    const phone = window.matchMedia("(max-width: 600px)");
-    const place = () => {
-      if (phone.matches) body.insertBefore(appearance, body.querySelector(".fold"));
-      else home.parent.insertBefore(appearance, home.next);
-    };
-    phone.addEventListener("change", place);
-    place();
-  }
   document.addEventListener("click", (event) => {
     if (sheet.hasAttribute("data-open") && !sheet.contains(event.target as Node | null)) setSheet(false);
   });
