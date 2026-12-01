@@ -226,7 +226,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 }
 
 .chip[aria-pressed="true"],
-.facet-chip[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); }
+.facet-chip[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
 .facet-chip.is-zero[aria-pressed="false"] { border-style: dashed; }
 .facet-count { color: var(--ink2); font-weight: 700; }
 
