@@ -15,9 +15,9 @@
 {{- $left := cond $sample 4.0 12.0 -}}
 {{- $span := cond $sample 48.0 176.0 -}}
 {{- $room := cond $sample 12.0 60.0 -}}
-{{- $thickest := cond $sample 5.0 7.0 -}}
-{{- $thinnest := cond $sample 5.0 3.0 -}}
-{{- $tie := cond $sample 1.5 2.0 -}}
+{{- $thickest := 7.0 -}}
+{{- $thinnest := cond $sample 7.0 3.0 -}}
+{{- $tie := 2.0 -}}
 
 {{- $events := partial "tile-events.html" $contour -}}
 {{- $anyStaccato := false -}}

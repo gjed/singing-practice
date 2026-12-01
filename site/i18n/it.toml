@@ -734,3 +734,21 @@ other = "in discesa e poi in salita"
 
 [shape-weaving]
 other = "su e giù a onde"
+
+[legendTitle]
+other = "Come leggere le immagini"
+
+[legendBar]
+other = "note separate"
+
+[legendTie]
+other = "legato, unite"
+
+[legendDot]
+other = "staccato, breve"
+
+[legendSlope]
+other = "scivolo"
+
+[legendAxes]
+other = "La lunghezza è il tempo, l'altezza è l'intonazione."

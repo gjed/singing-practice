@@ -1,0 +1,17 @@
+{{- /* The one-line key to the pictures of the tiles: a sample of each mark, drawn by the same partial as the tiles, and what it means. */ -}}
+{{- $two := slice (dict "t" 0 "dur" 1 "s" 0 "staccato" false) (dict "t" 1 "dur" 1 "s" 4 "staccato" false) -}}
+{{- $dots := slice -}}
+{{- range seq 0 3 }}{{ $dots = $dots | append (dict "t" (add . .) "dur" 0.5 "s" 0 "staccato" true) }}{{ end -}}
+{{- $marks := slice
+  (dict "key" "legendBar" "contour" (dict "total" 2 "low" 0 "high" 4 "notes" $two "glides" (slice) "legato" false))
+  (dict "key" "legendTie" "contour" (dict "total" 2 "low" 0 "high" 4 "notes" $two "glides" (slice) "legato" true))
+  (dict "key" "legendDot" "contour" (dict "total" 6.5 "low" 0 "high" 0 "notes" $dots "glides" (slice) "legato" false))
+  (dict "key" "legendSlope" "contour" (dict "total" 1 "low" 0 "high" 6 "notes" (slice) "glides" (slice (dict "t" 0 "dur" 1 "from" 0 "to" 6)) "legato" false))
+-}}
+<div class="legend" role="note" aria-label="{{ i18n "legendTitle" }}">
+  <span class="legend-title">{{ i18n "legendTitle" }}</span>
+  {{ range $marks -}}
+    <span class="legend-mark">{{ partial "tile-art.html" (dict "contour" .contour "size" "sample") }}{{ i18n .key }}</span>
+  {{ end -}}
+  <span>{{ i18n "legendAxes" }}</span>
+</div>

@@ -516,6 +516,11 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .tile-art { display: block; width: 100%; height: 80px; --art: var(--stroke); }
 .art-guides { stroke: var(--art); stroke-width: 1px; opacity: 0.3; }
 .art-bar, .art-slope, .art-tie { fill: none; stroke: var(--art); stroke-linecap: round; }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 20px; color: var(--ink2); font-size: 14px; }
+.legend-title { color: var(--ink); font-weight: 600; }
+.legend-mark { display: inline-flex; align-items: center; gap: 8px; }
+.tile-art-sample { width: 56px; height: 20px; --art: var(--ink); }
 .label, .tempo { color: var(--ink2); font-size: 14px; font-weight: 600; }
 .tile-title { color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.25; text-decoration: none; }
 .tile-title::after { content: ""; position: absolute; inset: 0; }

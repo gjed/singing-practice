@@ -738,3 +738,21 @@ other = "falling then rising"
 
 [shape-weaving]
 other = "up and down in turns"
+
+[legendTitle]
+other = "How to read the pictures"
+
+[legendBar]
+other = "separate notes"
+
+[legendTie]
+other = "legato, joined"
+
+[legendDot]
+other = "staccato, short"
+
+[legendSlope]
+other = "glide"
+
+[legendAxes]
+other = "Length is time, height is pitch."
