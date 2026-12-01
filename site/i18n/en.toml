@@ -355,6 +355,9 @@ other = "Fits my range"
 [editor]
 other = "Editor"
 
+[openInEditor]
+other = "Open in the editor"
+
 [editorIntro]
 other = "Build an exercise on a grid or write it as text. Both views edit the same exercise, and the staff below plays it."
 

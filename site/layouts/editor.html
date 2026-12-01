@@ -3,6 +3,8 @@
   {{ with resources.Get "css/editor.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
   {{ end }}
+  {{ $library := dict }}
+  {{ range hugo.Data.exercises.exercises }}{{ $library = merge $library (dict .id .source) }}{{ end }}
   <div class="page">
     <p class="page-nav">
       <a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a>
@@ -14,6 +16,7 @@
       style="--accent: var(--site)"
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
+      data-library="{{ $library | jsonify }}"
     >
       <header class="player-head ed-page-head">
         <h1>{{ i18n "editor" }}</h1>

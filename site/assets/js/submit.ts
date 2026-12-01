@@ -23,6 +23,22 @@ export function libraryId(search: string): string | undefined {
   return from !== null && LIBRARY_ID.test(from) ? from : undefined;
 }
 
+/** The `.vex` source of every library exercise by id, as the editor page embeds it. */
+export type Library = Record<string, string>;
+
+/** The library exercise `?from=` names, with its source, or `undefined` when there is no `?from=`, it is not an id, or the library has no such exercise. */
+export function libraryExercise(search: string, library: Library): { id: string; source: string } | undefined {
+  const id = libraryId(search);
+  if (id === undefined || !Object.hasOwn(library, id)) return undefined;
+  const source = library[id];
+  return typeof source === "string" ? { id, source } : undefined;
+}
+
+/** The text the editor opens with: a share link wins over the library exercise, and `undefined` leaves the starter exercise. */
+export function openingText(shared: string | undefined, fromLibrary: { source: string } | undefined): string | undefined {
+  return shared ?? fromLibrary?.source;
+}
+
 export type IssueLink = { ok: true; url: string } | { ok: false; length: number };
 
 /** The link that opens the form for `text`. `ok: false` when the link would pass `MAX_URL`, with the length it would have. */
