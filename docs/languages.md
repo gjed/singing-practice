@@ -18,10 +18,10 @@ The root keeps the paths the site had when it was English only, so the
 `baseURL` and the GitHub Pages path do not change. Links on a page stay in
 its language. `/it/` is an alias that Hugo makes for the root.
 
-The language switcher is two links in the masthead, one per language, each to
-the same page in that language, with the filters and the settings kept in the
-address. On a phone it moves into the settings sheet, next to the appearance
-controls (the player moves the one element). Each page also carries
+The language switcher is two links on the settings page, one per language, each
+to the same page in that language, with the filters and the settings kept in the
+address. The sidebar has a button that does the same in one step: it links to the
+other language and shows the current one. Each page also carries
 `rel="alternate" hreflang` links to its translations.
 
 ## Which language a visitor gets

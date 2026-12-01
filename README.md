@@ -5,7 +5,7 @@
 | `plan/vocal-exercises-site-plan.md` | The full plan: `.vex` format, engine, UX, languages and appearance, facets, collections, favourites, AWS accounts, design and themes, repo layout, CI/CD, library, roadmap |
 | `design/artboards/*.dc.html`        | Design canvas sources: Library, Player, Editor, Player on a phone (night), and the orange/red palette options                                                              |
 | `design/canvas.json`                | Canvas layout                                                                                                                                                              |
-| `brand/`                            | gjed mark (light and dark) and logo-usage notes, for the "made by gjed" footer                                                                                             |
+| `brand/`                            | gjed mark (light and dark) and logo-usage notes, for the "made by gjed" credit                                                                                             |
 | `exercises/`                        | Four sample `.vex` files with facets, in the repo layout                                                                                                                   |
 | `collections/`                      | A sample library collection (`daily-warm-up.yaml`)                                                                                                                         |
 
@@ -13,6 +13,6 @@
 
 The site follows the redesign: Unbounded for headings and note names, Figtree for text, white cards on a quiet ground, corner radii of 10, 14, 20 and 24 px, pills only for actions, segmented controls and chips, and no shadows. An accent colour select with six palettes (Tangerine by default), each with a light and a dark variant, plus a Light / Dark / System control, recolours it. The palettes are in `site/data/themes.yaml`.
 
-Personal touches: melodic contours drawn as exercise covers in each category's colours, and gjed only in the footer.
+Personal touches: melodic contours drawn as exercise covers in each category's colours, and gjed only in the sidebar and on the settings page.
 
 The `.dc.html` files need the Claude Design canvas runtime to render; use them as a reference for markup and colour values.
