@@ -28,15 +28,17 @@ one. `make lint` also checks the site's UI strings: it
 fails when a key of `site/i18n/en.toml` is missing in `site/i18n/it.toml` or the
 other way round (see `docs/languages.md`).
 
-## Checking theme contrast
+## Checking palette contrast
 
-`make contrast` checks `site/data/themes.yaml`: every theme, light and dark, at
-4.5:1 for text and 3:1 for UI boundaries (the WCAG ratios), and that no category
-accent sits closer than 8 OKLab units (times 100) to the theme's site colour.
-The pairs it checks are one table in `cli/contrast.ts`, taken from how
-`site/assets/css/main.css` uses the tokens, so a new theme needs no code change.
-A finding is `file:line:column: message` at the token to change. Fix an accent
-that fails by overriding it under the mode's `accents:` in `themes.yaml`.
+`make contrast` checks `site/data/themes.yaml`: the neutrals, the category
+colours and every accent palette, light and dark, at the WCAG ratios. Text needs
+4.5:1: `ink` and `ink2` on the ground and the surfaces, `accent-ink` (always
+dark ink, never white) on the accent fill, and `accent-strong` on the ground,
+the surfaces and the tint, because it also colours links. A category's `stroke`
+needs 3:1 on its `tint`. The pairs are one table in `cli/contrast.ts`, so a new
+palette needs no code change. A finding is `file:line:column: message` at the
+token to change. A category folder under `exercises/` also needs its colours
+under `categories:` in `themes.yaml`, and the check fails without them.
 
 ## Building and previewing the site
 

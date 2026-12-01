@@ -63,8 +63,8 @@ jobs:
             echo "site=false" >> "$GITHUB_OUTPUT"
           fi
 
-          # The palette, the stylesheet that draws it, the category accents it is checked
-          # against, and the checker with its pair table.
+          # The palettes, the stylesheet that draws them, the category folders whose colours
+          # they must cover, and the checker with its pair table.
           if echo "$CHANGED" | grep -qE '^(site/data/themes\.yaml$|site/assets/css/main\.css$|exercises/[^/]+/category\.yaml$|cli/|package\.json$|package-lock\.json$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "contrast=true" >> "$GITHUB_OUTPUT"
           else
