@@ -1,7 +1,7 @@
 import { createPlayer, expand, hasRepetition } from "@singing-practice/engine";
 import type { Event, Exercise, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
 import { t } from "./i18n";
-import { eventLabel, labelModeOf, rootLabel, rootsOf, scaleOf } from "./labels";
+import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import { savedRange } from "./layers";
 import { createPanel } from "./panel";
 import { withRange } from "./share";
@@ -55,7 +55,7 @@ export function createPreview(page: HTMLElement): Preview {
   const host = must<HTMLElement>(page, "[data-settings-host]");
   const template = must<HTMLTemplateElement>(page, "[data-settings-template]");
 
-  const mode = labelModeOf(t("defaultNoteLabels"));
+  const mode = startLabelMode(t("defaultNoteLabels"));
 
   let exercise: Exercise | undefined;
   let panel: Panel | undefined;
