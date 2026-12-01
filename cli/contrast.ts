@@ -9,6 +9,9 @@ import type { Finding } from "./lint.js";
 export const TEXT_MIN = 4.5;
 export const CHROME_MIN = 3;
 
+/** The text on an accent fill in every palette and mode. White passes the ratio on a dark fill, but is never allowed. */
+export const ACCENT_INK = "#1e212a";
+
 export type Kind = "text" | "chrome";
 
 /**
@@ -39,7 +42,8 @@ const SURFACES = ["ground", "surface", "surface-2"];
  * change here.
  *
  * - ink and ink2 are the text of the page, on the ground, a card (surface) and a panel inside a card (surface-2).
- * - Text on an accent fill is always accent-ink, the dark ink, never white: a button, an active tab, a chip.
+ * - Text on an accent fill is always accent-ink, the dark ink, never white: a button, an active tab, a chip. The
+ *   ratio alone would let white through on a dark fill, so checkContrast also requires accent-ink to be ACCENT_INK.
  * - accent-strong draws rings, lines, outlines and links, and a link is text, so it reaches 4.5:1 on the ground,
  *   the surface, surface-2 and the accent-tint band it can sit on. ink is the text on that band.
  * - A category's stroke is the line drawn on its tint (a thumbnail), a graphical object that needs 3:1.
@@ -226,6 +230,10 @@ export function checkContrast(root: string): ContrastResult {
       const label = `${id} ${mode}`;
       const accents = readTokens(paletteNode.get(mode, true), ACCENT_TOKENS, label, modeKey(paletteNode, mode), report);
       const base = readTokens(neutrals.get(mode, true), NEUTRAL_TOKENS, `neutrals ${mode}`, modeKey(neutrals, mode), () => {});
+      const ink = accents.get("accent-ink");
+      if (ink !== undefined && ink.hex.toLowerCase() !== ACCENT_INK) {
+        report(ink.node, `${label}: accent-ink ${ink.hex} must be the dark ink ${ACCENT_INK}, text on an accent fill is never white`);
+      }
       checkPairs("palette", new Map([...base, ...accents]), label, { theme: id, mode }, report, minimums);
     }
   }

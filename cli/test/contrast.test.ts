@@ -130,9 +130,21 @@ describe("checkContrast", () => {
     const text = themesYaml({ accents: { tangerine: { ...ACCENTS.tangerine!, light: { ...ACCENTS.tangerine!.light, "accent-ink": "#ffffff" } } } });
     const findings = checkContrast(scratch("white", text)).findings;
     expect(findings.map((f) => f.message)).toEqual([
+      "tangerine light: accent-ink #ffffff must be the dark ink #1e212a, text on an accent fill is never white",
       expect.stringContaining("tangerine light: accent-ink #ffffff on accent #ec9d53 is 2.21"),
     ]);
-    expect(findings[0]?.message).toContain("text needs 4.5:1 (text on an accent fill)");
+    expect(findings[1]?.message).toContain("text needs 4.5:1 (text on an accent fill)");
+    for (const f of findings) expect(`${f.file}:${f.line}:${f.column}`).toBe(at(text, 'accent-ink: "#ffffff"'));
+  });
+
+  it("rejects white text on a dark accent fill, where it would pass the ratio", () => {
+    const dark = { ...ACCENTS.tangerine!, dark: { ...ACCENTS.tangerine!.dark, accent: "#2f5fa8", "accent-ink": "#ffffff" } };
+    const text = themesYaml({ accents: { tangerine: dark } });
+    expect(contrastRatio("#ffffff", "#2f5fa8")).toBeGreaterThan(4.5);
+    const findings = checkContrast(scratch("white-dark", text)).findings;
+    expect(findings.map((f) => f.message)).toEqual([
+      "tangerine dark: accent-ink #ffffff must be the dark ink #1e212a, text on an accent fill is never white",
+    ]);
     expect(`${findings[0]?.file}:${findings[0]?.line}:${findings[0]?.column}`).toBe(at(text, 'accent-ink: "#ffffff"'));
   });
 
