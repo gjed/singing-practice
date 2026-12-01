@@ -1,0 +1,29 @@
+# The items of the sidebar and the tab bar, in order (layouts/_partials/nav.html). A phase that adds a page adds an
+# entry here and nothing else: the artboards' Today, Plan, Progress and Studio take their icons from the commented
+# lines below.
+#
+#   id       what a page names in its `nav` front matter to mark this item as its own
+#   titleKey the key of the label in site/i18n/<lang>.toml
+#   path     the page under the language root; empty is the home page
+#   icon     the `d` of one 24 x 24 stroked path
+#
+# - id: today
+#   titleKey: today
+#   path: ""
+#   icon: M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z
+# - id: plan
+#   titleKey: plan
+#   path: plan/
+#   icon: M4 6h16v14H4zM4 10h16M9 3v5M15 3v5
+# - id: progress
+#   titleKey: progress
+#   path: progress/
+#   icon: M4 19 L10 13 L14 16 L20 7M15 7h5v5
+# - id: studio
+#   titleKey: studio
+#   path: studio/
+#   icon: M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4
+- id: library
+  titleKey: library
+  path: ""
+  icon: M4 4h5v16H4zM11 4h5v16h-5zM18 6l2 .5-3 14-2-.5z

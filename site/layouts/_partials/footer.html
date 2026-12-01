@@ -1,4 +1,4 @@
-{{/* Shown on every page: the piano samples need this credit wherever they can play (see static/samples/piano/ATTRIBUTION.md). The release version comes from HUGO_RELEASE_VERSION, set only by the release workflow; a local build shows none. The gjed mark appears here and nowhere else, on its own with no typed wordmark (brand/gjed-logo-usage.md); the light mark (gjed-mark.svg) is for a light ground and the dark one (gjed-mark-dark.svg) for a dark ground, so both are rendered and the CSS shows the one that matches :root[data-theme]. */}}
+{{/* Shown on every page: the piano samples need this credit wherever they can play (see static/samples/piano/ATTRIBUTION.md). The release version comes from HUGO_RELEASE_VERSION, set only by the release workflow; a local build shows none. The gjed credit is in the sidebar and on the settings page (made-by.html). */}}
 {{ $piano := printf `<a href="https://archive.org/details/SalamanderGrandPianoV3" rel="noopener">%s</a>` (i18n "pianoName") | safeHTML }}
 {{ $licence := printf `<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">%s</a>` (i18n "pianoLicence") | safeHTML }}
 <footer>
@@ -6,14 +6,4 @@
     <p>{{ i18n "pianoCredit" (dict "Piano" $piano "Licence" $licence) | safeHTML }}</p>
     {{ with getenv "HUGO_RELEASE_VERSION" }}<p class="version">{{ . }}</p>{{ end }}
   </div>
-  {{ $light := resources.Get "brand/gjed-mark.svg" }}
-  {{ $dark := resources.Get "brand/gjed-mark-dark.svg" }}
-  {{ if and $light $dark }}
-  <p class="made-by">
-    {{ i18n "madeBy" }}
-    <a href="https://github.com/gjed" rel="noopener" aria-label="{{ i18n "madeBy" }} gjed"><img class="mark-light" src="{{ $light.RelPermalink }}" alt="" width="28" height="28"><img class="mark-dark" src="{{ $dark.RelPermalink }}" alt="" width="28" height="28"></a>
-  </p>
-  {{ else }}
-  {{ errorf "brand/gjed-mark.svg and brand/gjed-mark-dark.svg are both needed: the footer credit shows one on each ground" }}
-  {{ end }}
 </footer>

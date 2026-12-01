@@ -3,7 +3,7 @@
 # placeholder that the page or the script fills in. Every key must exist in every site/i18n/*.toml: `vex lint`
 # fails when one is missing.
 [siteTitle]
-other = "Vocal exercises"
+other = "Singing Practice"
 
 [siteTagline]
 other = "Pick an exercise and press play. Each one runs in any key."
@@ -571,3 +571,33 @@ other = "This exercise is too long to prefill an issue: the link would be {lengt
 
 [submitOpened]
 other = "GitHub opened in a new tab with your exercise. Nothing is sent until you submit the issue there."
+
+# The app shell: the sidebar and the tab bar (layouts/_partials/nav.html, assets/js/nav.ts) and the settings page
+# (layouts/settings.html, assets/js/settings.ts). `settings` above is the player's panel heading; `settingsTitle` is the page.
+
+[navMain]
+other = "Main"
+
+[navCreate]
+other = "Create an exercise"
+
+[navRangeShort]
+other = "My range"
+
+[navCreateShort]
+other = "Create"
+
+[rangeInvite]
+other = "Set your range"
+
+[languageSwitchTo]
+other = "Language: {{ .Current }}. Switch to {{ .Other }}"
+
+[modeToDark]
+other = "Colour mode: light. Switch to dark"
+
+[modeToLight]
+other = "Colour mode: dark. Switch to light"
+
+[settingsTitle]
+other = "Settings"

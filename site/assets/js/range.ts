@@ -7,6 +7,12 @@ import { SAVED_RANGE_KEY } from "./layers";
  * facet: `loadRange` is the one place that says whether a stored range is usable.
  */
 
+/** Fired on `document` after this page saves or forgets the range, so the sidebar's range card follows (nav.ts). A change in another tab arrives as a `storage` event. */
+export const RANGE_CHANGED = "singing-practice:range";
+const announce = (): void => {
+  if (typeof document !== "undefined") document.dispatchEvent(new Event(RANGE_CHANGED));
+};
+
 /** A usable range: note names in the stored form (sharps only) and their MIDI numbers, `low` not above `high`. */
 export interface MyRange {
   start: string;
@@ -70,6 +76,7 @@ export function saveRange(
   } catch {
     return { ok: false, error: "storage" };
   }
+  announce();
   return check;
 }
 
@@ -77,6 +84,7 @@ export function saveRange(
 export function clearRange(storage?: Pick<Storage, "removeItem">): boolean {
   try {
     (storage ?? localStorage).removeItem(SAVED_RANGE_KEY);
+    announce();
     return true;
   } catch {
     return false;

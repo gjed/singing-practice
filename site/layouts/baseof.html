@@ -1,3 +1,5 @@
+{{- $shell := true }}{{ if isset .Params "shell" }}{{ $shell = .Params.shell }}{{ end -}}
+{{- $palettes := slice }}{{ range hugo.Data.themes.palettes }}{{ $palettes = $palettes | append .id }}{{ end -}}
 <!DOCTYPE html>
 <html lang="{{ site.Language.Lang }}">
 <head>
@@ -19,16 +21,17 @@
   <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
   {{ end }}
 </head>
-<body>
+<body{{ if $shell }} class="has-shell"{{ end }} data-palettes="{{ delimit $palettes " " }}" data-default-palette="{{ hugo.Data.themes.default }}">
+  {{- /* The shell is the sidebar and the tab bar. A page opts out with `shell: false` in its front matter, as the session player's focus mode will; the nav comes before the page so the Tab order is the nav, then the content. */}}
+  {{ if $shell }}{{ partial "nav.html" . }}{{ end }}
   <div class="sheet">
-    <header class="masthead">
-      <a class="brand" href="{{ "" | relLangURL }}">{{ i18n "siteTitle" }}</a>
-      {{ partial "appearance.html" . }}
-    </header>
     {{ partial "strings.html" . }}
-    {{- /* Not deferred: it sets the controls from what is saved, and must do so before the page below is painted. */}}
+    {{- /* Deferred, so it can set the controls on the settings page too; the inline script in theme-init.html has already set the theme before the first paint, so only the state of the controls follows it. */}}
     {{ with resources.Get "js/theme.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
-    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+    {{ end }}
+    {{ with resources.Get "js/nav.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
     {{ end }}
     <main>
       {{ block "main" . }}{{ end }}
