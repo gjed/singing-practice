@@ -22,7 +22,7 @@ From the plan ("Repository layout and data model"). Directories other than
 ```text
 exercises/
   <category>/
-    category.yaml            name, description, accent colour
+    category.yaml            name, description (its colours are in site/data/themes.yaml)
     NN-exercise-slug.vex     two-digit prefix sets order, kebab-case slug
 engine/                      TypeScript package, no DOM dependencies
   src/parse.ts               .vex -> Exercise AST, with line/column errors

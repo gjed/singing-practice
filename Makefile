@@ -19,7 +19,7 @@ typecheck: node_modules
 lint: node_modules
 	$(NPM) run --silent vex -- lint $(FILES)
 
-# Check the contrast of every theme in site/data/themes.yaml, in both modes.
+# Check the contrast of the neutrals, the category colours and every palette in site/data/themes.yaml, in both modes.
 contrast: node_modules
 	$(NPM) run --silent vex -- contrast
 
