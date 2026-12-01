@@ -111,7 +111,7 @@ side by side. Under it the settings are a
 bottom sheet: the Settings bar shows the range, the tempo and the direction, and
 opens the panel upwards. The bar is a button with `aria-expanded`, so Enter and
 Space open and close it; Escape closes it and returns the focus to the bar, and
-so does a click outside it. The language switcher, the Theme select and the Light, Dark and System
+so does a click outside it. The language switcher, the accent select and the Light, Dark and System
 control move from the masthead into the sheet at this width, and back above it:
 the player moves the one element, so nothing is duplicated.
 
