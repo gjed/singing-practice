@@ -82,12 +82,9 @@
             data-highest="{{ .computed.highest }}"
             data-text="{{ $title }} {{ $description }}"
           >
-            {{ with .contour }}
-              <svg class="cover" viewBox="0 0 100 {{ .height }}" aria-hidden="true" focusable="false" preserveAspectRatio="none">
-                <g class="cover-staff">{{ range .lines }}<line x1="6" x2="94" y1="{{ . }}" y2="{{ . }}"/>{{ end }}</g>
-                <path class="cover-line" d="{{ .path }}"/>
-              </svg>
-            {{ end }}
+            <div class="tile-art-box">
+              {{ partial "tile-art.html" (dict "contour" .contour "label" (partial "tile-label.html" (dict "contour" .contour))) }}
+            </div>
             <span class="label">{{ $categoryName }}{{ with $level }} · {{ . }}{{ end }}</span>
             <a class="tile-title" href="{{ $page.RelPermalink }}">{{ $title }}</a>
             {{ with $description }}<span class="description">{{ . }}</span>{{ end }}

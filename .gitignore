@@ -2,6 +2,7 @@ node_modules/
 dist/
 engine/test/.tmp-scratch/
 cli/test/.tmp-scratch/
+site/test/.tmp-scratch/
 site/data/exercises.json
 site/public/
 site/resources/

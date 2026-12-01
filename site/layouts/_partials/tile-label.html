@@ -1,0 +1,47 @@
+{{- /* The accessible name of the picture of a tile, such as "Legato, rising then falling": how it is sung, then the shape of the melody, in the page language. `.contour` is the ContourV2 of the exercise.
+
+How it is sung: "glide" when the pattern has only glides, "legato" when the technique is legato, a lip trill or a siren, "staccato" when any note is a staccato dot, otherwise "separate" notes. When a pattern with notes also has a glide, the name says so: "legato with a glide".
+
+The shape is read from the pitches in the order they are sung, with a repeated pitch counted once: one pitch is "level"; one direction is "rising" or "falling"; one turn is "rising-falling" or "falling-rising"; more turns are "weaving". */ -}}
+{{- $contour := .contour -}}
+{{- $artic := "separate" -}}
+{{- if and (eq (len $contour.notes) 0) (gt (len $contour.glides) 0) -}}
+  {{- $artic = "glide" -}}
+{{- else if $contour.legato -}}
+  {{- $artic = "legato" -}}
+{{- else -}}
+  {{- range $contour.notes }}{{ if .staccato }}{{ $artic = "staccato" }}{{ end }}{{ end -}}
+{{- end -}}
+
+{{- $pitches := slice -}}
+{{- range partial "tile-events.html" $contour -}}
+  {{- $sung := slice .s -}}
+  {{- if eq .kind "glide" }}{{ $sung = slice .from .to }}{{ end -}}
+  {{- range $sung -}}
+    {{- if or (eq (len $pitches) 0) (ne . (index $pitches (sub (len $pitches) 1))) }}{{ $pitches = $pitches | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $first := 0 -}}
+{{- $last := 0 -}}
+{{- $turns := 0 -}}
+{{- range $i, $pitch := $pitches -}}
+  {{- if gt $i 0 -}}
+    {{- $direction := cond (gt $pitch (index $pitches (sub $i 1))) 1 -1 -}}
+    {{- if eq $first 0 }}{{ $first = $direction }}{{ else if ne $direction $last }}{{ $turns = add $turns 1 }}{{ end -}}
+    {{- $last = $direction -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $shape := "level" -}}
+{{- if eq $turns 0 -}}
+  {{- if eq $first 1 }}{{ $shape = "rising" }}{{ else if eq $first -1 }}{{ $shape = "falling" }}{{ end -}}
+{{- else if eq $turns 1 -}}
+  {{- $shape = cond (eq $first 1) "rising-falling" "falling-rising" -}}
+{{- else -}}
+  {{- $shape = "weaving" -}}
+{{- end -}}
+
+{{- if and (gt (len $contour.glides) 0) (ne $artic "glide") }}{{ $artic = printf "%s-glide" $artic }}{{ end -}}
+
+{{- return printf "%s, %s" (i18n (printf "artic-%s" $artic)) (i18n (printf "shape-%s" $shape)) -}}

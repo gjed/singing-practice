@@ -158,3 +158,8 @@ jobs:
 
       - name: Build the site
         run: make site
+
+      - name: Check the tile pictures
+        env:
+          REQUIRE_HUGO: "1"
+        run: npm test --workspace site -- tiles
