@@ -1,0 +1,100 @@
+import { download } from "./files";
+import { t } from "./i18n";
+import { applyBackup, checkBackup, createBackup } from "./storage";
+import type { Context, RestoreError } from "./storage";
+
+/*
+ * Back up and restore, on the settings page. "Back up my data" downloads one JSON file of everything the site keeps
+ * on this device (storage.ts). "Restore" reads such a file, checks every value of it, asks, and only then replaces
+ * what is stored and reloads; a file that fails any check is refused and nothing changes. Nothing in the file is
+ * evaluated: it is parsed as JSON and each value is checked against its store.
+ */
+
+const MAX_BYTES = 8 * 1024 * 1024;
+
+function must<T extends Element>(parent: ParentNode, selector: string): T {
+  const element = parent.querySelector<T>(selector);
+  if (!element) throw new Error(`backup markup is missing ${selector}`);
+  return element;
+}
+
+const dateOf = (now: Date): string => now.toISOString().slice(0, 10);
+
+const problem = (error: RestoreError, name: string | undefined): string => {
+  switch (error) {
+    case "format":
+      return t("restoreFormat");
+    case "newer":
+      return t("restoreNewer");
+    case "unknown-key":
+      return t("restoreUnknownKey", { name: name ?? "" });
+    case "invalid":
+      return t("restoreInvalid", { name: name ?? "" });
+    case "storage":
+      return t("restoreStorage");
+    default:
+      return t("restoreMalformed");
+  }
+};
+
+function start(section: HTMLElement): void {
+  const backupButton = must<HTMLButtonElement>(section, "[data-backup]");
+  const restoreButton = must<HTMLButtonElement>(section, "[data-restore]");
+  const fileInput = must<HTMLInputElement>(section, "[data-restore-file]");
+  const status = must<HTMLElement>(section, "[data-backup-status]");
+
+  const languageLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-language-switch] a[data-language]")];
+  const context = (): Context => ({
+    languages: languageLinks.map((link) => link.dataset["language"] ?? ""),
+    palettes: (document.body.dataset["palettes"] ?? "").split(" ").filter(Boolean),
+  });
+
+  const show = (text: string): void => void (status.textContent = text);
+
+  backupButton.addEventListener("click", () => {
+    const now = new Date();
+    const name = `singing-practice-backup-${dateOf(now)}.json`;
+    download(name, `${JSON.stringify(createBackup(now), null, 2)}\n`, "application/json");
+    show(t("backupDone", { name }));
+  });
+
+  restoreButton.addEventListener("click", () => fileInput.click());
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file) return;
+    show("");
+    if (file.size > MAX_BYTES) {
+      show(t("restoreTooLarge", { mb: MAX_BYTES / (1024 * 1024) }));
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      show(t("restoreUnreadable"));
+      return;
+    }
+    const checked = checkBackup(text, context());
+    if (!checked.ok) {
+      show(problem(checked.error, checked.name));
+      return;
+    }
+    if (!window.confirm(t("restoreConfirm"))) return;
+    const applied = applyBackup(checked.data);
+    if (!applied.ok) {
+      show(t("restoreStorage"));
+      return;
+    }
+    show(t("restoreDone"));
+    // The language the backup holds may not be this page's: go to the same page in it, or reload this one.
+    const language = checked.data["language"];
+    const link = languageLinks.find((candidate) => candidate.dataset["language"] === language);
+    if (link && language !== document.documentElement.lang) location.href = link.href;
+    else location.reload();
+  });
+}
+
+const section = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-backup-section]");
+if (section) start(section);

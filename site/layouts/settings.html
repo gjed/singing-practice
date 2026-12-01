@@ -33,14 +33,22 @@
       <p><a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "settingsRangeLink" }}</a></p>
     </section>
 
-    <section class="pref" aria-labelledby="pref-backup">
+    <section class="pref" aria-labelledby="pref-backup" data-backup-section>
       <h2 id="pref-backup" class="section-label">{{ i18n "settingsBackup" }}</h2>
-      <p class="hint">{{ i18n "settingsBackupSoon" }}</p>
+      <p class="hint">{{ i18n "settingsBackupHint" }}</p>
+      <p class="controls">
+        <button type="button" class="button-secondary" data-backup>{{ i18n "backupButton" }}</button>
+        <button type="button" class="button-secondary" data-restore>{{ i18n "restoreButton" }}</button>
+        <input type="file" accept="application/json,.json" hidden data-restore-file>
+      </p>
+      <p class="hint" role="status" data-backup-status></p>
     </section>
 
     <div class="pref-credit">{{ partial "made-by.html" . }}</div>
   </div>
-  {{ with resources.Get "js/settings.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  {{ range slice "js/settings.ts" "js/backup.ts" }}
+  {{ with resources.Get . | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
   {{ end }}
 {{ end }}

@@ -1,5 +1,6 @@
 import { VOICES, expand, formatNote, hasRepetition, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Exercise, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
+import { KEYS } from "./store-keys";
 
 /*
  * The two layers of the resolution order that come from the browser rather than from the panel: the URL
@@ -8,7 +9,7 @@ import type { Exercise, Settings, SettingsLayer, SettingsLayers } from "@singing
  */
 
 /** The `localStorage` key of the saved range: JSON like `{"start":"A2","end":"E4"}`. The UI that sets it is separate. */
-export const SAVED_RANGE_KEY = "singing-practice.range";
+export const SAVED_RANGE_KEY = KEYS.range;
 
 /**
  * The URL layer from a query string, `?tempo=90&start=A2&scale=minor`. The first value of a key wins. A `+` in a

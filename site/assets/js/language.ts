@@ -1,10 +1,12 @@
+import { KEYS } from "./store-keys";
+
 /*
  * Which language a visitor's first page is in. language-init.ts runs these in the page head, before first paint; they
  * are plain functions of their arguments so the rules can be tested.
  */
 
 /** The localStorage key of the language the visitor chose or was given on a first visit. */
-export const STORAGE_KEY = "singing-practice.language";
+export const STORAGE_KEY = KEYS.language;
 
 /**
  * The language to show: the stored one when the site ships it, else the first of the browser's languages, in the order

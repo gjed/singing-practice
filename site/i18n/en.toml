@@ -617,5 +617,44 @@ other = "Change my range"
 [settingsBackup]
 other = "Back up and restore"
 
-[settingsBackupSoon]
-other = "Not available yet."
+[settingsBackupHint]
+other = "Your language, colours, note names, range and saved exercises, in one file you can restore on another device. Restoring replaces what this device holds now."
+
+[backupButton]
+other = "Back up my data"
+
+[restoreButton]
+other = "Restore from a file"
+
+[backupDone]
+other = "Backup downloaded as {name}."
+
+[restoreConfirm]
+other = "Replace everything this site keeps on this device with the contents of this backup? What is stored now will be lost."
+
+[restoreDone]
+other = "Restored. Reloading the page."
+
+[restoreTooLarge]
+other = "That file is too large to be a backup (over {mb} MB). Nothing was changed."
+
+[restoreUnreadable]
+other = "The file could not be read. Nothing was changed."
+
+[restoreMalformed]
+other = "That is not a readable backup file. Nothing was changed."
+
+[restoreFormat]
+other = "That file is not a backup from this site. Nothing was changed."
+
+[restoreNewer]
+other = "That backup was made by a newer version of the site than this one. Open the newer version and restore it there. Nothing was changed."
+
+[restoreUnknownKey]
+other = "That backup holds “{name}”, which this version of the site does not know. Nothing was changed."
+
+[restoreInvalid]
+other = "The “{name}” in that backup is not valid. Nothing was changed."
+
+[restoreStorage]
+other = "The browser would not store the backup. Nothing was changed."

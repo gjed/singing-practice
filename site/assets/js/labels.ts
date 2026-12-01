@@ -1,5 +1,6 @@
 import { degreePosition, SCALES } from "@singing-practice/engine";
 import type { Event, Settings } from "@singing-practice/engine";
+import { KEYS } from "./store-keys";
 
 export { degreePosition };
 
@@ -9,7 +10,7 @@ export type LabelMode = "degrees" | "solfege" | "letters";
 export const labelModeOf = (name: string): LabelMode => (name === "solfege" || name === "letters" ? name : "degrees");
 
 /** Where the settings page keeps how the singer wants notes named; the player and the editor start from it. */
-export const LABELS_KEY = "singing-practice.noteLabels";
+export const LABELS_KEY = KEYS.noteLabels;
 
 /** The saved mode, or `undefined` when none is saved, the value is unknown or the storage cannot be read. */
 export function savedLabelMode(storage?: Pick<Storage, "getItem">): LabelMode | undefined {

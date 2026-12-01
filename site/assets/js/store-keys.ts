@@ -1,0 +1,9 @@
+/** Every `singing-practice.*` localStorage key, and nothing else, so that any page can import them for free. What a key holds is described in storage.ts. */
+export const KEYS = {
+  language: "singing-practice.language",
+  mode: "singing-practice.mode",
+  palette: "singing-practice.palette",
+  range: "singing-practice.range",
+  noteLabels: "singing-practice.noteLabels",
+  myExercises: "singing-practice.myExercises",
+} as const;
