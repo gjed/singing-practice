@@ -52,8 +52,8 @@ The code is licensed under AGPL-3.0 (`LICENSE`). The gjed branding under
 `brand/` is proprietary and not covered by the AGPL. The piano samples under
 `site/static/samples/` are CC BY 3.0 (credit in
 `site/static/samples/piano/ATTRIBUTION.md`) and not covered by the AGPL. The fonts
-under `site/static/fonts/` are Unbounded and Figtree (both SIL OFL 1.1),
-with their licence files beside them, and not covered by the AGPL.
+under `site/static/fonts/` are Figtree (SIL OFL 1.1),
+with its licence file beside it, and not covered by the AGPL.
 
 ## Security
 
