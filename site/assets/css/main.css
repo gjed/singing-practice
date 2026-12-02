@@ -769,14 +769,23 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   font-size: 15px;
 }
 
-.now { display: flex; align-items: baseline; gap: 22px; }
-.roots { display: flex; align-items: baseline; gap: 22px; min-height: 84px; font-family: var(--font-text); }
-.root { min-width: 64px; text-align: center; }
-.root-current { font-size: 80px; font-weight: 600; line-height: 1; }
-.root-previous, .root-next { color: var(--ink2); font-size: 26px; font-weight: 600; }
-.vowel { font: italic 400 30px/1.2 var(--font-text); }
-.vowel-inline { margin-left: auto; }
-.vowel-row { display: none; }
+.practice-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.sing-on { font-size: 17px; }
+.sing-on:has([data-vowel]:empty) { visibility: hidden; }
+.vowel { font: italic 600 22px/1.2 var(--font-text); }
+.run-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+/* The stage: the starting-note ladder beside the pattern. The ladder is the starting notes a Step apart, highest
+   first, the current one large. Rows keep their height when a note is missing, so the current one never moves. */
+.stage { display: flex; align-items: center; gap: 28px; }
+.ladder-box { flex: 0 0 184px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pattern { flex: 1; min-width: 0; }
+.ladder { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ladder-row { display: flex; align-items: center; color: var(--ink2); font-weight: 600; white-space: nowrap; }
+.ladder-far { height: 24px; font-size: 18px; }
+.ladder-near { height: 30px; font-size: 22px; }
+.ladder-current { height: 60px; color: var(--ink); font-size: 56px; font-weight: 700; line-height: 1; }
+.ladder-status { color: var(--ink2); font-size: 14px; }
 
 /* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come an outline. */
 .progress { display: flex; align-items: flex-end; gap: 3px; }
@@ -1061,10 +1070,14 @@ output { font-size: 14px; font-weight: 600; }
   .session-bar .star { order: 1; margin-left: auto; }
   .session-strip { order: 2; flex-basis: 100%; }
 
-  .now { justify-content: center; }
-  .vowel-inline { display: none; }
-  .vowel-row { display: flex; align-items: baseline; justify-content: space-between; }
-  .vowel-row .vowel { font-size: 26px; }
+  /* The ladder is a row of three on a phone, lowest first, with the starting note large in the middle. */
+  .stage { flex-direction: column; align-items: stretch; gap: 14px; }
+  .ladder-box { flex: none; align-items: center; }
+  .ladder { flex-direction: row-reverse; justify-content: center; align-items: center; gap: 12px; }
+  .ladder-far { display: none; }
+  .ladder-row { justify-content: center; min-width: 72px; }
+  .ladder-near { font-size: 20px; }
+  .ladder-current { min-width: 120px; font-size: 52px; }
   .tick { height: 8px; }
   .tick[data-state="current"] { height: 16px; }
   .staff { --pad: 22px; --box: 28px; --notes-left: 4%; --notes-right: 4%; height: 220px; }

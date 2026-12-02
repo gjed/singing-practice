@@ -216,9 +216,6 @@ other = "Frecce sinistra e destra: sposta tutta l'estensione di un semitono in g
 [keyScope]
 other = "Se un campo di un modulo ha il focus, i tasti agiscono su quel campo. Su un pulsante o un link, Spazio lo preme."
 
-[currentRoot]
-other = "Tonica"
-
 [notes]
 other = "Note di questa ripetizione"
 
@@ -237,15 +234,21 @@ other = "{time} rimanenti"
 [exerciseOf]
 other = "esercizio {n} di {total}"
 
+[singOn]
+other = "Sulla vocale"
+
+[startingNote]
+other = "Nota di partenza"
+
+[ladderStatus]
+other = "Nota di partenza {note}, giro {n} di {total}"
+
 [runProgress]
 other = "Avanzamento"
 
 # {n} is the repetition being sung and {total} the number of repetitions in the run.
 [runPosition]
 other = "{n} di {total}"
-
-[vowel]
-other = "Vocale"
 
 [cue]
 other = "Guida"

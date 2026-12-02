@@ -219,9 +219,6 @@ other = "Left and right arrows: move the whole range down or up a semitone."
 [keyScope]
 other = "While a form field has focus, the keys work on that field instead. On a button or a link, Space presses it."
 
-[currentRoot]
-other = "Root"
-
 [notes]
 other = "Notes of this repetition"
 
@@ -240,15 +237,21 @@ other = "{time} left"
 [exerciseOf]
 other = "exercise {n} of {total}"
 
+[singOn]
+other = "Sing on"
+
+[startingNote]
+other = "Starting note"
+
+[ladderStatus]
+other = "Starting note {note}, run {n} of {total}"
+
 [runProgress]
 other = "Run progress"
 
 # {n} is the repetition being sung and {total} the number of repetitions in the run.
 [runPosition]
 other = "{n} of {total}"
-
-[vowel]
-other = "Vowel"
 
 [cue]
 other = "Cue"
