@@ -243,6 +243,15 @@ other = "Nota di partenza"
 [ladderStatus]
 other = "Nota di partenza {note}, giro {n} di {total}"
 
+[settingFrom]
+other = "Da"
+
+[settingTo]
+other = "A"
+
+[moreOptions]
+other = "Altre opzioni"
+
 [runProgress]
 other = "Avanzamento"
 
@@ -272,7 +281,7 @@ other = "Impossibile avviare il suono. Controlla la console e riprova."
 other = "Nessuna ripetizione rientra nell'estensione attuale. Allarga l'estensione o alza la nota più acuta."
 
 [rangeTooNarrow]
-other = "Questo esercizio richiede {needed} semitoni; la tua estensione ne ha {available}. Allarga Inizio / Fine o alza la nota più acuta per eseguirlo."
+other = "Questo esercizio richiede {needed} semitoni; la tua estensione ne ha {available}. Allarga Da / A o alza la nota più acuta per eseguirlo."
 
 [rangeFallback]
 other = "Questo esercizio richiede {needed} semitoni; La mia estensione ne ha {available}, quindi non è stata usata. Si esegue sull'estensione propria dell'esercizio, {start}–{end}."

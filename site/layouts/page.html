@@ -90,21 +90,12 @@
                 </legend>
                 <p id="note-hint" class="hint">{{ i18n "noteHint" }}</p>
                 <p class="field field-half">
-                  <label for="setting-start">{{ i18n "settingStart" }}</label>
-                  {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingStart") "attr" "data-setting" "value" "start" "hint" "note-hint") }}
+                  <label for="setting-start">{{ i18n "settingFrom" }}</label>
+                  {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingFrom") "attr" "data-setting" "value" "start" "hint" "note-hint") }}
                 </p>
                 <p class="field field-half">
-                  <label for="setting-end">{{ i18n "settingEnd" }}</label>
-                  {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingEnd") "attr" "data-setting" "value" "end" "hint" "note-hint") }}
-                </p>
-                <p class="field">
-                  <label for="setting-voice">{{ i18n "settingVoice" }}</label>
-                  <select id="setting-voice" data-setting="voice">
-                    <option value="">{{ i18n "voiceNone" }}</option>
-                    {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
-                    <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
-                    {{ end }}
-                  </select>
+                  <label for="setting-end">{{ i18n "settingTo" }}</label>
+                  {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingTo") "attr" "data-setting" "value" "end" "hint" "note-hint") }}
                 </p>
                 <p class="field field-tempo">
                   <label for="setting-tempo">{{ i18n "settingTempo" }}</label>
@@ -119,29 +110,44 @@
                     {{ end }}
                   </div>
                 </div>
-                <p class="field field-half">
-                  <label for="setting-step">{{ i18n "settingStep" }}</label>
-                  <select id="setting-step" data-setting="step">
-                    {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
-                  </select>
-                </p>
-                <p class="field field-half">
-                  <label for="setting-count-in">{{ i18n "settingCountIn" }}</label>
-                  <select id="setting-count-in" data-setting="count-in">
-                    <option value="off">{{ i18n "countInOff" }}</option>
-                    <option value="1bar">{{ i18n "countInOne" }}</option>
-                    {{ range seq 2 4 }}<option value="{{ . }}bar">{{ replace (i18n "countInMany") "{n}" (string .) }}</option>{{ end }}
-                  </select>
-                </p>
-                <p class="field field-check">
-                  <input type="checkbox" id="setting-cue" data-setting="cue">
-                  <label for="setting-cue">{{ i18n "settingCue" }}</label>
-                </p>
-                <p class="field field-check">
-                  <input type="checkbox" id="setting-loop" data-setting="loop">
-                  <label for="setting-loop">{{ i18n "settingLoop" }}</label>
-                </p>
-                <div class="params" data-params></div>
+                {{- /* Everything but the range, the tempo and the direction. The details element keeps its own state, so it stays as the singer left it while they play and when the phone's sheet closes and opens. */}}
+                <details class="more" data-more>
+                  <summary>{{ i18n "moreOptions" }}</summary>
+                  <div class="more-body">
+                    <p class="field">
+                      <label for="setting-voice">{{ i18n "settingVoice" }}</label>
+                      <select id="setting-voice" data-setting="voice">
+                        <option value="">{{ i18n "voiceNone" }}</option>
+                        {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
+                        <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
+                        {{ end }}
+                      </select>
+                    </p>
+                    <p class="field field-half">
+                      <label for="setting-step">{{ i18n "settingStep" }}</label>
+                      <select id="setting-step" data-setting="step">
+                        {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
+                      </select>
+                    </p>
+                    <p class="field field-half">
+                      <label for="setting-count-in">{{ i18n "settingCountIn" }}</label>
+                      <select id="setting-count-in" data-setting="count-in">
+                        <option value="off">{{ i18n "countInOff" }}</option>
+                        <option value="1bar">{{ i18n "countInOne" }}</option>
+                        {{ range seq 2 4 }}<option value="{{ . }}bar">{{ replace (i18n "countInMany") "{n}" (string .) }}</option>{{ end }}
+                      </select>
+                    </p>
+                    <p class="field field-check">
+                      <input type="checkbox" id="setting-cue" data-setting="cue">
+                      <label for="setting-cue">{{ i18n "settingCue" }}</label>
+                    </p>
+                    <p class="field field-check">
+                      <input type="checkbox" id="setting-loop" data-setting="loop">
+                      <label for="setting-loop">{{ i18n "settingLoop" }}</label>
+                    </p>
+                    <div class="params" data-params></div>
+                  </div>
+                </details>
               </fieldset>
               <p class="hint">{{ i18n "settingsNote" }}</p>
               <p class="hint" role="status" data-settings-status data-my-range="{{ "my-range/" | relLangURL }}"></p>

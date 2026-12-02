@@ -1031,6 +1031,9 @@ output { font-size: 14px; font-weight: 600; }
 .piano-black:active { outline: 2px solid var(--surface); outline-offset: -3px; }
 .piano-white:focus-visible { outline-offset: -4px; }
 .piano-black:focus-visible { outline: 2px solid var(--surface); outline-offset: -3px; }
+.more { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); }
+.more summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.more-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .settings-links { font-size: 14px; }
 .fold { padding-top: 12px; border-top: 1px solid var(--line); }
 .fold summary { min-height: 32px; cursor: pointer; font-weight: 600; }
