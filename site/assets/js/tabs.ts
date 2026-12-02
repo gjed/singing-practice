@@ -6,7 +6,7 @@
  */
 
 /** The tabs, in the order of the tab bar. */
-export const TABS = ["exercises", "favourites", "mine"] as const;
+export const TABS = ["exercises", "routines", "favourites", "mine"] as const;
 export type TabId = (typeof TABS)[number];
 
 /** The tab the address names; the Exercises tab for no `tab`, an unknown one, or the Exercises tab written out. */

@@ -10,7 +10,7 @@
     </p>
   </section>
   <div class="lib-tabs" role="tablist" aria-label="{{ i18n "libraryViews" }}" data-tabs hidden>
-    {{ range $i, $tab := slice "exercises" "favourites" "mine" }}
+    {{ range $i, $tab := slice "exercises" "routines" "favourites" "mine" }}
     <button type="button" class="lib-tab" role="tab" id="tab-{{ $tab }}" aria-controls="library-panel" aria-selected="{{ eq $i 0 }}"{{ if gt $i 0 }} tabindex="-1"{{ end }} data-tab="{{ $tab }}">
       <span>{{ i18n (printf "tab-%s" $tab) }}</span>
       <span class="lib-tab-count" data-tab-count>{{ if eq $i 0 }}{{ len hugo.Data.exercises.exercises }}{{ end }}</span>
@@ -114,6 +114,23 @@
       </ul>
     </section>
   {{ end }}
+  <ul class="tiles" data-routines-list hidden>
+    {{ range hugo.Data.exercises.collections }}
+      {{ $title := partial "localise.html" (dict "item" . "field" "title" "lang" $lang) }}
+      {{ $description := partial "localise.html" (dict "item" . "field" "description" "lang" $lang) }}
+      {{ $first := index (where .items "kind" "exercise") 0 }}
+      {{ $count := cond (eq .exercises 1) (i18n "routineExercise") (replace (i18n "routineExercises") "{n}" (string .exercises)) }}
+      {{ $minutes := replace (i18n "routineMinutes") "{n}" (string (int (math.Max 1 (math.Round (div .seconds 60.0))))) }}
+      <li class="tile tile-routine" data-routine>
+        <span class="label">{{ $count }} · {{ $minutes }}</span>
+        <a class="tile-title" href="{{ (index $pages $first.id).RelPermalink }}">{{ $title }}</a>
+        {{ with $description }}<span class="description">{{ . }}</span>{{ end }}
+        <span class="tile-foot">
+          <span class="chip" aria-hidden="true">{{ i18n "sing" }} ▸</span>
+        </span>
+      </li>
+    {{ end }}
+  </ul>
   <ul class="tiles" data-favourites-list hidden></ul>
   <p class="empty" data-empty-favourites hidden>{{ i18n "noFavourites" }}</p>
   <ul class="tiles" data-mine-list data-editor="{{ "editor/" | relLangURL }}" hidden></ul>

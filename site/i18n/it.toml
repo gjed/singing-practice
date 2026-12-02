@@ -361,11 +361,23 @@ other = "Cosa mostrare"
 [tab-exercises]
 other = "Esercizi"
 
+[tab-routines]
+other = "Routine"
+
 [tab-favourites]
 other = "Preferiti"
 
 [tab-mine]
 other = "Creati da me"
+
+[routineExercises]
+other = "{n} esercizi"
+
+[routineExercise]
+other = "1 esercizio"
+
+[routineMinutes]
+other = "{n} min"
 
 [noFavourites]
 other = "Ancora nessun preferito. Premi la stella su un esercizio per tenerlo qui."

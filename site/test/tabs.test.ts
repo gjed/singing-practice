@@ -10,6 +10,7 @@ describe("tabOf", () => {
   });
 
   it("reads the tab from the query", () => {
+    expect(tabOf("?tab=routines")).toBe("routines");
     expect(tabOf("?tab=favourites")).toBe("favourites");
     expect(tabOf("?tab=mine")).toBe("mine");
     expect(tabOf("?tab=exercises")).toBe("exercises");
@@ -17,7 +18,7 @@ describe("tabOf", () => {
   });
 
   it("falls back to Exercises for a tab there is not", () => {
-    expect(tabOf("?tab=routines")).toBe("exercises");
+    expect(tabOf("?tab=collections")).toBe("exercises");
     expect(tabOf("?tab=")).toBe("exercises");
     expect(tabOf("?tab=Mine")).toBe("exercises");
   });
@@ -25,6 +26,8 @@ describe("tabOf", () => {
 
 describe("searchWithTab", () => {
   it("writes the tab, and leaves none for Exercises", () => {
+    expect(searchWithTab("", "routines")).toBe("?tab=routines");
+    expect(searchWithTab("?tab=routines", "exercises")).toBe("");
     expect(searchWithTab("", "favourites")).toBe("?tab=favourites");
     expect(searchWithTab("?tab=favourites", "mine")).toBe("?tab=mine");
     expect(searchWithTab("?tab=mine", "exercises")).toBe("");
@@ -52,11 +55,13 @@ describe("the tab and the filters", () => {
 
 describe("tabAfter", () => {
   it("moves along the tabs with the arrows and wraps round", () => {
-    expect(tabAfter("exercises", "ArrowRight")).toBe("favourites");
+    expect(tabAfter("exercises", "ArrowRight")).toBe("routines");
+    expect(tabAfter("routines", "ArrowRight")).toBe("favourites");
     expect(tabAfter("favourites", "ArrowRight")).toBe("mine");
     expect(tabAfter("mine", "ArrowRight")).toBe("exercises");
     expect(tabAfter("exercises", "ArrowLeft")).toBe("mine");
     expect(tabAfter("mine", "ArrowLeft")).toBe("favourites");
+    expect(tabAfter("favourites", "ArrowLeft")).toBe("routines");
   });
 
   it("goes to the first and the last with Home and End, and ignores every other key", () => {

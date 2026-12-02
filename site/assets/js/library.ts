@@ -14,11 +14,12 @@ import type { TabId } from "./tabs";
  * is complete without this script, as the Exercises tab; the script reveals the tabs and the bar and hides the tiles that
  * do not match.
  *
- * The tabs are Exercises (the tiles by category), Favourites (the starred exercises, in the order they were starred, as
+ * The tabs are Exercises (the tiles by category), Routines (the library's collections, rendered by Hugo as cards that open
+ * their first exercise until the session queue plays them), Favourites (the starred exercises, in the order they were starred, as
  * copies of their tiles) and Made by me (the exercises saved from the editor, newest first, each linking to the editor
  * with `?mine=<id>`). The tab is in the query of the address (tabs.ts). The filter bar is a dropdown button per facet,
  * each opening a group of checkboxes, and a "Fits my range" toggle; it applies to the tiles of the Exercises and Favourites
- * tabs, and the Made by me tab has none of it, since a saved exercise has no facets.
+ * tabs, and the Routines and Made by me tabs have none of it, since neither a routine nor a saved exercise is filtered.
  *
  * The filters live in the URL hash and are read back on load, on back and forward, and when the hash is edited. The
  * active values are listed as removable chips under the bar. Nothing here evaluates text: values only ever select
@@ -46,6 +47,7 @@ function start(bar: HTMLElement): void {
   const tabButtons = [...tabBar.querySelectorAll<HTMLButtonElement>("[data-tab]")];
   const panel = must<HTMLElement>(document, "[data-panel]");
   const legend = must<HTMLElement>(document, "[data-legend]");
+  const routineList = must<HTMLElement>(document, "[data-routines-list]");
   const favouriteList = must<HTMLElement>(document, "[data-favourites-list]");
   const emptyFavourites = must<HTMLElement>(document, "[data-empty-favourites]");
   const mineList = must<HTMLElement>(document, "[data-mine-list]");
@@ -95,7 +97,7 @@ function start(bar: HTMLElement): void {
 
   const render = () => {
     const w = width();
-    const showsTiles = tab !== "mine";
+    const showsTiles = tab === "exercises" || tab === "favourites";
     const noFavourites = tab === "favourites" && starred.length === 0;
     // The Favourites tab counts and filters only its own tiles.
     const scope = tab === "favourites" ? favouriteTiles : tiles;
@@ -130,6 +132,7 @@ function start(bar: HTMLElement): void {
       if (visible) shown++;
     }
     for (const category of categories) category.hidden = tab !== "exercises" || category.querySelector("[data-exercise]:not([hidden])") === null;
+    routineList.hidden = tab !== "routines";
     favouriteList.hidden = tab !== "favourites" || starred.length === 0;
     emptyFavourites.hidden = !noFavourites;
     mineList.hidden = tab !== "mine" || saved.length === 0;
@@ -144,7 +147,7 @@ function start(bar: HTMLElement): void {
       button.setAttribute("aria-selected", String(selected));
       button.tabIndex = selected ? 0 : -1;
       if (selected) panel.setAttribute("aria-labelledby", button.id);
-      const count = id === "favourites" ? starred.length : id === "mine" ? saved.length : tiles.length;
+      const count = { exercises: tiles.length, routines: routineList.children.length, favourites: starred.length, mine: saved.length }[id];
       must(button, "[data-tab-count]").textContent = String(count);
     }
     for (const clear of clears) clear.hidden = !isActive(filters);
