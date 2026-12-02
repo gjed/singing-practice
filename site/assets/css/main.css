@@ -414,14 +414,14 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .band-links { display: flex; flex-wrap: wrap; gap: 12px; }
 .band-link { border-color: var(--accent-strong); }
 
-/* The tabs under the hero band (Exercises, Favourites, Made by me) and the panel they switch. The tabs are the segmented
+/* The tabs under the hero band (Exercises, Routines, Favourites, Made by me) and the panel they switch. The tabs are the segmented
    control of the editor's tabs; a tab says how many it holds. */
 .lib-tabs { align-self: flex-start; }
 .lib-tab { gap: 8px; }
 .lib-tab-count { color: var(--ink2); font-weight: 500; }
 .lib-tab:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .library-panel { display: flex; flex-direction: column; gap: 24px; }
-.tile-mine { padding-top: 18px; }
+.tile-mine, .tile-routine { padding-top: 18px; }
 
 .filters {
   display: grid;
