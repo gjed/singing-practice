@@ -405,7 +405,7 @@ other = "Editor"
 other = "Apri nell'editor"
 
 [editorIntro]
-other = "Costruisci un esercizio su una griglia o scrivilo come testo. Le due viste modificano lo stesso esercizio e il pentagramma qui sotto lo suona."
+other = "Costruisci un esercizio su una griglia o scrivilo come testo. Le due viste modificano lo stesso esercizio e l'anteprima qui sotto lo suona."
 
 [editorEdit]
 other = "Esercizio"
@@ -543,7 +543,7 @@ other = "Durata dell'accordo guida"
 other = "Testo dell'esercizio"
 
 [textHint]
-other = "Il formato .vex. Ogni modifica che si legge correttamente compare subito nella griglia e sul pentagramma."
+other = "Il formato .vex. Ogni modifica che si legge correttamente compare subito nella griglia e nell'anteprima."
 
 [errorsHeading]
 other = "Problemi"

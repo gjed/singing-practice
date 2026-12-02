@@ -739,38 +739,30 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .tick[data-state="done"] { border-color: var(--ink); background: var(--ink); }
 .tick[data-state="current"] { height: 18px; border-color: var(--accent-strong); background: var(--accent); }
 
-/* The staff places a note by its scale step above the root (see staff.ts): the lines are steps 0, 2, 4, 6, 8, and
-   the player script sets --low and --high to the lowest and highest step of the run, so the box fits it. A note's
-   own --x and --w are percentages of the notes' width, --s its step and --n the steps a glide covers above that. */
+/* The pattern view (pattern.ts, pattern-view.ts) places a note by its pitch: --y is the fraction of the pitch axis from
+   the top, so the highest note is 0 and the lowest 1, and --x and --w are percentages of the notes' width. A glide
+   covers --dy of the axis below its --y, with a block at each end and a slope between them. The hooks keep the
+   names .staff and data-staff of the markup they were first written for. */
 .staff {
-  --step: 16px;
-  --pad: 31px;
-  --box: 26px;
-  --low: 0;
-  --high: 8;
+  --pad: 28px;
+  --box: 34px;
   --notes-left: 2%;
   --notes-right: 2%;
   position: relative;
-  height: calc(2 * var(--pad) + (var(--high) - var(--low)) * var(--step));
+  height: 260px;
   border-radius: var(--radius-lg);
   background: var(--surface-2);
 }
 
 .staff.has-cue { --notes-left: 21%; }
 
-.staff-line, .ledger {
+.guide {
   position: absolute;
-  top: calc(var(--pad) + (var(--high) - var(--s)) * var(--step));
+  top: calc(var(--pad) + var(--y) * (100% - 2 * var(--pad)));
+  left: 0;
+  right: 0;
   height: 0;
   border-top: 1px solid var(--line-strong);
-}
-
-.staff-line { left: 0; right: 0; }
-
-.ledger {
-  left: calc(var(--notes-left) + (100% - var(--notes-left) - var(--notes-right)) * var(--x) / 100 - 4px);
-  width: calc((100% - var(--notes-left) - var(--notes-right)) * var(--w) / 100 + 6px);
-  border-top-color: var(--ink2);
 }
 
 .cue {
@@ -791,14 +783,21 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .notes { position: absolute; inset: 0 var(--notes-right) 0 var(--notes-left); margin: 0; padding: 0; list-style: none; }
 
 .note {
+  --slope: 3px;
   position: absolute;
   left: calc(var(--x) * 1%);
-  width: calc(var(--w) * 1% - 2px);
-  top: calc(var(--pad) + (var(--high) - var(--s)) * var(--step) - var(--box) / 2);
-  height: calc(var(--box) + var(--n) * var(--step));
+  width: calc(var(--w) * 1% - 3px);
+  top: calc(var(--pad) + var(--y) * (100% - 2 * var(--pad)) - var(--box) / 2);
+  height: calc(var(--box) + var(--dy) * (100% - 2 * var(--pad)));
+}
+
+.block {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  padding: 0 4px 0 8px;
+  justify-content: center;
+  padding: 0 2px;
   overflow: hidden;
   border: 1px solid var(--stroke);
   border-radius: var(--radius-sm);
@@ -808,14 +807,48 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   white-space: nowrap;
 }
 
-.note[aria-current], .cue[aria-current] {
+.note-glide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--stroke);
+}
+
+.note-up::before {
+  clip-path: polygon(
+    20% calc(100% - var(--box) / 2 + var(--slope)), 80% calc(var(--box) / 2 + var(--slope)),
+    80% calc(var(--box) / 2 - var(--slope)), 20% calc(100% - var(--box) / 2 - var(--slope))
+  );
+}
+
+.note-down::before {
+  clip-path: polygon(
+    20% calc(var(--box) / 2 - var(--slope)), 80% calc(100% - var(--box) / 2 - var(--slope)),
+    80% calc(100% - var(--box) / 2 + var(--slope)), 20% calc(var(--box) / 2 + var(--slope))
+  );
+}
+
+.note-glide .block { inset: auto; width: 32%; height: var(--box); }
+.note-glide .block-from { left: 0; }
+.note-glide .block-to { right: 0; }
+.note-up .block-from, .note-down .block-to { bottom: 0; }
+.note-up .block-to, .note-down .block-from { top: 0; }
+
+.note[aria-current]::before { background: var(--accent); }
+
+.note[aria-current] .block, .cue[aria-current] {
   border: 1px solid var(--accent-strong);
   background: var(--accent);
   color: var(--accent-ink);
   outline: 4px solid var(--accent-tint);
 }
 
-.note[aria-current] { overflow: visible; }
+/* The notes sung already are a deeper mix of the category's tint and stroke than the ones to come, and the one
+   sounding is taller and has a larger label. */
+.note[data-state="done"] .block { background: color-mix(in srgb, var(--tint), var(--stroke) 40%); }
+.note[aria-current] .block { margin-block: -5px; overflow: visible; font-size: 16px; }
+.note-glide[aria-current] .block { height: calc(var(--box) + 10px); }
+
 .params, .field, .hint { grid-column: 1 / -1; }
 .hint { color: var(--ink2); font-size: 14px; line-height: 1.45; }
 
@@ -983,10 +1016,11 @@ output { font-size: 14px; font-weight: 600; }
   .vowel-row .vowel { font-size: 26px; }
   .tick { height: 8px; }
   .tick[data-state="current"] { height: 16px; }
-  .staff { --step: 11px; --pad: 22px; --box: 24px; --notes-left: 4%; --notes-right: 4%; }
+  .staff { --pad: 22px; --box: 28px; --notes-left: 4%; --notes-right: 4%; height: 220px; }
   .staff.has-cue { --notes-left: 22%; }
   .cue { left: 2%; width: 18%; font-size: 12px; }
-  .note { justify-content: center; padding: 0 2px; font-size: 11px; }
+  .block { font-size: 11px; }
+  .note[aria-current] .block { font-size: 13px; }
 
   .dock {
     position: fixed;

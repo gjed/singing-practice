@@ -56,7 +56,7 @@ export function passSettings(settings: Settings, again: boolean): Settings {
 /**
  * The event that holds the sounding mark once `event` fires. The latest event takes it, except that a body
  * chord (a chord that is not the cue, `cue` false) leaves a note or glide that starts with it where it is:
- * the chord has no chip on the staff, and events that start together fire in no fixed order.
+ * the chord has no block in the pattern, and events that start together fire in no fixed order.
  */
 export function markHolder(current: Event | undefined, event: Event, cue: boolean): Event {
   if (cue || event.kind !== "chord") return event;
