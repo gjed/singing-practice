@@ -1,5 +1,5 @@
 import { defaultSettings, expand } from "@singing-practice/engine";
-import type { Exercise } from "@singing-practice/engine";
+import type { Exercise, Settings } from "@singing-practice/engine";
 
 /** Largest distance, in semitones, that still counts as "within a 3rd" (a major third), a 5th and an octave. */
 export const SPAN_LIMITS = { third: 4, fifth: 7, octave: 12 } as const;
@@ -49,12 +49,14 @@ export function offsetsOf(exercise: Exercise): { lowest: number; highest: number
   return offsets.length === 0 ? { lowest: 0, highest: 0 } : { lowest: Math.min(...offsets), highest: Math.max(...offsets) };
 }
 
-/** The length of a run at default settings: the end of the last event, in beats, at the default tempo. Unrounded. */
-export function secondsOf(exercise: Exercise): number {
-  const settings = defaultSettings(exercise);
+/** The length of a run at `settings`: the end of the last event, in beats, at their tempo. Unrounded. */
+export function secondsAt(exercise: Exercise, settings: Settings): number {
   const beats = Math.max(0, ...expand(exercise, settings).map((event) => event.time + event.duration));
   return (beats * 60) / settings.tempo;
 }
+
+/** The length of a run at default settings. Unrounded. */
+export const secondsOf = (exercise: Exercise): number => secondsAt(exercise, defaultSettings(exercise));
 
 export function computeFacets(exercise: Exercise): ComputedFacets {
   const { lowest, highest } = offsetsOf(exercise);

@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { contourV2, parse } from "@singing-practice/engine";
+import { contourV2, parse, resolveSettings } from "@singing-practice/engine";
 import type { ContourV2, Exercise } from "@singing-practice/engine";
-import { parse as parseYaml } from "yaml";
-import { computeFacets } from "./computed.js";
+import { isMap, isScalar, parse as parseYaml, parseDocument } from "yaml";
+import type { YAMLSeq } from "yaml";
+import { computeFacets, secondsAt } from "./computed.js";
 import type { ComputedFacets } from "./computed.js";
-import { exerciseId, lint } from "./lint.js";
+import { exerciseId, lint, PAUSE } from "./lint.js";
 import type { Finding } from "./lint.js";
 
 /** Where `vex build-data` writes, relative to the repository root. Hugo reads it as `site.Data.exercises`. */
@@ -50,6 +51,32 @@ export interface SiteExercise {
   source: string;
 }
 
+/** One entry of a collection, in the order written. Seconds are whole, at the item's settings, count-in included. */
+export type SiteCollectionItem =
+  | {
+      kind: "exercise";
+      id: string;
+      /** The keys of the `{id: …, tempo: 90}` map next to `id`, as text; left out when there are none. */
+      settings?: Record<string, string>;
+      seconds: number;
+    }
+  | { kind: "pause"; seconds: number };
+
+/** A library collection, the Routines of the library page. */
+export interface SiteCollection {
+  /** The file name of `collections/` without its extension: `daily-warm-up`. */
+  id: string;
+  title: string;
+  description?: string;
+  /** `translations.title.it`, `translations.description.it`. */
+  translations: Translations;
+  items: SiteCollectionItem[];
+  /** How many items are exercises: a pause is not counted. */
+  exercises: number;
+  /** The sum of the seconds of the items, pauses included. */
+  seconds: number;
+}
+
 /** One facet of the filter bar with its values in the order of `site/data/facets.yaml`. */
 export interface SiteFacet {
   id: (typeof FILTER_FACETS)[number];
@@ -71,6 +98,8 @@ export interface SiteData {
   categories: SiteCategory[];
   /** Grouped by category in `categories` order, then by file name inside a category. */
   exercises: SiteExercise[];
+  /** The library collections by file name. */
+  collections: SiteCollection[];
 }
 
 export type BuildResult = { ok: true; data: SiteData; findings: Finding[] } | { ok: false; findings: Finding[] };
@@ -129,6 +158,47 @@ function loadParamLabels(root: string): Record<string, SiteParamLabels> {
   );
 }
 
+/** Reads one `collections/*.yaml`. `lint` has already checked it, so the title, the items and every id are there. */
+function loadCollection(root: string, file: string, parsed: Map<string, Exercise>): SiteCollection {
+  const doc = parseDocument(readFileSync(path.join(root, `collections/${file}`), "utf8"));
+  const fields = doc.toJS() as Record<string, unknown> & { items: unknown[] };
+  const nodes = (doc.get("items") as YAMLSeq).items;
+  const items = fields.items.map((entry, at): SiteCollectionItem => {
+    if (typeof entry === "string") return exerciseItem(entry, {}, parsed);
+    const { id, pause } = entry as Record<string, unknown>;
+    if (typeof pause === "string") return { kind: "pause", seconds: Number.parseInt(PAUSE.exec(pause)?.[1] ?? "0", 10) };
+    return exerciseItem(id as string, settingsOf(nodes[at]), parsed);
+  });
+  return {
+    id: file.replace(/\.ya?ml$/, ""),
+    title: fields["title"] as string,
+    ...(isNonEmptyString(fields["description"]) ? { description: fields["description"] } : {}),
+    translations: translationsOf(fields, ["title", "description"]),
+    items,
+    exercises: items.filter((item) => item.kind === "exercise").length,
+    seconds: items.reduce((sum, item) => sum + item.seconds, 0),
+  };
+}
+
+/**
+ * The settings next to the `id` of an item, as written: YAML reads an unquoted `step: +2` as the number 2, which is not the
+ * syntax of the Settings table, so each value is its source text.
+ */
+function settingsOf(node: unknown): Record<string, string> {
+  if (!isMap(node)) return {};
+  return Object.fromEntries(
+    node.items
+      .filter((pair) => !isScalar(pair.key) || pair.key.value !== "id")
+      .map((pair) => [String(isScalar(pair.key) ? pair.key.value : pair.key), isScalar(pair.value) ? (pair.value.source ?? String(pair.value.value)) : String(pair.value)]),
+  );
+}
+
+function exerciseItem(id: string, settings: Record<string, string>, parsed: Map<string, Exercise>): SiteCollectionItem {
+  const exercise = parsed.get(id) as Exercise;
+  const seconds = Math.round(secondsAt(exercise, resolveSettings(exercise, { url: settings })));
+  return { kind: "exercise", id, ...(Object.keys(settings).length === 0 ? {} : { settings }), seconds };
+}
+
 function siteParams(exercise: Exercise): SiteParam[] {
   return exercise.params.map((param) =>
     param.kind === "options"
@@ -138,7 +208,7 @@ function siteParams(exercise: Exercise): SiteParam[] {
 }
 
 /**
- * Reads every exercise and category under `root` into the site data. It lints the library first, because the
+ * Reads every exercise, category and collection under `root` into the site data. It lints the library first, because the
  * page has to be built from files that pass: any lint error stops it, and warnings come back in `findings`.
  * The result depends only on the files, so two runs give the same bytes.
  */
@@ -151,6 +221,7 @@ export function buildData(root: string): BuildResult {
   const categories = categoryOrder(root, folders).map((id) => loadCategory(root, id));
 
   const exercises: SiteExercise[] = [];
+  const parsed = new Map<string, Exercise>();
   for (const { id: category } of categories) {
     const files = readdirSync(path.join(exercisesDir, category))
       .filter((name) => name.endsWith(".vex"))
@@ -162,6 +233,7 @@ export function buildData(root: string): BuildResult {
       // lint passed, so both hold; the checks narrow the types
       if (id === undefined || !result.ok) continue;
       const { exercise } = result;
+      parsed.set(id, exercise);
       exercises.push({
         id,
         category,
@@ -177,7 +249,12 @@ export function buildData(root: string): BuildResult {
       });
     }
   }
-  return { ok: true, data: { facets: loadFacets(root), params: loadParamLabels(root), categories, exercises }, findings };
+  const collectionsDir = path.join(root, "collections");
+  const collections = (existsSync(collectionsDir) ? readdirSync(collectionsDir) : [])
+    .filter((name) => /\.ya?ml$/.test(name))
+    .sort()
+    .map((name) => loadCollection(root, name, parsed));
+  return { ok: true, data: { facets: loadFacets(root), params: loadParamLabels(root), categories, exercises, collections }, findings };
 }
 
 export const serialize = (data: SiteData): string => `${JSON.stringify(data, null, 2)}\n`;
