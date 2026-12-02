@@ -741,6 +741,7 @@ function start(page: HTMLElement): void {
     if (finished && index !== 0) {
       pointAt(0);
       bindItem();
+      announce();
     }
     startItem();
   }
