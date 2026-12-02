@@ -95,8 +95,11 @@ tab before. Without JavaScript the page is the Exercises tab alone.
 - **Routines** lists the library's collections from `collections/`, in file
   name order, one card each with its title, how many exercises it has and its
   total length in minutes, rounded (a pause counts in the length, not in the
-  count). A card opens the first exercise of the routine; the session queue that
-  plays the whole routine comes later (#23). The filters do not apply.
+  count). A card opens the routine's page (`routines/<id>/`), where the session
+  queue plays the whole routine (see [player.md](player.md#routines)). The last
+  card is the built-in Favourites routine, which plays the exercises starred on
+  this device and has no length on the card, since the stars are not known to the
+  build. The filters do not apply.
 - **Favourites** shows the starred exercises in the order they were starred, as
   copies of their tiles. A star on a tile or on the player page toggles one. An
   id the library no longer has is skipped, not removed from the list. The

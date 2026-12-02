@@ -16,15 +16,18 @@ see [shell.md](shell.md)), so nothing but the session is on screen:
   plain library.
 - **The session strip** shows the title, the time left and one segment for each
   item of the session, as a `progressbar` for screen readers. An exercise page has
-  one item, so one segment. A queue of exercises is meant to fill the list; the
-  title then adds "exercise 2 of 4". Segments before the current one are full,
-  the current one fills as the run goes and the rest are empty.
+  one item, so one segment; a routine has one for each exercise and each pause
+  (see [Routines](#routines)), and the title then adds "exercise 2 of 4".
+  Segments before the current one are full, the current one fills as the run goes
+  and the rest are empty.
 - **Progress and time left** follow the run: the beats sung, over the beats of
   the whole run (count-in included), at the tempo in force. The beats sung are
   the start of the last event that fired plus the time since, held back at the
   next event's start, so they tick through held notes and rests and reach 0:00
   with the last note. A live tempo change moves the time left at once. With Loop
-  on they are for the pass that plays. A run that plays to its end leaves the
+  on they are for the pass that plays. In a routine the time left is for the whole
+  queue: what is left of the current item plus the length of the items after it,
+  each at its own settings. A run that plays to its end leaves the
   strip full, at 0:00, until the next Play or change to the panel.
 - **The practice panel** holds the vowel, the note labels, the starting-note
   ladder and the pattern. The Play bar is under it, and the settings are beside
@@ -159,6 +162,62 @@ Space open and close it; Escape closes it and returns the focus to the bar, and
 so does a click outside it. The session strip wraps under End session, and
 the ladder is a row of three.
 
+## Routines
+
+A routine is the same player with a queue of items, not a second player. Each
+library collection (`collections/`) has a page at `routines/<id>/` next to the
+exercise pages, in each language (`/routines/daily-warm-up/` in Italian,
+`/en/routines/daily-warm-up/` in English), made from the collection data by
+`site/content/_content.gotmpl`. A card of the library's Routines tab links to it.
+The page carries the `.vex` text of the exercises of the routine, and nothing
+else is read: the script only ever parses `.vex`, never Strudel text.
+
+- **The queue.** An item is an exercise or a pause. The strip has one segment
+  for each, a pause's as long as its rest. The title is the exercise being sung,
+  "exercise 2 of 5" (a pause is not counted), and the star, the ladder and the
+  pattern are the current exercise's. Next and Previous are buttons on the Play
+  bar, shown only on a routine page, and the `N` and `P` keys do the same.
+  They go to the next and the previous exercise and skip pauses, so going back
+  never lands on a rest; at the first and the last exercise the button is
+  disabled. Next also skips a rest that is playing. An item change is announced
+  once in a polite live region ("Exercise 2 of 5: Siren", "Rest, 20 seconds").
+- **Auto-advance and the count-in.** When an exercise plays to its end the next
+  item starts at once, with its own count-in from its settings: the count-in is
+  what separates two exercises. A pause is a timed rest, shown as a large
+  countdown with what comes next, and ends by itself. After the last item the
+  strip is full at 0:00 and Play starts the queue again from the first item.
+  Stop stops the item being sung and keeps it as the current one; Restart plays
+  the current item again from the start, not the queue. End session works as on
+  an exercise page.
+- **Settings.** An exercise in a routine plays with the settings its item gives
+  it, over its own `{defaults}` and over the saved range: the collection asked
+  for that tempo or range for that exercise. The URL and the panel are above the
+  item, so the singer's own choices win over the collection (the order is in
+  [vex-format.md](vex-format.md#resolution-order)). The panel is the singer's for
+  the whole session: a change made while one exercise is current is kept for the
+  ones after it, in place of what their items say, and the address carries it
+  (`?tempo=90`). The panel shows the current exercise, or the one after a rest
+  while a pause plays, so it can be set before it starts. An exercise whose range
+  leaves no repetition holds the queue and says why, like a run that cannot
+  start; Next goes past it.
+- **Loop.** Loop repeats the exercise being sung, so it holds the queue on it
+  until Next or Stop; a pause plays once whatever Loop says.
+- **Favourites.** A star on the queue's current exercise uses the same
+  favourites as the rest of the site. The built-in Favourites routine is at
+  `routines/favourites/` and plays the exercises starred on this device, in the
+  order they were starred, with no item settings. The stars are on the device,
+  so the build cannot know them: that page carries the `.vex` text of the whole
+  library in its data (the same text as the exercise pages, so it grows with the
+  library) and the script picks the starred ones when it opens. An id the library
+  no longer has is skipped, and it stays in the list. With nothing starred, the
+  page says so and links to the library, and has no Play bar.
+- User collections with their own per-item settings are not here yet
+  ([#161](https://github.com/gjed/singing-practice/issues/161)).
+
+The queue's decisions are in `site/assets/js/queue.ts`, with no DOM: where
+auto-advance, Next and Previous go, the layers an item plays with, the seconds
+across the queue and the order of the Favourites routine.
+
 ## URL parameters
 
 The query string is the URL layer, for example:
@@ -212,8 +271,9 @@ arrows, Home and End move between them.
 - The notes are stored as sharps (`Bb2` is saved as `A#2`).
 - Clear removes the key, so every exercise uses its own start and end again.
 - The player reads it like any other saved range: it fills the panel's start
-  and end on every exercise, a `?start=` or `?end=` in the address overrides
-  it, and the panel overrides both.
+  and end on every exercise, a collection's range for an item of a routine
+  overrides it, a `?start=` or `?end=` in the address overrides both, and the
+  panel overrides all of them.
 - The range stays on the device and is never sent anywhere.
 
 The page script is `site/assets/js/my-range.ts`; the picker is
@@ -229,12 +289,13 @@ not a usable range.
 | --------------------- | -------------------------------------------------------- |
 | Space                 | Plays, or stops a run                                    |
 | R                     | Restarts a run in progress from the first root           |
+| N and P               | Next and previous exercise of a routine                  |
 | Up and down arrows    | Tempo up or down by 5 beats per minute, within 20 to 300 |
 | Left and right arrows | Moves start and end together down or up by a semitone    |
 
 While a note picker, dropdown, slider or checkbox has the focus, it keeps the key.
 Space on a button or a link presses it, as usual. A move that would leave the
-range outside MIDI 0 to 127 is ignored.
+range outside MIDI 0 to 127 is ignored. N and P do nothing on an exercise page.
 
 ## Screen wake lock
 

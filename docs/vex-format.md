@@ -279,14 +279,15 @@ Each setting resolves on its own: the highest layer that sets it wins, and a lat
 
 1. The exercise's `{defaults}`.
 1. The singer's saved range. It sets only `start` and `end`.
+1. The settings a collection gives an item, on a routine page (see [Routines](player.md#routines)): an item of a file in `collections/` with `tempo: 90` and `direction: up` next to its `id`. They can set any setting and any parameter, and they win over the saved range: a collection asks for a range or a tempo for that exercise on purpose.
 1. URL parameters, for example `&tempo=90&start=A2`. They can set any setting and any parameter.
 1. The control panel.
 
-A setting that no layer sets takes the built-in value in the table above. A layer that sets `voice` sets `start` and `end` at that layer. A value from the saved range, the URL or the panel that does not fit the syntax above is ignored, and the layer below it applies. In `{defaults}` the same value is an error.
+A setting that no layer sets takes the built-in value in the table above. A layer that sets `voice` sets `start` and `end` at that layer. A value from the saved range, an item, the URL or the panel that does not fit the syntax above is ignored, and the layer below it applies. In `{defaults}` the same value is an error.
 
 `start` must not be above `end`. Layers are applied from the lowest to the highest, a layer's `start` and `end` together. If applying a layer would leave `start` above `end`, that layer's `start` and `end` are ignored and the result of the layers below stays. So a panel value of `D4` for `start` is ignored while `end` is `C4`, and the singer has to move `end` first or set both. In `{defaults}` the same case is a `range-order` error.
 
-For example, with `{defaults: start=C3 end=G4 tempo=100}`, a saved range of `A2` to `E4` and a URL of `&tempo=90`, the run uses `A2` to `E4` at tempo 90. If the singer then drags the tempo slider to 80, the run is `A2` to `E4` at 80.
+For example, with `{defaults: start=C3 end=G4 tempo=100}`, a saved range of `A2` to `E4` and a URL of `&tempo=90`, the run uses `A2` to `E4` at tempo 90. If the singer then drags the tempo slider to 80, the run is `A2` to `E4` at 80. In a routine whose item for the exercise says `tempo: 90 direction: up`, the same saved range gives `A2` to `E4` at tempo 90, going up, and a `?tempo=100` in the address or the singer's slider wins over the 90.
 
 ## Bar checking
 
