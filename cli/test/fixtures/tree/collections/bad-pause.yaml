@@ -1,0 +1,9 @@
+title: Bad pause
+title.it: Pausa sbagliata
+items:
+  - range/clean
+  - pause: 20
+  - pause: a while
+  - pause: 0s
+  - pause: 1m
+  - pause: 90s
