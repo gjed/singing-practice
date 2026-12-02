@@ -232,6 +232,33 @@ describe("resolveSettings: start above end", () => {
   });
 });
 
+describe("resolveSettings: a collection item", () => {
+  const e = exercise("start=C3 end=G4 tempo=100 direction=up");
+
+  it("sits over {defaults} and the saved range, under the URL and the panel", () => {
+    const item = { tempo: "90", direction: "down", start: "D3", end: "A3" };
+    const saved = { start: "A2", end: "E4" };
+    expect(resolve(e, { saved, item })).toMatchObject({ start: 50, end: 57, tempo: 90, direction: "down" });
+    expect(resolve(e, { saved, item, url: { tempo: "80" } })).toMatchObject({ tempo: 80, direction: "down", start: 50 });
+    expect(resolve(e, { saved, item, url: { tempo: "80" }, panel: { tempo: "70", start: "C3" } })).toMatchObject({
+      tempo: 70,
+      start: C3,
+      end: 57,
+    });
+  });
+
+  it("leaves the saved range alone for a setting the item does not give", () => {
+    expect(resolve(e, { saved: { start: "A2", end: "E4" }, item: { tempo: "90" } })).toMatchObject({ start: A2, end: E4, tempo: 90 });
+  });
+
+  it("reads parameters and ignores what does not fit, like any layer", () => {
+    expect(resolve(e, { item: { scale: "minor", speed: "9", tempo: "fast", nonsense: "1" } })).toMatchObject({
+      tempo: 100,
+      params: { scale: "minor", speed: "2" },
+    });
+  });
+});
+
 describe("resolveSettings: the worked example", () => {
   const e = exercise("start=C3 end=G4 tempo=100");
   const saved = { start: "A2", end: "E4" };

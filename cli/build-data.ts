@@ -195,7 +195,7 @@ function settingsOf(node: unknown): Record<string, string> {
 
 function exerciseItem(id: string, settings: Record<string, string>, parsed: Map<string, Exercise>): SiteCollectionItem {
   const exercise = parsed.get(id) as Exercise;
-  const seconds = Math.round(secondsAt(exercise, resolveSettings(exercise, { url: settings })));
+  const seconds = Math.round(secondsAt(exercise, resolveSettings(exercise, { item: settings })));
   return { kind: "exercise", id, ...(Object.keys(settings).length === 0 ? {} : { settings }), seconds };
 }
 
