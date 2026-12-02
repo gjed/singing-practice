@@ -198,6 +198,37 @@ describe("my exercises", () => {
     ]);
   });
 
+  it("writes an edited exercise over the entry it replaces, keeping its id and place", () => {
+    const storage = full();
+    const edited = SIREN.replace("1 3 5 3", "1 3 5 8");
+    const result = saveMyExercise(edited, new Date("2026-04-01T00:00:00Z"), storage, () => "three", "one");
+    expect(result).toMatchObject({ ok: true, exercise: { id: "one", text: edited, title: "Siren", savedAt: "2026-04-01T00:00:00.000Z" } });
+    expect(loadMyExercises(storage).map((entry) => [entry.id, entry.text === edited])).toEqual([
+      ["one", true],
+      ["two", false],
+    ]);
+    const retitled = saveMyExercise(edited.replace("Siren", "Siren two"), new Date(), storage, () => "four", "one");
+    expect(retitled).toMatchObject({ ok: true, exercise: { id: "one", title: "Siren two" } });
+    expect(loadMyExercises(storage)).toHaveLength(2);
+  });
+
+  it("saves as a new entry when the id to replace is no longer stored", () => {
+    const storage = full();
+    const result = saveMyExercise("{title: Gone}\n1 5 1\n", new Date(), storage, () => "three", "missing");
+    expect(result).toMatchObject({ ok: true, exercise: { id: "three" } });
+    expect(loadMyExercises(storage).map((entry) => entry.id)).toEqual(["one", "two", "three"]);
+  });
+
+  it("still renews an entry that holds the same text instead of making a duplicate, whatever it was asked to replace", () => {
+    const storage = full();
+    const result = saveMyExercise(FIFTHS, new Date("2026-04-01T00:00:00Z"), storage, () => "three", "one");
+    expect(result).toMatchObject({ ok: true, exercise: { id: "two", savedAt: "2026-04-01T00:00:00.000Z" } });
+    expect(loadMyExercises(storage).map((entry) => [entry.id, entry.text])).toEqual([
+      ["one", SIREN],
+      ["two", FIFTHS],
+    ]);
+  });
+
   it("refuses text that does not parse, or is too long, and a browser that will not store it", () => {
     const storage = memory();
     expect(saveMyExercise("{title: Broken\n", new Date(), storage)).toEqual({ ok: false, error: "invalid" });
