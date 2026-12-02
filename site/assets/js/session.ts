@@ -1,0 +1,119 @@
+import type { Event } from "@singing-practice/engine";
+
+/*
+ * The parts of the session player that need no DOM: the strip's segments and the time left, and where End
+ * session goes. The player (player.ts) wires them to the page.
+ *
+ * A session is a list of items and the strip has one segment per item. Today a page holds one exercise, so the
+ * list has one item; the queue of https://github.com/gjed/singing-practice/issues/23 fills it with more.
+ */
+
+export interface SessionItem {
+  id: string;
+  title: string;
+  /** How long the item takes at the tempo now in force. */
+  seconds: number;
+}
+
+export type SegmentState = "done" | "current" | "todo";
+
+export interface Segment {
+  id: string;
+  title: string;
+  /** The segment's share of the strip's width. */
+  flex: number;
+  state: SegmentState;
+  /** How much of the segment is sung, 0 to 1. */
+  fill: number;
+}
+
+const unit = (n: number): number => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
+
+/** The strip: the items before `current` are full, `current` is `fraction` full, the ones after are empty. */
+export function sessionSegments(items: readonly SessionItem[], current: number, fraction: number): Segment[] {
+  return items.map((item, index) => ({
+    id: item.id,
+    title: item.title,
+    flex: Math.max(item.seconds, 1),
+    state: index < current ? "done" : index === current ? "current" : "todo",
+    fill: index < current ? 1 : index === current ? unit(fraction) : 0,
+  }));
+}
+
+/** The beats a run lasts: up to the end of its last event, count-in included. */
+export function runBeats(events: readonly Event[]): number {
+  return events.reduce((end, event) => Math.max(end, event.time + event.duration), 0);
+}
+
+export const beatsToSeconds = (beats: number, tempo: number): number => (tempo > 0 ? (beats * 60) / tempo : 0);
+
+/** The seconds still to sing: the rest of the current item and every item after it. */
+export function secondsLeft(items: readonly SessionItem[], current: number, fraction: number): number {
+  return items.reduce((sum, item, index) => {
+    if (index < current) return sum;
+    return sum + (index === current ? item.seconds * (1 - unit(fraction)) : item.seconds);
+  }, 0);
+}
+
+/** `7:40`: whole seconds rounded up, so a run never reads 0:00 while it still sounds. */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+/** The beats sung `elapsedMs` after an event that fired at `beat`, at `tempo` beats a minute, never past `cap`. */
+export const beatsAfter = (beat: number, elapsedMs: number, tempo: number, cap: number): number =>
+  Math.min(Math.max(cap, beat), beat + (Math.max(elapsedMs, 0) / 1000) * (tempo / 60));
+
+/** The start of the first event after `beat`, or `end` (the run's length) when none follows. */
+export const nextStart = (events: readonly Event[], beat: number, end: number): number =>
+  events.reduce((next, event) => (event.time > beat && event.time < next ? event.time : next), end);
+
+/**
+ * The sessionStorage key the library writes its address under, so End session can bring the filters back. It is
+ * not a saved setting, lives for the tab only, and so is no key of the backup (storage.ts).
+ */
+export const LIBRARY_KEY = "singing-practice:library-address";
+
+const withoutSlash = (path: string): string => path.replace(/\/+$/, "");
+
+/**
+ * Where End session goes: the library, as the visitor left it when they came from it. The referrer carries the
+ * library's query (its tab) but never a hash, so the filters come from `remembered`, the address the library last
+ * wrote, and are used only when that address is the very page the visitor came from. Anything else is the library's
+ * plain address.
+ */
+export function endSessionHref(library: string, referrer: string, remembered: string | null, origin: string): string {
+  const parse = (address: string): URL | undefined => {
+    try {
+      const url = new URL(address, origin);
+      return url.origin === origin && withoutSlash(url.pathname) === withoutSlash(library) ? url : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const came = referrer === "" ? undefined : parse(referrer);
+  if (!came) return library;
+  const last = remembered === null ? undefined : parse(remembered);
+  return `${library}${came.search}${last && last.search === came.search ? last.hash : ""}`;
+}
+
+/** Keeps the library's address for the session while the visitor leaves it for an exercise. */
+export function rememberLibrary(): void {
+  addEventListener("pagehide", () => {
+    try {
+      sessionStorage.setItem(LIBRARY_KEY, `${location.pathname}${location.search}${location.hash}`);
+    } catch {
+      // Storage can be off; End session then returns to the library without its filters.
+    }
+  });
+}
+
+/** The address `rememberLibrary` kept, or `null`. */
+export function rememberedLibrary(): string | null {
+  try {
+    return sessionStorage.getItem(LIBRARY_KEY);
+  } catch {
+    return null;
+  }
+}

@@ -5,6 +5,7 @@ import { t } from "./i18n";
 import { loadMyExercises, mineQuery, newestFirst } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
 import { loadRange } from "./range";
+import { rememberLibrary } from "./session";
 import { startStars, syncStars } from "./star";
 import { searchWithTab, tabAfter, tabOf } from "./tabs";
 import type { TabId } from "./tabs";
@@ -356,6 +357,7 @@ function start(bar: HTMLElement): void {
     if (event.persisted) restore();
   });
 
+  rememberLibrary();
   tabBar.hidden = false;
   restore();
 }

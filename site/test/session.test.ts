@@ -1,0 +1,141 @@
+import { defaultSettings, expand, parse } from "@singing-practice/engine";
+import { describe, expect, it } from "vitest";
+import { beatsAfter, beatsToSeconds, clock, endSessionHref, nextStart, runBeats, secondsLeft, sessionSegments } from "../assets/js/session";
+
+const items = [
+  { id: "a", title: "A", seconds: 60 },
+  { id: "b", title: "B", seconds: 120 },
+  { id: "c", title: "C", seconds: 30 },
+];
+
+describe("sessionSegments", () => {
+  it("fills the items before the current one, part of it, and none after", () => {
+    expect(sessionSegments(items, 1, 0.25).map(({ state, fill }) => [state, fill])).toEqual([
+      ["done", 1],
+      ["current", 0.25],
+      ["todo", 0],
+    ]);
+  });
+
+  it("sizes a segment by its seconds and keeps an empty item visible", () => {
+    expect(sessionSegments([...items, { id: "d", title: "D", seconds: 0 }], 0, 0).map((s) => s.flex)).toEqual([60, 120, 30, 1]);
+  });
+
+  it("clamps the fraction", () => {
+    expect(sessionSegments(items, 0, 2)[0]?.fill).toBe(1);
+    expect(sessionSegments(items, 0, -1)[0]?.fill).toBe(0);
+    expect(sessionSegments(items, 0, Number.NaN)[0]?.fill).toBe(0);
+  });
+
+  it("is one segment for one exercise", () => {
+    expect(sessionSegments([items[0]!], 0, 0.5)).toHaveLength(1);
+  });
+});
+
+describe("secondsLeft", () => {
+  it("is the rest of the current item and the items after it", () => {
+    expect(secondsLeft(items, 1, 0.5)).toBe(60 + 30);
+    expect(secondsLeft(items, 0, 0)).toBe(210);
+    expect(secondsLeft(items, 2, 1)).toBe(0);
+  });
+});
+
+describe("clock", () => {
+  it("writes minutes and seconds, rounding up", () => {
+    expect(clock(460)).toBe("7:40");
+    expect(clock(59.2)).toBe("1:00");
+    expect(clock(5)).toBe("0:05");
+    expect(clock(-3)).toBe("0:00");
+  });
+});
+
+describe("runBeats", () => {
+  const settings = (countIn: boolean) => {
+    const parsed = parse("{title: T}\n{focus: range}\n{defaults: start=C3 end=E3 tempo=120}\n1 2 3 | 1:2\n");
+    if (!parsed.ok) throw new Error("bad exercise");
+    return expand(parsed.exercise, { ...defaultSettings(parsed.exercise), countIn: countIn ? 1 : 0, step: 2 });
+  };
+
+  it("runs to the end of the last event", () => {
+    const events = settings(false);
+    expect(runBeats(events)).toBe(Math.max(...events.map((e) => e.time + e.duration)));
+  });
+
+  it("counts the count-in", () => {
+    expect(runBeats(settings(true))).toBeGreaterThan(runBeats(settings(false)));
+  });
+
+  it("is nothing for no events", () => {
+    expect(runBeats([])).toBe(0);
+  });
+
+  it("turns beats into seconds at the tempo", () => {
+    expect(beatsToSeconds(120, 120)).toBe(60);
+    expect(beatsToSeconds(10, 0)).toBe(0);
+  });
+});
+
+describe("beatsAfter", () => {
+  it("counts on from the last event at the tempo", () => {
+    expect(beatsAfter(4, 1000, 120, 100)).toBe(6);
+    expect(beatsAfter(4, 500, 60, 100)).toBe(4.5);
+  });
+
+  it("holds at the cap, the next event's start", () => {
+    expect(beatsAfter(4, 5000, 120, 6)).toBe(6);
+  });
+
+  it("never goes back", () => {
+    expect(beatsAfter(4, -50, 120, 100)).toBe(4);
+    expect(beatsAfter(4, 1000, 120, 2)).toBe(4);
+  });
+});
+
+describe("nextStart", () => {
+  const events = [
+    { kind: "note", time: 0, duration: 1 },
+    { kind: "note", time: 1, duration: 2 },
+    { kind: "note", time: 5, duration: 1 },
+  ] as never[];
+
+  it("is the first start after the beat, or the end of the run", () => {
+    expect(nextStart(events, 0, 6)).toBe(1);
+    expect(nextStart(events, 1, 6)).toBe(5);
+    expect(nextStart(events, 5, 6)).toBe(6);
+  });
+});
+
+describe("endSessionHref", () => {
+  const origin = "https://example.org";
+  const library = "/singing-practice/en/";
+
+  it("is the plain library without a referrer", () => {
+    expect(endSessionHref(library, "", null, origin)).toBe(library);
+    expect(endSessionHref(library, "", "/singing-practice/en/#focus=range", origin)).toBe(library);
+  });
+
+  it("is the plain library when the visitor came from somewhere else", () => {
+    expect(endSessionHref(library, "https://example.org/singing-practice/en/editor/", "/singing-practice/en/#focus=range", origin)).toBe(library);
+    expect(endSessionHref(library, "https://elsewhere.org/singing-practice/en/", "/singing-practice/en/#focus=range", origin)).toBe(library);
+  });
+
+  it("keeps the query of the library the visitor came from", () => {
+    expect(endSessionHref(library, "https://example.org/singing-practice/en/?tab=favourites", null, origin)).toBe(`${library}?tab=favourites`);
+  });
+
+  it("brings back the filters the library last wrote for that same address", () => {
+    expect(endSessionHref(library, "https://example.org/singing-practice/en/?tab=favourites", "/singing-practice/en/?tab=favourites#focus=range&level=beginner", origin)).toBe(
+      `${library}?tab=favourites#focus=range&level=beginner`,
+    );
+    expect(endSessionHref(library, "https://example.org/singing-practice/en/", "/singing-practice/en/#focus=range", origin)).toBe(`${library}#focus=range`);
+  });
+
+  it("leaves out a remembered hash that belongs to another address", () => {
+    expect(endSessionHref(library, "https://example.org/singing-practice/en/", "/singing-practice/en/?tab=mine#focus=range", origin)).toBe(library);
+    expect(endSessionHref(library, "https://example.org/singing-practice/en/", "/singing-practice/it/#focus=range", origin)).toBe(library);
+  });
+
+  it("ignores text that is not an address", () => {
+    expect(endSessionHref(library, "not a url", "http://[", origin)).toBe(library);
+  });
+});

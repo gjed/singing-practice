@@ -225,6 +225,18 @@ other = "Note di questa ripetizione"
 [nowSinging]
 other = "Stai cantando"
 
+[endSession]
+other = "Termina la sessione"
+
+[sessionProgress]
+other = "Avanzamento della sessione"
+
+[timeLeft]
+other = "{time} rimanenti"
+
+[exerciseOf]
+other = "esercizio {n} di {total}"
+
 [runProgress]
 other = "Avanzamento"
 
@@ -242,7 +254,7 @@ other = "Guida"
 other = "Usa la mia estensione"
 
 [noSavedRange]
-other = "Nessuna estensione salvata. Impostala nella pagina La mia estensione."
+other = "Nessuna estensione salvata. Impostala nella pagina {link}."
 
 [loading]
 other = "Caricamento del pianoforte…"
