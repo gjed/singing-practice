@@ -1,9 +1,10 @@
 import { createPlayer, expand, formatNote, hasRepetition, parse, toStrudelCode } from "@singing-practice/engine";
-import type { Event, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
+import type { Event, Exercise, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import type { LabelMode } from "./labels";
 import { t } from "./i18n";
-import { isRestart, keyBelongsTo, nudge } from "./keys";
+import { loadFavourites } from "./favourites";
+import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "./keys";
 import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
@@ -14,13 +15,17 @@ import { guideHeights, patternGeometry, placeRepetition, positionText, tickState
 import { guideLine, noteItem, showProgress } from "./pattern-view";
 import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
-import { startStars } from "./star";
+import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds } from "./queue";
+import type { ExerciseItem, PauseItem, QueueItem } from "./queue";
+import { startStars, syncStars } from "./star";
 import { screenWake } from "./wake-lock";
 
 /*
- * The player page. The page carries the exercise's `.vex` text and the URL of the sample map; everything
- * else happens here: parse, resolve the settings the panel shows, expand, then play through the engine's
- * Strudel adapter.
+ * The player page. The page carries a queue of items and the `.vex` text of the exercises in it (a JSON data island,
+ * `[data-queue]`) and the URL of the sample map; everything else happens here: parse, resolve the settings the panel
+ * shows, expand, then play through the engine's Strudel adapter. An exercise page is a queue of one exercise; a routine
+ * page is the items of a library collection; the Favourites routine is the starred exercises, read from the device when
+ * the page opens (queue.ts). Only `.vex` is ever read, and only through the parser.
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
  * except for the tempo, which goes live through the player's `setTempo` from the next notes, without a restart.
@@ -31,17 +36,28 @@ import { screenWake } from "./wake-lock";
  * saved range too narrow for the exercise gives way to the exercise's own `{defaults}` range (layers.ts
  * `planRange`), and the page says so under the pattern; a range set in the panel or the URL is kept as set and
  * the same place says no repetition fits. The settings come from the layers of docs/vex-format.md: `{defaults}`,
- * the saved range (localStorage), the URL query, and the panel, which writes its values back into the query with
- * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard
- * shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
+ * the saved range (localStorage), the settings the collection gives the item, the URL query, and the panel, which
+ * writes its values back into the query with `replaceState`, once the panel has been still for a moment (run.ts
+ * `createAddressWriter`). The keyboard shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
+ *
+ * The queue. The end of an exercise goes on to the next item, which starts with its own count-in; a pause is a timed
+ * rest with a segment of its own. Next and previous (buttons, N and P) move to the next and previous exercise and
+ * skip pauses; a rest that plays can be skipped with Next. Loop repeats the exercise being sung, so it holds the
+ * queue until Next or Stop, and a pause plays once. Restart starts the current item again, not the queue. The panel
+ * layer is the singer's and lasts for the whole session: a change made in one exercise holds for the ones after it,
+ * over what the collection gave them, and the address carries it. During a pause the panel shows the exercise that
+ * follows, so it can be set before it starts. An exercise whose range leaves no repetition holds the queue, with the
+ * reason shown, like a run that cannot start; Next goes past it. After the last item the strip is full, and Play
+ * starts the queue again from the first. An item change is announced once in a polite live region.
  *
  * The page is the session player's focus layout: a top bar with End session and the session strip (session.ts),
  * the practice panel, and the settings. The strip has one segment for each item of the session, one for an exercise
  * page, and its progress and time left follow the run: the beats up to the event sounding, over the beats of the
- * whole run, at the tempo in force (a live tempo change moves the time left at once). The beats sung are the last
- * event's start plus the time since it fired, held back at the next event's start, so the time left ticks through
- * held notes and rests, and the page redraws the strip ten times a second while a run plays. A run that played to
- * its end leaves the strip full, at 0:00, until the next Play or change to the panel.
+ * whole run, at the tempo in force (a live tempo change moves the time left at once), and over the whole queue: the
+ * items before the current one are full, the ones after it are as long as their settings make them. The beats sung
+ * are the last event's start plus the time since it fired, held back at the next event's start, so the time left
+ * ticks through held notes and rests, and the page redraws the strip ten times a second while a run plays. A run
+ * that played to its end leaves the strip full, at 0:00, until the next Play or change to the panel.
  *
  * The practice view follows the run through the engine's `onEvent`: the repetition's notes by pitch
  * (pattern.ts), the one sounding, the vowel or syllable sung, the starting-note ladder, and one tick per
@@ -55,6 +71,24 @@ import { screenWake } from "./wake-lock";
  * Nothing here evaluates text. The Strudel code shown on the page is `toStrudelCode`'s output set as text.
  */
 
+/** What the page carries about an exercise of its queue, in the page language. */
+interface ExerciseEntry {
+  title: string;
+  description: string;
+  /** `Warm-up · Beginner`. */
+  label: string;
+  category: string;
+  source: string;
+}
+
+interface QueueData {
+  /** The items to play; the Favourites page has none, and the queue is the starred ones. */
+  items: QueueItem[];
+  /** The exercises the items name, or every exercise of the library on the Favourites page. */
+  exercises: Record<string, ExerciseEntry>;
+  favourites: boolean;
+}
+
 function must<T extends Element>(parent: ParentNode, selector: string): T {
   const element = parent.querySelector<T>(selector);
   if (!element) throw new Error(`player markup is missing ${selector}`);
@@ -66,15 +100,28 @@ function start(page: HTMLElement): void {
   const playButton = must<HTMLButtonElement>(page, "[data-play]");
   const stopButton = must<HTMLButtonElement>(page, "[data-stop]");
   const restartButton = must<HTMLButtonElement>(page, "[data-restart]");
+  const previousButton = must<HTMLButtonElement>(page, "[data-previous]");
+  const nextButton = must<HTMLButtonElement>(page, "[data-next]");
   const modeButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-label-mode]")];
   const status = must<HTMLElement>(page, "[data-status]");
+  const queueStatus = must<HTMLElement>(page, "[data-queue-status]");
   const ladderView = must<HTMLElement>(page, "[data-ladder]");
   const ladderStatus = must<HTMLElement>(page, "[data-ladder-status]");
   const endLink = must<HTMLAnchorElement>(page, "[data-end-session]");
   const stripView = must<HTMLElement>(page, "[data-strip]");
   const stripCount = must<HTMLElement>(page, "[data-strip-count]");
   const timeLeftView = must<HTMLElement>(page, "[data-time-left]");
-  const sessionTitle = must<HTMLElement>(page, "[data-session-title]").textContent ?? "";
+  const sessionTitle = must<HTMLElement>(page, "[data-session-title]");
+  const starButton = must<HTMLElement>(page, "[data-star]");
+  const practiceView = must<HTMLElement>(page, "[data-practice]");
+  const headLabel = must<HTMLElement>(page, "[data-head-label]");
+  const headDescription = must<HTMLElement>(page, "[data-head-description]");
+  const restView = must<HTMLElement>(page, "[data-rest]");
+  const restTime = must<HTMLElement>(page, "[data-rest-time]");
+  const restNext = must<HTMLElement>(page, "[data-rest-next]");
+  // Only the Favourites page has one.
+  const emptyView = page.querySelector<HTMLElement>("[data-queue-empty]");
+  const dock = must<HTMLElement>(page, "[data-dock]");
   const notesView = must<HTMLElement>(page, "[data-notes]");
   const staffView = must<HTMLElement>(page, "[data-staff]");
   const progressView = must<HTMLElement>(page, "[data-progress]");
@@ -90,13 +137,47 @@ function start(page: HTMLElement): void {
 
   endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin);
 
-  const parsed = parse(page.dataset["source"] ?? "");
-  if (!parsed.ok) {
-    status.textContent = t("invalid");
-    playButton.disabled = true;
+  // The queue: the page's items, or on the Favourites page the starred exercises the library has, in starred order. An
+  // exercise that does not parse is left out (the build only ships ones that do).
+  const data = JSON.parse(must<HTMLElement>(page, "[data-queue]").textContent ?? "{}") as QueueData;
+  const exercises = new Map<string, Exercise>();
+  const items = (data.favourites ? favouritesQueue(loadFavourites(), new Set(Object.keys(data.exercises))) : data.items).filter((item) => {
+    if (item.kind === "pause") return true;
+    const result = parse(data.exercises[item.id]?.source ?? "");
+    if (result.ok) exercises.set(item.id, result.exercise);
+    return result.ok;
+  });
+  if (exerciseAt(items, 0) === undefined) {
+    if (emptyView) {
+      // Nothing starred: the page says so, with the way to star something.
+      for (const view of [practiceView, dock, stripView, timeLeftView, starButton]) view.hidden = true;
+      emptyView.hidden = false;
+    } else {
+      status.textContent = t("invalid");
+      playButton.disabled = true;
+    }
     return;
   }
-  const { exercise } = parsed;
+  const several = items.filter((item) => item.kind === "exercise").length > 1;
+  previousButton.hidden = nextButton.hidden = !several;
+
+  // The page's own layers; the collection's item layer and the panel's come with the item and the singer.
+  const pageLayers = { saved: savedRange(), url: urlLayer(location.search) };
+  let index = 0;
+  // The exercise item the panel is for: the current item, or the exercise after a pause.
+  let queued = items[exerciseAt(items, 0) ?? 0] as ExerciseItem;
+  let exercise = exercises.get(queued.id) as Exercise;
+  // The seconds of each item for the strip, worked out again after a change to the panel; the ones before the current
+  // item keep the length they had when they were left.
+  let lengths: number[] = items.map(() => 0);
+  let lengthsStale = true;
+
+  function pointAt(at: number): void {
+    index = at;
+    queued = items[exerciseAt(items, at) ?? 0] as ExerciseItem;
+    exercise = exercises.get(queued.id) as Exercise;
+    lengthsStale = true;
+  }
 
   /** Everything one run needs, from one set of settings. */
   const planOf = (settings: Settings) => {
@@ -107,9 +188,9 @@ function start(page: HTMLElement): void {
   };
   type Plan = ReturnType<typeof planOf>;
 
-  const below = { saved: savedRange(), url: urlLayer(location.search) };
+  const belowOf = (item: ExerciseItem) => ({ ...pageLayers, item: item.settings });
   /** The run the panel asks for: a saved range too narrow for this exercise gives way to the exercise's own. */
-  const rangeOf = (layer: SettingsLayer) => planRange(exercise, { ...below, panel: layer });
+  const rangeOf = (layer: SettingsLayer) => planRange(exercise, itemLayers(queued, pageLayers, layer));
 
   /** The notice under the pattern: empty, and hidden, while the range leaves a repetition. */
   function showRangeNote(notice: RangeNotice | undefined, settings: Settings): void {
@@ -140,12 +221,13 @@ function start(page: HTMLElement): void {
   const panel = createPanel({
     root: must<HTMLElement>(page, "[data-settings]"),
     exercise,
-    below,
+    below: belowOf(queued),
     played: (layer) => rangeOf(layer).settings,
     ignoredText: t("settingIgnored"),
     onChange(_settings, layer) {
       const { settings, notice } = rangeOf(layer);
       next = planOf(settings);
+      lengthsStale = true;
       code.textContent = toStrudelCode(next.events, next.settings);
       showSummary(settings);
       showRangeNote(notice, settings);
@@ -157,17 +239,12 @@ function start(page: HTMLElement): void {
       address.schedule(searchWith(location.search, layer));
     },
   });
-  const first = rangeOf(panel.layer());
-  next = shown = planOf(first.settings);
-  showRangeNote(first.notice, first.settings);
-  code.textContent = toStrudelCode(next.events, next.settings);
 
   /** The collapsed bottom sheet's one line: the range, the tempo and the direction now in the panel. */
   function showSummary(settings: Settings): void {
     const direction = page.querySelector('[data-setting="direction"] [aria-pressed="true"]')?.textContent ?? settings.direction;
     summaryView.textContent = settingsSummary(settings, t("bpm"), direction);
   }
-  showSummary(next.settings);
 
   const chips = new Map<Event, HTMLElement>();
   let cueBox: HTMLElement | undefined;
@@ -192,7 +269,8 @@ function start(page: HTMLElement): void {
       }),
     );
     const root = shown.roots[repetition];
-    const text = root === undefined ? "" : t("ladderStatus", { note: rootLabel(root, mode, shown.scale), n: repetition + 1, total: shown.roots.length });
+    // A rest has no starting note to say; the panel behind it is the next exercise's.
+    const text = root === undefined || isResting() ? "" : t("ladderStatus", { note: rootLabel(root, mode, shown.scale), n: repetition + 1, total: shown.roots.length });
     // Live only while a run plays, and a text that did not change is not written: neither speaks twice.
     ladderStatus.setAttribute("aria-live", phase === "idle" ? "off" : "polite");
     if (ladderStatus.textContent !== text) ladderStatus.textContent = text;
@@ -202,9 +280,13 @@ function start(page: HTMLElement): void {
   // in force, held back at the next event's start, so the strip and the time left tick through held notes and rests.
   let anchor: { beat: number; at: number | undefined } = { beat: 0, at: undefined };
   let ticker: ReturnType<typeof setInterval> | undefined;
-  // A run that played to its end leaves the strip full, at 0:00, until the next Play or change, instead of springing back.
+  // A pause is a timer, not a run: when it began, and the timeout that ends it.
+  let restStart: number | undefined;
+  let restTimer: ReturnType<typeof setTimeout> | undefined;
+  // The queue played to its end leaves the strip full, at 0:00, until the next Play or change, instead of springing back.
   let finished = false;
-  const sessionIndex = 0;
+
+  const isResting = (): boolean => items[index]?.kind === "pause";
 
   /** The beats of the run sung now. */
   function elapsedNow(): number {
@@ -212,15 +294,38 @@ function start(page: HTMLElement): void {
     return beatsAfter(anchor.beat, performance.now() - anchor.at, started.tempo, nextStart(shown.events, anchor.beat, shown.beats));
   }
 
-  /** The items of the session. An exercise page has one, as long as the run now shown at the tempo now in force. */
-  const sessionItems = (): SessionItem[] => [
-    { id: text("id"), title: sessionTitle, seconds: beatsToSeconds(shown.beats, (started ?? shown.settings).tempo) },
-  ];
+  /** How much of the current item is done, 0 to 1: the beats sung of an exercise, the time gone of a pause. */
+  function fractionNow(): number {
+    if (finished) return 1;
+    const item = items[index];
+    if (item?.kind === "pause") return phase === "playing" && restStart !== undefined ? (performance.now() - restStart) / (item.seconds * 1000) : 0;
+    return shown.beats > 0 ? elapsedNow() / shown.beats : 0;
+  }
+
+  /** The items of the session. The current one is as long as the run now shown at the tempo now in force; the others as the panel and their settings make them. */
+  function sessionItems(): SessionItem[] {
+    if (lengthsStale) {
+      const fresh = queueSeconds(items, exercises, pageLayers, panel.layer());
+      lengths = fresh.map((seconds, at) => (at < index ? (lengths[at] ?? seconds) : seconds));
+      lengthsStale = false;
+    }
+    return items.map((item, at) => ({
+      id: item.kind === "pause" ? "pause" : item.id,
+      title: item.kind === "pause" ? t("rest") : (data.exercises[item.id]?.title ?? item.id),
+      seconds: at === index ? currentSeconds() : (lengths[at] ?? 0),
+    }));
+  }
+
+  /** The seconds the current item takes. */
+  function currentSeconds(): number {
+    const item = items[index];
+    return item?.kind === "pause" ? item.seconds : beatsToSeconds(shown.beats, (started ?? shown.settings).tempo);
+  }
 
   function renderStrip(): void {
-    const items = sessionItems();
-    const fraction = finished ? 1 : shown.beats > 0 ? elapsedNow() / shown.beats : 0;
-    const segments = sessionSegments(items, sessionIndex, fraction);
+    const session = sessionItems();
+    const fraction = fractionNow();
+    const segments = sessionSegments(session, index, fraction);
     stripView.replaceChildren(
       ...segments.map((segment) => {
         const item = element("span", "segment", { flex: segment.flex });
@@ -230,11 +335,16 @@ function start(page: HTMLElement): void {
         return item;
       }),
     );
-    const left = t("timeLeft", { time: clock(secondsLeft(items, sessionIndex, fraction)) });
+    const left = t("timeLeft", { time: clock(secondsLeft(session, index, fraction)) });
     if (timeLeftView.textContent !== left) timeLeftView.textContent = left;
-    stripCount.textContent = items.length > 1 ? `· ${t("exerciseOf", { n: sessionIndex + 1, total: items.length })}` : "";
+    const item = items[index];
+    if (item?.kind === "pause") {
+      const remaining = clock(item.seconds * (1 - Math.min(1, fraction)));
+      if (restTime.textContent !== remaining) restTime.textContent = remaining;
+    }
     stripView.setAttribute("aria-valuenow", String(Math.round(Math.min(1, fraction) * 100)));
-    stripView.setAttribute("aria-valuetext", `${t("runPosition", { n: repetition + 1, total: shown.roots.length })} · ${left}`);
+    const where = item?.kind === "pause" ? t("rest") : t("runPosition", { n: repetition + 1, total: shown.roots.length });
+    stripView.setAttribute("aria-valuetext", `${where} · ${left}`);
   }
 
   const isSung = (event: Event | undefined): event is NoteEvent | GlideEvent =>
@@ -352,7 +462,7 @@ function start(page: HTMLElement): void {
   }
 
   const awake = screenWake();
-  const loopNow = () => loopOf({ ...below.url, ...panel.layer() });
+  const loopNow = () => loopOf({ ...pageLayers.url, ...panel.layer() });
 
   /** The status line, and the mark on Restart, for the run and the panel as they are now. */
   function showStatus(): void {
@@ -371,6 +481,7 @@ function start(page: HTMLElement): void {
     anchor = { beat: 0, at: undefined };
     clearInterval(ticker);
     ticker = undefined;
+    clearRest();
     awake.off();
     shown = next;
     // A disabled button gives up the focus, so it goes to the one that takes over: Space and Tab carry on from there.
@@ -381,6 +492,64 @@ function start(page: HTMLElement): void {
     if (toPlay) playButton.focus();
     showStatus();
     show(0);
+    updateNav();
+  }
+
+  /** Previous and Next are enabled where there is an exercise to go to; a button that is left disabled passes the focus on. */
+  function updateNav(): void {
+    const toNav = document.activeElement === previousButton || document.activeElement === nextButton;
+    previousButton.disabled = neighbour(items, index, -1) === undefined;
+    nextButton.disabled = neighbour(items, index, 1) === undefined;
+    if (toNav && (document.activeElement as HTMLButtonElement).disabled) (phase === "idle" ? playButton : stopButton).focus();
+  }
+
+  /** The title, the description, the category's colours, the star and the rest card for the current item. */
+  function showHeader(): void {
+    const item = items[index] as QueueItem;
+    const resting = item.kind === "pause";
+    practiceView.toggleAttribute("data-resting", resting);
+    restView.hidden = !resting;
+    if (item.kind === "pause") {
+      sessionTitle.textContent = t("rest");
+      restTime.textContent = clock(item.seconds);
+      const upcoming = neighbour(items, index, 1);
+      const title = upcoming === undefined ? undefined : data.exercises[(items[upcoming] as ExerciseItem).id]?.title;
+      restNext.textContent = title === undefined ? "" : t("restNext", { title });
+    } else {
+      const entry = data.exercises[item.id] as ExerciseEntry;
+      sessionTitle.textContent = entry.title;
+      headLabel.textContent = entry.label;
+      headDescription.textContent = entry.description;
+      headDescription.hidden = entry.description === "";
+      for (const name of ["strip", "tint", "stroke"]) page.style.setProperty(`--${name}`, `var(--${name}-${entry.category})`);
+      starButton.dataset["id"] = item.id;
+    }
+    syncStars();
+    starButton.hidden = resting;
+    const where = position(items, index);
+    stripCount.textContent = where && where.total > 1 ? `· ${t("exerciseOf", where)}` : "";
+  }
+
+  /** Binds the panel and the plans to the current item: the exercise's own `{param}` controls, its layers, its range. */
+  function bindItem(): void {
+    panel.bind(exercise, belowOf(queued));
+    const { settings, notice } = rangeOf(panel.layer());
+    next = shown = planOf(settings);
+    code.textContent = toStrudelCode(next.events, next.settings);
+    showSummary(settings);
+    showRangeNote(notice, settings);
+    showHeader();
+    updateNav();
+  }
+
+  /** Says the item the queue has moved to, once, in the polite live region. */
+  function announce(): void {
+    const item = items[index] as QueueItem;
+    const where = position(items, index);
+    queueStatus.textContent =
+      item.kind === "pause"
+        ? t("queueRest", { seconds: item.seconds })
+        : t("queueNow", { ...where, title: data.exercises[item.id]?.title ?? item.id });
   }
 
   for (const button of modeButtons)
@@ -444,8 +613,12 @@ function start(page: HTMLElement): void {
         void play(true);
         return;
       }
-      idle(after === "end");
-      if (after === "blocked") status.textContent = rangeNote.textContent || t("noRepetition");
+      if (after === "blocked") {
+        idle();
+        status.textContent = rangeNote.textContent || t("noRepetition");
+        return;
+      }
+      advance();
     });
     player = created;
     return created;
@@ -496,17 +669,96 @@ function start(page: HTMLElement): void {
     idle();
   }
 
-  /** Stops the run and plays again from the first root. The wake lock is not let go in between. */
+  /** Runs the current item: an exercise from its first root, with its count-in, or a pause as a rest. */
+  function startItem(): void {
+    if (isResting()) rest();
+    else void play();
+  }
+
+  /** Plays a pause: a timer with a segment of its own that goes on to the next item when it runs out. */
+  function rest(): void {
+    const mine = ++run;
+    const item = items[index] as PauseItem;
+    phase = "playing";
+    started = undefined;
+    anchor = { beat: 0, at: undefined };
+    finished = false;
+    clearRest();
+    restStart = performance.now();
+    restTimer = setTimeout(() => {
+      if (mine === run) advance();
+    }, item.seconds * 1000);
+    ticker ??= setInterval(renderStrip, 100);
+    const toStop = document.activeElement === playButton;
+    playButton.disabled = true;
+    stopButton.disabled = false;
+    restartButton.disabled = false;
+    if (toStop) stopButton.focus();
+    awake.on();
+    showStatus();
+    show(0);
+    updateNav();
+  }
+
+  function clearRest(): void {
+    clearTimeout(restTimer);
+    restTimer = undefined;
+    restStart = undefined;
+  }
+
+  /** Moves to item `to`. A run in progress goes on there, with the count-in of the exercise or as the rest; otherwise the item is only shown. */
+  function go(to: number): void {
+    const running = phase !== "idle";
+    run++;
+    player?.stop();
+    clearRest();
+    // The item left keeps the length it had, so its segment does not move under the singer.
+    lengths[index] = currentSeconds();
+    pointAt(to);
+    bindItem();
+    announce();
+    if (running) startItem();
+    else idle();
+  }
+
+  /** What follows an item that played to its end: the next item, pauses included, or the end of the queue. */
+  function advance(): void {
+    const to = following(items, index);
+    if (to === undefined) idle(true);
+    else go(to);
+  }
+
+  /** Next (`step` 1) or Previous (-1): the neighbouring exercise, if there is one. Returns whether it moved. */
+  function step(by: 1 | -1): boolean {
+    const to = neighbour(items, index, by);
+    if (to === undefined) return false;
+    go(to);
+    return true;
+  }
+
+  /** Play from a stopped queue: from the item shown, or from the first once the queue has played to its end. */
+  function begin(): void {
+    if (finished && index !== 0) {
+      pointAt(0);
+      bindItem();
+    }
+    startItem();
+  }
+
+  /** Stops the item and plays it again from its start. The wake lock is not let go in between. */
   function restart(): void {
     if (phase === "idle") return;
     run++;
     player?.stop();
-    void play();
+    clearRest();
+    startItem();
   }
 
-  playButton.addEventListener("click", () => void play());
+  playButton.addEventListener("click", begin);
   stopButton.addEventListener("click", stop);
   restartButton.addEventListener("click", restart);
+  previousButton.addEventListener("click", () => step(-1));
+  nextButton.addEventListener("click", () => step(1));
 
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -514,13 +766,17 @@ function start(page: HTMLElement): void {
     if (event.key === " ") {
       event.preventDefault();
       if (phase !== "idle") stop();
-      else void play();
+      else begin();
       return;
     }
     if (isRestart(event.key)) {
       if (phase === "idle") return;
       event.preventDefault();
       restart();
+      return;
+    }
+    if (isNext(event.key) || isPrevious(event.key)) {
+      if (step(isNext(event.key) ? 1 : -1)) event.preventDefault();
       return;
     }
     const patch = nudge(event.key, rangeOf(panel.layer()).settings);
@@ -531,6 +787,7 @@ function start(page: HTMLElement): void {
   });
 
   startStars();
+  bindItem();
   idle();
 }
 

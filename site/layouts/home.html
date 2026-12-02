@@ -67,7 +67,8 @@
   </section>
   {{ $pages := dict }}
   {{ range .Site.RegularPages }}
-    {{ $pages = merge $pages (dict .Params.exercise.id .) }}
+    {{ $page := . }}
+    {{ with .Params.exercise }}{{ $pages = merge $pages (dict .id $page) }}{{ end }}
   {{ end }}
   {{ partial "tile-legend.html" . }}
   {{ range hugo.Data.exercises.categories }}
@@ -118,18 +119,26 @@
     {{ range hugo.Data.exercises.collections }}
       {{ $title := partial "localise.html" (dict "item" . "field" "title" "lang" $lang) }}
       {{ $description := partial "localise.html" (dict "item" . "field" "description" "lang" $lang) }}
-      {{ $first := index (where .items "kind" "exercise") 0 }}
       {{ $count := cond (eq .exercises 1) (i18n "routineExercise") (replace (i18n "routineExercises") "{n}" (string .exercises)) }}
       {{ $minutes := replace (i18n "routineMinutes") "{n}" (string (int (math.Max 1 (math.Round (div .seconds 60.0))))) }}
       <li class="tile tile-routine" data-routine>
         <span class="label">{{ $count }} · {{ $minutes }}</span>
-        <a class="tile-title" href="{{ (index $pages $first.id).RelPermalink }}">{{ $title }}</a>
+        <a class="tile-title" href="{{ printf "routines/%s/" .id | relLangURL }}">{{ $title }}</a>
         {{ with $description }}<span class="description">{{ . }}</span>{{ end }}
         <span class="tile-foot">
           <span class="chip" aria-hidden="true">{{ i18n "sing" }} ▸</span>
         </span>
       </li>
     {{ end }}
+    {{- /* The built-in routine: the exercises starred on this device, in starred order. It has no length here, since the stars are not known to the build. */}}
+    <li class="tile tile-routine" data-routine>
+      <span class="label">{{ i18n "routineBuiltIn" }}</span>
+      <a class="tile-title" href="{{ "routines/favourites/" | relLangURL }}">{{ i18n "tab-favourites" }}</a>
+      <span class="description">{{ i18n "routineFavouritesDescription" }}</span>
+      <span class="tile-foot">
+        <span class="chip" aria-hidden="true">{{ i18n "sing" }} ▸</span>
+      </span>
+    </li>
   </ul>
   <ul class="tiles" data-favourites-list hidden></ul>
   <p class="empty" data-empty-favourites hidden>{{ i18n "noFavourites" }}</p>

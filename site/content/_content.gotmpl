@@ -1,4 +1,4 @@
-{{/* One page per exercise and language, at its id: /range/major-arpeggio/ in Italian, /en/range/major-arpeggio/ in English. The title and description are in the language of the page, English when the exercise has no translation. The page is the session player's focus layout, so it opts out of the app shell (`shell: false`). The data comes from `vex build-data`. */}}
+{{/* The player pages, one per language. An exercise is at its id: /range/major-arpeggio/ in Italian, /en/range/major-arpeggio/ in English. A routine is a library collection, at routines/<its file name>: /routines/daily-warm-up/ and /en/routines/daily-warm-up/. The built-in Favourites routine is at routines/favourites/; it has no items here, because the starred exercises are on the visitor's device. The title and description are in the language of the page, English when the exercise or collection has no translation. A page is the session player's focus layout, so it opts out of the app shell (`shell: false`); layouts/page.html builds all of them. The data comes from `vex build-data`. `routines` and the other top-level pages (`editor`, `my-range`, `settings`) are not ids of an exercise category folder, and no collection is called `favourites`. */}}
 {{ range $exercise := hugo.Data.exercises.exercises }}
   {{ range hugo.Sites }}
     {{ $lang := .Language.Lang }}
@@ -6,4 +6,15 @@
     {{ $description := partial "localise.html" (dict "item" $exercise "field" "description" "lang" $lang) }}
     {{ $.AddPage (dict "path" $exercise.id "title" $title "description" $description "params" (dict "exercise" $exercise "shell" false) "sites" (dict "matrix" (dict "languages" (slice $lang)))) }}
   {{ end }}
+{{ end }}
+{{ range $collection := hugo.Data.exercises.collections }}
+  {{ range hugo.Sites }}
+    {{ $lang := .Language.Lang }}
+    {{ $title := partial "localise.html" (dict "item" $collection "field" "title" "lang" $lang) }}
+    {{ $description := partial "localise.html" (dict "item" $collection "field" "description" "lang" $lang) }}
+    {{ $.AddPage (dict "path" (printf "routines/%s" $collection.id) "title" $title "description" $description "params" (dict "routine" $collection "shell" false) "sites" (dict "matrix" (dict "languages" (slice $lang)))) }}
+  {{ end }}
+{{ end }}
+{{ range hugo.Sites }}
+  {{ $.AddPage (dict "path" "routines/favourites" "title" "Favourites" "params" (dict "favourites" true "titleKey" "tab-favourites" "shell" false) "sites" (dict "matrix" (dict "languages" (slice .Language.Lang)))) }}
 {{ end }}
