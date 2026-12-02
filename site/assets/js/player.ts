@@ -11,6 +11,7 @@ import { loadRange } from "./range";
 import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
 import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
+import { startStars } from "./star";
 import { screenWake } from "./wake-lock";
 
 /*
@@ -449,6 +450,7 @@ function start(page: HTMLElement): void {
     }
   });
 
+  startStars();
   idle();
 }
 

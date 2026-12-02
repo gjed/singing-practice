@@ -6,4 +6,5 @@ export const KEYS = {
   range: "singing-practice.range",
   noteLabels: "singing-practice.noteLabels",
   myExercises: "singing-practice.myExercises",
+  favourites: "singing-practice.favourites",
 } as const;

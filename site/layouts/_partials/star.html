@@ -1,0 +1,5 @@
+{{- /* The favourite toggle of an exercise (assets/js/star.ts). `id` is the exercise id. `label` names it for a screen reader when the button has no text; `text` is a visible label. It is hidden until the script has set whether it is pressed. */ -}}
+<button type="button" class="star{{ with .text }} star-text{{ end }}" data-star data-id="{{ .id }}" aria-pressed="false"{{ with .label }} aria-label="{{ . }}"{{ end }} hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.8l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.7 6.1 20.8l1.2-6.5L2.5 9.7l6.6-.9z"/></svg>
+  {{- with .text }}<span>{{ . }}</span>{{ end -}}
+</button>

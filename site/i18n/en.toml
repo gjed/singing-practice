@@ -356,6 +356,14 @@ other = "Active filters"
 [removeFilter]
 other = "Remove filter {name}"
 
+# Favourites: the star on a tile and on the player page (site/layouts/_partials/star.html, site/assets/js/star.ts).
+
+[favourite]
+other = "Favourite"
+
+[favouriteLabel]
+other = "Favourite “{title}”"
+
 # The editor page (site/layouts/editor.html, site/assets/js/editor.ts).
 
 [editor]
@@ -665,7 +673,7 @@ other = "Change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range and saved exercises, in one file you can restore on another device. Restoring replaces what this device holds now."
+other = "Your language, colours, note names, range, favourites and saved exercises, in one file you can restore on another device. Restoring replaces what this device holds now."
 
 [backupButton]
 other = "Back up my data"

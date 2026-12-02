@@ -20,6 +20,7 @@
         <p class="label">{{ partial "localise.html" (dict "item" $category "field" "name" "lang" $lang) }}{{ with $exercise.facets.level }} · {{ partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}</p>
         <h1>{{ .Title }}</h1>
         {{ with .Description }}<p class="description">{{ . }}</p>{{ end }}
+        {{ partial "star.html" (dict "id" $exercise.id "text" (i18n "favourite")) }}
       </header>
 
       <section class="practice" aria-labelledby="practice-heading">

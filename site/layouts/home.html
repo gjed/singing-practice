@@ -78,6 +78,7 @@
           <li
             class="tile"
             data-exercise
+            data-id="{{ .id }}"
             data-focus="{{ delimit .facets.focus "," }}"
             data-level="{{ .facets.level }}"
             data-technique="{{ delimit .facets.technique "," }}"
@@ -97,6 +98,7 @@
             <span class="tile-foot">
               <span class="chip" aria-hidden="true">{{ i18n "sing" }} ▸</span>
               {{ with .defaults.tempo }}<span class="tempo">{{ replace (i18n "bpm") "{n}" (string .) }}</span>{{ end }}
+              {{ partial "star.html" (dict "id" .id "label" (replace (i18n "favouriteLabel") "{title}" $title)) }}
             </span>
           </li>
         {{ end }}
