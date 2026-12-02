@@ -1,6 +1,6 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { isRestart, keyBelongsTo, nudge } from "../assets/js/keys";
+import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "../assets/js/keys";
 
 const run = { tempo: 100, start: 48, end: 60 };
 
@@ -25,6 +25,22 @@ describe("nudge", () => {
     expect(resolveSettings(e.exercise, { panel: patch })).toMatchObject({ start: settings.start + 1, end: settings.end + 1 });
     expect(nudge("a", run)).toBeUndefined();
     expect(nudge(" ", run)).toBeUndefined();
+  });
+});
+
+describe("isNext and isPrevious", () => {
+  it("are N and P in either case, and clash with no other shortcut", () => {
+    expect([isNext("n"), isNext("N"), isPrevious("p"), isPrevious("P")]).toEqual([true, true, true, true]);
+    expect([isNext("p"), isPrevious("n"), isNext(" "), isPrevious("r"), isNext("ArrowRight")]).toEqual([false, false, false, false, false]);
+    for (const key of ["n", "N", "p", "P"]) {
+      expect(isRestart(key)).toBe(false);
+      expect(nudge(key, run)).toBeUndefined();
+    }
+  });
+
+  it("are left to a form field, so typing a note name keeps its letters", () => {
+    expect(keyBelongsTo({ tagName: "INPUT" }, "n")).toBe(true);
+    expect(keyBelongsTo({ tagName: "BUTTON" }, "n")).toBe(false);
   });
 });
 
