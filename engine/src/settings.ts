@@ -94,10 +94,12 @@ export function defaultSettings(exercise: Exercise): Settings {
  */
 export type SettingsLayer = Readonly<Record<string, string>>;
 
-/** The layers above `{defaults}`, lowest first: the saved range, the URL parameters, the control panel. */
+/** The layers above `{defaults}`, lowest first: the saved range, the settings of a collection item, the URL parameters, the control panel. */
 export interface SettingsLayers {
   /** The singer's saved range. Only `start` and `end` are read from it. */
   saved?: SettingsLayer;
+  /** The settings a collection gives this exercise, `{id: range/major-arpeggio, tempo: 90}`: the collection's own defaults, over the saved range. */
+  item?: SettingsLayer;
   url?: SettingsLayer;
   panel?: SettingsLayer;
 }
@@ -218,8 +220,8 @@ function applyLayer(exercise: Exercise, settings: Settings, layer: SettingsLayer
 }
 
 /**
- * The settings of a run: the exercise's `{defaults}`, then the saved range, the URL parameters and the control
- * panel, each layer over the one below (the Resolution order of docs/vex-format.md).
+ * The settings of a run: the exercise's `{defaults}`, then the saved range, the settings of a collection item, the URL
+ * parameters and the control panel, each layer over the one below (the Resolution order of docs/vex-format.md).
  *
  * - Every setting resolves on its own: the highest layer with a valid value for it wins. A value that does not
  *   fit the syntax of the Settings table, or a parameter value its declaration does not allow, is ignored and
@@ -227,12 +229,14 @@ function applyLayer(exercise: Exercise, settings: Settings, layer: SettingsLayer
  * - A layer with `voice` sets `start` and `end` at that layer; an explicit `start` or `end` in the same layer
  *   wins over the preset.
  * - A layer's `start` and `end` go together: when they would leave `start` above `end` the pair is ignored and
- *   the result of the layers below stays. The saved range sets only those two.
+ *   the result of the layers below stays. The saved range sets only those two; an item sets any setting, so it can
+ *   override the saved range, as the singer's own range yields to what a collection asks for its exercise.
  * - Nothing is ever evaluated: the layers are looked up by key and each value is parsed by its own syntax.
  */
 export function resolveSettings(exercise: Exercise, layers: SettingsLayers = {}): Settings {
   const settings = defaultSettings(exercise);
   if (layers.saved) applyLayer(exercise, settings, layers.saved, ["start", "end"]);
+  if (layers.item) applyLayer(exercise, settings, layers.item);
   if (layers.url) applyLayer(exercise, settings, layers.url);
   if (layers.panel) applyLayer(exercise, settings, layers.panel);
   return settings;
