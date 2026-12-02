@@ -246,7 +246,7 @@ items:
 ### Favourites
 
 - A star on every tile, in the player and on collection items toggles a favourite.
-- Favourites appear as a "Favourites" chip in the filter bar and as a built-in collection that plays them in the order they were starred.
+- Favourites are a tab of the library, next to Exercises and Made by me, listing them in the order they were starred. The built-in collection that plays them in that order, and the star on collection items, come with collections (#23).
 - They are stored on the device with My exercises, My collections and My range. One "Back up my data" export produces a single JSON file, and importing it restores everything on another device.
 - Signed-in users get automatic sync across devices (see Accounts); without an account, the backup file moves data between devices.
 

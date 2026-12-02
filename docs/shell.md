@@ -39,6 +39,7 @@ and back up and restore. All of it stays on the device:
 | Note names   | `singing-practice.noteLabels` (`letters`, `solfege` or `degrees`) |
 | My range     | `singing-practice.range`                                          |
 | My exercises | `singing-practice.myExercises` (saved from the editor)            |
+| Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
 
 The player and the editor start from the saved note names. The chips in the
 player change them for that page only.
@@ -78,4 +79,27 @@ The editor saves the exercise to My exercises (the `.vex` text, an id, the title
 it parsed to and the time), exports the text as `<title-slug>.vex` and imports a
 `.vex` file. An imported file is only parsed, like any other editor text: one
 with errors is refused with the parser's line and column and the editor keeps
-what it had. The library's Made by me tab will list the saved exercises.
+what it had.
+
+## Library tabs
+
+The library has three tabs under the intro: Exercises, Favourites and Made by
+me. The tab is in the query of the address (`?tab=favourites`, `?tab=mine`); the
+Exercises tab has none. The filters stay in the hash (`#focus=range`), so a
+filter link written before the tabs opens the Exercises tab with its filters.
+The tabs are a tab list: the arrow keys, Home and End move the focus, and
+Enter or Space chooses a tab, which adds a history entry, so Back returns to the
+tab before. Without JavaScript the page is the Exercises tab alone.
+
+- **Favourites** shows the starred exercises in the order they were starred, as
+  copies of their tiles. A star on a tile or on the player page toggles one. An
+  id the library no longer has is skipped, not removed from the list. The
+  filters and the search apply to this tab as they do to Exercises.
+- **Made by me** lists the exercises saved from the editor, newest first, with
+  title and save time. Each one links to the editor with `?mine=<id>`, which
+  loads the saved text on this device; an id nothing saved has is ignored. Save
+  then writes over that entry, and over the one just saved on later saves, so
+  editing does not add a copy; opening a file or a share link starts afresh.
+  The filters do not apply: a saved exercise has no facets.
+
+The Routines tab comes with collections (#23).
