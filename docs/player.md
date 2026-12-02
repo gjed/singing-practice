@@ -75,16 +75,20 @@ them.
 
 The view follows the run through the player's `onEvent`:
 
-- **Staff.** The notes of the repetition being sung sit on a five-line staff.
-  A note's height is its scale step above the root of its repetition, so the
-  lines are the degrees 1, 3, 5, 7 and 9 whatever the key, and a note below the
-  root or above the top line hangs on ledger lines. A flat or sharp degree
-  (`b3`) sits where its degree does, and its label is spelled to match (see
-  Note labels). A note is as wide
-  as its duration, and a glide is one tall box from its first pitch to its
-  last. The staff has the same size for every repetition of a run. The cue chord
-  is its own dashed box at the left, shown when the cue is on; it lights while
-  the cue sounds. The note sounding keeps the hard site-colour shadow.
+- **Pattern.** The notes of the repetition being sung are drawn by pitch, one
+  block per note. A note's height is its pitch in semitones above the root of
+  its repetition, so the root is at the same place whatever the key, and its
+  width is its duration. The vertical axis covers the root and its octave at
+  least, and grows for a note below the root or above the octave. It has the
+  same size for every repetition of a run, with a faint guide line on the root
+  and on each octave of it. A flat or sharp degree (`b3`) sits at its own pitch,
+  and its label is spelled to match (see Note labels). A glide is a block at
+  each end, labelled with its two notes, joined by a slope. The cue chord is its
+  own dashed box at the left, shown when the cue is on; it lights while the cue
+  sounds. The note sounding is filled with the accent colour, drawn taller with a
+  larger label; the notes already sung are a deeper tint of the category colour
+  than the ones still to come. A chord under the notes has no block and never
+  takes the mark.
 - **Progress.** One tick per repetition and a position such as `3 / 20`. The
   ticks already sung are dark, the current one is tall and in the category
   colour. The bar is a `progressbar` for screen readers.
