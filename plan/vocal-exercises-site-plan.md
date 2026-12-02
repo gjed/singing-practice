@@ -238,7 +238,7 @@ items:
   - breath/long-tone
 ```
 
-- **Library collections** live in `collections/` in the repo, reviewed by PR like exercises. CI checks that every id exists and computes the total length.
+- **Library collections** live in `collections/` in the repo, reviewed by PR like exercises. CI checks that every id exists, that a pause is whole seconds (`20s`), and computes the total length. `vex build-data` writes them into `site/data/exercises.json` as `collections`, each with its items and its length at the settings of each item.
 - **User collections** are built from an "Add to collection" button on every tile and in the player, and edited in a list where items can be reordered, removed or given settings. They are stored on the device, can be shared as a link (ids plus settings, and the full `.vex` text of any custom exercise in them), and can be submitted to the library through the same issue form as exercises.
 - **The collection player** queues the items, shows progress ("3 of 6") and the time left, auto-advances after a short count-in, and lets the singer skip or repeat an item. Global settings such as the singer's range still apply unless an item overrides them.
 - On the home page, collections appear as their own row of tiles above the exercises; a collection's cover stacks the contours of its first three exercises.
