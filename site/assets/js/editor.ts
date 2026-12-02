@@ -32,6 +32,7 @@ import {
 } from "./editor-model";
 import type { Layout, PlacedNote, Segment } from "./editor-model";
 import { t } from "./i18n";
+import { loadMyExercises, myExerciseOf } from "./my-exercises";
 import { MAX_TEXT, saveMyExercise } from "./storage";
 
 /*
@@ -760,6 +761,13 @@ export function createEditor(page: HTMLElement): Editor {
     }
   };
   const fromLibrary = libraryExercise(location.search, library());
+  // A page opened with `?mine=<id>` (the library's Made by me tab) holds that saved exercise. It is the singer's own, so
+  // submitting it is a new exercise, not a fix; an id nothing saved on this device has is ignored, as an unknown `?from=` is.
+  const fromMine = myExerciseOf(location.search, loadMyExercises());
+  const opened = fromMine ? { source: fromMine.text } : fromLibrary;
+  // The saved exercise the text on screen is: the one opened from Made by me, or the one just saved. Save writes over it,
+  // so editing a saved exercise does not add a copy next to it. Opening other text (a file, a share link) forgets it.
+  let savedId: string | undefined;
   submitButton.addEventListener("click", () => {
     if (errors.length > 0) {
       submitStatus.textContent = t("submitNeedsText");
@@ -783,9 +791,11 @@ export function createEditor(page: HTMLElement): Editor {
       showFiles(t("saveNeedsText"));
       return;
     }
-    const saved = saveMyExercise(textarea.value);
-    if (saved.ok) showFiles(t("saved", { title: saved.exercise.title }));
-    else showFiles(saved.error === "too-large" ? t("saveTooLarge", { kb: MAX_TEXT / 1024 }) : t("saveFailed"));
+    const saved = saveMyExercise(textarea.value, new Date(), undefined, undefined, savedId);
+    if (saved.ok) {
+      savedId = saved.exercise.id;
+      showFiles(t("saved", { title: saved.exercise.title }));
+    } else showFiles(saved.error === "too-large" ? t("saveTooLarge", { kb: MAX_TEXT / 1024 }) : t("saveFailed"));
   });
 
   exportButton.addEventListener("click", () => {
@@ -820,6 +830,7 @@ export function createEditor(page: HTMLElement): Editor {
     }
     if (textarea.value !== loaded && !window.confirm(t("importReplace"))) return;
     selection = undefined;
+    savedId = undefined;
     load(text);
     showFiles(t("imported", { name: file.name }));
   });
@@ -835,10 +846,11 @@ export function createEditor(page: HTMLElement): Editor {
       return;
     }
     if (mine !== opening) return;
-    const text = openingText(shared?.text, confirmReplace ? undefined : fromLibrary);
+    const text = openingText(shared?.text, confirmReplace ? undefined : opened);
     if (text === undefined) return;
     if (confirmReplace && textarea.value !== loaded && !window.confirm(t("shareReplace"))) return;
     selection = undefined;
+    savedId = !shared && !confirmReplace ? fromMine?.id : undefined;
     if (shared) preview.configure(shared.layer);
     load(text);
     if (!shared) return;

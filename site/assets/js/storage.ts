@@ -115,9 +115,11 @@ export type SaveResult = { ok: true; exercise: MyExercise } | { ok: false; error
 
 /**
  * Saves `.vex` text to My exercises with the title it parsed to. Text that does not parse, or is over MAX_TEXT, is not
- * saved. Saving the text of an exercise that is already saved renews its time instead of adding a copy.
+ * saved. Saving the text of an exercise that is already saved renews its time instead of adding a copy. With `replaceId`,
+ * the entry of that id takes the new text and title and keeps its id and its place in the list, so editing a saved exercise
+ * does not add another; an id that is no longer stored saves as a new entry.
  */
-export function saveMyExercise(text: string, now: Date = new Date(), storage?: Keeper, id: () => string = newId): SaveResult {
+export function saveMyExercise(text: string, now: Date = new Date(), storage?: Keeper, id: () => string = newId, replaceId?: string): SaveResult {
   if (text.length > MAX_TEXT) return { ok: false, error: "too-large" };
   const parsed = parse(text);
   if (!parsed.ok) return { ok: false, error: "invalid" };
@@ -130,7 +132,8 @@ export function saveMyExercise(text: string, now: Date = new Date(), storage?: K
   }
   const all = stored === null ? [] : (readStore(myExercises, {}, storage) as MyExercise[] | undefined);
   if (!all) return { ok: false, error: "storage" };
-  const same = all.find((entry) => entry.text === text);
+  // The same text wins over `replaceId`, so no two entries ever hold the same text.
+  const same = all.find((entry) => entry.text === text) ?? all.find((entry) => entry.id === replaceId);
   const exercise: MyExercise = { id: same?.id ?? id(), text, title: parsed.exercise.title, savedAt: now.toISOString() };
   const next = same ? all.map((entry) => (entry === same ? exercise : entry)) : [...all, exercise];
   try {
