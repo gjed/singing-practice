@@ -1,7 +1,10 @@
 import { parse, parseNote } from "@singing-practice/engine";
+import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
+import type { MyExercise } from "./my-exercises";
 import { KEYS } from "./store-keys";
 
-export { KEYS };
+export { KEYS, MAX_TEXT, loadMyExercises };
+export type { MyExercise };
 
 /*
  * Everything the site keeps on the visitor's device, in one place: each `singing-practice.*` localStorage key, how to
@@ -75,40 +78,6 @@ const isRange: Store["check"] = (value) => {
   return low !== undefined && high !== undefined && low <= high;
 };
 
-/** The most `.vex` text the site stores or opens as one exercise. A library exercise is a few hundred bytes. */
-export const MAX_TEXT = 64 * 1024;
-
-/** An exercise saved from the editor. The library's Made by me tab lists them (#129). */
-export interface MyExercise {
-  id: string;
-  /** The `.vex` text. */
-  text: string;
-  /** The title the text parsed to when it was saved. */
-  title: string;
-  /** When it was saved, as an ISO 8601 time. */
-  savedAt: string;
-}
-
-// Whether `text` still parses is not checked here: a later parser can reject text it once took, and one such entry
-// must not make the list unreadable, since saving over an unreadable list would lose the others. The editor shows the
-// parser's errors when it opens an entry; `saveMyExercise` parses what it saves.
-const isMyExercise = (value: unknown): value is MyExercise => {
-  if (!isObject(value) || Object.keys(value).length !== 4) return false;
-  const { id, text, title, savedAt } = value;
-  return (
-    typeof id === "string" &&
-    /^[A-Za-z0-9_-]{1,64}$/.test(id) &&
-    typeof text === "string" &&
-    text.length <= MAX_TEXT &&
-    typeof title === "string" &&
-    typeof savedAt === "string" &&
-    Number.isFinite(Date.parse(savedAt))
-  );
-};
-
-const isMyExercises: Store["check"] = (value) =>
-  Array.isArray(value) && value.every(isMyExercise) && new Set(value.map((entry: MyExercise) => entry.id)).size === value.length;
-
 /** Every store, in the order a backup lists them. A new store is one more entry here and its key in KEYS. */
 export const STORES: readonly Store[] = [
   textStore("language", KEYS.language, isLanguage),
@@ -137,9 +106,6 @@ export function readStore(store: Store, context: Context = {}, storage?: Reader)
 // ---- my exercises -----------------------------------------------------------------------------------------
 
 const myExercises = STORES.find((store) => store.name === "myExercises") as Store;
-
-/** The exercises saved from the editor, oldest first; none when nothing usable is stored. */
-export const loadMyExercises = (storage?: Reader): MyExercise[] => (readStore(myExercises, {}, storage) as MyExercise[] | undefined) ?? [];
 
 const newId = (): string => `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 

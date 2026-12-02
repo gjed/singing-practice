@@ -77,7 +77,7 @@ describe("the keys", () => {
 
   it("are in a module with no imports, which the pages that run everywhere use instead of storage.ts", () => {
     expect(readFileSync(join(site, "assets/js/store-keys.ts"), "utf8")).not.toMatch(/^import /m);
-    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings"]) {
+    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises"]) {
       expect(readFileSync(join(site, `assets/js/${name}.ts`), "utf8"), name).not.toMatch(/from "\.\/storage"/);
     }
   });
