@@ -4,8 +4,8 @@ import type { Event } from "@singing-practice/engine";
  * The parts of the session player that need no DOM: the strip's segments and the time left, the starting-note
  * ladder, and where End session goes. The player (player.ts) wires them to the page.
  *
- * A session is a list of items and the strip has one segment per item. Today a page holds one exercise, so the
- * list has one item; the queue of https://github.com/gjed/singing-practice/issues/23 fills it with more.
+ * A session is a list of items and the strip has one segment per item. An exercise page holds one exercise, so the
+ * list has one item; a routine page (queue.ts) fills it with the exercises and pauses of its collection.
  */
 
 export interface SessionItem {

@@ -16,7 +16,7 @@ export type { MyExercise };
  * to IndexedDB (#115) changes this module and not the files people already have.
  *
  * A feature that keeps something new on the device adds its key to KEYS and one entry to STORES: favourites (#15)
- * did that, and collections (#23) will. The backup, the restore and the tests all go through STORES, so a store listed there
+ * did that, and user collections (#161) will. The backup, the restore and the tests all go through STORES, so a store listed there
  * is backed up and restored without anything else changing. Each reader keeps its own parsing next to the code that
  * uses it and takes its key from store-keys.ts, which has no imports: this module pulls in the engine's parser, and the
  * readers that run on every page or in the head before first paint must not. The inline script in theme-init.html
