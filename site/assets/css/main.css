@@ -566,6 +566,33 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
    its tint. It is a labelled image, so a screen reader hears how the tile is sung and the shape of the melody; the
    title stays the tile's name. The box keeps the drawing at its own height, whatever the width of the tile. */
 .tile-art-box { padding: 18px 18px 10px; background: var(--tint); }
+
+/* The favourite toggle (layouts/_partials/star.html): a 44px round button at the end of a tile's bottom row, above the
+   title's stretched link, or a pill with a label on the player page. Starred is a filled star, not only a colour. */
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 14px/1.2 var(--font-text);
+}
+
+.star svg { flex: none; fill: none; stroke: currentColor; }
+.star:hover { background: var(--surface-2); }
+.star[aria-pressed="true"] { border-color: var(--accent-strong); }
+.star[aria-pressed="true"] svg { fill: var(--accent-strong); stroke: var(--accent-strong); }
+.tile-foot .star { position: relative; z-index: 1; margin-left: auto; }
+.star-text { align-self: flex-start; padding: 0 14px 0 10px; }
+.star-text[aria-pressed="true"] { background: var(--accent-tint); font-weight: 700; }
+
 .tile-art { display: block; width: 100%; height: 80px; --art: var(--stroke); }
 .art-guides { stroke: var(--art); stroke-width: 1px; opacity: 0.3; }
 .art-bar, .art-slope, .art-tie { fill: none; stroke: var(--art); stroke-linecap: round; }

@@ -54,6 +54,7 @@ const full = () => {
   storage.setItem(KEYS.range, JSON.stringify({ start: "A2", end: "E4" }));
   saveMyExercise(SIREN, at, storage, () => "one");
   saveMyExercise(FIFTHS, new Date("2026-03-02T10:00:00Z"), storage, () => "two");
+  storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
   return storage;
 };
 
@@ -77,7 +78,7 @@ describe("the keys", () => {
 
   it("are in a module with no imports, which the pages that run everywhere use instead of storage.ts", () => {
     expect(readFileSync(join(site, "assets/js/store-keys.ts"), "utf8")).not.toMatch(/^import /m);
-    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises"]) {
+    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star"]) {
       expect(readFileSync(join(site, `assets/js/${name}.ts`), "utf8"), name).not.toMatch(/from "\.\/storage"/);
     }
   });
@@ -105,6 +106,8 @@ describe("the validators", () => {
     expect(accepts("range", { start: "A2", end: "E4" })).toBe(true);
     expect(accepts("range", { start: "C3", end: "C3" })).toBe(true);
     expect(accepts("myExercises", [])).toBe(true);
+    expect(accepts("favourites", [])).toBe(true);
+    expect(accepts("favourites", ["warm-up/siren", "range/major-arpeggio"])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -119,6 +122,11 @@ describe("the validators", () => {
     expect(accepts("range", { start: "A2", end: "E4", extra: 1 })).toBe(false);
     expect(accepts("range", "A2-E4")).toBe(false);
     expect(accepts("myExercises", {})).toBe(false);
+    expect(accepts("favourites", {})).toBe(false);
+    expect(accepts("favourites", "warm-up/siren")).toBe(false);
+    expect(accepts("favourites", [3])).toBe(false);
+    expect(accepts("favourites", ["not an id"])).toBe(false);
+    expect(accepts("favourites", ["warm-up/siren", "warm-up/siren"])).toBe(false);
   });
 
   it("check a language and a palette against the ones the build ships, when the page says which", () => {
@@ -265,7 +273,7 @@ describe("a restore", () => {
   });
 
   it("refuses a file with a key no store has, naming it", () => {
-    refused(file({}, { mode: "dark", favourites: [] }), "unknown-key", "favourites");
+    refused(file({}, { mode: "dark", collections: [] }), "unknown-key", "collections");
     refused(file({}, { "singing-practice.mode": "dark" }), "unknown-key", "singing-practice.mode");
   });
 

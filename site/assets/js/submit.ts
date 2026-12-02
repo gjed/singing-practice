@@ -15,7 +15,7 @@ const NEW_ISSUE = "https://github.com/gjed/singing-practice/issues/new";
 export const MAX_URL = 4000;
 
 /** What a library exercise id looks like: `<category>/<slug>`, both in kebab-case, as the file path says (AGENTS.md). */
-const LIBRARY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const LIBRARY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** The library id the editor was opened from (`?from=range/major-arpeggio`), or `undefined` when there is none or it is not an id. */
 export function libraryId(search: string): string | undefined {
