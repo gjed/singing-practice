@@ -7,7 +7,7 @@
 | `design/canvas.json`                | Canvas layout                                                                                                                                                              |
 | `brand/`                            | gjed mark (light and dark) and logo-usage notes, for the "made by gjed" credit                                                                                             |
 | `exercises/`                        | Four sample `.vex` files with facets, in the repo layout                                                                                                                   |
-| `collections/`                      | A sample library collection (`daily-warm-up.yaml`)                                                                                                                         |
+| `collections/`                      | The library collections: Daily warm-up, Choir warm-up and Range builder                                                                                                    |
 
 ## Design direction
 
