@@ -1,8 +1,8 @@
 import type { Event } from "@singing-practice/engine";
 
 /*
- * The parts of the session player that need no DOM: the strip's segments and the time left, and where End
- * session goes. The player (player.ts) wires them to the page.
+ * The parts of the session player that need no DOM: the strip's segments and the time left, the starting-note
+ * ladder, and where End session goes. The player (player.ts) wires them to the page.
  *
  * A session is a list of items and the strip has one segment per item. Today a page holds one exercise, so the
  * list has one item; the queue of https://github.com/gjed/singing-practice/issues/23 fills it with more.
@@ -68,6 +68,26 @@ export const beatsAfter = (beat: number, elapsedMs: number, tempo: number, cap: 
 /** The start of the first event after `beat`, or `end` (the run's length) when none follows. */
 export const nextStart = (events: readonly Event[], beat: number, end: number): number =>
   events.reduce((next, event) => (event.time > beat && event.time < next ? event.time : next), end);
+
+/** One row of the ladder: the starting note `offset` steps above the current one, `undefined` when the run has none. */
+export interface LadderRow {
+  offset: number;
+  root: number | undefined;
+}
+
+/**
+ * The starting notes around the current one, highest first: `span` steps above it to `span` below. A step is the
+ * Step setting, because that is the distance between the roots of a run. A note the run does not sing, past its first
+ * or last root, is left empty, so the current note keeps its place in the middle.
+ */
+export function ladderRows(roots: readonly number[], repetition: number, step: number, span = 2): LadderRow[] {
+  const current = roots[repetition];
+  return Array.from({ length: 2 * span + 1 }, (_, index) => {
+    const offset = span - index;
+    const root = current === undefined ? undefined : current + offset * step;
+    return { offset, root: root !== undefined && roots.includes(root) ? root : undefined };
+  });
+}
 
 /**
  * The sessionStorage key the library writes its address under, so End session can bring the filters back. It is

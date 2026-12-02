@@ -1,6 +1,6 @@
 import { defaultSettings, expand, parse } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { beatsAfter, beatsToSeconds, clock, endSessionHref, nextStart, runBeats, secondsLeft, sessionSegments } from "../assets/js/session";
+import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, runBeats, secondsLeft, sessionSegments } from "../assets/js/session";
 
 const items = [
   { id: "a", title: "A", seconds: 60 },
@@ -102,6 +102,31 @@ describe("nextStart", () => {
     expect(nextStart(events, 0, 6)).toBe(1);
     expect(nextStart(events, 1, 6)).toBe(5);
     expect(nextStart(events, 5, 6)).toBe(6);
+  });
+});
+
+describe("ladderRows", () => {
+  const roots = [50, 51, 52, 53, 54, 55];
+
+  it("lists two steps above the current note to two below, highest first", () => {
+    expect(ladderRows(roots, 2, 1).map((row) => row.root)).toEqual([54, 53, 52, 51, 50]);
+  });
+
+  it("leaves a note the run does not sing empty, so the current one keeps its row", () => {
+    expect(ladderRows(roots, 0, 1).map((row) => row.root)).toEqual([52, 51, 50, undefined, undefined]);
+    expect(ladderRows(roots, 5, 1).map((row) => row.root)).toEqual([undefined, undefined, 55, 54, 53]);
+  });
+
+  it("steps by the Step setting", () => {
+    expect(ladderRows([50, 52, 54, 56, 58], 2, 2).map((row) => row.root)).toEqual([58, 56, 54, 52, 50]);
+  });
+
+  it("is highest first for a run that goes down", () => {
+    expect(ladderRows([55, 54, 53, 52], 1, 1).map((row) => row.root)).toEqual([undefined, 55, 54, 53, 52]);
+  });
+
+  it("has nothing when the run has no roots", () => {
+    expect(ladderRows([], 0, 1).every((row) => row.root === undefined)).toBe(true);
   });
 });
 

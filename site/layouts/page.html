@@ -32,31 +32,39 @@
       </header>
 
       <section class="practice" aria-labelledby="practice-heading">
+        <h2 id="practice-heading" class="visually-hidden">{{ i18n "nowSinging" }}</h2>
         <div class="player-head">
           <p class="label">{{ partial "localise.html" (dict "item" $category "field" "name" "lang" $lang) }}{{ with $exercise.facets.level }} · {{ partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}</p>
           {{ with .Description }}<p class="description">{{ . }}</p>{{ end }}
         </div>
-        <div class="section-bar">
-          <h2 id="practice-heading" class="section-label">{{ i18n "nowSinging" }}</h2>
+        <div class="practice-top">
+          <p class="sing-on">{{ i18n "singOn" }} <b class="vowel" data-vowel></b></p>
+          <div class="labels" role="group" aria-labelledby="note-labels">
+            <span id="note-labels" class="chip-label">{{ i18n "noteLabels" }}</span>
+            <button type="button" class="chip" data-label-mode="degrees" aria-pressed="{{ eq (i18n "defaultNoteLabels") "degrees" }}" aria-label="{{ i18n "labelDegrees" }}">{{ i18n "labelChipDegrees" }}</button>
+            <button type="button" class="chip" data-label-mode="solfege" aria-pressed="{{ eq (i18n "defaultNoteLabels") "solfege" }}" aria-label="{{ i18n "labelSolfege" }}">{{ i18n "labelChipSolfege" }}</button>
+            <button type="button" class="chip" data-label-mode="letters" aria-pressed="{{ eq (i18n "defaultNoteLabels") "letters" }}" aria-label="{{ i18n "labelLetters" }}">{{ i18n "labelChipLetters" }}</button>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="ladder-box">
+            <p class="chip-label">{{ i18n "startingNote" }}</p>
+            {{- /* The ladder is for the eyes; the one live region below says each change once. */}}
+            <ol class="ladder" data-ladder aria-hidden="true"></ol>
+            <p class="ladder-status" data-ladder-status aria-live="off" aria-atomic="true"></p>
+          </div>
+          <div class="pattern">
+            <div class="staff" data-staff>
+              <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>
+            </div>
+          </div>
+        </div>
+        <div class="progress" data-progress role="progressbar" aria-label="{{ i18n "runProgress" }}" aria-valuemin="1"></div>
+        <div class="run-line">
           <p role="status" data-status></p>
           <p class="position" data-position></p>
         </div>
-        <div class="now">
-          <div class="roots" data-roots role="group" aria-label="{{ i18n "currentRoot" }}"></div>
-          <p class="vowel vowel-inline" data-vowel></p>
-        </div>
-        <div class="progress" data-progress role="progressbar" aria-label="{{ i18n "runProgress" }}" aria-valuemin="1"></div>
         <p class="range-note" role="status" data-range-note hidden></p>
-        <div class="staff" data-staff>
-          <ol class="notes" data-notes aria-label="{{ i18n "notes" }}"></ol>
-        </div>
-        <p class="vowel-row"><span class="chip-label">{{ i18n "vowel" }}</span> <span class="vowel" data-vowel></span></p>
-        <div class="labels" role="group" aria-labelledby="note-labels">
-          <span id="note-labels" class="chip-label">{{ i18n "noteLabels" }}</span>
-          <button type="button" class="chip" data-label-mode="degrees" aria-pressed="{{ eq (i18n "defaultNoteLabels") "degrees" }}" aria-label="{{ i18n "labelDegrees" }}">{{ i18n "labelChipDegrees" }}</button>
-          <button type="button" class="chip" data-label-mode="solfege" aria-pressed="{{ eq (i18n "defaultNoteLabels") "solfege" }}" aria-label="{{ i18n "labelSolfege" }}">{{ i18n "labelChipSolfege" }}</button>
-          <button type="button" class="chip" data-label-mode="letters" aria-pressed="{{ eq (i18n "defaultNoteLabels") "letters" }}" aria-label="{{ i18n "labelLetters" }}">{{ i18n "labelChipLetters" }}</button>
-        </div>
       </section>
 
       <div class="dock">

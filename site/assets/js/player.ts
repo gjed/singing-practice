@@ -12,7 +12,7 @@ import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
 import { guideLine, noteItem, showProgress } from "./pattern-view";
-import { beatsAfter, beatsToSeconds, clock, endSessionHref, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
+import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
 import { startStars } from "./star";
 import { screenWake } from "./wake-lock";
@@ -44,7 +44,9 @@ import { screenWake } from "./wake-lock";
  * its end leaves the strip full, at 0:00, until the next Play or change to the panel.
  *
  * The practice view follows the run through the engine's `onEvent`: the repetition's notes by pitch
- * (pattern.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
+ * (pattern.ts), the one sounding, the vowel or syllable sung, the starting-note ladder, and one tick per
+ * repetition with a "3 / 20" position. The ladder is drawn for the eyes only; one polite live region says the
+ * starting note and the run, and says nothing while no run plays, so editing the range never speaks.
  * On a phone the settings are a bottom sheet that the Settings bar opens and closes; Escape closes it.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
@@ -66,7 +68,8 @@ function start(page: HTMLElement): void {
   const restartButton = must<HTMLButtonElement>(page, "[data-restart]");
   const modeButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-label-mode]")];
   const status = must<HTMLElement>(page, "[data-status]");
-  const rootsView = must<HTMLElement>(page, "[data-roots]");
+  const ladderView = must<HTMLElement>(page, "[data-ladder]");
+  const ladderStatus = must<HTMLElement>(page, "[data-ladder-status]");
   const endLink = must<HTMLAnchorElement>(page, "[data-end-session]");
   const stripView = must<HTMLElement>(page, "[data-strip]");
   const stripCount = must<HTMLElement>(page, "[data-strip-count]");
@@ -174,20 +177,25 @@ function start(page: HTMLElement): void {
   let repetition = 0;
   let current: Event | undefined;
 
-  function renderRoots(): void {
-    const slots = [
-      ["previous", shown.roots[repetition - 1]],
-      ["current", shown.roots[repetition]],
-      ["next", shown.roots[repetition + 1]],
-    ] as const;
-    rootsView.replaceChildren(
-      ...slots.map(([name, root]) => {
-        const item = document.createElement("span");
-        item.className = `root root-${name}`;
-        item.textContent = root === undefined ? "" : rootLabel(root, mode, shown.scale);
+  /** The starting notes around the current one, highest first, and the live region's text for the current one. */
+  function renderLadder(): void {
+    const rows = ladderRows(shown.roots, repetition, shown.settings.step);
+    ladderView.replaceChildren(
+      ...rows.map(({ offset, root }) => {
+        const size = offset === 0 ? "current" : Math.abs(offset) === 1 ? "near" : "far";
+        const item = document.createElement("li");
+        item.className = `ladder-row ladder-${size}`;
+        if (root === undefined) item.classList.add("ladder-empty");
+        else item.textContent = rootLabel(root, mode, shown.scale);
+        if (offset === 0 && root !== undefined) item.setAttribute("aria-current", "step");
         return item;
       }),
     );
+    const root = shown.roots[repetition];
+    const text = root === undefined ? "" : t("ladderStatus", { note: rootLabel(root, mode, shown.scale), n: repetition + 1, total: shown.roots.length });
+    // Live only while a run plays, and a text that did not change is not written: neither speaks twice.
+    ladderStatus.setAttribute("aria-live", phase === "idle" ? "off" : "polite");
+    if (ladderStatus.textContent !== text) ladderStatus.textContent = text;
   }
 
   // The last event that fired: its start in beats and when it fired. Between events the beats sung go on at the tempo
@@ -302,7 +310,7 @@ function start(page: HTMLElement): void {
   function show(rep: number, event?: Event): void {
     repetition = rep;
     current = event;
-    renderRoots();
+    renderLadder();
     renderProgress();
     renderNotes();
     renderVowel();
