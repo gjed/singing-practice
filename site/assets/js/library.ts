@@ -1,14 +1,28 @@
 import { chipCount, emptyFilters, FACETS, facetNarrows, facetValues, fitsCount, formatHash, isActive, matches, parseHash, sanitize, toggled } from "./filters";
 import type { FacetId, Filters, Item } from "./filters";
+import { knownFavourites, loadFavourites } from "./favourites";
 import { t } from "./i18n";
+import { loadMyExercises, mineQuery, newestFirst } from "./my-exercises";
+import type { MyExercise } from "./my-exercises";
 import { loadRange } from "./range";
+import { startStars, syncStars } from "./star";
+import { searchWithTab, tabAfter, tabOf } from "./tabs";
+import type { TabId } from "./tabs";
 
 /*
- * The library page's filter bar: a dropdown button per facet, each opening a group of checkboxes, and a "Fits my range"
- * toggle. Hugo renders every tile with its facet values in data attributes, so the page is complete without this
- * script; the script reveals the bar and hides the tiles that do not match. The filters live in the URL hash and are
- * read back on load, on back and forward, and when the hash is edited. The active values are listed as removable chips
- * under the bar. Nothing here evaluates text: values only ever select elements or compare as strings.
+ * The library page: tabs, and a filter bar. Hugo renders every tile with its facet values in data attributes, so the page
+ * is complete without this script, as the Exercises tab; the script reveals the tabs and the bar and hides the tiles that
+ * do not match.
+ *
+ * The tabs are Exercises (the tiles by category), Favourites (the starred exercises, in the order they were starred, as
+ * copies of their tiles) and Made by me (the exercises saved from the editor, newest first, each linking to the editor
+ * with `?mine=<id>`). The tab is in the query of the address (tabs.ts). The filter bar is a dropdown button per facet,
+ * each opening a group of checkboxes, and a "Fits my range" toggle; it applies to the tiles of the Exercises and Favourites
+ * tabs, and the Made by me tab has none of it, since a saved exercise has no facets.
+ *
+ * The filters live in the URL hash and are read back on load, on back and forward, and when the hash is edited. The
+ * active values are listed as removable chips under the bar. Nothing here evaluates text: values only ever select
+ * elements or compare as strings, and a saved exercise's title is set as text.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -28,6 +42,14 @@ function start(bar: HTMLElement): void {
   const clears = document.querySelectorAll<HTMLButtonElement>("[data-clear]");
   const empty = must<HTMLElement>(document, "[data-empty]");
   const categories = [...document.querySelectorAll<HTMLElement>("[data-category]")];
+  const tabBar = must<HTMLElement>(document, "[data-tabs]");
+  const tabButtons = [...tabBar.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+  const panel = must<HTMLElement>(document, "[data-panel]");
+  const legend = must<HTMLElement>(document, "[data-legend]");
+  const favouriteList = must<HTMLElement>(document, "[data-favourites-list]");
+  const emptyFavourites = must<HTMLElement>(document, "[data-empty-favourites]");
+  const mineList = must<HTMLElement>(document, "[data-mine-list]");
+  const emptyMine = must<HTMLElement>(document, "[data-empty-mine]");
   const menus = [...bar.querySelectorAll<HTMLElement>("[data-group]")].map((element) => ({
     element,
     facet: element.dataset["group"] as FacetId,
@@ -47,9 +69,11 @@ function start(bar: HTMLElement): void {
       highest: Number(dataset["highest"]),
       text: dataset["text"] ?? "",
     };
-    return { element, item };
+    return { element, item, id: dataset["id"] ?? "" };
   });
   const items = tiles.map((tile) => tile.item);
+  const byId = new Map(tiles.map((tile) => [tile.id, tile]));
+  const known = new Set(byId.keys());
 
   const narrowing = Object.fromEntries(FACETS.map((facet) => [facet, facetNarrows(items, facet)])) as Record<FacetId, boolean>;
   // A hidden dropdown has no option to clear, so a hash that selects one of its values is dropped like an unknown value.
@@ -60,17 +84,27 @@ function start(bar: HTMLElement): void {
 
   let range = loadRange();
   let filters: Filters = emptyFilters();
+  let tab: TabId = "exercises";
+  /** The starred exercises the library has, in starred order, and the copies of their tiles that the Favourites tab shows. */
+  let starred: string[] = [];
+  let favouriteTiles: { element: HTMLElement; item: Item }[] = [];
+  let saved: MyExercise[] = [];
 
   const width = () => (range ? range.high - range.low : undefined);
   const read = () => sanitize(parseHash(location.hash), vocabulary, range !== undefined);
 
   const render = () => {
     const w = width();
+    const showsTiles = tab !== "mine";
+    const noFavourites = tab === "favourites" && starred.length === 0;
+    // The Favourites tab counts and filters only its own tiles.
+    const scope = tab === "favourites" ? favouriteTiles : tiles;
+    const scoped = scope.map((tile) => tile.item);
     fitsButton.hidden = range === undefined;
     for (const option of options) {
       const facet = option.dataset["facet"] as FacetId;
       const value = option.dataset["value"] ?? "";
-      const count = chipCount(items, filters, w, facet, value);
+      const count = chipCount(scoped, filters, w, facet, value);
       option.checked = filters.facets[facet]?.includes(value) ?? false;
       option.closest("label")?.classList.toggle("is-zero", count === 0 && !option.checked);
       must(option.closest("label")!, "[data-count]").textContent = String(count);
@@ -82,7 +116,7 @@ function start(bar: HTMLElement): void {
       menu.announce.textContent = selected === 0 ? "" : t("filtersActive", { n: selected });
     }
     if (w !== undefined) {
-      const fits = fitsCount(items, filters, w);
+      const fits = fitsCount(scoped, filters, w);
       fitsButton.setAttribute("aria-pressed", String(filters.fits));
       fitsButton.classList.toggle("is-zero", fits === 0 && !filters.fits);
       must(fitsButton, "[data-count]").textContent = String(fits);
@@ -90,14 +124,29 @@ function start(bar: HTMLElement): void {
     if (search.value !== filters.query) search.value = filters.query;
 
     let shown = 0;
-    for (const { element, item } of tiles) {
+    for (const { element, item } of scope) {
       const visible = matches(item, filters, w);
       element.hidden = !visible;
       if (visible) shown++;
     }
-    for (const category of categories) category.hidden = category.querySelector("[data-exercise]:not([hidden])") === null;
-    empty.hidden = shown > 0;
-    status.textContent = t("filterCount", { shown, total: tiles.length });
+    for (const category of categories) category.hidden = tab !== "exercises" || category.querySelector("[data-exercise]:not([hidden])") === null;
+    favouriteList.hidden = tab !== "favourites" || starred.length === 0;
+    emptyFavourites.hidden = !noFavourites;
+    mineList.hidden = tab !== "mine" || saved.length === 0;
+    emptyMine.hidden = tab !== "mine" || saved.length > 0;
+    bar.hidden = !showsTiles || noFavourites;
+    legend.hidden = !showsTiles;
+    empty.hidden = !showsTiles || noFavourites || shown > 0;
+    status.textContent = t("filterCount", { shown, total: scope.length });
+    for (const button of tabButtons) {
+      const id = button.dataset["tab"] as TabId;
+      const selected = id === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      if (selected) panel.setAttribute("aria-labelledby", button.id);
+      const count = id === "favourites" ? starred.length : id === "mine" ? saved.length : tiles.length;
+      must(button, "[data-tab-count]").textContent = String(count);
+    }
     for (const clear of clears) clear.hidden = !isActive(filters);
     active.hidden = !isActive(filters);
     activeChips.replaceChildren(
@@ -140,11 +189,93 @@ function start(bar: HTMLElement): void {
     render();
   };
 
+  /** Makes the starred list `ids`, and the copies of the tiles of the exercises still in the library follow it. */
+  const setStarred = (ids: readonly string[]) => {
+    starred = knownFavourites(ids, known);
+    favouriteTiles = starred.map((id) => {
+      const source = byId.get(id) as (typeof tiles)[number];
+      const element = source.element.cloneNode(true) as HTMLElement;
+      element.hidden = false;
+      // A tile takes its colours from its category's section, which a copy in the Favourites list is not inside.
+      const style = source.element.closest("[data-category]")?.getAttribute("style");
+      if (style) element.setAttribute("style", style);
+      return { element, item: source.item };
+    });
+    favouriteList.replaceChildren(...favouriteTiles.map((tile) => tile.element));
+    syncStars(ids);
+  };
+
+  const mineTile = (entry: MyExercise): HTMLLIElement => {
+    const item = document.createElement("li");
+    item.className = "tile tile-mine";
+    const when = document.createElement("time");
+    when.className = "label";
+    when.dateTime = entry.savedAt;
+    when.textContent = t("savedAt", { when: new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(entry.savedAt)) });
+    const title = document.createElement("a");
+    title.className = "tile-title";
+    title.href = `${mineList.dataset["editor"] ?? ""}${mineQuery(entry.id)}`;
+    title.textContent = entry.title === "" ? entry.id : entry.title;
+    const foot = document.createElement("span");
+    foot.className = "tile-foot";
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.setAttribute("aria-hidden", "true");
+    chip.textContent = `${t("openInEditor")} ▸`;
+    foot.append(chip);
+    item.append(when, title, foot);
+    return item;
+  };
+
+  /** Reads what the device holds that the tabs show: the starred ids and the saved exercises. */
+  const refreshData = () => {
+    saved = newestFirst(loadMyExercises());
+    mineList.replaceChildren(...saved.map(mineTile));
+    setStarred(loadFavourites());
+  };
+
   const restore = () => {
     range = loadRange();
     filters = read();
+    tab = tabOf(location.search);
+    refreshData();
     render();
   };
+
+  /** Shows `next` and gives it its own history entry, so back returns to the tab before. */
+  const selectTab = (next: TabId) => {
+    if (next === tab) return;
+    tab = next;
+    history.pushState(null, "", `${location.pathname}${searchWithTab(location.search, next)}${location.hash}`);
+    refreshData();
+    render();
+  };
+
+  // Arrow keys, Home and End move the focus along the tabs; a tab is chosen with Enter or Space (a click), so that moving
+  // through them does not fill the history.
+  for (const button of tabButtons) {
+    button.addEventListener("click", () => selectTab(button.dataset["tab"] as TabId));
+    button.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const to = tabAfter(button.dataset["tab"] as TabId, event.key);
+      if (to === undefined) return;
+      event.preventDefault();
+      tabButtons.find((other) => other.dataset["tab"] === to)?.focus();
+    });
+  }
+
+  // Unstarring on the Favourites tab takes the tile away, so the focus moves to the tile now at its place, or to the tab.
+  startStars((ids) => {
+    const before = starred;
+    setStarred(ids);
+    render();
+    if (tab !== "favourites") return;
+    const gone = before.findIndex((id) => !starred.includes(id));
+    if (gone < 0) return;
+    const left = favouriteTiles.filter((tile) => !tile.element.hidden);
+    const next = left[Math.min(gone, left.length - 1)]?.element.querySelector<HTMLElement>("[data-star]");
+    (next ?? tabButtons.find((button) => button.dataset["tab"] === "favourites"))?.focus();
+  });
 
   const setOpen = (menu: (typeof menus)[number], open: boolean) => {
     menu.button.setAttribute("aria-expanded", String(open));
@@ -222,7 +353,7 @@ function start(bar: HTMLElement): void {
     if (event.persisted) restore();
   });
 
-  bar.hidden = false;
+  tabBar.hidden = false;
   restore();
 }
 

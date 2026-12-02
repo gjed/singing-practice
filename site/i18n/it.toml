@@ -353,6 +353,29 @@ other = "Filtri attivi"
 [removeFilter]
 other = "Rimuovi il filtro {name}"
 
+# Le schede della libreria (site/layouts/home.html, site/assets/js/library.ts).
+
+[libraryViews]
+other = "Cosa mostrare"
+
+[tab-exercises]
+other = "Esercizi"
+
+[tab-favourites]
+other = "Preferiti"
+
+[tab-mine]
+other = "Creati da me"
+
+[noFavourites]
+other = "Ancora nessun preferito. Premi la stella su un esercizio per tenerlo qui."
+
+[noMine]
+other = "Ancora nessun esercizio salvato. Scrivine uno nell'editor e premi «Salva nei miei esercizi» per trovarlo qui."
+
+[savedAt]
+other = "Salvato il {when}"
+
 # Preferiti: la stella su una scheda e nella pagina del player (site/layouts/_partials/star.html, site/assets/js/star.ts).
 
 [favourite]
