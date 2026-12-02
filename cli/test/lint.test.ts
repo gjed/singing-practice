@@ -53,6 +53,15 @@ describe("vex lint", () => {
     expect(result.code).toBe(1);
   });
 
+  it("accepts a pause only as a whole number of seconds", () => {
+    expect(vex(["lint", "collections/bad-pause.yaml"]).lines).toEqual([
+      "collections/bad-pause.yaml:5:12: error: a pause is a whole number of seconds, such as 20s",
+      "collections/bad-pause.yaml:6:12: error: a pause is a whole number of seconds, such as 20s",
+      "collections/bad-pause.yaml:7:12: error: a pause is a whole number of seconds, such as 20s",
+      "collections/bad-pause.yaml:8:12: error: a pause is a whole number of seconds, such as 20s",
+    ]);
+  });
+
   it("passes parse errors through with their line and column", () => {
     const result = vex(["lint", "exercises/range/05-parse-error.vex"]);
     expect(result.lines).toEqual(["exercises/range/05-parse-error.vex:4:7: error: a degree is 1 to 10 without leading zeros"]);
@@ -178,6 +187,7 @@ describe("vex lint", () => {
         "exercises/warm-up/02-no-focus.vex",
         "collections/bad-facet-and-language.yaml",
         "collections/bad-id.yaml",
+        "collections/bad-pause.yaml",
       ]),
     );
     expect(result.code).toBe(1);

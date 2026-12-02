@@ -454,6 +454,9 @@ function lintCategoryFile(text: string | undefined, vocabulary: Vocabulary, add:
   }
 }
 
+/** A collection's `{pause: 20s}`: whole seconds, the number in the first group. */
+export const PAUSE = /^([1-9][0-9]*)s$/;
+
 function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<string>, add: Add): void {
   const parsed = parseYaml(text, add);
   if (!parsed) return;
@@ -540,7 +543,13 @@ function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<strin
         report(item, "error", hasId ? "an item is either an id or a pause, not both" : "an item needs an id or a pause");
         continue;
       }
-      if (hasPause) continue;
+      if (hasPause) {
+        const pause = item.get("pause", true) as Node | null | undefined;
+        if (!isScalar(pause) || typeof pause.value !== "string" || !PAUSE.test(pause.value)) {
+          report(pause ?? item, "error", "a pause is a whole number of seconds, such as 20s");
+        }
+        continue;
+      }
       idNode = item.get("id", true) as Node | undefined;
     } else {
       report(item, "error", "an item is an exercise id, an {id: …} map or a {pause: …} map");
