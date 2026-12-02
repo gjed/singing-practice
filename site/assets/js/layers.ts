@@ -5,7 +5,8 @@ import { KEYS } from "./store-keys";
 /*
  * The two layers of the resolution order that come from the browser rather than from the panel: the URL
  * parameters and the singer's saved range. Both hand the engine plain text by key; the engine decides what
- * is a valid value and ignores the rest, and nothing here evaluates anything.
+ * is a valid value and ignores the rest, and nothing here evaluates anything. A routine page adds a third from
+ * its data, the settings of the collection item (queue.ts), which `planRange` takes with the others.
  */
 
 /** The `localStorage` key of the saved range: JSON like `{"start":"A2","end":"E4"}`. The UI that sets it is separate. */
@@ -62,7 +63,7 @@ export function savedRange(storage?: Pick<Storage, "getItem">): SettingsLayer {
 }
 
 /** The layer that decided a run's `start` and `end`: `defaults` when none of the layers above them set a range. */
-export type RangeSource = "defaults" | "saved" | "url" | "panel";
+export type RangeSource = "defaults" | "saved" | "item" | "url" | "panel";
 
 /** The `start` or `end` a layer sets: its own note, or the edge of its voice preset. `undefined` when it sets none the engine reads. */
 function layerNote(layer: SettingsLayer | undefined, key: "start" | "end"): number | undefined {
@@ -83,8 +84,8 @@ function setsRange(layer: SettingsLayer | undefined, below: Pick<Settings, "star
 
 /** Which layer the range of `layers` comes from. */
 export function rangeSource(exercise: Exercise, layers: SettingsLayers): RangeSource {
-  const rungs = ["panel", "url", "saved"] as const;
-  const upTo: SettingsLayers[] = [{ saved: layers.saved, url: layers.url }, { saved: layers.saved }, {}];
+  const rungs = ["panel", "url", "item", "saved"] as const;
+  const upTo: SettingsLayers[] = [{ saved: layers.saved, item: layers.item, url: layers.url }, { saved: layers.saved, item: layers.item }, { saved: layers.saved }, {}];
   for (const [index, name] of rungs.entries()) {
     if (setsRange(layers[name], resolveSettings(exercise, upTo[index] ?? {}))) return name;
   }
@@ -147,7 +148,7 @@ export function planRange(exercise: Exercise, layers: SettingsLayers): RangePlan
   }
   const source = rangeSource(exercise, layers);
   if (source !== "saved") return { settings, notice: { kind: "set", needed, available } };
-  const fallback = resolveSettings(exercise, { url: layers.url, panel: layers.panel });
+  const fallback = resolveSettings(exercise, { item: layers.item, url: layers.url, panel: layers.panel });
   if (!hasRepetition(expand(exercise, fallback))) return { settings, notice: { kind: "set", needed, available } };
   return { settings: fallback, notice: { kind: "saved", needed, available } };
 }
