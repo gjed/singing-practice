@@ -246,6 +246,15 @@ other = "Starting note"
 [ladderStatus]
 other = "Starting note {note}, run {n} of {total}"
 
+[settingFrom]
+other = "From"
+
+[settingTo]
+other = "To"
+
+[moreOptions]
+other = "More options"
+
 [runProgress]
 other = "Run progress"
 
@@ -275,7 +284,7 @@ other = "The sound could not start. Check the console and try again."
 other = "No repetition fits the current range. Widen the range or raise the highest note."
 
 [rangeTooNarrow]
-other = "This exercise needs {needed} semitones; your range has {available}. Widen Start / End or raise the highest note to play it."
+other = "This exercise needs {needed} semitones; your range has {available}. Widen From / To or raise the highest note to play it."
 
 [rangeFallback]
 other = "This exercise needs {needed} semitones; My range has {available}, so it was not used. Playing the exercise's own range, {start}–{end}."
