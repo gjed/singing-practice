@@ -97,6 +97,41 @@ describe("buildData", () => {
     });
   });
 
+  it("lists the collections by file name, with the title, description and translations of collection.yaml", () => {
+    expect(data.collections.map((c) => [c.id, c.title, c.description, c.translations])).toEqual([
+      [
+        "morning",
+        "Morning",
+        "A siren, a rest and the second exercise slower.",
+        { title: { it: "Mattina" }, description: { it: "Una sirena, una pausa e il secondo esercizio più lento." } },
+      ],
+      ["solo", "Solo", undefined, { title: {}, description: {} }],
+    ]);
+    expect(data.collections[1]).not.toHaveProperty("description");
+  });
+
+  it("keeps the items in order, with their settings as text and a pause as its seconds", () => {
+    expect(data.collections[0]?.items).toEqual([
+      { kind: "exercise", id: "warm-up/siren", seconds: 64 },
+      { kind: "pause", seconds: 20 },
+      { kind: "exercise", id: "range/second", settings: { tempo: "60", scale: "major" }, seconds: expect.any(Number) },
+      { kind: "exercise", id: "warm-up/siren", settings: { tempo: "120" }, seconds: 32 },
+      // `step: +4` is read as the number 4 by YAML; the source text keeps the `+` that makes it a step
+      { kind: "exercise", id: "warm-up/siren", settings: { step: "+4" }, seconds: 40 },
+    ]);
+  });
+
+  it("works out the length of an item at its settings, and the total from the items", () => {
+    const [morning, solo] = data.collections;
+    const second = morning?.items[2];
+    // the exercise runs 35 s at its own tempo of 90, so at 60 it runs half as long again, and the siren at 120 is half of 64 s
+    expect(second).toMatchObject({ seconds: 52 });
+    // the siren steps by +2 at 64 s, so by +4 it visits half as many roots and is shorter
+    expect(morning?.seconds).toBe(64 + 20 + 52 + 32 + 40);
+    expect(morning?.exercises).toBe(4);
+    expect(solo).toMatchObject({ exercises: 1, seconds: data.exercises.find((e) => e.id === "misc/lonely")?.computed.seconds });
+  });
+
   it("leaves out a description the exercise does not have", () => {
     const first = data.exercises.find((e) => e.id === "range/first");
     expect(first).not.toHaveProperty("description");
@@ -109,7 +144,7 @@ describe("vex build-data", () => {
     const root = scratch("build-data-ok");
     const result = vex(["build-data"], root);
     expect(result.code).toBe(0);
-    expect(result.stderr).toBe("wrote site/data/exercises.json: 4 exercises in 3 categories\n");
+    expect(result.stderr).toBe("wrote site/data/exercises.json: 4 exercises in 3 categories, 2 collections\n");
     const built = buildData(root);
     if (!built.ok) throw new Error("fixture does not build");
     expect(readFileSync(path.join(root, OUTPUT), "utf8")).toBe(serialize(built.data));
@@ -149,6 +184,20 @@ describe("the real library", () => {
 
   it("builds the same bytes every time", () => {
     expect(build()).toBe(build());
+  });
+
+  it("has every collection with a title, the Italian one, and an item that is an exercise of the library", () => {
+    const { collections, exercises } = JSON.parse(build()) as SiteData;
+    const known = new Set(exercises.map((e) => e.id));
+    expect(collections.map((c) => c.id)).toEqual(["choir-warm-up", "daily-warm-up", "range-builder"]);
+    for (const collection of collections) {
+      expect(collection.title, collection.id).not.toBe("");
+      expect(collection.translations.title?.["it"], collection.id).toBeTruthy();
+      expect(collection.translations.description?.["it"], collection.id).toBeTruthy();
+      expect(collection.exercises, collection.id).toBeGreaterThan(0);
+      expect(collection.seconds, collection.id).toBeGreaterThan(0);
+      for (const item of collection.items) if (item.kind === "exercise") expect(known.has(item.id), `${collection.id}: ${item.id}`).toBe(true);
+    }
   });
 
   it("has every exercise under its category and a parseable id", () => {

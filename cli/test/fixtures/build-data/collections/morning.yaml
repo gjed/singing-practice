@@ -1,0 +1,15 @@
+title: Morning
+title.it: Mattina
+description: A siren, a rest and the second exercise slower.
+description.it: Una sirena, una pausa e il secondo esercizio più lento.
+level: beginner
+items:
+  - warm-up/siren
+  - pause: 20s
+  - id: range/second
+    tempo: 60
+    scale: major
+  - id: warm-up/siren
+    tempo: 120
+  - id: warm-up/siren
+    step: +4
