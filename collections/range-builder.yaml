@@ -1,0 +1,13 @@
+title: Range builder
+title.it: Estensione vocale
+description: Ease up from a siren to full octaves, one safe step at a time.
+description.it: Dalla sirena fino alle ottave piene, un passo sicuro alla volta.
+level: intermediate
+items:
+  - warm-up/siren
+  - warm-up/fifth-and-back
+  - range/major-arpeggio
+  - pause: 20s
+  - range/octave-jump
+  - range/octave-arpeggio
+  - range/octave-slide
