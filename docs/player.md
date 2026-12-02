@@ -1,17 +1,48 @@
 # The player page
 
-How the settings panel on an exercise page behaves. What each setting means,
-and the order the layers apply in, is in [vex-format.md](vex-format.md#settings).
+How an exercise page behaves: its layout, the settings panel and the practice
+view. What each setting means, and the order the layers apply in, is in
+[vex-format.md](vex-format.md#settings).
+
+## The session layout
+
+An exercise page is a focus layout. It has no sidebar or tab bar (`shell: false`,
+see [shell.md](shell.md)), so nothing but the session is on screen:
+
+- **End session** at the top left goes back to the library. When the visitor came
+  from the library it returns to the same tab and filters: the library keeps its
+  address for the tab in `sessionStorage` (`session.ts`), and End session uses it
+  only when the referrer is that same library page. From anywhere else it is the
+  plain library.
+- **The session strip** shows the title, the time left and one segment for each
+  item of the session, as a `progressbar` for screen readers. An exercise page has
+  one item, so one segment. A queue of exercises is meant to fill the list; the
+  title then adds "exercise 2 of 4". Segments before the current one are full,
+  the current one fills as the run goes and the rest are empty.
+- **Progress and time left** follow the run: the beats sung, over the beats of
+  the whole run (count-in included), at the tempo in force. The beats sung are
+  the start of the last event that fired plus the time since, held back at the
+  next event's start, so they tick through held notes and rests and reach 0:00
+  with the last note. A live tempo change moves the time left at once. With Loop
+  on they are for the pass that plays. A run that plays to its end leaves the
+  strip full, at 0:00, until the next Play or change to the panel.
+- **The practice panel** holds the vowel, the note labels, the starting-note
+  ladder and the pattern. The Play bar is under it, and the settings are beside
+  it from 1000px up.
 
 ## The panel
 
-The panel has start, end, voice preset, tempo, step, direction, cue,
-count-in and loop, and one control for each `{param}` the exercise declares: a
+The panel shows From, To, Tempo and Direction. Under **More options** (a
+disclosure that keeps its open or closed state while a run plays and when the
+phone's sheet closes and opens) are the voice preset, step, count-in, cue, loop
+and one control for each `{param}` the exercise declares: a
 native dropdown for a list, a native slider for a range. Direction is a row of chip
 buttons: the one in use is `aria-pressed`, and pressing another applies it.
-Tab, Space and Enter work on them as on any button.
+Tab, Space and Enter work on them as on any button. The controls keep their ids
+and `data-setting` attributes, so the layers, the URL and the keyboard work the
+same whether More options is open or not.
 
-- **Start and end** are note pickers: a note field between a minus and a plus
+- **From and to** (start and end in the layers) are note pickers: a note field between a minus and a plus
   button. A button, the up and down arrows or the page keys apply at once, one
   semitone at a time (Page Up and Page Down move an octave), and the pickers
   stop at MIDI 0 and 127. A held arrow key applies when it is released. The
@@ -89,6 +120,15 @@ The view follows the run through the player's `onEvent`:
   larger label; the notes already sung are a deeper tint of the category colour
   than the ones still to come. A chord under the notes has no block and never
   takes the mark.
+- **Starting-note ladder.** The starting notes around the current one, a Step
+  apart, highest first: two above, the current one large, two below, named as
+  the note labels say (letters, solfège, or letters for degrees). A note the run
+  does not sing is left empty, so the current one never moves. On a phone it is a
+  row of three, lowest first. The ladder is for the eyes (`aria-hidden`); one
+  polite live region under it says "Starting note F3, run 6 of 12" for each
+  change, once. It is silent while no run plays, so changing the range or the
+  labels while idle says nothing, and a text that did not change is not written
+  again. The first run is not announced when Play starts; each change after it is.
 - **Progress.** One tick per repetition and a position such as `3 / 20`. The
   ticks already sung are dark, the current one is tall and in the category
   colour. The bar is a `progressbar` for screen readers.
@@ -116,8 +156,8 @@ side by side. Under it the settings are a
 bottom sheet: the Settings bar shows the range, the tempo and the direction, and
 opens the panel upwards. The bar is a button with `aria-expanded`, so Enter and
 Space open and close it; Escape closes it and returns the focus to the bar, and
-so does a click outside it. The tab bar of the app shell (see `shell.md`) stays
-under the dock, which sits on top of it.
+so does a click outside it. The session strip wraps under End session, and
+the ladder is a row of three.
 
 ## URL parameters
 
@@ -157,7 +197,9 @@ It sets only `start` and `end`. Nothing is saved by default.
 ### My range page
 
 The singer sets the saved range once on the My range page (`/my-range/`),
-linked from the library page and from every exercise page. It has a lowest and
+linked from the library page and the app shell's navigation. An exercise page has
+no navigation, so with nothing saved the Use my range message in the panel's
+status line says so and carries a link to it. It has a lowest and
 a highest comfortable note, set with the same note pickers as the panel's start
 and end, and a Save and a Clear button. With nothing saved they start at C3 and
 C4. Above them is a row of piano keys from C2 to C6, each a button that plays
