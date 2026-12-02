@@ -1,18 +1,57 @@
+{{- /* The session player. It is the page of an exercise, of a library routine (one collection of site/data/exercises.json, at routines/<id>/) and of the built-in Favourites routine (routines/favourites/), made by content/_content.gotmpl. They are all one queue of items: an exercise page has one item, a routine the items of its collection with their settings and pauses, and the Favourites page none, because the starred exercises are on the device and the script reads them when the page opens. The page carries the `.vex` text of the exercises it may play in one JSON data island (`data-queue`): its own exercises, or the whole library on the Favourites page. The script parses it and nothing else. */ -}}
 {{ define "main" }}
-  {{ $exercise := .Params.exercise }}
   {{ $lang := site.Language.Lang }}
-  {{ $category := index (where hugo.Data.exercises.categories "id" $exercise.category) 0 }}
+  {{ $favourites := .Params.favourites | default false }}
+  {{ $exercise := .Params.exercise }}
+  {{ $routine := .Params.routine }}
+  {{ $items := slice }}
+  {{ $wanted := slice }}
+  {{ if $exercise }}
+    {{ $items = slice (dict "kind" "exercise" "id" $exercise.id "settings" (dict)) }}
+    {{ $wanted = slice $exercise.id }}
+  {{ else if $routine }}
+    {{ range $routine.items }}
+      {{ if eq .kind "pause" }}
+        {{ $items = $items | append (dict "kind" "pause" "seconds" .seconds) }}
+      {{ else }}
+        {{ $items = $items | append (dict "kind" "exercise" "id" .id "settings" (.settings | default (dict))) }}
+        {{ $wanted = $wanted | append .id }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+  {{- /* What the page knows of each exercise it may play, in the page language. */}}
+  {{ $entries := dict }}
+  {{ range hugo.Data.exercises.exercises }}
+    {{ if or $favourites (in $wanted .id) }}
+      {{ $entryCategory := index (where hugo.Data.exercises.categories "id" .category) 0 }}
+      {{ $label := partial "localise.html" (dict "item" $entryCategory "field" "name" "lang" $lang) }}
+      {{ with .facets.level }}{{ $label = printf "%s · %s" $label (partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang)) }}{{ end }}
+      {{ $entries = merge $entries (dict .id (dict
+        "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))
+        "description" (partial "localise.html" (dict "item" . "field" "description" "lang" $lang) | default "")
+        "label" $label
+        "category" .category
+        "source" .source
+      )) }}
+    {{ end }}
+  {{ end }}
+  {{- /* The first exercise is what the page shows before the script runs. */}}
+  {{ $firstId := "" }}
+  {{ range $items }}{{ if and (eq .kind "exercise") (eq $firstId "") }}{{ $firstId = .id }}{{ end }}{{ end }}
+  {{ $head := dict }}
+  {{ with $firstId }}{{ $head = index $entries . }}{{ end }}
+  {{ $pageTitle := cond $favourites (i18n "tab-favourites") .Title }}
+  {{ $headCategory := $head.category | default (index hugo.Data.exercises.categories 0).id }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
     <article
       data-player
-      style="--strip: var(--strip-{{ $category.id }}); --tint: var(--tint-{{ $category.id }}); --stroke: var(--stroke-{{ $category.id }})"
-      data-id="{{ $exercise.id }}"
-      data-source="{{ $exercise.source }}"
+      style="--strip: var(--strip-{{ $headCategory }}); --tint: var(--tint-{{ $headCategory }}); --stroke: var(--stroke-{{ $headCategory }})"
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
     >
-      {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from a list of items, one for each exercise of the session (assets/js/session.ts); this page has one. */}}
+      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites | jsonify | safeJS }}</script>
+      {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from the items of the queue (assets/js/session.ts), one segment each; an exercise page has one. */}}
       <header class="session-bar">
         <a class="end-session" href="{{ "" | relLangURL }}" data-end-session>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -21,21 +60,35 @@
         <div class="session-strip">
           <div class="strip-line">
             <div class="strip-title">
-              <h1 data-session-title>{{ .Title }}</h1>
+              <h1 data-session-title>{{ $head.title | default $pageTitle }}</h1>
               <span class="strip-count" data-strip-count></span>
             </div>
             <span class="time-left" data-time-left></span>
           </div>
           <div class="strip" data-strip role="progressbar" aria-label="{{ i18n "sessionProgress" }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
         </div>
-        {{ partial "star.html" (dict "id" $exercise.id "text" (i18n "favourite")) }}
+        {{ partial "star.html" (dict "id" $firstId "text" (i18n "favourite")) }}
       </header>
+      {{- /* Says each move to another item of the queue once; the practice panel it is about may be hidden while a rest plays, which a live region must not be. */}}
+      <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-queue-status></p>
 
-      <section class="practice" aria-labelledby="practice-heading">
+      {{ if $favourites }}
+      <section class="practice queue-empty" data-queue-empty hidden>
+        <p>{{ i18n "noFavouritesRoutine" }}</p>
+        <p><a class="band-link" href="{{ "" | relLangURL }}">{{ i18n "browseLibrary" }}</a></p>
+      </section>
+      {{ end }}
+
+      <section class="practice" data-practice aria-labelledby="practice-heading">
         <h2 id="practice-heading" class="visually-hidden">{{ i18n "nowSinging" }}</h2>
+        <div class="rest" data-rest hidden>
+          <p class="rest-label">{{ i18n "rest" }}</p>
+          <p class="rest-time" data-rest-time></p>
+          <p class="rest-next" data-rest-next></p>
+        </div>
         <div class="player-head">
-          <p class="label">{{ partial "localise.html" (dict "item" $category "field" "name" "lang" $lang) }}{{ with $exercise.facets.level }} · {{ partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}</p>
-          {{ with .Description }}<p class="description">{{ . }}</p>{{ end }}
+          <p class="label" data-head-label>{{ $head.label }}</p>
+          <p class="description" data-head-description{{ if not $head.description }} hidden{{ end }}>{{ $head.description }}</p>
         </div>
         <div class="practice-top">
           <p class="sing-on">{{ i18n "singOn" }} <b class="vowel" data-vowel></b></p>
@@ -67,11 +120,17 @@
         <p class="range-note" role="status" data-range-note hidden></p>
       </section>
 
-      <div class="dock">
+      <div class="dock" data-dock>
         <p class="controls">
+          <button type="button" class="button-secondary button-step" data-previous hidden disabled aria-label="{{ i18n "previousExercise" }}" aria-keyshortcuts="P">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+          </button>
           <button type="button" class="button-play" data-play aria-keyshortcuts="Space">{{ i18n "play" }}</button>
           <button type="button" class="button-secondary button-stop" data-stop disabled>{{ i18n "stop" }}</button>
           <button type="button" class="button-secondary button-restart" data-restart aria-keyshortcuts="R" disabled>{{ i18n "restart" }}</button>
+          <button type="button" class="button-secondary button-step" data-next hidden disabled aria-label="{{ i18n "nextExercise" }}" aria-keyshortcuts="N">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+          </button>
         </p>
 
         <aside class="settings" aria-label="{{ i18n "settings" }}" data-sheet>
@@ -160,6 +219,7 @@
                 <li>{{ i18n "keyRestart" }}</li>
                 <li>{{ i18n "keyTempo" }}</li>
                 <li>{{ i18n "keyRange" }}</li>
+                {{ if or $routine $favourites }}<li>{{ i18n "keyQueue" }}</li>{{ end }}
               </ul>
               <p>{{ i18n "keyScope" }}</p>
             </details>
@@ -170,7 +230,7 @@
               <pre><code data-code></code></pre>
             </details>
 
-            <p class="settings-links"><a class="back" href="{{ "editor/" | relLangURL }}?from={{ $exercise.id }}">{{ i18n "openInEditor" }}</a></p>
+            {{ with $exercise }}<p class="settings-links"><a class="back" href="{{ "editor/" | relLangURL }}?from={{ .id }}">{{ i18n "openInEditor" }}</a></p>{{ end }}
           </div>
         </aside>
       </div>

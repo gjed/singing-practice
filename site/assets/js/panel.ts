@@ -30,12 +30,17 @@ export interface Panel {
   layer(): SettingsLayer;
   /** Sets values as if the singer had; returns false, and keeps the old ones, when any is refused. */
   apply(patch: SettingsLayer): boolean;
+  /**
+   * Points the panel at another exercise, the next item of a queue: its own `{param}` controls replace the last one's, and
+   * every control shows what the layers resolve to for it, with the panel layer kept as the singer left it.
+   */
+  bind(exercise: Exercise, below?: Omit<SettingsLayers, "panel">): void;
 }
 
 export interface PanelOptions {
   root: HTMLElement;
   exercise: Exercise;
-  /** The layers below the panel: the saved range and the URL parameters. */
+  /** The layers below the panel: the saved range, the settings of a collection item and the URL parameters. */
   below?: Omit<SettingsLayers, "panel">;
   /** The settings a run plays for a panel layer, when that is not what the layers resolve to (the player's fallback range). Defaults to the layers. */
   played?(layer: SettingsLayer): Settings;
@@ -129,17 +134,26 @@ export function paramControl(param: Param, id: string, strings: Strings = {}): {
 }
 
 export function createPanel(options: PanelOptions): Panel {
-  const { root, exercise, below = {}, played, onChange, ignoredText = "", labels = pageStrings() } = options;
+  const { root, played, onChange, ignoredText = "", labels = pageStrings() } = options;
+  let { exercise, below = {} } = options;
   const status = root.querySelector<HTMLElement>("[data-settings-status]");
   const fields = new Map<string, Control>();
   for (const field of root.querySelectorAll<HTMLElement>("[data-setting]")) fields.set(field.dataset["setting"] ?? "", field);
 
   const container = root.querySelector<HTMLElement>("[data-params]");
-  exercise.params.forEach((param, index) => {
-    const { control, field } = paramControl(param, `param-${index}`, labels);
-    container?.append(control);
-    fields.set(param.name, field);
-  });
+  const paramNames: string[] = [];
+  /** One control for each `{param}` of the exercise, in place of the ones of the exercise before. */
+  function mountParams(): void {
+    for (const name of paramNames.splice(0)) fields.delete(name);
+    container?.replaceChildren();
+    exercise.params.forEach((param, index) => {
+      const { control, field } = paramControl(param, `param-${index}`, labels);
+      container?.append(control);
+      fields.set(param.name, field);
+      paramNames.push(param.name);
+    });
+  }
+  mountParams();
 
   let panel: Record<string, string> = {};
   const resolve = (layer: SettingsLayer = panel): Settings => played?.(layer) ?? resolveSettings(exercise, { ...below, panel: layer });
@@ -207,7 +221,15 @@ export function createPanel(options: PanelOptions): Panel {
   });
   root.addEventListener("submit", (event) => event.preventDefault());
 
+  function bind(next: Exercise, layers: Omit<SettingsLayers, "panel"> = {}): void {
+    exercise = next;
+    below = layers;
+    mountParams();
+    render(resolve());
+    if (status) status.textContent = "";
+  }
+
   initNotePickers(root);
   render(resolve());
-  return { settings: () => resolve(), layer: () => panel, apply };
+  return { settings: () => resolve(), layer: () => panel, apply, bind };
 }

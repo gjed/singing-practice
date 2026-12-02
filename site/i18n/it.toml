@@ -234,6 +234,41 @@ other = "{time} rimanenti"
 [exerciseOf]
 other = "esercizio {n} di {total}"
 
+# The session queue of a routine page (site/assets/js/queue.ts, player.ts): next and previous, rests, and the Favourites routine.
+
+[previousExercise]
+other = "Esercizio precedente"
+
+[nextExercise]
+other = "Esercizio successivo"
+
+[rest]
+other = "Pausa"
+
+[restNext]
+other = "Poi: {title}"
+
+[queueNow]
+other = "Esercizio {n} di {total}: {title}"
+
+[queueRest]
+other = "Pausa di {seconds} secondi"
+
+[keyQueue]
+other = "N e P: passa all'esercizio successivo o precedente di una routine."
+
+[noFavouritesRoutine]
+other = "Nessun preferito. Premi la stella su un esercizio per tenerlo: qui lo canti."
+
+[browseLibrary]
+other = "Sfoglia gli esercizi"
+
+[routineBuiltIn]
+other = "Integrata · su questo dispositivo"
+
+[routineFavouritesDescription]
+other = "Gli esercizi che hai messo tra i preferiti, nell'ordine in cui li hai aggiunti."
+
 [singOn]
 other = "Sulla vocale"
 
