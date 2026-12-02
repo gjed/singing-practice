@@ -20,8 +20,6 @@ import { beatsToSeconds, runBeats } from "./session";
  *   can get ready for it.
  */
 
-export const FAVOURITES_ROUTINE = "favourites";
-
 export interface ExerciseItem {
   kind: "exercise";
   id: string;
