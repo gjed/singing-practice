@@ -23,7 +23,8 @@ library, sets `navDeep: true` too and the item gets `aria-current="true"`.
 
 A page with `shell: false` in its front matter has neither the sidebar nor the
 tab bar, and the body has no `has-shell` class. The footer stays, because it
-carries the piano credit. The session player will use this for its focus mode.
+carries the piano credit. The session player uses this for its focus mode: every
+exercise page sets it (`site/content/_content.gotmpl`).
 
 ## Settings
 
