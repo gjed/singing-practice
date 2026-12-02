@@ -6,12 +6,13 @@ import { savedRange } from "./layers";
 import { createPanel } from "./panel";
 import { withRange } from "./share";
 import type { Panel } from "./panel";
-import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry } from "./staff";
+import { guideHeights, patternGeometry, placeRepetition, positionText } from "./pattern";
+import { guideLine, noteItem, showProgress } from "./pattern-view";
 
 /*
- * The editor's live preview: the staff of the exercise as it stands, the settings that run it and Play. It is
- * the player page's pipeline over an exercise that changes: `expand` with the settings the panel gives, the staff
- * from staff.ts, sound from the engine's Strudel adapter. Strudel is a separate bundle that loads on the first
+ * The editor's live preview: the pattern of the exercise as it stands, the settings that run it and Play. It is
+ * the player page's pipeline over an exercise that changes: `expand` with the settings the panel gives, the pattern
+ * from pattern.ts, sound from the engine's Strudel adapter. Strudel is a separate bundle that loads on the first
  * Play, so the page does not fetch it or the piano samples until then.
  *
  * `show` takes the exercise to preview, or nothing while the text has errors. It stops a run in progress and
@@ -66,11 +67,11 @@ export function createPreview(page: HTMLElement): Preview {
     const events = expand(ex, settings);
     const scale = scaleOf(settings);
     const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
-    return { exercise: ex, settings, events, roots: rootsOf(events), scale, sung, geometry: staffGeometry(sung, scale) };
+    return { exercise: ex, settings, events, roots: rootsOf(events), scale, sung, geometry: patternGeometry(sung) };
   };
   type Plan = ReturnType<typeof planOf>;
 
-  // `next` is what the panel says now and what Play runs; `shown` is what the staff displays.
+  // `next` is what the panel says now and what Play runs; `shown` is what the pattern displays.
   let next: Plan | undefined;
   let shown: Plan | undefined;
   let playing = false;
@@ -81,7 +82,7 @@ export function createPreview(page: HTMLElement): Preview {
 
   const isCue = (event: Event): boolean => event.kind === "chord" && event.time < (shown?.geometry.starts[event.repetition] ?? 0);
 
-  function renderStaff(): void {
+  function renderPattern(): void {
     chips.clear();
     cueBox = undefined;
     const plan = shown;
@@ -93,29 +94,19 @@ export function createPreview(page: HTMLElement): Preview {
     }
     const { geometry, scale } = plan;
     const root = plan.roots[repetition];
-    const placed = placeRepetition(plan.sung, repetition, geometry, scale);
+    const placed = placeRepetition(plan.sung, repetition, geometry);
     const hasCue = plan.settings.cue && plan.exercise.cue !== undefined;
-    staffView.style.setProperty("--low", String(geometry.low));
-    staffView.style.setProperty("--high", String(geometry.high));
     staffView.classList.toggle("has-cue", hasCue);
 
-    const decoration: HTMLElement[] = STAFF_LINES.map((step) => element("span", "staff-line", { s: step }));
-    const items = placed.map(({ event, step, toStep, left, width }) => {
-      const top = Math.max(step, toStep ?? step);
-      for (const ledger of new Set([...ledgerSteps(step), ...ledgerSteps(toStep ?? step)]))
-        decoration.push(element("span", "ledger", { x: left, w: width, s: ledger }));
-      const item = element("li", event.kind === "glide" ? "note note-glide" : "note", {
-        x: left,
-        w: width,
-        s: top,
-        n: Math.abs((toStep ?? step) - step),
-      });
-      item.textContent = root === undefined ? "" : eventLabel(event, root, scale, mode);
-      if (event === current) item.setAttribute("aria-current", "true");
-      chips.set(event, item);
+    const decoration: HTMLElement[] = guideHeights(geometry).map(guideLine);
+    const items = placed.map((note) => {
+      const item = noteItem(note, root === undefined ? "" : eventLabel(note.event, root, scale, mode));
+      if (note.event === current) item.setAttribute("aria-current", "true");
+      chips.set(note.event, item);
       return item;
     });
     notesView.replaceChildren(...items);
+    showProgress(chips, current);
 
     if (hasCue && plan.exercise.cue) {
       cueBox = element("div", "cue");
@@ -135,7 +126,7 @@ export function createPreview(page: HTMLElement): Preview {
   function showRepetition(rep: number, event?: Event): void {
     repetition = rep;
     current = event;
-    renderStaff();
+    renderPattern();
     renderPosition();
   }
 
@@ -147,10 +138,11 @@ export function createPreview(page: HTMLElement): Preview {
     }
     current = event;
     chips.get(event)?.setAttribute("aria-current", "true");
+    showProgress(chips, current);
     if (isCue(event)) cueBox?.setAttribute("aria-current", "true");
   }
 
-  /** Nothing plays: the buttons and the staff show the exercise the panel describes. */
+  /** Nothing plays: the buttons and the pattern show the exercise the panel describes. */
   function idle(): void {
     playing = false;
     shown = next;

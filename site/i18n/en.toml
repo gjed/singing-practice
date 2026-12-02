@@ -408,7 +408,7 @@ other = "Editor"
 other = "Open in the editor"
 
 [editorIntro]
-other = "Build an exercise on a grid or write it as text. Both views edit the same exercise, and the staff below plays it."
+other = "Build an exercise on a grid or write it as text. Both views edit the same exercise, and the preview below plays it."
 
 [editorEdit]
 other = "Exercise"
@@ -546,7 +546,7 @@ other = "Cue length"
 other = "Exercise text"
 
 [textHint]
-other = "The .vex format. Each change that reads correctly shows in the grid and on the staff straight away."
+other = "The .vex format. Each change that reads correctly shows in the grid and in the preview straight away."
 
 [errorsHeading]
 other = "Problems"

@@ -10,7 +10,8 @@ import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
 import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
-import { STAFF_LINES, ledgerSteps, placeRepetition, positionText, staffGeometry, tickStates } from "./staff";
+import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
+import { guideLine, noteItem, showProgress } from "./pattern-view";
 import { startStars } from "./star";
 import { screenWake } from "./wake-lock";
 
@@ -26,14 +27,14 @@ import { screenWake } from "./wake-lock";
  * next one with the settings of that moment, and only Stop (or Space) ends the run; the count-in plays on the
  * first pass only. While nothing plays, the roots, the notes and the Strudel code follow the panel at once. A
  * saved range too narrow for the exercise gives way to the exercise's own `{defaults}` range (layers.ts
- * `planRange`), and the page says so under the staff; a range set in the panel or the URL is kept as set and
+ * `planRange`), and the page says so under the pattern; a range set in the panel or the URL is kept as set and
  * the same place says no repetition fits. The settings come from the layers of docs/vex-format.md: `{defaults}`,
  * the saved range (localStorage), the URL query, and the panel, which writes its values back into the query with
  * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard
  * shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
  *
- * The practice view follows the run through the engine's `onEvent`: the repetition's notes on the staff
- * (staff.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
+ * The practice view follows the run through the engine's `onEvent`: the repetition's notes by pitch
+ * (pattern.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
  * On a phone the settings are a bottom sheet that the Settings bar opens and closes; Escape closes it.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
@@ -82,7 +83,7 @@ function start(page: HTMLElement): void {
     const events = expand(exercise, settings);
     const scale = scaleOf(settings);
     const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
-    return { settings, events, roots: rootsOf(events), scale, sung, geometry: staffGeometry(sung, scale) };
+    return { settings, events, roots: rootsOf(events), scale, sung, geometry: patternGeometry(sung) };
   };
   type Plan = ReturnType<typeof planOf>;
 
@@ -90,7 +91,7 @@ function start(page: HTMLElement): void {
   /** The run the panel asks for: a saved range too narrow for this exercise gives way to the exercise's own. */
   const rangeOf = (layer: SettingsLayer) => planRange(exercise, { ...below, panel: layer });
 
-  /** The notice under the staff: empty, and hidden, while the range leaves a repetition. */
+  /** The notice under the pattern: empty, and hidden, while the range leaves a repetition. */
   function showRangeNote(notice: RangeNotice | undefined, settings: Settings): void {
     rangeNote.hidden = notice === undefined;
     rangeNote.textContent =
@@ -190,29 +191,19 @@ function start(page: HTMLElement): void {
     chips.clear();
     const { geometry, scale } = shown;
     const root = shown.roots[repetition];
-    const placed = placeRepetition(shown.sung, repetition, geometry, scale);
+    const placed = placeRepetition(shown.sung, repetition, geometry);
     const hasCue = shown.settings.cue && exercise.cue !== undefined;
-    staffView.style.setProperty("--low", String(geometry.low));
-    staffView.style.setProperty("--high", String(geometry.high));
     staffView.classList.toggle("has-cue", hasCue);
 
-    const decoration: HTMLElement[] = STAFF_LINES.map((step) => element("span", "staff-line", { s: step }));
-    const items = placed.map(({ event, step, toStep, left, width }) => {
-      const top = Math.max(step, toStep ?? step);
-      for (const ledger of new Set([...ledgerSteps(step), ...ledgerSteps(toStep ?? step)]))
-        decoration.push(element("span", "ledger", { x: left, w: width, s: ledger }));
-      const item = element("li", event.kind === "glide" ? "note note-glide" : "note", {
-        x: left,
-        w: width,
-        s: top,
-        n: Math.abs((toStep ?? step) - step),
-      });
-      item.textContent = root === undefined ? "" : eventLabel(event, root, scale, mode);
-      if (event === current) item.setAttribute("aria-current", "true");
-      chips.set(event, item);
+    const decoration: HTMLElement[] = guideHeights(geometry).map(guideLine);
+    const items = placed.map((note) => {
+      const item = noteItem(note, root === undefined ? "" : eventLabel(note.event, root, scale, mode));
+      if (note.event === current) item.setAttribute("aria-current", "true");
+      chips.set(note.event, item);
       return item;
     });
     notesView.replaceChildren(...items);
+    showProgress(chips, current);
 
     cueBox = undefined;
     if (hasCue && exercise.cue) {
@@ -271,6 +262,7 @@ function start(page: HTMLElement): void {
     }
     current = event;
     chips.get(event)?.setAttribute("aria-current", "true");
+    showProgress(chips, current);
     if (isCue(event)) cueBox?.setAttribute("aria-current", "true");
     renderVowel();
   }

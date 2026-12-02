@@ -1,5 +1,5 @@
 /* The editor page. Like main.css it writes no colour: it reads the tokens of `site/data/themes.yaml` and the radius
-   scale of main.css. The cards, the tabs (the segmented control of main.css) and the staff of the preview come from
+   scale of main.css. The cards, the tabs (the segmented control of main.css) and the pattern view of the preview come from
    main.css too: .ed-edit, .ed-settings, .practice, .ed-tabs, .staff, .note and .cue. */
 
 /* An exercise being edited has no category, so its notes take the accent's pair of tint and stroke. */
