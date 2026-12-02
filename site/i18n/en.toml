@@ -228,6 +228,18 @@ other = "Notes of this repetition"
 [nowSinging]
 other = "Now singing"
 
+[endSession]
+other = "End session"
+
+[sessionProgress]
+other = "Session progress"
+
+[timeLeft]
+other = "{time} left"
+
+[exerciseOf]
+other = "exercise {n} of {total}"
+
 [runProgress]
 other = "Run progress"
 
@@ -245,7 +257,7 @@ other = "Cue"
 other = "Use my range"
 
 [noSavedRange]
-other = "No range saved yet. Set one on the My range page."
+other = "No range saved yet. Set one on the {link} page."
 
 [loading]
 other = "Loading the piano…"

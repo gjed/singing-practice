@@ -12,6 +12,8 @@ import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
 import { guideLine, noteItem, showProgress } from "./pattern-view";
+import { beatsAfter, beatsToSeconds, clock, endSessionHref, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
+import type { SessionItem } from "./session";
 import { startStars } from "./star";
 import { screenWake } from "./wake-lock";
 
@@ -32,6 +34,14 @@ import { screenWake } from "./wake-lock";
  * the saved range (localStorage), the URL query, and the panel, which writes its values back into the query with
  * `replaceState`, once the panel has been still for a moment (run.ts `createAddressWriter`). The keyboard
  * shortcuts are in keys.ts, the screen wake lock in wake-lock.ts.
+ *
+ * The page is the session player's focus layout: a top bar with End session and the session strip (session.ts),
+ * the practice panel, and the settings. The strip has one segment for each item of the session, one for an exercise
+ * page, and its progress and time left follow the run: the beats up to the event sounding, over the beats of the
+ * whole run, at the tempo in force (a live tempo change moves the time left at once). The beats sung are the last
+ * event's start plus the time since it fired, held back at the next event's start, so the time left ticks through
+ * held notes and rests, and the page redraws the strip ten times a second while a run plays. A run that played to
+ * its end leaves the strip full, at 0:00, until the next Play or change to the panel.
  *
  * The practice view follows the run through the engine's `onEvent`: the repetition's notes by pitch
  * (pattern.ts), the one sounding, the vowel or syllable sung, and one tick per repetition with a "3 / 20" position.
@@ -57,6 +67,11 @@ function start(page: HTMLElement): void {
   const modeButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-label-mode]")];
   const status = must<HTMLElement>(page, "[data-status]");
   const rootsView = must<HTMLElement>(page, "[data-roots]");
+  const endLink = must<HTMLAnchorElement>(page, "[data-end-session]");
+  const stripView = must<HTMLElement>(page, "[data-strip]");
+  const stripCount = must<HTMLElement>(page, "[data-strip-count]");
+  const timeLeftView = must<HTMLElement>(page, "[data-time-left]");
+  const sessionTitle = must<HTMLElement>(page, "[data-session-title]").textContent ?? "";
   const notesView = must<HTMLElement>(page, "[data-notes]");
   const staffView = must<HTMLElement>(page, "[data-staff]");
   const progressView = must<HTMLElement>(page, "[data-progress]");
@@ -69,6 +84,8 @@ function start(page: HTMLElement): void {
   const settingsStatus = must<HTMLElement>(page, "[data-settings-status]");
   const rangeNote = must<HTMLElement>(page, "[data-range-note]");
   const code = must<HTMLElement>(page, "[data-code]");
+
+  endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin);
 
   const parsed = parse(page.dataset["source"] ?? "");
   if (!parsed.ok) {
@@ -83,7 +100,7 @@ function start(page: HTMLElement): void {
     const events = expand(exercise, settings);
     const scale = scaleOf(settings);
     const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
-    return { settings, events, roots: rootsOf(events), scale, sung, geometry: patternGeometry(sung) };
+    return { settings, events, roots: rootsOf(events), scale, sung, geometry: patternGeometry(sung), beats: runBeats(events) };
   };
   type Plan = ReturnType<typeof planOf>;
 
@@ -173,6 +190,45 @@ function start(page: HTMLElement): void {
     );
   }
 
+  // The last event that fired: its start in beats and when it fired. Between events the beats sung go on at the tempo
+  // in force, held back at the next event's start, so the strip and the time left tick through held notes and rests.
+  let anchor: { beat: number; at: number | undefined } = { beat: 0, at: undefined };
+  let ticker: ReturnType<typeof setInterval> | undefined;
+  // A run that played to its end leaves the strip full, at 0:00, until the next Play or change, instead of springing back.
+  let finished = false;
+  const sessionIndex = 0;
+
+  /** The beats of the run sung now. */
+  function elapsedNow(): number {
+    if (phase !== "playing" || !started || anchor.at === undefined) return anchor.beat;
+    return beatsAfter(anchor.beat, performance.now() - anchor.at, started.tempo, nextStart(shown.events, anchor.beat, shown.beats));
+  }
+
+  /** The items of the session. An exercise page has one, as long as the run now shown at the tempo now in force. */
+  const sessionItems = (): SessionItem[] => [
+    { id: text("id"), title: sessionTitle, seconds: beatsToSeconds(shown.beats, (started ?? shown.settings).tempo) },
+  ];
+
+  function renderStrip(): void {
+    const items = sessionItems();
+    const fraction = finished ? 1 : shown.beats > 0 ? elapsedNow() / shown.beats : 0;
+    const segments = sessionSegments(items, sessionIndex, fraction);
+    stripView.replaceChildren(
+      ...segments.map((segment) => {
+        const item = element("span", "segment", { flex: segment.flex });
+        item.dataset["state"] = segment.state;
+        const fill = element("span", "fill", { fill: segment.fill });
+        item.append(fill);
+        return item;
+      }),
+    );
+    const left = t("timeLeft", { time: clock(secondsLeft(items, sessionIndex, fraction)) });
+    if (timeLeftView.textContent !== left) timeLeftView.textContent = left;
+    stripCount.textContent = items.length > 1 ? `· ${t("exerciseOf", { n: sessionIndex + 1, total: items.length })}` : "";
+    stripView.setAttribute("aria-valuenow", String(Math.round(Math.min(1, fraction) * 100)));
+    stripView.setAttribute("aria-valuetext", `${t("runPosition", { n: repetition + 1, total: shown.roots.length })} · ${left}`);
+  }
+
   const isSung = (event: Event | undefined): event is NoteEvent | GlideEvent =>
     event?.kind === "note" || event?.kind === "glide";
 
@@ -250,6 +306,7 @@ function start(page: HTMLElement): void {
     renderProgress();
     renderNotes();
     renderVowel();
+    renderStrip();
   }
 
   /** Moves the sounding mark to `event` without redrawing the repetition. */
@@ -280,8 +337,10 @@ function start(page: HTMLElement): void {
    */
   function syncTempo(): void {
     if (phase !== "playing" || !started || started.tempo === next.settings.tempo) return;
+    anchor = { beat: elapsedNow(), at: performance.now() };
     started = withLiveTempo(started, next.settings);
     player?.setTempo(started.tempo);
+    renderStrip();
   }
 
   const awake = screenWake();
@@ -297,9 +356,13 @@ function start(page: HTMLElement): void {
     if (status.textContent !== text) status.textContent = text;
   }
 
-  function idle(): void {
+  function idle(completed = false): void {
+    finished = completed;
     phase = "idle";
     started = undefined;
+    anchor = { beat: 0, at: undefined };
+    clearInterval(ticker);
+    ticker = undefined;
     awake.off();
     shown = next;
     // A disabled button gives up the focus, so it goes to the one that takes over: Space and Tab carry on from there.
@@ -322,7 +385,14 @@ function start(page: HTMLElement): void {
   useRangeButton.addEventListener("click", () => {
     const saved = loadRange();
     if (saved) panel.apply({ start: saved.start, end: saved.end });
-    else settingsStatus.textContent = t("noSavedRange");
+    else {
+      // The page has no navigation, so the message carries the link to the page it names.
+      const [before = "", after = ""] = t("noSavedRange", { link: "\u0000" }).split("\u0000");
+      const link = document.createElement("a");
+      link.href = settingsStatus.dataset["myRange"] ?? "";
+      link.textContent = t("myRange");
+      settingsStatus.replaceChildren(before, link, after);
+    }
   });
 
   const setSheet = (open: boolean) => {
@@ -349,9 +419,16 @@ function start(page: HTMLElement): void {
     const runtime = await loadStrudelRuntime({ samples: text("samples") });
     const created = createPlayer(runtime);
     created.onEvent((event) => {
-      if (event.kind === "click") return;
+      anchor = { beat: event.time, at: performance.now() };
+      if (event.kind === "click") {
+        renderStrip();
+        return;
+      }
       if (event.repetition !== repetition) show(event.repetition, event);
-      else sound(event);
+      else {
+        sound(event);
+        renderStrip();
+      }
     });
     created.onEnd(() => {
       const after = afterPass(loopNow(), hasRepetition(next.events));
@@ -359,7 +436,7 @@ function start(page: HTMLElement): void {
         void play(true);
         return;
       }
-      idle();
+      idle(after === "end");
       if (after === "blocked") status.textContent = rangeNote.textContent || t("noRepetition");
     });
     player = created;
@@ -378,6 +455,9 @@ function start(page: HTMLElement): void {
     const plan = (shown = again && base.countIn > 0 ? planOf(passSettings(base, true)) : next);
     started = base;
     phase = player ? "playing" : "loading";
+    anchor = { beat: 0, at: undefined };
+    finished = false;
+    ticker ??= setInterval(renderStrip, 100);
     show(0);
     const toStop = document.activeElement === playButton;
     playButton.disabled = true;

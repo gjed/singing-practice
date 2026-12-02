@@ -4,26 +4,38 @@
   {{ $category := index (where hugo.Data.exercises.categories "id" $exercise.category) 0 }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
-    <p class="page-nav">
-      <a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a>
-      <a class="back" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
-      <a class="back" href="{{ "editor/" | relLangURL }}?from={{ $exercise.id }}">{{ i18n "openInEditor" }}</a>
-    </p>
     <article
       data-player
       style="--strip: var(--strip-{{ $category.id }}); --tint: var(--tint-{{ $category.id }}); --stroke: var(--stroke-{{ $category.id }})"
+      data-id="{{ $exercise.id }}"
       data-source="{{ $exercise.source }}"
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
     >
-      <header class="player-head">
-        <p class="label">{{ partial "localise.html" (dict "item" $category "field" "name" "lang" $lang) }}{{ with $exercise.facets.level }} · {{ partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}</p>
-        <h1>{{ .Title }}</h1>
-        {{ with .Description }}<p class="description">{{ . }}</p>{{ end }}
+      {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from a list of items, one for each exercise of the session (assets/js/session.ts); this page has one. */}}
+      <header class="session-bar">
+        <a class="end-session" href="{{ "" | relLangURL }}" data-end-session>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          {{ i18n "endSession" }}
+        </a>
+        <div class="session-strip">
+          <div class="strip-line">
+            <div class="strip-title">
+              <h1 data-session-title>{{ .Title }}</h1>
+              <span class="strip-count" data-strip-count></span>
+            </div>
+            <span class="time-left" data-time-left></span>
+          </div>
+          <div class="strip" data-strip role="progressbar" aria-label="{{ i18n "sessionProgress" }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        </div>
         {{ partial "star.html" (dict "id" $exercise.id "text" (i18n "favourite")) }}
       </header>
 
       <section class="practice" aria-labelledby="practice-heading">
+        <div class="player-head">
+          <p class="label">{{ partial "localise.html" (dict "item" $category "field" "name" "lang" $lang) }}{{ with $exercise.facets.level }} · {{ partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang) }}{{ end }}</p>
+          {{ with .Description }}<p class="description">{{ . }}</p>{{ end }}
+        </div>
         <div class="section-bar">
           <h2 id="practice-heading" class="section-label">{{ i18n "nowSinging" }}</h2>
           <p role="status" data-status></p>
@@ -124,7 +136,7 @@
                 <div class="params" data-params></div>
               </fieldset>
               <p class="hint">{{ i18n "settingsNote" }}</p>
-              <p class="hint" role="status" data-settings-status></p>
+              <p class="hint" role="status" data-settings-status data-my-range="{{ "my-range/" | relLangURL }}"></p>
             </form>
 
             <details class="fold">
@@ -143,6 +155,8 @@
               <p>{{ i18n "strudelCodeNote" }}</p>
               <pre><code data-code></code></pre>
             </details>
+
+            <p class="settings-links"><a class="back" href="{{ "editor/" | relLangURL }}?from={{ $exercise.id }}">{{ i18n "openInEditor" }}</a></p>
           </div>
         </aside>
       </div>
