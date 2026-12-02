@@ -246,7 +246,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .field-theme label, .field label, .params label, .chip-label { color: var(--ink2); font-size: 14px; font-weight: 600; }
 .appearance select { height: 40px; font-size: 14px; }
 
-.mode, .language, .ed-tabs {
+.mode, .language, .ed-tabs, .lib-tabs {
   display: inline-flex;
   gap: 4px;
   min-width: 0;
@@ -260,7 +260,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .mode label { position: relative; display: block; }
 .mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
-.mode span, .language a, .ed-tab {
+.mode span, .language a, .ed-tab, .lib-tab {
   display: flex;
   align-items: center;
   min-height: 36px;
@@ -274,7 +274,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   text-decoration: none;
 }
 
-.mode input:checked + span, .language a[aria-current], .ed-tab[aria-selected="true"] {
+.mode input:checked + span, .language a[aria-current], .ed-tab[aria-selected="true"], .lib-tab[aria-selected="true"] {
   background: var(--surface);
   font-weight: 700;
 }
@@ -285,12 +285,13 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 @media (forced-colors: active) {
   .mode input:checked + span,
   .language a[aria-current],
-  .ed-tab[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .ed-tab[aria-selected="true"],
+  .lib-tab[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
 @media (max-width: 719px) {
   .appearance { justify-content: space-between; }
-  .appearance select, .mode span, .language a { min-height: 44px; height: 44px; }
+  .appearance select, .mode span, .language a, .lib-tab { min-height: 44px; height: 44px; }
   .field-theme { flex: 1 1 auto; }
   .field-theme select { flex: 1 1 auto; min-width: 0; }
   .language, .mode { display: flex; flex: 1 1 100%; }
@@ -345,7 +346,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 
 .controls { display: flex; flex-wrap: wrap; gap: 12px; }
 .filter-clear { min-height: 36px; padding: 0 14px; font-size: 14px; }
-.empty .filter-clear { margin-left: 10px; }
+.empty .filter-clear, .empty .band-link { margin-left: 10px; }
 .chips, .labels, .active-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .chip, .facet-chip {
@@ -412,6 +413,15 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .band .lede { max-width: 52ch; color: var(--ink); }
 .band-links { display: flex; flex-wrap: wrap; gap: 12px; }
 .band-link { border-color: var(--accent-strong); }
+
+/* The tabs under the hero band (Exercises, Favourites, Made by me) and the panel they switch. The tabs are the segmented
+   control of the editor's tabs; a tab says how many it holds. */
+.lib-tabs { align-self: flex-start; }
+.lib-tab { gap: 8px; }
+.lib-tab-count { color: var(--ink2); font-weight: 500; }
+.lib-tab:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.library-panel { display: flex; flex-direction: column; gap: 24px; }
+.tile-mine { padding-top: 18px; }
 
 .filters {
   display: grid;
@@ -621,6 +631,8 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   .band { padding-block: 28px; }
   .band h1 { font-size: 32px; }
   .search { flex-basis: 100%; }
+  .lib-tabs { align-self: stretch; }
+  .lib-tab { flex: 1 1 0; justify-content: center; gap: 6px; padding: 0 8px; }
 }
 
 /* On a phone a dropdown's panel opens across the whole filter bar, under the row of buttons, so it never runs off the edge. */

@@ -356,6 +356,29 @@ other = "Active filters"
 [removeFilter]
 other = "Remove filter {name}"
 
+# The library's tabs (site/layouts/home.html, site/assets/js/library.ts).
+
+[libraryViews]
+other = "What to show"
+
+[tab-exercises]
+other = "Exercises"
+
+[tab-favourites]
+other = "Favourites"
+
+[tab-mine]
+other = "Made by me"
+
+[noFavourites]
+other = "No favourites yet. Press the star on an exercise to keep it here."
+
+[noMine]
+other = "Nothing saved yet. Write an exercise in the editor and press “Save to my exercises” to find it here."
+
+[savedAt]
+other = "Saved {when}"
+
 # Favourites: the star on a tile and on the player page (site/layouts/_partials/star.html, site/assets/js/star.ts).
 
 [favourite]

@@ -9,6 +9,15 @@
       <a class="band-link" href="{{ "editor/" | relLangURL }}">{{ i18n "editor" }}</a>
     </p>
   </section>
+  <div class="lib-tabs" role="tablist" aria-label="{{ i18n "libraryViews" }}" data-tabs hidden>
+    {{ range $i, $tab := slice "exercises" "favourites" "mine" }}
+    <button type="button" class="lib-tab" role="tab" id="tab-{{ $tab }}" aria-controls="library-panel" aria-selected="{{ eq $i 0 }}"{{ if gt $i 0 }} tabindex="-1"{{ end }} data-tab="{{ $tab }}">
+      <span>{{ i18n (printf "tab-%s" $tab) }}</span>
+      <span class="lib-tab-count" data-tab-count>{{ if eq $i 0 }}{{ len hugo.Data.exercises.exercises }}{{ end }}</span>
+    </button>
+    {{ end }}
+  </div>
+  <div class="library-panel" id="library-panel" role="tabpanel" aria-labelledby="tab-exercises" data-panel>
   <section
     class="filters"
     data-filters
@@ -105,10 +114,18 @@
       </ul>
     </section>
   {{ end }}
+  <ul class="tiles" data-favourites-list hidden></ul>
+  <p class="empty" data-empty-favourites hidden>{{ i18n "noFavourites" }}</p>
+  <ul class="tiles" data-mine-list data-editor="{{ "editor/" | relLangURL }}" hidden></ul>
+  <p class="empty" data-empty-mine hidden>
+    {{ i18n "noMine" }}
+    <a class="band-link" href="{{ "editor/" | relLangURL }}">{{ i18n "editor" }}</a>
+  </p>
   <p class="empty" data-empty hidden>
     {{ i18n "noMatch" }}
     <button type="button" class="filter-clear" data-clear>{{ i18n "clearFilters" }}</button>
   </p>
+  </div>
   {{ with resources.Get "js/library.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
   {{ end }}
