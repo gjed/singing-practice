@@ -1,7 +1,9 @@
 import { expand } from "@singing-practice/engine";
-import type { Exercise, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
+import type { Exercise, Settings, SettingsLayer, SettingsLayers } from "@singing-practice/engine";
 import { knownFavourites } from "./favourites";
 import { planRange } from "./layers";
+import { settingText } from "./panel";
+import type { RoutineItem } from "./routines";
 import { beatsToSeconds, runBeats } from "./session";
 
 /*
@@ -38,6 +40,30 @@ export type QueueItem = ExerciseItem | PauseItem;
 /** The Favourites routine: the starred exercises the library still has, in the order they were starred, with no settings of their own. */
 export function favouritesQueue(starred: readonly string[], known: ReadonlySet<string>): ExerciseItem[] {
   return knownFavourites(starred, known).map((id) => ({ kind: "exercise", id, settings: {} }));
+}
+
+/**
+ * A user routine (routines.ts) as a queue: its items in order, the same as a library collection's. An exercise the library no
+ * longer has is skipped and stays in the routine; a pause stays where it is.
+ */
+export const routineQueue = (items: readonly RoutineItem[], known: ReadonlySet<string>): QueueItem[] =>
+  items.flatMap((item): QueueItem[] => {
+    if (item.kind === "pause") return [{ kind: "pause", seconds: item.seconds }];
+    return known.has(item.id) ? [{ kind: "exercise", id: item.id, settings: item.settings ?? {} }] : [];
+  });
+
+/**
+ * The settings to keep with an exercise added to a routine: the tempo, the start and the end, the direction and the exercise's
+ * own `{param}` values, as text, for those that `shown` (what the panel plays) holds away from `base` (what the exercise
+ * plays with nothing but the saved range). Anything else the panel holds, such as the count-in or Loop, is not kept.
+ */
+export function settingsAway(exercise: Exercise, shown: Settings, base: Settings): SettingsLayer {
+  const away: Record<string, string> = {};
+  for (const key of new Set(["start", "end", "tempo", "direction", ...exercise.params.map((param) => param.name)])) {
+    const text = settingText(shown, key);
+    if (text !== undefined && text !== settingText(base, key)) away[key] = text;
+  }
+  return away;
 }
 
 /** The index of the item auto-advance goes to after `index`, or `undefined` when the queue is over. */
