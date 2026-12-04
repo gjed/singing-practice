@@ -225,6 +225,25 @@
               <p class="hint" role="status" data-settings-status data-my-range="{{ "my-range/" | relLangURL }}"></p>
             </form>
 
+            {{- /* Only an exercise page builds routines: it saves this exercise, with the settings now in the panel, as an item of one (assets/js/add-to-routine.ts). Hidden until the script has read the routines from the device. */}}
+            {{ with $exercise }}
+            <section class="add-routine" aria-labelledby="add-routine-title" data-add-routine data-edit="{{ "my-routine/" | relLangURL }}" hidden>
+              <h2 id="add-routine-title" class="section-label">{{ i18n "addToRoutine" }}</h2>
+              <p class="hint">{{ i18n "addRoutineHint" }}</p>
+              <p class="field">
+                <label for="add-routine-target">{{ i18n "addRoutineTarget" }}</label>
+                <select id="add-routine-target" data-add-target></select>
+              </p>
+              <p class="field" data-add-new>
+                <label for="add-routine-name">{{ i18n "addRoutineName" }}</label>
+                <input type="text" id="add-routine-name" data-add-name maxlength="80" autocomplete="off">
+              </p>
+              <p><button type="button" class="band-link" data-add-button>{{ i18n "addRoutineButton" }}</button></p>
+              <p class="hint" data-add-status></p>
+              <p class="settings-links"><a class="back" data-add-edit href="{{ "my-routine/" | relLangURL }}" hidden>{{ i18n "routineEdit" }}</a></p>
+            </section>
+            {{ end }}
+
             <details class="fold">
               <summary>{{ i18n "keyboard" }}</summary>
               <ul>

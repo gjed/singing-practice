@@ -883,3 +883,47 @@ other = "scivolo"
 
 [legendAxes]
 other = "La lunghezza è il tempo, l'altezza è l'intonazione."
+
+# Routine dell'utente (site/assets/js/routines.ts): il comando Aggiungi a una routine di un esercizio e i messaggi di una modifica rifiutata.
+
+[addToRoutine]
+other = "Aggiungi a una routine"
+
+[addRoutineHint]
+other = "Salva questo esercizio come voce di una routine, con il tempo, l'estensione, la direzione e le opzioni che hai ora nelle impostazioni."
+
+[addRoutineTarget]
+other = "Routine"
+
+[addRoutineNew]
+other = "Nuova routine…"
+
+[addRoutineName]
+other = "Nome della nuova routine"
+
+[addRoutineButton]
+other = "Aggiungi con queste impostazioni"
+
+[routineAdded]
+other = "Aggiunto «{title}» a «{routine}» come voce {n}."
+
+[routineEdit]
+other = "Modifica questa routine"
+
+[routineError-title]
+other = "Dai alla routine un nome da 1 a {title} caratteri."
+
+[routineError-too-many-routines]
+other = "Questo dispositivo tiene fino a {routines} routine. Eliminane una per farne un'altra."
+
+[routineError-too-many-items]
+other = "Una routine contiene fino a {items} voci. Togline una prima."
+
+[routineError-missing]
+other = "Questa routine non è più su questo dispositivo."
+
+[routineError-invalid]
+other = "Non si può salvare, quindi non è cambiato nulla."
+
+[routineError-storage]
+other = "Il browser non ha salvato le tue routine, quindi non è cambiato nulla."

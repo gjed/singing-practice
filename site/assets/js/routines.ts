@@ -191,6 +191,10 @@ export function updateRoutines(change: (routines: UserRoutine[]) => Change, stor
   return changed;
 }
 
+/** The message for a refusal, from `t` (i18n.ts), with the bounds in it: `routineError-<error>` in the language files. */
+export const routineErrorText = (error: RoutineError, translate: (key: string, values?: Record<string, number>) => string): string =>
+  translate(`routineError-${error}`, { routines: MAX_ROUTINES, items: MAX_ITEMS, title: MAX_TITLE });
+
 /** A new routine id, like the ids of saved exercises. */
 export const newRoutineId = (): string => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
