@@ -1,4 +1,5 @@
 import { parse, parseNote } from "@singing-practice/engine";
+import { isCheckins } from "./checkin";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
@@ -88,6 +89,7 @@ export const STORES: readonly Store[] = [
   jsonStore("range", KEYS.range, isRange),
   jsonStore("myExercises", KEYS.myExercises, isMyExercises),
   jsonStore("favourites", KEYS.favourites, isFavourites),
+  jsonStore("checkins", KEYS.checkins, isCheckins),
 ];
 
 type Reader = Pick<Storage, "getItem">;

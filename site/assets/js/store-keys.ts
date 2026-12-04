@@ -7,4 +7,5 @@ export const KEYS = {
   noteLabels: "singing-practice.noteLabels",
   myExercises: "singing-practice.myExercises",
   favourites: "singing-practice.favourites",
+  checkins: "singing-practice.checkins",
 } as const;
