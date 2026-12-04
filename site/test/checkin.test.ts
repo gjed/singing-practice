@@ -3,6 +3,7 @@ import type { Exercise } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import { MAX_CHECKINS, addCheckin, beginSung, checkin, hear, isCheckins, loadCheckins, withTempo } from "../assets/js/checkin";
 import type { CheckinRecord, Rating, Sung } from "../assets/js/checkin";
+import { playedOf } from "../assets/js/routines";
 import { KEYS } from "../assets/js/store-keys";
 
 function memory(entries: Record<string, string> = {}, failOn?: string) {
@@ -118,6 +119,15 @@ describe("checkin", () => {
     expect(record.items.map((item) => item.id)).toEqual(["a/scale", "a/siren"]);
     expect(record.items[0]).toMatchObject({ tempo: 90, direction: "down" });
     expect(isCheckins([record])).toBe(true);
+  });
+
+  it("records a user routine as mine/<id>, which the validator accepts and the store keeps", () => {
+    const storage = memory();
+    const record = checkin(playedOf("daily-warm-up"), "comfortable", [sing(undefined, "a/scale", scale)], at) as CheckinRecord;
+    expect(record.played).toBe("mine/daily-warm-up");
+    expect(isCheckins([record])).toBe(true);
+    expect(addCheckin(record, storage)).toBe(true);
+    expect(loadCheckins(storage).map((entry) => entry.played)).toEqual(["mine/daily-warm-up"]);
   });
 
   it("is nothing when nothing was sung, so there is nothing to ask", () => {

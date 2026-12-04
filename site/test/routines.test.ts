@@ -16,6 +16,7 @@ import {
   isRoutines,
   loadRoutines,
   moveItem,
+  playedOf,
   removeItem,
   renameRoutine,
   routineErrorText,
@@ -286,5 +287,13 @@ describe("routineErrorText", () => {
       for (const error of errors) expect(strings, `${language} ${error}`).toContain(`[routineError-${error}]`);
     }
     expect(routineErrorText("too-many-items", (key, values) => `${key} ${values?.["items"]}`)).toBe(`routineError-too-many-items ${MAX_ITEMS}`);
+  });
+});
+
+describe("playedOf", () => {
+  it("names a user routine as mine/<id>", () => {
+    expect(playedOf("morning")).toBe("mine/morning");
+    // A user routine with the id of a library routine (`daily-warm-up`) stays apart from it.
+    expect(playedOf("daily-warm-up")).not.toBe("daily-warm-up");
   });
 });
