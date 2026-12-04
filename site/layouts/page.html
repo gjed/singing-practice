@@ -2,6 +2,9 @@
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $favourites := .Params.favourites | default false }}
+  {{ $mine := .Params.mine | default false }}
+  {{- /* The pages whose items are on the device: they carry the whole library. */}}
+  {{ $device := or $favourites $mine }}
   {{ $exercise := .Params.exercise }}
   {{ $routine := .Params.routine }}
   {{ $items := slice }}
@@ -22,7 +25,7 @@
   {{- /* What the page knows of each exercise it may play, in the page language. */}}
   {{ $entries := dict }}
   {{ range hugo.Data.exercises.exercises }}
-    {{ if or $favourites (in $wanted .id) }}
+    {{ if or $device (in $wanted .id) }}
       {{ $entryCategory := index (where hugo.Data.exercises.categories "id" .category) 0 }}
       {{ $label := partial "localise.html" (dict "item" $entryCategory "field" "name" "lang" $lang) }}
       {{ with .facets.level }}{{ $label = printf "%s · %s" $label (partial "facet-label.html" (dict "facet" "level" "value" . "lang" $lang)) }}{{ end }}
@@ -40,10 +43,10 @@
   {{ range $items }}{{ if and (eq .kind "exercise") (eq $firstId "") }}{{ $firstId = .id }}{{ end }}{{ end }}
   {{ $head := dict }}
   {{ with $firstId }}{{ $head = index $entries . }}{{ end }}
-  {{- /* What a check-in says was played: the exercise id, the routine id, or `favourites`. */}}
+  {{- /* What a check-in says was played: the exercise id, the routine id, or `favourites`. A singer's own routine is on the device: the script reads its id. */}}
   {{ $played := "favourites" }}
-  {{ if $exercise }}{{ $played = $exercise.id }}{{ else if $routine }}{{ $played = $routine.id }}{{ end }}
-  {{ $pageTitle := cond $favourites (i18n "tab-favourites") .Title }}
+  {{ if $exercise }}{{ $played = $exercise.id }}{{ else if $routine }}{{ $played = $routine.id }}{{ else if $mine }}{{ $played = "mine" }}{{ end }}
+  {{ $pageTitle := cond $favourites (i18n "tab-favourites") (cond $mine (i18n "myRoutine") .Title) }}
   {{ $headCategory := $head.category | default (index hugo.Data.exercises.categories 0).id }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
@@ -53,7 +56,7 @@
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
     >
-      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites "played" $played | jsonify | safeJS }}</script>
+      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites "mine" $mine "played" $played | jsonify | safeJS }}</script>
       {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from the items of the queue (assets/js/session.ts), one segment each; an exercise page has one. */}}
       <header class="session-bar">
         <a class="end-session" href="{{ "" | relLangURL }}" data-end-session>
@@ -79,6 +82,12 @@
       <section class="practice queue-empty" data-queue-empty hidden>
         <p>{{ i18n "noFavouritesRoutine" }}</p>
         <p><a class="band-link" href="{{ "" | relLangURL }}">{{ i18n "browseLibrary" }}</a></p>
+      </section>
+      {{ else if $mine }}
+      {{- /* A routine that is not on the device, or has nothing the library still has: the script says which, and where to go. */}}
+      <section class="practice queue-empty" data-queue-empty data-library="{{ "" | relLangURL }}?tab=routines" data-edit="{{ "my-routine/" | relLangURL }}" hidden>
+        <p data-empty-text></p>
+        <p><a class="band-link" data-empty-link href="{{ "" | relLangURL }}?tab=routines"></a></p>
       </section>
       {{ end }}
 
@@ -251,7 +260,7 @@
                 <li>{{ i18n "keyRestart" }}</li>
                 <li>{{ i18n "keyTempo" }}</li>
                 <li>{{ i18n "keyRange" }}</li>
-                {{ if or $routine $favourites }}<li>{{ i18n "keyQueue" }}</li>{{ end }}
+                {{ if or $routine $device }}<li>{{ i18n "keyQueue" }}</li>{{ end }}
               </ul>
               <p>{{ i18n "keyScope" }}</p>
             </details>
@@ -263,6 +272,7 @@
             </details>
 
             {{ with $exercise }}<p class="settings-links"><a class="back" href="{{ "editor/" | relLangURL }}?from={{ .id }}">{{ i18n "openInEditor" }}</a></p>{{ end }}
+            {{ if $mine }}<p class="settings-links edit-routine" data-edit-routine hidden><a class="back" href="{{ "my-routine/" | relLangURL }}">{{ i18n "routineEdit" }}</a></p>{{ end }}
           </div>
         </aside>
       </div>
