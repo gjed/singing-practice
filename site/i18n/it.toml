@@ -927,3 +927,71 @@ other = "Non si può salvare, quindi non è cambiato nulla."
 
 [routineError-storage]
 other = "Il browser non ha salvato le tue routine, quindi non è cambiato nulla."
+
+# La pagina di una routine (site/assets/js/my-routine.ts).
+
+[myRoutine]
+other = "La tua routine"
+
+[routineNotFound]
+other = "Questa routine non è su questo dispositivo. Potrebbe essere stata eliminata, o creata su un altro dispositivo."
+
+[routinePlay]
+other = "Canta la routine"
+
+[routineDelete]
+other = "Elimina la routine"
+
+[routineDeleteConfirm]
+other = "Eliminare «{title}»? Non si può annullare."
+
+[routineName]
+other = "Nome della routine"
+
+[routineRename]
+other = "Rinomina"
+
+[routineItems]
+other = "Voci"
+
+[routineNoItems]
+other = "Ancora nessuna voce. Apri un esercizio, impostalo e usa «Aggiungi a una routine» nelle sue impostazioni."
+
+[routinePauseLabel]
+other = "Durata della pausa (secondi)"
+
+[routinePauseAdd]
+other = "Aggiungi una pausa"
+
+[routinePauseInvalid]
+other = "Scrivi un numero intero di secondi da 1 a {max}."
+
+[routinePauseAdded]
+other = "Aggiunta una pausa di {seconds} secondi come voce {n}."
+
+[routinePauseItem]
+other = "Pausa · {seconds} s"
+
+[routineDefaultSettings]
+other = "Le impostazioni dell'esercizio"
+
+[routineGone]
+other = "Non è più nella libreria"
+
+[routineMoveUp]
+other = "Sposta «{title}» su"
+
+[routineMoveDown]
+other = "Sposta «{title}» giù"
+
+[routineRemove]
+other = "Togli «{title}»"
+
+[routineMoved]
+other = "«{title}» spostato alla posizione {n} di {total}."
+
+[routineRemoved]
+other = "«{title}» tolto."
+
+[routineRenamed]
+other = "Rinominata in «{title}»."
