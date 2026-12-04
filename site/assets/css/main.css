@@ -1093,6 +1093,12 @@ output { font-size: 14px; font-weight: 600; }
 .more summary { min-height: 32px; cursor: pointer; font-weight: 600; }
 .more-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .settings-links { font-size: 14px; }
+
+/* Add to routine, in the settings of an exercise page: pick or name a routine, then add the exercise with the panel's settings. */
+.add-routine { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.add-routine > p { margin: 0; }
+.add-routine .hint:empty { display: none; }
+.add-routine .back { min-height: 44px; }
 .fold { padding-top: 12px; border-top: 1px solid var(--line); }
 .fold summary { min-height: 32px; cursor: pointer; font-weight: 600; }
 .fold ul { margin: 8px 0; padding-left: 18px; font-size: 14px; }

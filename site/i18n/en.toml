@@ -887,3 +887,47 @@ other = "glide"
 
 [legendAxes]
 other = "Length is time, height is pitch."
+
+# User routines (site/assets/js/routines.ts): the Add to routine control of an exercise page, and the messages of a refused change.
+
+[addToRoutine]
+other = "Add to a routine"
+
+[addRoutineHint]
+other = "Saves this exercise as an item of a routine, with the tempo, range, direction and options now in the settings."
+
+[addRoutineTarget]
+other = "Routine"
+
+[addRoutineNew]
+other = "New routine…"
+
+[addRoutineName]
+other = "Name of the new routine"
+
+[addRoutineButton]
+other = "Add with these settings"
+
+[routineAdded]
+other = "Added “{title}” to “{routine}” as item {n}."
+
+[routineEdit]
+other = "Edit this routine"
+
+[routineError-title]
+other = "Give the routine a name of 1 to {title} characters."
+
+[routineError-too-many-routines]
+other = "This device keeps up to {routines} routines. Delete one to make another."
+
+[routineError-too-many-items]
+other = "A routine holds up to {items} items. Remove one first."
+
+[routineError-missing]
+other = "That routine is not on this device any more."
+
+[routineError-invalid]
+other = "That cannot be saved, so nothing changed."
+
+[routineError-storage]
+other = "Your browser would not save your routines, so nothing changed."

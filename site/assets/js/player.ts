@@ -17,7 +17,8 @@ import { guideHeights, patternGeometry, placeRepetition, positionText, tickState
 import { guideLine, noteItem, showProgress } from "./pattern-view";
 import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
-import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds } from "./queue";
+import { startAddToRoutine } from "./add-to-routine";
+import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds, settingsAway } from "./queue";
 import type { ExerciseItem, PauseItem, QueueItem } from "./queue";
 import { startStars, syncStars } from "./star";
 import { screenWake } from "./wake-lock";
@@ -852,6 +853,20 @@ function start(page: HTMLElement): void {
       panel.apply(patch);
     }
   });
+
+  // Only an exercise page has the Add to routine control. It saves the settings the panel holds away from what the exercise
+  // plays with when only the saved range is set: the same run, minus the singer's panel and the URL.
+  const adder = page.querySelector<HTMLElement>("[data-add-routine]");
+  if (adder) {
+    startAddToRoutine(adder, {
+      id: queued.id,
+      title: () => data.exercises[queued.id]?.title ?? queued.id,
+      settings: () => settingsAway(exercise, panel.settings(), planRange(exercise, { saved: pageLayers.saved }).settings),
+      announce(message) {
+        queueStatus.textContent = message;
+      },
+    });
+  }
 
   startStars();
   bindItem();

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   MAX_ITEMS,
@@ -15,11 +18,12 @@ import {
   moveItem,
   removeItem,
   renameRoutine,
+  routineErrorText,
   routineOf,
   routineQuery,
   updateRoutines,
 } from "../assets/js/routines";
-import type { Change, RoutineItem, UserRoutine } from "../assets/js/routines";
+import type { Change, RoutineError, RoutineItem, UserRoutine } from "../assets/js/routines";
 import { KEYS } from "../assets/js/storage";
 
 function memory(entries: Record<string, string> = {}, failOn?: string) {
@@ -252,5 +256,17 @@ describe("exerciseCount", () => {
   it("counts the exercises and not the pauses", () => {
     expect(exerciseCount(morning())).toBe(2);
     expect(exerciseCount(morning([rest]))).toBe(0);
+  });
+});
+
+describe("routineErrorText", () => {
+  it("has a message in every language for each reason, with the bounds filled in", () => {
+    const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+    const errors: RoutineError[] = ["storage", "title", "too-many-routines", "too-many-items", "missing", "invalid"];
+    for (const language of ["en", "it"]) {
+      const strings = readFileSync(join(site, `i18n/${language}.toml`), "utf8");
+      for (const error of errors) expect(strings, `${language} ${error}`).toContain(`[routineError-${error}]`);
+    }
+    expect(routineErrorText("too-many-items", (key, values) => `${key} ${values?.["items"]}`)).toBe(`routineError-too-many-items ${MAX_ITEMS}`);
   });
 });
