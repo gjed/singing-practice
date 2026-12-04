@@ -42,6 +42,7 @@ and back up and restore. All of it stays on the device:
 | My exercises | `singing-practice.myExercises` (saved from the editor)            |
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
 | Check-ins    | `singing-practice.checkins` (how each session felt, last 500)     |
+| Routines     | `singing-practice.routines` (your own routines, with their items) |
 
 The player and the editor start from the saved note names. The chips in the
 player change them for that page only.
@@ -69,6 +70,10 @@ this build does not ship is left out and the rest is restored. A file that is no
 JSON, is not a backup of this site, comes from a newer version, has a name no
 store has or has a value its store refuses is refused with a message and
 nothing changes.
+
+The routines are one store, `routines`, in the backup. A backup made before
+routines existed has none, and restoring it clears the routines on the device like
+any store the file lacks.
 
 A feature that keeps something new on the device adds its key to `KEYS` and one
 entry to `STORES` in `storage.ts`; the backup, the restore and the tests then
@@ -100,7 +105,12 @@ tab before. Without JavaScript the page is the Exercises tab alone.
   queue plays the whole routine (see [player.md](player.md#routines)). The last
   card is the built-in Favourites routine, which plays the exercises starred on
   this device and has no length on the card, since the stars are not known to the
-  build. The filters do not apply.
+  build. After them come your own routines, marked "Yours", each with how many
+  of its exercises the library still has and two links: the card plays it
+  (`routines/mine/?mine=<id>`) and Edit opens its page (`my-routine/?mine=<id>`).
+  With none saved the tab says how to make one: from an exercise's settings, with
+  **Add to a routine** (see [player.md](player.md#user-routines)). The filters do
+  not apply.
 - **Favourites** shows the starred exercises in the order they were starred, as
   copies of their tiles. A star on a tile or on the player page toggles one. An
   id the library no longer has is skipped, not removed from the list. The
