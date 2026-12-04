@@ -41,6 +41,7 @@ and back up and restore. All of it stays on the device:
 | My range     | `singing-practice.range`                                          |
 | My exercises | `singing-practice.myExercises` (saved from the editor)            |
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
+| Check-ins    | `singing-practice.checkins` (how each session felt, last 500)     |
 
 The player and the editor start from the saved note names. The chips in the
 player change them for that page only.

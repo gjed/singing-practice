@@ -218,6 +218,63 @@ The queue's decisions are in `site/assets/js/queue.ts`, with no DOM: where
 auto-advance, Next and Previous go, the layers an item plays with, the seconds
 across the queue and the order of the Favourites routine.
 
+## The check-in
+
+When a session plays to its end the page asks "How did it feel?" with four
+answers, in this order: Easy, Comfortable, A bit hard and Too hard. A session is
+the queue of the page: an exercise page is a session of one exercise, a routine
+page and the Favourites routine are sessions of several. The answer is stored on
+the device with the session, for the plan scheduler
+([#114](https://github.com/gjed/singing-practice/issues/114)) and the range
+history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
+
+- **Where it shows.** The question is laid over the practice panel, which keeps
+  its size, so nothing under it moves and the Play bar stays where it is. Focus
+  goes to the question, so a screen reader reads it and Tab reaches the answers.
+  Each answer is a button at least 44 px high. An answer is confirmed in the
+  polite live region of the queue ("Saved: Comfortable.").
+
+- **Skipping.** Skip, or Escape, closes the question and stores nothing. So does
+  pressing Play, Next or Previous: the singer has moved on. A browser that will not
+  store the answer is not told to the singer; the player goes on as before.
+
+- **When it asks.** Only when the queue plays to its end, and only if a note
+  sounded in it. Stop, Loop (which never ends) and a range that leaves no
+  repetition do not ask. End session does not ask either: it is the way out of the
+  page, and a rating for half a session would tell the scheduler something it did
+  not plan. A session that was stopped and then played on to its end is one
+  session, and its record has what was sung across both runs.
+
+- **The record.** `site/assets/js/checkin.ts`, with no DOM, builds it from the events
+  the player heard, and the tests are in `site/test/checkin.test.ts`:
+
+  ```json
+  {
+    "at": "2026-12-04T16:30:00.000Z",
+    "played": "daily-warm-up",
+    "rating": "comfortable",
+    "items": [
+      { "id": "warm-up/siren", "tempo": 100, "start": "C3", "end": "A4", "direction": "up", "lowest": "C3", "highest": "A4" }
+    ]
+  }
+  ```
+
+  `at` is when the queue ended. `played` is the exercise id on an exercise page,
+  the routine id on a routine page and `favourites` on the Favourites routine.
+  `rating` is `easy`, `comfortable`, `a-bit-hard` or `too-hard`. `items` has one
+  entry for each exercise that was sung, in queue order: the settings it was played
+  with (the tempo as it was when the exercise last played, the range and the
+  direction) and the lowest and highest note that actually sounded. The notes are
+  the ones sung, not the configured range, so an exercise left half way records
+  what was reached. The range history takes them
+  at a rating of Comfortable or easier. An exercise that never sounded a note has no entry.
+
+- **The store.** `singing-practice.checkins`, called `checkins` in the backup
+  (see [shell.md](shell.md#back-up-and-restore)), oldest record first. It keeps the
+  last 500 records and drops the oldest, because localStorage is small; the move
+  of the personal data to IndexedDB in #115 lifts that ceiling. What is stored but
+  cannot be read is never overwritten.
+
 ## URL parameters
 
 The query string is the URL layer, for example:
