@@ -3,6 +3,7 @@ import { isCheckins } from "./checkin";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
+import { isRoutines } from "./routines";
 import { KEYS } from "./store-keys";
 
 export { KEYS, MAX_TEXT, loadMyExercises };
@@ -17,7 +18,7 @@ export type { MyExercise };
  * to IndexedDB (#115) changes this module and not the files people already have.
  *
  * A feature that keeps something new on the device adds its key to KEYS and one entry to STORES: favourites (#15)
- * did that, and user collections (#161) will. The backup, the restore and the tests all go through STORES, so a store listed there
+ * and user routines (#161) did that. The backup, the restore and the tests all go through STORES, so a store listed there
  * is backed up and restored without anything else changing. Each reader keeps its own parsing next to the code that
  * uses it and takes its key from store-keys.ts, which has no imports: this module pulls in the engine's parser, and the
  * readers that run on every page or in the head before first paint must not. The inline script in theme-init.html
@@ -90,6 +91,7 @@ export const STORES: readonly Store[] = [
   jsonStore("myExercises", KEYS.myExercises, isMyExercises),
   jsonStore("favourites", KEYS.favourites, isFavourites),
   jsonStore("checkins", KEYS.checkins, isCheckins),
+  jsonStore("routines", KEYS.routines, isRoutines),
 ];
 
 type Reader = Pick<Storage, "getItem">;
