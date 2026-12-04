@@ -41,6 +41,13 @@ function memory(entries: Record<string, string> = {}, failOn?: string) {
 const SIREN = "{title: Siren}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 3 5 3 | 1:2 r:2\n";
 const FIFTHS = "{title: Fifths}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 5 1 | 5:2 r:2\n";
 
+const CHECKIN = {
+  at: "2026-03-01T10:20:30.000Z",
+  played: "warm-up/siren",
+  rating: "comfortable",
+  items: [{ id: "warm-up/siren", tempo: 100, start: "C3", end: "C4", direction: "up", lowest: "C3", highest: "G4" }],
+};
+
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
 /** A device with every store set. */
@@ -55,6 +62,7 @@ const full = () => {
   saveMyExercise(SIREN, at, storage, () => "one");
   saveMyExercise(FIFTHS, new Date("2026-03-02T10:00:00Z"), storage, () => "two");
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
+  storage.setItem(KEYS.checkins, JSON.stringify([CHECKIN]));
   return storage;
 };
 
@@ -78,7 +86,7 @@ describe("the keys", () => {
 
   it("are in a module with no imports, which the pages that run everywhere use instead of storage.ts", () => {
     expect(readFileSync(join(site, "assets/js/store-keys.ts"), "utf8")).not.toMatch(/^import /m);
-    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star"]) {
+    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin"]) {
       expect(readFileSync(join(site, `assets/js/${name}.ts`), "utf8"), name).not.toMatch(/from "\.\/storage"/);
     }
   });
@@ -108,6 +116,8 @@ describe("the validators", () => {
     expect(accepts("myExercises", [])).toBe(true);
     expect(accepts("favourites", [])).toBe(true);
     expect(accepts("favourites", ["warm-up/siren", "range/major-arpeggio"])).toBe(true);
+    expect(accepts("checkins", [])).toBe(true);
+    expect(accepts("checkins", [CHECKIN])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -127,6 +137,9 @@ describe("the validators", () => {
     expect(accepts("favourites", [3])).toBe(false);
     expect(accepts("favourites", ["not an id"])).toBe(false);
     expect(accepts("favourites", ["warm-up/siren", "warm-up/siren"])).toBe(false);
+    expect(accepts("checkins", {})).toBe(false);
+    expect(accepts("checkins", [{ ...CHECKIN, rating: "fine" }])).toBe(false);
+    expect(accepts("checkins", [{ ...CHECKIN, items: [] }])).toBe(false);
   });
 
   it("check a language and a palette against the ones the build ships, when the page says which", () => {
