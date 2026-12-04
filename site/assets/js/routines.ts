@@ -103,7 +103,7 @@ export function loadRoutines(storage?: Reader): UserRoutine[] {
 }
 
 /** Why a change was refused. `storage`: what is stored cannot be read or written. */
-export type RoutineError = "storage" | "title" | "too-many-routines" | "too-many-items" | "missing" | "invalid";
+export type RoutineError = "storage" | "title" | "too-many-routines" | "too-many-items" | "missing" | "invalid" | "stale";
 
 /** The list after a change, and the routine it was about (none for a delete); or why it was refused. */
 export type Change = { ok: true; routines: UserRoutine[]; routine?: UserRoutine } | { ok: false; error: RoutineError };
@@ -144,21 +144,31 @@ export function addItem(routines: readonly UserRoutine[], id: string, item: Rout
 
 export const addPause = (routines: readonly UserRoutine[], id: string, seconds: number): Change => addItem(routines, id, { kind: "pause", seconds });
 
-/** Moves the item at `at` one place up (`by` -1) or down (1). An item at an end cannot go past it. */
-export function moveItem(routines: readonly UserRoutine[], id: string, at: number, by: 1 | -1): Change {
+/** Whether the item at `at` is the one a page showed, `expected`: a page left open while the routine was changed elsewhere is stale. */
+const isShown = (routine: UserRoutine, at: number, expected: RoutineItem | undefined): boolean =>
+  expected === undefined || JSON.stringify(routine.items[at]) === JSON.stringify(expected);
+
+/**
+ * Moves the item at `at` one place up (`by` -1) or down (1). An item at an end cannot go past it. With `expected`, the item a
+ * page showed there, the move is refused as `stale` when the stored item at `at` is another one.
+ */
+export function moveItem(routines: readonly UserRoutine[], id: string, at: number, by: 1 | -1, expected?: RoutineItem): Change {
   return withRoutine(routines, id, (routine) => {
     const to = at + by;
     if (!Number.isInteger(at) || at < 0 || at >= routine.items.length || to < 0 || to >= routine.items.length) return { ok: false, error: "invalid" };
+    if (!isShown(routine, at, expected)) return { ok: false, error: "stale" };
     const items = [...routine.items];
     [items[at], items[to]] = [items[to] as RoutineItem, items[at] as RoutineItem];
     return { ...routine, items };
   });
 }
 
-export function removeItem(routines: readonly UserRoutine[], id: string, at: number): Change {
-  return withRoutine(routines, id, (routine) =>
-    !Number.isInteger(at) || at < 0 || at >= routine.items.length ? { ok: false, error: "invalid" } : { ...routine, items: routine.items.filter((_, index) => index !== at) },
-  );
+/** Removes the item at `at`; with `expected`, refused as `stale` when the stored item there is not the one a page showed. */
+export function removeItem(routines: readonly UserRoutine[], id: string, at: number, expected?: RoutineItem): Change {
+  return withRoutine(routines, id, (routine) => {
+    if (!Number.isInteger(at) || at < 0 || at >= routine.items.length) return { ok: false, error: "invalid" };
+    return isShown(routine, at, expected) ? { ...routine, items: routine.items.filter((_, index) => index !== at) } : { ok: false, error: "stale" };
+  });
 }
 
 export function deleteRoutine(routines: readonly UserRoutine[], id: string): Change {

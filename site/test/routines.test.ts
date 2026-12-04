@@ -127,6 +127,18 @@ describe("moveItem and removeItem", () => {
     expect(removeItem([morning()], "r1", -1)).toEqual({ ok: false, error: "invalid" });
   });
 
+  it("refuses a move or a remove of an item that is not the one the page showed, and changes nothing", () => {
+    const stored = [morning([rest, siren, arpeggio])];
+    // The page drew siren first; another tab moved the pause above it, so index 0 is now the pause.
+    expect(removeItem(stored, "r1", 0, siren)).toEqual({ ok: false, error: "stale" });
+    expect(moveItem(stored, "r1", 0, 1, siren)).toEqual({ ok: false, error: "stale" });
+    expect(routinesOf(removeItem(stored, "r1", 1, siren))[0]?.items).toEqual([rest, arpeggio]);
+    expect(routinesOf(moveItem(stored, "r1", 2, -1, arpeggio))[0]?.items).toEqual([rest, arpeggio, siren]);
+    const storage = memory({ [KEYS.routines]: JSON.stringify(stored) });
+    expect(updateRoutines((all) => removeItem(all, "r1", 0, siren), storage)).toEqual({ ok: false, error: "stale" });
+    expect(loadRoutines(storage)).toEqual(stored);
+  });
+
   it("changes only the routine it was asked about", () => {
     const other: UserRoutine = { id: "r2", title: "Other", items: [arpeggio] };
     expect(routinesOf(removeItem([morning(), other], "r1", 0))[1]).toBe(other);
@@ -268,7 +280,7 @@ describe("exerciseCount", () => {
 describe("routineErrorText", () => {
   it("has a message in every language for each reason, with the bounds filled in", () => {
     const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-    const errors: RoutineError[] = ["storage", "title", "too-many-routines", "too-many-items", "missing", "invalid"];
+    const errors: RoutineError[] = ["storage", "title", "too-many-routines", "too-many-items", "missing", "invalid", "stale"];
     for (const language of ["en", "it"]) {
       const strings = readFileSync(join(site, `i18n/${language}.toml`), "utf8");
       for (const error of errors) expect(strings, `${language} ${error}`).toContain(`[routineError-${error}]`);

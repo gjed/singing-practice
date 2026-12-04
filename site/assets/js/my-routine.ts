@@ -126,6 +126,11 @@ function start(page: HTMLElement): void {
   function change(run: (routines: UserRoutine[]) => Change, message: () => string): boolean {
     const result = updateRoutines(run);
     if (!result.ok) {
+      // Another tab changed the routine since this page drew it: show what is stored now, so no later press acts on another item.
+      if (result.error === "stale") {
+        routine = routineOf(location.search, loadRoutines()) ?? routine;
+        render();
+      }
       status.textContent = routineErrorText(result.error, t);
       return false;
     }
@@ -145,11 +150,11 @@ function start(page: HTMLElement): void {
     const action = button.dataset["action"] ?? "";
     const name = nameOf(item);
     if (action === "remove") {
-      if (change((all) => removeItem(all, id, at), () => t("routineRemoved", { title: name }))) focusItem(at, "remove");
+      if (change((all) => removeItem(all, id, at, item), () => t("routineRemoved", { title: name }))) focusItem(at, "remove");
       return;
     }
     const by = action === "up" ? -1 : 1;
-    if (change((all) => moveItem(all, id, at, by), () => t("routineMoved", { title: name, n: at + by + 1, total: routine.items.length }))) focusItem(at + by, action);
+    if (change((all) => moveItem(all, id, at, by, item), () => t("routineMoved", { title: name, n: at + by + 1, total: routine.items.length }))) focusItem(at + by, action);
   });
 
   renameForm.addEventListener("submit", (event) => {
