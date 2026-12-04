@@ -5,6 +5,8 @@ import { t } from "./i18n";
 import { loadMyExercises, mineQuery, newestFirst } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
 import { loadRange } from "./range";
+import { exerciseCount, loadRoutines, routineQuery } from "./routines";
+import type { UserRoutine } from "./routines";
 import { rememberLibrary } from "./session";
 import { startStars, syncStars } from "./star";
 import { searchWithTab, tabAfter, tabOf } from "./tabs";
@@ -16,7 +18,7 @@ import type { TabId } from "./tabs";
  * do not match.
  *
  * The tabs are Exercises (the tiles by category), Routines (the library's collections, rendered by Hugo as cards that open
- * their first exercise until the session queue plays them), Favourites (the starred exercises, in the order they were starred, as
+ * the session queue, then the singer's own routines from the device, each with links to play and to edit), Favourites (the starred exercises, in the order they were starred, as
  * copies of their tiles) and Made by me (the exercises saved from the editor, newest first, each linking to the editor
  * with `?mine=<id>`). The tab is in the query of the address (tabs.ts). The filter bar is a dropdown button per facet,
  * each opening a group of checkboxes, and a "Fits my range" toggle; it applies to the tiles of the Exercises and Favourites
@@ -51,6 +53,7 @@ function start(bar: HTMLElement): void {
   const routineList = must<HTMLElement>(document, "[data-routines-list]");
   const favouriteList = must<HTMLElement>(document, "[data-favourites-list]");
   const emptyFavourites = must<HTMLElement>(document, "[data-empty-favourites]");
+  const emptyRoutines = must<HTMLElement>(document, "[data-empty-routines]");
   const mineList = must<HTMLElement>(document, "[data-mine-list]");
   const emptyMine = must<HTMLElement>(document, "[data-empty-mine]");
   const menus = [...bar.querySelectorAll<HTMLElement>("[data-group]")].map((element) => ({
@@ -92,6 +95,7 @@ function start(bar: HTMLElement): void {
   let starred: string[] = [];
   let favouriteTiles: { element: HTMLElement; item: Item }[] = [];
   let saved: MyExercise[] = [];
+  let ownRoutines: UserRoutine[] = [];
 
   const width = () => (range ? range.high - range.low : undefined);
   const read = () => sanitize(parseHash(location.hash), vocabulary, range !== undefined);
@@ -136,6 +140,7 @@ function start(bar: HTMLElement): void {
     routineList.hidden = tab !== "routines";
     favouriteList.hidden = tab !== "favourites" || starred.length === 0;
     emptyFavourites.hidden = !noFavourites;
+    emptyRoutines.hidden = tab !== "routines" || ownRoutines.length > 0;
     mineList.hidden = tab !== "mine" || saved.length === 0;
     emptyMine.hidden = tab !== "mine" || saved.length > 0;
     bar.hidden = !showsTiles || noFavourites;
@@ -231,8 +236,40 @@ function start(bar: HTMLElement): void {
     return item;
   };
 
-  /** Reads what the device holds that the tabs show: the starred ids and the saved exercises. */
+  /** The card of one of the singer's routines: how many of its exercises the library has, a link that plays it and one that edits it. */
+  const routineTile = (routine: UserRoutine): HTMLLIElement => {
+    const item = document.createElement("li");
+    item.className = "tile tile-routine";
+    item.dataset["userRoutine"] = "";
+    const count = exerciseCount({ ...routine, items: routine.items.filter((entry) => entry.kind === "pause" || known.has(entry.id)) });
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = `${t("routineMine")} · ${count === 1 ? t("routineExercise") : t("routineExercises", { n: count })}`;
+    const title = document.createElement("a");
+    title.className = "tile-title";
+    title.href = `${routineList.dataset["play"] ?? ""}${routineQuery(routine.id)}`;
+    title.textContent = routine.title;
+    const foot = document.createElement("span");
+    foot.className = "tile-foot";
+    const sing = document.createElement("span");
+    sing.className = "chip";
+    sing.setAttribute("aria-hidden", "true");
+    sing.textContent = `${t("sing")} ▸`;
+    const edit = document.createElement("a");
+    edit.className = "tile-edit";
+    edit.href = `${routineList.dataset["edit"] ?? ""}${routineQuery(routine.id)}`;
+    edit.textContent = t("routineEditLink");
+    edit.setAttribute("aria-label", t("routineEditLabel", { title: routine.title }));
+    foot.append(sing, edit);
+    item.append(label, title, foot);
+    return item;
+  };
+
+  /** Reads what the device holds that the tabs show: the starred ids, the saved exercises and the singer's routines. */
   const refreshData = () => {
+    ownRoutines = loadRoutines();
+    for (const own of routineList.querySelectorAll("[data-user-routine]")) own.remove();
+    routineList.append(...ownRoutines.map(routineTile));
     saved = newestFirst(loadMyExercises());
     mineList.replaceChildren(...saved.map(mineTile));
     setStarred(loadFavourites());

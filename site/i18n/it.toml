@@ -998,3 +998,17 @@ other = "Rinominata in «{title}»."
 
 [routineNothingToPlay]
 other = "Niente in questa routine si può ancora cantare: non ha esercizi, o la libreria non li ha più."
+
+# La scheda Routine della libreria, per le routine dell'utente.
+
+[routineMine]
+other = "Tue"
+
+[routineEditLink]
+other = "Modifica"
+
+[routineEditLabel]
+other = "Modifica «{title}»"
+
+[noUserRoutines]
+other = "Non hai ancora routine tue. Apri un esercizio, impostalo e usa «Aggiungi a una routine» nelle sue impostazioni per iniziarne una."

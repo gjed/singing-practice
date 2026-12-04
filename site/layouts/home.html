@@ -115,7 +115,8 @@
       </ul>
     </section>
   {{ end }}
-  <ul class="tiles" data-routines-list hidden>
+  {{- /* The library's collections and the built-in Favourites routine; the script adds the singer's own routines after them (assets/js/library.ts), linking to `play` and `edit`. */}}
+  <ul class="tiles" data-routines-list data-play="{{ "routines/mine/" | relLangURL }}" data-edit="{{ "my-routine/" | relLangURL }}" hidden>
     {{ range hugo.Data.exercises.collections }}
       {{ $title := partial "localise.html" (dict "item" . "field" "title" "lang" $lang) }}
       {{ $description := partial "localise.html" (dict "item" . "field" "description" "lang" $lang) }}
@@ -140,6 +141,7 @@
       </span>
     </li>
   </ul>
+  <p class="empty" data-empty-routines hidden>{{ i18n "noUserRoutines" }}</p>
   <ul class="tiles" data-favourites-list hidden></ul>
   <p class="empty" data-empty-favourites hidden>{{ i18n "noFavourites" }}</p>
   <ul class="tiles" data-mine-list data-editor="{{ "editor/" | relLangURL }}" hidden></ul>
