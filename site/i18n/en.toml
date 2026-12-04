@@ -1002,3 +1002,17 @@ other = "Renamed to “{title}”."
 
 [routineNothingToPlay]
 other = "Nothing in this routine can play yet: it has no exercises, or the library no longer has them."
+
+# The Routines tab of the library, for the singer's own routines.
+
+[routineMine]
+other = "Yours"
+
+[routineEditLink]
+other = "Edit"
+
+[routineEditLabel]
+other = "Edit “{title}”"
+
+[noUserRoutines]
+other = "You have no routines of your own yet. Open an exercise, set it up, and use “Add to a routine” in its settings to start one."

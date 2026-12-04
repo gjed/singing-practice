@@ -1291,3 +1291,20 @@ output { font-size: 14px; font-weight: 600; }
 }
 .item-button:hover:not(:disabled) { background: var(--surface-2); }
 .item-button:disabled { border-color: var(--line); color: var(--ink2); cursor: not-allowed; opacity: 0.5; }
+
+/* A singer's own routine in the Routines tab: the card plays it, and its Edit link sits above the card's own link. */
+.tile-edit {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: 600 14px/1.2 var(--font-text);
+  text-decoration: none;
+}
+.tile-edit:hover { background: var(--surface-2); }
