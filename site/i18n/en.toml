@@ -237,6 +237,29 @@ other = "{time} left"
 [exerciseOf]
 other = "exercise {n} of {total}"
 
+# The check-in after a session (site/assets/js/checkin.ts, player.ts).
+
+[checkinQuestion]
+other = "How did it feel?"
+
+[checkinEasy]
+other = "Easy"
+
+[checkinComfortable]
+other = "Comfortable"
+
+[checkinABitHard]
+other = "A bit hard"
+
+[checkinTooHard]
+other = "Too hard"
+
+[checkinSkip]
+other = "Skip"
+
+[checkinSaved]
+other = "Saved: {answer}."
+
 # The session queue of a routine page (site/assets/js/queue.ts, player.ts): next and previous, rests, and the Favourites routine.
 
 [previousExercise]

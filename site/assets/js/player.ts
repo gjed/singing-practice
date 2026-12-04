@@ -2,6 +2,8 @@ import { createPlayer, expand, formatNote, hasRepetition, parse, toStrudelCode }
 import type { Event, Exercise, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import type { LabelMode } from "./labels";
+import { addCheckin, beginSung, checkin, hear, withTempo } from "./checkin";
+import type { Rating, Sung } from "./checkin";
 import { t } from "./i18n";
 import { loadFavourites } from "./favourites";
 import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "./keys";
@@ -65,6 +67,13 @@ import { screenWake } from "./wake-lock";
  * starting note and the run, and says nothing while no run plays, so editing the range never speaks.
  * On a phone the settings are a bottom sheet that the Settings bar opens and closes; Escape closes it.
  *
+ * The check-in. When the queue plays to its end, and something was sung in it, the page asks "How did it feel?" with
+ * Easy, Comfortable, A bit hard and Too hard (checkin.ts, with the record and the store). It is laid over the practice
+ * panel, which keeps its size, so the Play bar does not move; focus goes to the question, Escape or Skip dismisses
+ * it and stores nothing, and an answer is stored with the session and said in the polite live region. Only a queue that
+ * played to its end asks: Stop, Loop, an End session pressed on the way out and a range that leaves no repetition do not,
+ * and neither does a session in which no note sounded. Pressing Play, Next or Previous while it is open dismisses it.
+ *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
  *
@@ -87,6 +96,8 @@ interface QueueData {
   /** The exercises the items name, or every exercise of the library on the Favourites page. */
   exercises: Record<string, ExerciseEntry>;
   favourites: boolean;
+  /** What a check-in says was played: the exercise id, the routine id, or `favourites`. */
+  played: string;
 }
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -134,6 +145,10 @@ function start(page: HTMLElement): void {
   const settingsStatus = must<HTMLElement>(page, "[data-settings-status]");
   const rangeNote = must<HTMLElement>(page, "[data-range-note]");
   const code = must<HTMLElement>(page, "[data-code]");
+  const checkinPanel = must<HTMLElement>(page, "[data-checkin-panel]");
+  const checkinQuestion = must<HTMLElement>(page, "[data-checkin-question]");
+  const checkinSkip = must<HTMLButtonElement>(page, "[data-checkin-skip]");
+  const ratingButtons = [...checkinPanel.querySelectorAll<HTMLButtonElement>("[data-rating]")];
 
   endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin);
 
@@ -457,9 +472,16 @@ function start(page: HTMLElement): void {
     if (phase !== "playing" || !started || started.tempo === next.settings.tempo) return;
     anchor = { beat: elapsedNow(), at: performance.now() };
     started = withLiveTempo(started, next.settings);
+    const tally = sung.get(index);
+    if (tally) sung.set(index, withTempo(tally, started.tempo));
     player?.setTempo(started.tempo);
     renderStrip();
   }
+
+  // What each exercise item of the session has sung so far, by position in the queue, for the check-in.
+  const sung = new Map<number, Sung>();
+  // The session that has ended and is being asked about: when it ended and what was sung.
+  let asked: { at: Date; sung: Sung[] } | undefined;
 
   const awake = screenWake();
   const loopNow = () => loopOf({ ...pageLayers.url, ...panel.layer() });
@@ -493,6 +515,36 @@ function start(page: HTMLElement): void {
     showStatus();
     show(0);
     updateNav();
+    if (completed) askCheckin();
+  }
+
+  /** Asks how the session felt, if the queue that has just played to its end sang anything. The tally starts again either way. */
+  function askCheckin(): void {
+    const session = { at: new Date(), sung: [...sung].sort(([a], [b]) => a - b).map(([, tally]) => tally) };
+    sung.clear();
+    if (checkin(data.played, "easy", session.sung, session.at) === undefined) return;
+    asked = session;
+    practiceView.setAttribute("data-asking", "");
+    checkinPanel.hidden = false;
+    checkinQuestion.focus();
+  }
+
+  /** Closes the question without storing anything. Focus that was in it goes to Play, which the next run takes on to Stop. */
+  function closeCheckin(): void {
+    if (asked === undefined) return;
+    asked = undefined;
+    const inside = checkinPanel.contains(document.activeElement);
+    checkinPanel.hidden = true;
+    practiceView.removeAttribute("data-asking");
+    if (inside) playButton.focus();
+  }
+
+  /** Stores the answer with the session and says so. A browser that will not store it is not told to the singer. */
+  function answer(rating: Rating, label: string): void {
+    const record = asked ? checkin(data.played, rating, asked.sung, asked.at) : undefined;
+    const stored = record !== undefined && addCheckin(record);
+    closeCheckin();
+    if (stored) queueStatus.replaceChildren(t("checkinSaved", { answer: label }));
   }
 
   /** Previous and Next are enabled where there is an exercise to go to; a button that is left disabled passes the focus on. */
@@ -597,6 +649,8 @@ function start(page: HTMLElement): void {
     const created = createPlayer(runtime);
     created.onEvent((event) => {
       anchor = { beat: event.time, at: performance.now() };
+      const tally = sung.get(index);
+      if (tally) sung.set(index, hear(tally, event));
       if (event.kind === "click") {
         renderStrip();
         return;
@@ -627,6 +681,7 @@ function start(page: HTMLElement): void {
   /** Starts a run from the first root with the settings now in the panel; `again` is a pass of a loop after the first. */
   async function play(again = false): Promise<void> {
     const mine = ++run;
+    closeCheckin();
     if (!hasRepetition(next.events)) {
       idle();
       status.textContent = rangeNote.textContent || t("noRepetition");
@@ -635,6 +690,7 @@ function start(page: HTMLElement): void {
     const base = next.settings;
     const plan = (shown = again && base.countIn > 0 ? planOf(passSettings(base, true)) : next);
     started = base;
+    sung.set(index, beginSung(sung.get(index), queued.id, base));
     phase = player ? "playing" : "loading";
     anchor = { beat: 0, at: undefined };
     finished = false;
@@ -678,6 +734,7 @@ function start(page: HTMLElement): void {
   /** Plays a pause: a timer with a segment of its own that goes on to the next item when it runs out. */
   function rest(): void {
     const mine = ++run;
+    closeCheckin();
     const item = items[index] as PauseItem;
     phase = "playing";
     started = undefined;
@@ -710,6 +767,7 @@ function start(page: HTMLElement): void {
   function go(to: number): void {
     const running = phase !== "idle";
     run++;
+    closeCheckin();
     player?.stop();
     clearRest();
     // The item left keeps the length it had, so its segment does not move under the singer.
@@ -761,8 +819,16 @@ function start(page: HTMLElement): void {
   previousButton.addEventListener("click", () => step(-1));
   nextButton.addEventListener("click", () => step(1));
 
+  for (const button of ratingButtons) button.addEventListener("click", () => answer(button.dataset["rating"] as Rating, button.textContent ?? ""));
+  checkinSkip.addEventListener("click", closeCheckin);
+
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Escape" && asked !== undefined) {
+      event.preventDefault();
+      closeCheckin();
+      return;
+    }
     if (keyBelongsTo(event.target as Element | null, event.key)) return;
     if (event.key === " ") {
       event.preventDefault();

@@ -40,6 +40,9 @@
   {{ range $items }}{{ if and (eq .kind "exercise") (eq $firstId "") }}{{ $firstId = .id }}{{ end }}{{ end }}
   {{ $head := dict }}
   {{ with $firstId }}{{ $head = index $entries . }}{{ end }}
+  {{- /* What a check-in says was played: the exercise id, the routine id, or `favourites`. */}}
+  {{ $played := "favourites" }}
+  {{ if $exercise }}{{ $played = $exercise.id }}{{ else if $routine }}{{ $played = $routine.id }}{{ end }}
   {{ $pageTitle := cond $favourites (i18n "tab-favourites") .Title }}
   {{ $headCategory := $head.category | default (index hugo.Data.exercises.categories 0).id }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
@@ -50,7 +53,7 @@
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
     >
-      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites | jsonify | safeJS }}</script>
+      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites "played" $played | jsonify | safeJS }}</script>
       {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from the items of the queue (assets/js/session.ts), one segment each; an exercise page has one. */}}
       <header class="session-bar">
         <a class="end-session" href="{{ "" | relLangURL }}" data-end-session>
@@ -118,6 +121,16 @@
           <p class="position" data-position></p>
         </div>
         <p class="range-note" role="status" data-range-note hidden></p>
+        {{- /* The check-in: asked once the queue has played to its end, over the practice panel so that nothing under it moves. The script shows it and moves the focus to the question. */}}
+        <section class="checkin" data-checkin-panel role="group" aria-labelledby="checkin-question" hidden>
+          <h3 id="checkin-question" tabindex="-1" data-checkin-question>{{ i18n "checkinQuestion" }}</h3>
+          <div class="checkin-answers">
+            {{ range slice (slice "easy" "checkinEasy") (slice "comfortable" "checkinComfortable") (slice "a-bit-hard" "checkinABitHard") (slice "too-hard" "checkinTooHard") }}
+            <button type="button" data-rating="{{ index . 0 }}">{{ i18n (index . 1) }}</button>
+            {{ end }}
+          </div>
+          <button type="button" class="checkin-skip" data-checkin-skip>{{ i18n "checkinSkip" }}</button>
+        </section>
       </section>
 
       <div class="dock" data-dock>
