@@ -786,7 +786,7 @@ other = "Cambia la mia estensione"
 other = "Backup e ripristino"
 
 [settingsBackupHint]
-other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Il ripristino sostituisce ciò che questo dispositivo conserva ora."
+other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Il ripristino sostituisce ciò che questo dispositivo conserva ora."
 
 [backupButton]
 other = "Salva i miei dati"
