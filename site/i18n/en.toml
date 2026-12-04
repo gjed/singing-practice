@@ -931,3 +931,71 @@ other = "That cannot be saved, so nothing changed."
 
 [routineError-storage]
 other = "Your browser would not save your routines, so nothing changed."
+
+# The routine page (site/assets/js/my-routine.ts).
+
+[myRoutine]
+other = "Your routine"
+
+[routineNotFound]
+other = "This routine is not on this device. It may have been deleted, or made on another device."
+
+[routinePlay]
+other = "Play routine"
+
+[routineDelete]
+other = "Delete routine"
+
+[routineDeleteConfirm]
+other = "Delete “{title}”? This cannot be undone."
+
+[routineName]
+other = "Routine name"
+
+[routineRename]
+other = "Rename"
+
+[routineItems]
+other = "Items"
+
+[routineNoItems]
+other = "No items yet. Open an exercise, set it up, and use “Add to a routine” in its settings."
+
+[routinePauseLabel]
+other = "Pause length (seconds)"
+
+[routinePauseAdd]
+other = "Add a pause"
+
+[routinePauseInvalid]
+other = "Enter a whole number of seconds from 1 to {max}."
+
+[routinePauseAdded]
+other = "Added a pause of {seconds} seconds as item {n}."
+
+[routinePauseItem]
+other = "Pause · {seconds} s"
+
+[routineDefaultSettings]
+other = "The exercise's own settings"
+
+[routineGone]
+other = "No longer in the library"
+
+[routineMoveUp]
+other = "Move “{title}” up"
+
+[routineMoveDown]
+other = "Move “{title}” down"
+
+[routineRemove]
+other = "Remove “{title}”"
+
+[routineMoved]
+other = "Moved “{title}” to position {n} of {total}."
+
+[routineRemoved]
+other = "Removed “{title}”."
+
+[routineRenamed]
+other = "Renamed to “{title}”."

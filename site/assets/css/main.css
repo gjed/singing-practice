@@ -1252,3 +1252,42 @@ output { font-size: 14px; font-weight: 600; }
 
 .pref { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .pref .band-link { min-height: 44px; }
+
+/* The page of one user routine (my-routine/): actions, a rename and a pause form, and the items with their move and remove buttons. */
+[data-my-routine] { display: flex; flex-direction: column; gap: 24px; }
+.routine-body, .routine-form { display: flex; flex-direction: column; gap: 16px; }
+.routine-form { max-width: 420px; }
+.routine-form p { margin: 0; }
+.routine-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.routine-items { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.routine-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.item-text { display: flex; flex: 1 1 200px; flex-direction: column; gap: 2px; min-width: 0; }
+.item-title { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.item-detail { color: var(--ink2); font-size: 14px; }
+.item-actions { display: flex; gap: 8px; }
+.item-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 18px/1 var(--font-text);
+}
+.item-button:hover:not(:disabled) { background: var(--surface-2); }
+.item-button:disabled { border-color: var(--line); color: var(--ink2); cursor: not-allowed; opacity: 0.5; }

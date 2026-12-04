@@ -1,0 +1,61 @@
+{{- /* The page of one user routine, at my-routine/?mine=<id>: rename it, reorder its items, remove them, add pauses, play it or delete it (assets/js/my-routine.ts). The routines are on the device, so the page carries only the titles of the library's exercises, in the page language, to name the items by. */ -}}
+{{ define "main" }}
+  {{ $lang := site.Language.Lang }}
+  {{ $titles := dict }}
+  {{ range hugo.Data.exercises.exercises }}
+    {{ $titles = merge $titles (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+  {{ end }}
+  <div class="page">
+    <p class="page-nav"><a class="back" href="{{ "" | relLangURL }}?tab=routines">← {{ i18n "tab-routines" }}</a></p>
+    <article
+      data-my-routine
+      data-library="{{ "" | relLangURL }}?tab=routines"
+      data-play="{{ "routines/mine/" | relLangURL }}"
+    >
+      <script type="application/json" data-titles>{{ $titles | jsonify | safeJS }}</script>
+      <header class="player-head">
+        <h1 data-routine-title tabindex="-1">{{ i18n "myRoutine" }}</h1>
+        <p class="description" data-routine-summary></p>
+      </header>
+
+      <section class="empty" data-routine-missing hidden>
+        <p>{{ i18n "routineNotFound" }}</p>
+        <p><a class="band-link" href="{{ "" | relLangURL }}?tab=routines">{{ i18n "tab-routines" }}</a></p>
+      </section>
+
+      <div class="routine-body" data-routine-body hidden>
+        <p class="routine-actions">
+          <a class="band-link" data-routine-play href="{{ "routines/mine/" | relLangURL }}">{{ i18n "routinePlay" }}</a>
+          <button type="button" class="band-link" data-routine-delete>{{ i18n "routineDelete" }}</button>
+        </p>
+
+        <form class="routine-form" data-rename-form>
+          <p class="field">
+            <label for="routine-name">{{ i18n "routineName" }}</label>
+            <input type="text" id="routine-name" data-rename-field maxlength="80" autocomplete="off">
+          </p>
+          <p><button type="submit" class="band-link">{{ i18n "routineRename" }}</button></p>
+        </form>
+
+        <section aria-labelledby="routine-items-title">
+          <h2 id="routine-items-title" class="section-label" tabindex="-1" data-items-title>{{ i18n "routineItems" }}</h2>
+          <ol class="routine-items" data-items></ol>
+          <p class="hint" data-items-empty hidden>{{ i18n "routineNoItems" }}</p>
+        </section>
+
+        <form class="routine-form" data-pause-form>
+          <p class="field">
+            <label for="routine-pause">{{ i18n "routinePauseLabel" }}</label>
+            <input type="text" id="routine-pause" data-pause-field inputmode="numeric" pattern="[0-9]*" value="20" autocomplete="off" size="4">
+          </p>
+          <p><button type="submit" class="band-link">{{ i18n "routinePauseAdd" }}</button></p>
+        </form>
+
+        <p class="status" role="status" data-routine-status></p>
+      </div>
+    </article>
+  </div>
+  {{ with resources.Get "js/my-routine.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}
