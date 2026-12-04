@@ -179,14 +179,15 @@ export function loadCheckins(storage?: Reader): CheckinRecord[] {
 
 /**
  * Adds `record` after the stored ones and drops the oldest beyond MAX_CHECKINS. What is stored but cannot be read is
- * never overwritten, and a browser that will not store it is not an error to the page: the result says whether it was kept.
+ * never overwritten, a record that `isCheckins` refuses is not added, and a browser that will not store it is not an error to the page: the result says whether it was kept.
  */
 export function addCheckin(record: CheckinRecord, storage?: Keeper): boolean {
   const target = storage ?? localStorage;
   try {
     const raw = target.getItem(KEYS.checkins);
     const stored: unknown = raw === null ? [] : JSON.parse(raw);
-    if (!isCheckins(stored)) return false;
+    // A record the store could not read back would make the whole list unreadable, so it is refused.
+    if (!isCheckins(stored) || !isCheckins([record])) return false;
     target.setItem(KEYS.checkins, JSON.stringify([...stored, record].slice(-MAX_CHECKINS)));
     return true;
   } catch {

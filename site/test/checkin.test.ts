@@ -201,6 +201,15 @@ describe("the store", () => {
     ).toBe(false);
   });
 
+  it("refuses a record the store could not read back, and leaves the list as it was", () => {
+    const storage = memory();
+    addCheckin(record(1), storage);
+    const stored = storage.map.get(KEYS.checkins);
+    expect(addCheckin({ ...record(2), played: "morning_routine" }, storage)).toBe(false);
+    expect(storage.map.get(KEYS.checkins)).toBe(stored);
+    expect(loadCheckins(storage)).toHaveLength(1);
+  });
+
   it("never overwrites what is stored but cannot be read", () => {
     const garbage = memory({ [KEYS.checkins]: "{not json" });
     expect(addCheckin(record(1), garbage)).toBe(false);
