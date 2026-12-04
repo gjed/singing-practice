@@ -1016,3 +1016,6 @@ other = "Edit “{title}”"
 
 [noUserRoutines]
 other = "You have no routines of your own yet. Open an exercise, set it up, and use “Add to a routine” in its settings to start one."
+
+[routineError-stale]
+other = "This routine was changed in another tab. The list now shows what is stored; try again."

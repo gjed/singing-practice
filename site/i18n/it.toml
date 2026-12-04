@@ -1012,3 +1012,6 @@ other = "Modifica «{title}»"
 
 [noUserRoutines]
 other = "Non hai ancora routine tue. Apri un esercizio, impostalo e usa «Aggiungi a una routine» nelle sue impostazioni per iniziarne una."
+
+[routineError-stale]
+other = "Questa routine è stata modificata in un'altra scheda. L'elenco ora mostra ciò che è salvato; riprova."
