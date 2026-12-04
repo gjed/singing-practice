@@ -63,6 +63,7 @@ const full = () => {
   saveMyExercise(FIFTHS, new Date("2026-03-02T10:00:00Z"), storage, () => "two");
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
   storage.setItem(KEYS.checkins, JSON.stringify([CHECKIN]));
+  storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
   return storage;
 };
 
@@ -86,7 +87,7 @@ describe("the keys", () => {
 
   it("are in a module with no imports, which the pages that run everywhere use instead of storage.ts", () => {
     expect(readFileSync(join(site, "assets/js/store-keys.ts"), "utf8")).not.toMatch(/^import /m);
-    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin"]) {
+    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin", "routines"]) {
       expect(readFileSync(join(site, `assets/js/${name}.ts`), "utf8"), name).not.toMatch(/from "\.\/storage"/);
     }
   });
@@ -118,6 +119,8 @@ describe("the validators", () => {
     expect(accepts("favourites", ["warm-up/siren", "range/major-arpeggio"])).toBe(true);
     expect(accepts("checkins", [])).toBe(true);
     expect(accepts("checkins", [CHECKIN])).toBe(true);
+    expect(accepts("routines", [])).toBe(true);
+    expect(accepts("routines", [{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] }])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -140,6 +143,8 @@ describe("the validators", () => {
     expect(accepts("checkins", {})).toBe(false);
     expect(accepts("checkins", [{ ...CHECKIN, rating: "fine" }])).toBe(false);
     expect(accepts("checkins", [{ ...CHECKIN, items: [] }])).toBe(false);
+    expect(accepts("routines", {})).toBe(false);
+    expect(accepts("routines", [{ id: "r1", title: "", items: [] }])).toBe(false);
   });
 
   it("check a language and a palette against the ones the build ships, when the page says which", () => {
@@ -275,6 +280,13 @@ describe("a backup", () => {
     expect(restoreBackup(file, { languages: ["en", "it"], palettes: ["default"] }, target).ok).toBe(true);
     expect(Object.fromEntries(target.map)).toEqual(Object.fromEntries(source.map));
     expect(createBackup(new Date(0), target).data).toEqual(createBackup(new Date(0), source).data);
+  });
+
+  it("restores a backup made before routines existed, with no routines", () => {
+    const target = memory({ [KEYS.routines]: JSON.stringify([{ id: "r1", title: "Morning", items: [] }]) });
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", favourites: ["warm-up/siren"] } });
+    expect(restoreBackup(file, {}, target).ok).toBe(true);
+    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.favourites]: JSON.stringify(["warm-up/siren"]) });
   });
 
   it("replaces what is stored: a store the file lacks is cleared", () => {
