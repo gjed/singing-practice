@@ -11,6 +11,7 @@ import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
+import { loadRoutines, routineOf, routineQuery } from "./routines";
 import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
@@ -18,7 +19,7 @@ import { guideLine, noteItem, showProgress } from "./pattern-view";
 import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
 import { startAddToRoutine } from "./add-to-routine";
-import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds, settingsAway } from "./queue";
+import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds, routineQueue, settingsAway } from "./queue";
 import type { ExerciseItem, PauseItem, QueueItem } from "./queue";
 import { startStars, syncStars } from "./star";
 import { screenWake } from "./wake-lock";
@@ -27,8 +28,9 @@ import { screenWake } from "./wake-lock";
  * The player page. The page carries a queue of items and the `.vex` text of the exercises in it (a JSON data island,
  * `[data-queue]`) and the URL of the sample map; everything else happens here: parse, resolve the settings the panel
  * shows, expand, then play through the engine's Strudel adapter. An exercise page is a queue of one exercise; a routine
- * page is the items of a library collection; the Favourites routine is the starred exercises, read from the device when
- * the page opens (queue.ts). Only `.vex` is ever read, and only through the parser.
+ * page is the items of a library collection; the Favourites routine is the starred exercises, and a singer's own routine
+ * (`routines/mine/?mine=<id>`) the items of that routine, both read from the device when the page opens (queue.ts,
+ * routines.ts). Only `.vex` is ever read, and only through the parser.
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
  * except for the tempo, which goes live through the player's `setTempo` from the next notes, without a restart.
@@ -92,13 +94,15 @@ interface ExerciseEntry {
 }
 
 interface QueueData {
-  /** The items to play; the Favourites page has none, and the queue is the starred ones. */
+  /** The items to play; the Favourites page and the page of a singer's own routine have none, and their queue is read from the device. */
   items: QueueItem[];
-  /** The exercises the items name, or every exercise of the library on the Favourites page. */
+  /** The exercises the items name, or every exercise of the library on those two pages. */
   exercises: Record<string, ExerciseEntry>;
   favourites: boolean;
-  /** What a check-in says was played: the exercise id, the routine id, or `favourites`. */
+  /** What a check-in says was played: the exercise id, the routine id, or `favourites`; `mine` on the page of a singer's own routine, whose id the script reads. */
   played: string;
+  /** The page of a singer's own routine, `routines/mine/?mine=<id>`. */
+  mine: boolean;
 }
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -131,7 +135,7 @@ function start(page: HTMLElement): void {
   const restView = must<HTMLElement>(page, "[data-rest]");
   const restTime = must<HTMLElement>(page, "[data-rest-time]");
   const restNext = must<HTMLElement>(page, "[data-rest-next]");
-  // Only the Favourites page has one.
+  // Only the Favourites page and the page of a singer's own routine have one.
   const emptyView = page.querySelector<HTMLElement>("[data-queue-empty]");
   const dock = must<HTMLElement>(page, "[data-dock]");
   const notesView = must<HTMLElement>(page, "[data-notes]");
@@ -153,11 +157,17 @@ function start(page: HTMLElement): void {
 
   endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin);
 
-  // The queue: the page's items, or on the Favourites page the starred exercises the library has, in starred order. An
+  // The queue: the page's items, or on the Favourites page the starred exercises the library has, in starred order, or on a
+  // singer's own routine page the items of the routine `?mine=` names, without the exercises the library no longer has. An
   // exercise that does not parse is left out (the build only ships ones that do).
   const data = JSON.parse(must<HTMLElement>(page, "[data-queue]").textContent ?? "{}") as QueueData;
   const exercises = new Map<string, Exercise>();
-  const items = (data.favourites ? favouritesQueue(loadFavourites(), new Set(Object.keys(data.exercises))) : data.items).filter((item) => {
+  const known = new Set(Object.keys(data.exercises));
+  const own = data.mine ? routineOf(location.search, loadRoutines()) : undefined;
+  // What a check-in names as played: on a singer's own routine, the routine's id.
+  const played = own?.id ?? data.played;
+  const queue = data.favourites ? favouritesQueue(loadFavourites(), known) : data.mine ? routineQueue(own?.items ?? [], known) : data.items;
+  const items = queue.filter((item) => {
     if (item.kind === "pause") return true;
     const result = parse(data.exercises[item.id]?.source ?? "");
     if (result.ok) exercises.set(item.id, result.exercise);
@@ -165,14 +175,30 @@ function start(page: HTMLElement): void {
   });
   if (exerciseAt(items, 0) === undefined) {
     if (emptyView) {
-      // Nothing starred: the page says so, with the way to star something.
+      // Nothing starred, or no routine to play: the page says so, with the way on.
       for (const view of [practiceView, dock, stripView, timeLeftView, starButton]) view.hidden = true;
       emptyView.hidden = false;
+      if (data.mine) {
+        const text = must<HTMLElement>(emptyView, "[data-empty-text]");
+        const link = must<HTMLAnchorElement>(emptyView, "[data-empty-link]");
+        text.textContent = own ? t("routineNothingToPlay") : t("routineNotFound");
+        link.textContent = own ? t("routineEdit") : t("tab-routines");
+        link.href = own ? `${emptyView.dataset["edit"] ?? ""}${routineQuery(own.id)}` : (emptyView.dataset["library"] ?? "");
+      }
     } else {
       status.textContent = t("invalid");
       playButton.disabled = true;
     }
     return;
+  }
+  if (own) {
+    document.title = `${own.title} · ${document.title.split(" · ").pop() ?? ""}`;
+    const edit = page.querySelector<HTMLElement>("[data-edit-routine]");
+    const link = edit?.querySelector<HTMLAnchorElement>("a");
+    if (edit && link) {
+      link.href = `${link.getAttribute("href") ?? ""}${routineQuery(own.id)}`;
+      edit.hidden = false;
+    }
   }
   const several = items.filter((item) => item.kind === "exercise").length > 1;
   previousButton.hidden = nextButton.hidden = !several;
@@ -523,7 +549,7 @@ function start(page: HTMLElement): void {
   function askCheckin(): void {
     const session = { at: new Date(), sung: [...sung].sort(([a], [b]) => a - b).map(([, tally]) => tally) };
     sung.clear();
-    if (checkin(data.played, "easy", session.sung, session.at) === undefined) return;
+    if (checkin(played, "easy", session.sung, session.at) === undefined) return;
     asked = session;
     practiceView.setAttribute("data-asking", "");
     checkinPanel.hidden = false;
@@ -542,7 +568,7 @@ function start(page: HTMLElement): void {
 
   /** Stores the answer with the session and says so. A browser that will not store it is not told to the singer. */
   function answer(rating: Rating, label: string): void {
-    const record = asked ? checkin(data.played, rating, asked.sung, asked.at) : undefined;
+    const record = asked ? checkin(played, rating, asked.sung, asked.at) : undefined;
     const stored = record !== undefined && addCheckin(record);
     closeCheckin();
     if (stored) queueStatus.replaceChildren(t("checkinSaved", { answer: label }));

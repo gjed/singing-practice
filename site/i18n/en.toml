@@ -999,3 +999,6 @@ other = "Removed “{title}”."
 
 [routineRenamed]
 other = "Renamed to “{title}”."
+
+[routineNothingToPlay]
+other = "Nothing in this routine can play yet: it has no exercises, or the library no longer has them."

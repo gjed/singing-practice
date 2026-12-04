@@ -995,3 +995,6 @@ other = "«{title}» tolto."
 
 [routineRenamed]
 other = "Rinominata in «{title}»."
+
+[routineNothingToPlay]
+other = "Niente in questa routine si può ancora cantare: non ha esercizi, o la libreria non li ha più."

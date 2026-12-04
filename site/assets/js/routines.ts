@@ -30,8 +30,8 @@ export const MAX_PAUSE = 600;
 const MAX_SETTINGS = 24;
 const MAX_SETTING_TEXT = 64;
 
-/** What an id of a routine looks like. */
-const ROUTINE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** What an id of a routine looks like: lowercase words, so a check-in can name the routine as what was played (checkin.ts). */
+const ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** A settings key: a setting name or the name of an exercise's `{param}`. */
 const SETTING_KEY = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
 
@@ -81,7 +81,7 @@ const isTitle = (value: unknown): value is string => typeof value === "string" &
 const isRoutine = (value: unknown): value is UserRoutine => {
   if (!isObject(value) || Object.keys(value).length !== 3) return false;
   const { id, title, items } = value;
-  return typeof id === "string" && ROUTINE_ID.test(id) && isTitle(title) && Array.isArray(items) && items.length <= MAX_ITEMS && items.every(isRoutineItem);
+  return typeof id === "string" && id.length <= 64 && ROUTINE_ID.test(id) && isTitle(title) && Array.isArray(items) && items.length <= MAX_ITEMS && items.every(isRoutineItem);
 };
 
 /** Whether `value` is a list this store can hold: routines within the bounds, each id once. */
@@ -122,7 +122,7 @@ export function createRoutine(routines: readonly UserRoutine[], title: string, i
   const trimmed = title.trim();
   if (!isTitle(trimmed)) return { ok: false, error: "title" };
   if (routines.length >= MAX_ROUTINES) return { ok: false, error: "too-many-routines" };
-  if (!ROUTINE_ID.test(id) || routines.some((routine) => routine.id === id)) return { ok: false, error: "invalid" };
+  if (id.length > 64 || !ROUTINE_ID.test(id) || routines.some((routine) => routine.id === id)) return { ok: false, error: "invalid" };
   const routine: UserRoutine = { id, title: trimmed, items: [] };
   return { ok: true, routines: [...routines, routine], routine };
 }
