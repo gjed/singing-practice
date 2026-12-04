@@ -11,7 +11,7 @@ import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
-import { loadRoutines, routineOf, routineQuery } from "./routines";
+import { loadRoutines, playedOf, routineOf, routineQuery } from "./routines";
 import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
@@ -99,7 +99,7 @@ interface QueueData {
   /** The exercises the items name, or every exercise of the library on those two pages. */
   exercises: Record<string, ExerciseEntry>;
   favourites: boolean;
-  /** What a check-in says was played: the exercise id, the routine id, or `favourites`; `mine` on the page of a singer's own routine, whose id the script reads. */
+  /** What a check-in says was played: the exercise id, the routine id, or `favourites`; `mine` on the page of a singer's own routine, which the script names `mine/<id>`. */
   played: string;
   /** The page of a singer's own routine, `routines/mine/?mine=<id>`. */
   mine: boolean;
@@ -164,8 +164,8 @@ function start(page: HTMLElement): void {
   const exercises = new Map<string, Exercise>();
   const known = new Set(Object.keys(data.exercises));
   const own = data.mine ? routineOf(location.search, loadRoutines()) : undefined;
-  // What a check-in names as played: on a singer's own routine, the routine's id.
-  const played = own?.id ?? data.played;
+  // What a check-in names as played: on a singer's own routine, `mine/<its id>`, so it is never taken for a library routine.
+  const played = own ? playedOf(own.id) : data.played;
   const queue = data.favourites ? favouritesQueue(loadFavourites(), known) : data.mine ? routineQueue(own?.items ?? [], known) : data.items;
   const items = queue.filter((item) => {
     if (item.kind === "pause") return true;

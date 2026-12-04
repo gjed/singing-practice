@@ -208,6 +208,9 @@ export const routineErrorText = (error: RoutineError, translate: (key: string, v
 /** A new routine id, like the ids of saved exercises. */
 export const newRoutineId = (): string => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+/** What a check-in (checkin.ts) records as played for a user routine: `mine/<id>`, which no library routine id can equal since those have no slash. */
+export const playedOf = (id: string): string => `mine/${id}`;
+
 /** How many items of a routine are exercises; a pause is not counted. */
 export const exerciseCount = (routine: UserRoutine): number => routine.items.filter((item) => item.kind === "exercise").length;
 
