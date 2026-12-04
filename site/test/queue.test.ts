@@ -1,7 +1,7 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import type { Exercise } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { exerciseAt, exerciseSeconds, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds } from "../assets/js/queue";
+import { exerciseAt, exerciseSeconds, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds, routineQueue, settingsAway } from "../assets/js/queue";
 import type { ExerciseItem, QueueItem } from "../assets/js/queue";
 import { planRange } from "../assets/js/layers";
 import { secondsLeft, sessionSegments } from "../assets/js/session";
@@ -88,6 +88,66 @@ describe("favouritesQueue", () => {
     expect(favouritesQueue(["gone/one", "a/scale", "gone/two"], known)).toEqual([item("a/scale")]);
     expect(favouritesQueue([], known)).toEqual([]);
     expect(favouritesQueue(["gone/one"], known)).toEqual([]);
+  });
+});
+
+describe("routineQueue", () => {
+  const known = new Set(["a/scale", "a/arpeggio"]);
+
+  it("is the items of a user routine as a collection's are, with the settings each was saved with", () => {
+    expect(
+      routineQueue(
+        [
+          { kind: "exercise", id: "a/scale", settings: { tempo: "90" } },
+          { kind: "pause", seconds: 20 },
+          { kind: "exercise", id: "a/arpeggio" },
+        ],
+        known,
+      ),
+    ).toEqual([item("a/scale", { tempo: "90" }), pause(20), item("a/arpeggio")]);
+  });
+
+  it("skips an exercise the library no longer has, and is without exercises when none is left", () => {
+    expect(routineQueue([{ kind: "exercise", id: "gone/one" }, { kind: "exercise", id: "a/scale" }], known)).toEqual([item("a/scale")]);
+    expect(exerciseAt(routineQueue([{ kind: "exercise", id: "gone/one" }, { kind: "pause", seconds: 5 }], known), 0)).toBeUndefined();
+    expect(routineQueue([], known)).toEqual([]);
+  });
+
+  it("plays an item with its saved settings between the saved range and the URL, and the panel over them", () => {
+    const [saved] = routineQueue([{ kind: "exercise", id: "a/arpeggio", settings: { tempo: "90", start: "D3" } }], known) as ExerciseItem[];
+    const play = (below = {}, panel = {}) => planRange(arpeggio, itemLayers(saved as ExerciseItem, below, panel)).settings;
+    expect(play({ saved: { start: "A2", end: "E4" } })).toMatchObject({ tempo: 90, start: 50, end: 64 });
+    expect(play({ url: { tempo: "100" } })).toMatchObject({ tempo: 100, start: 50 });
+    expect(play({ url: { tempo: "100" } }, { tempo: "70" })).toMatchObject({ tempo: 70 });
+  });
+});
+
+describe("settingsAway", () => {
+  const speed = exerciseOf("{title: Run}\n{param: speed = 1..3}\n{param: scale = major | minor}\n{defaults: start=C3 end=C4 tempo=100}\n1 3 5\n");
+  const base = (layers = {}) => planRange(speed, layers).settings;
+  const shown = (panel: Record<string, string>, below = {}) => planRange(speed, { ...below, panel }).settings;
+
+  it("is empty when the panel is as the exercise plays", () => {
+    expect(settingsAway(speed, shown({}), base())).toEqual({});
+    expect(settingsAway(speed, shown({ tempo: "100", start: "C3" }), base())).toEqual({});
+  });
+
+  it("keeps the tempo, the range, the direction and the exercise's own parameters that were moved", () => {
+    expect(settingsAway(speed, shown({ tempo: "80", start: "D3", end: "E4", direction: "down", speed: "3", scale: "minor" }), base())).toEqual({
+      tempo: "80",
+      start: "D3",
+      end: "E4",
+      direction: "down",
+      speed: "3",
+      scale: "minor",
+    });
+  });
+
+  it("leaves out what the panel holds that is not one of those, and what the saved range already gives", () => {
+    expect(settingsAway(speed, shown({ "count-in": "2bar", cue: "off", loop: "1", step: "+3" }), base())).toEqual({});
+    const saved = { saved: { start: "A2", end: "E4" } };
+    expect(settingsAway(speed, shown({}, saved), base(saved))).toEqual({});
+    expect(settingsAway(speed, shown({ end: "G4" }, saved), base(saved))).toEqual({ end: "G4" });
   });
 });
 
