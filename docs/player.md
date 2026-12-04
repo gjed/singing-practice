@@ -211,12 +211,53 @@ else is read: the script only ever parses `.vex`, never Strudel text.
   library) and the script picks the starred ones when it opens. An id the library
   no longer has is skipped, and it stays in the list. With nothing starred, the
   page says so and links to the library, and has no Play bar.
-- User collections with their own per-item settings are not here yet
-  ([#161](https://github.com/gjed/singing-practice/issues/161)).
+- **Your own routines.** A singer builds a routine from the player and a routine
+  page, and it plays here as a queue, not in a second player. They are kept on
+  the device (see [shell.md](shell.md#back-up-and-restore)); see
+  [User routines](#user-routines).
 
 The queue's decisions are in `site/assets/js/queue.ts`, with no DOM: where
 auto-advance, Next and Previous go, the layers an item plays with, the seconds
-across the queue and the order of the Favourites routine.
+across the queue, the order of the Favourites routine and the items of a user
+routine.
+
+### User routines
+
+A user routine is a title and a list of items, the same items as a library
+collection: an exercise with the settings it plays with, or a pause with its
+seconds. They are stored under `singing-practice.routines` and carried by the
+backup. The logic (create, rename, add an item or a pause, move, remove, delete
+and the checks) is `site/assets/js/routines.ts`, with no DOM; it is bounded to 50
+routines, 100 items in each, titles of 80 characters and pauses of up to 600
+seconds, and a change that would pass a bound is refused with a message, never
+trimmed.
+
+- **Adding from the player.** An exercise page has **Add to a routine** in its
+  settings. It saves the exercise being shown as the last item of a routine the
+  singer picks, or of a new one they name there, with the settings the panel holds
+  now: the tempo, the start and the end, the direction and the exercise's own
+  `{param}` values. Only the ones away from what the exercise plays with when
+  nothing but the saved range is set are kept, so an exercise left as it is has no
+  settings and still follows My range. The count-in, the cue, Loop and the step
+  are not kept. The add is said once in the page's polite live region, shown next
+  to the button with a link to the routine, and refused with a reason when a bound
+  is passed or the browser will not store it. There is no routine mode in the
+  editor and no add control on the library's tiles.
+- **The routine page** (`my-routine/?mine=<id>`) names the routine, with a field
+  to rename it, and lists its items with their settings. Each item has Move up,
+  Move down and Remove buttons (44px targets, no dragging, each said in a polite
+  live region), and a pause is added with its length in seconds. Play routine
+  opens the player, and Delete routine asks first. An exercise the library no
+  longer has is shown as such and stays until it is removed.
+- **Playing.** The player page for a singer's routine is
+  `routines/mine/?mine=<id>`, made like the Favourites page: it carries the `.vex`
+  text of the whole library, and the script reads the routine from the device
+  when it opens. The items play as a library routine's do, so a saved setting is
+  the item layer: over `{defaults}` and My range, under the URL and the panel. An
+  exercise the library no longer has is skipped and stays in the routine. A
+  routine that is not on the device, or has no exercise left to play, says so and
+  links to the Routines tab or to the routine page.
+- **Plans** stay in the library for now: there are no user-made plans.
 
 ## The check-in
 
@@ -297,6 +338,9 @@ The query string is the URL layer, for example:
   a held arrow key or a dragged tempo slider is one write, not dozens: Safari
   stops accepting `replaceState` after about 100 calls in 30 seconds. The panel
   and the playback change immediately; only the address trails.
+- `mine=<id>` on `routines/mine/` names the user routine to play, and on
+  `my-routine/` the one to edit; it is not a setting, so the engine ignores it,
+  and the panel's write-back keeps it.
 - The hash is not used here. It is kept for share links of user exercises.
 
 ## Saved range
