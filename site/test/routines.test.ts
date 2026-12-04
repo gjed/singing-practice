@@ -63,6 +63,7 @@ describe("createRoutine", () => {
     expect(createRoutine([], "x".repeat(MAX_TITLE), "r1").ok).toBe(true);
     expect(createRoutine([], "A", "has space")).toEqual({ ok: false, error: "invalid" });
     expect(createRoutine([morning()], "Again", "r1")).toEqual({ ok: false, error: "invalid" });
+    expect(createRoutine([], "Again", "R1")).toEqual({ ok: false, error: "invalid" });
     const full = Array.from({ length: MAX_ROUTINES }, (_, at): UserRoutine => ({ id: `r${at}`, title: `R${at}`, items: [] }));
     expect(createRoutine(full, "One more", "extra")).toEqual({ ok: false, error: "too-many-routines" });
   });
@@ -175,6 +176,10 @@ describe("the validators", () => {
     expect(isRoutines([{ ...morning(), title: "x".repeat(MAX_TITLE + 1) }])).toBe(false);
     expect(isRoutines([{ ...morning(), title: "  " }])).toBe(false);
     expect(isRoutines([{ ...morning(), id: "a b" }])).toBe(false);
+    // An id is what a check-in names as played, so it is lowercase words.
+    expect(isRoutines([{ ...morning(), id: "Morning" }])).toBe(false);
+    expect(isRoutines([{ ...morning(), id: "a".repeat(65) }])).toBe(false);
+    expect(isRoutines([{ ...morning(), id: "r1k3-b" }])).toBe(true);
     expect(isRoutines([morning(Array.from({ length: MAX_ITEMS + 1 }, () => arpeggio))])).toBe(false);
     expect(isRoutines(Array.from({ length: MAX_ROUTINES + 1 }, (_, at) => ({ id: `r${at}`, title: "R", items: [] })))).toBe(false);
   });
@@ -248,6 +253,7 @@ describe("the address of a routine", () => {
     expect(routineOf("?tempo=90&mine=r1", all)).toBe(all[0]);
     expect(routineOf("?mine=r2", all)).toBeUndefined();
     expect(routineOf("?mine=../x", all)).toBeUndefined();
+    expect(routineOf("?mine=R1", all)).toBeUndefined();
     expect(routineOf("", all)).toBeUndefined();
   });
 });
