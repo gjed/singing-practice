@@ -408,3 +408,80 @@ describe("hasRepetition", () => {
     expect(hasRepetition(run(body("1 5"), { start: 48, end: 60 }))).toBe(true);
   });
 });
+
+describe("expand: flip", () => {
+  const flipped = (pattern: string, overrides: Partial<Settings> = {}) =>
+    firstRepetition(body(pattern), { flip: true, ...overrides });
+  const plain = (pattern: string, overrides: Partial<Settings> = {}) => firstRepetition(body(pattern), overrides);
+
+  it("plays 1-2-1 as 2-1-2 from the same root, and the run is as long", () => {
+    expect(noteNumbers(flipped("1 2 1"))).toEqual([62, 60, 62]);
+    const settings = { start: 60, end: 64, step: 2 };
+    const on = run(body("1 2 1"), { ...settings, flip: true });
+    const off = run(body("1 2 1"), { ...settings, flip: false });
+    expect(noteNumbers(on)).toEqual([62, 60, 62, 64, 62, 64]);
+    expect(noteNumbers(off)).toEqual([60, 62, 60, 62, 64, 62]);
+    const end = (events: Event[]) => Math.max(...events.map((e) => e.time + e.duration));
+    expect(end(on)).toBe(end(off));
+  });
+
+  it.each([
+    ["1 3 5 3 1", [67, 63, 60, 63, 67]],
+    ["1 2 3 4 5", [67, 65, 63, 62, 60]],
+    ["1 5 8", [72, 65, 60]],
+  ])("flips %s inside its own range", (pattern, expected) => {
+    expect(noteNumbers(flipped(pattern))).toEqual(expected);
+  });
+
+  it("leaves a pattern on one pitch as it is", () => {
+    expect(flipped("1 1 1")).toEqual(plain("1 1 1"));
+  });
+
+  it("changes nothing with flip off, and not the cue with it on", () => {
+    expect(run(body("1 3 5"), { flip: false })).toEqual(run(body("1 3 5")));
+    const cue = (events: Event[]) => events.filter((e) => e.kind === "chord");
+    const source = body("1 3 5", "{cue: [I]}\n");
+    expect(cue(run(source, { cue: true, flip: true }))).toEqual(cue(run(source, { cue: true })));
+  });
+
+  it("keeps rests and syllables where they are and flips only the pitches", () => {
+    const events = flipped("1/ma r:1/2 3/me:1/2 5/ng:2");
+    expect(events).toEqual([
+      { kind: "note", time: 0, duration: 1, midi: 67, syllable: "ma", repetition: 0, root: 60 },
+      { kind: "note", time: 1.5, duration: 0.5, midi: 63, syllable: "me", repetition: 0, root: 60 },
+      { kind: "note", time: 2, duration: 2, midi: 60, syllable: "ng", repetition: 0, root: 60 },
+    ]);
+  });
+
+  it("flips both ends of a glide", () => {
+    const glides = flipped("1~5:2 3").filter((e) => e.kind === "glide");
+    expect(glides.map((g) => g.midi)).toEqual([[67, 60]]);
+  });
+
+  it("flips each tone of a chord in the pattern, lowest first, around the sung range", () => {
+    const chords = flipped("[I] 1 5 [-]").filter((e) => e.kind === "chord");
+    // sung range 0 to 7 semitones, so the triad 0 4 7 becomes 7 3 0: 0 3 7
+    expect(chords.map((c) => c.midi)).toEqual([[60, 63, 67]]);
+  });
+
+  it("uses resolved pitches, so an accidental or a minor third is mirrored as the note it sounds", () => {
+    // minor: 1 b3 #4 5 is 0 2 6 7 semitones (b3 lowers the minor third by one more), flipped 7 5 1 0
+    expect(noteNumbers(flipped("1 b3 #4 5", { params: { scale: "minor" } }))).toEqual([67, 65, 61, 60]);
+    expect(noteNumbers(flipped("1 3 5", { params: { scale: "minor" } }))).toEqual([67, 64, 60]);
+  });
+
+  it("checks end and the range against the flipped pitches, with the same roots when only sung notes count", () => {
+    const settings = { start: 60, end: 66, step: 1 };
+    const roots = (flip: boolean) => [...new Set(run(body("1 2 3"), { ...settings, flip }).flatMap((e) => (e.kind === "note" ? [e.root] : [])))];
+    expect(roots(true)).toEqual(roots(false));
+    for (const e of run(body("1 2 3"), { ...settings, flip: true })) if (e.kind === "note") expect(e.midi).toBeLessThanOrEqual(66);
+  });
+
+  it("can keep a different set of roots when a pattern chord reaches farther once flipped", () => {
+    // sung 0 and 4, mirror 4: the chord [V] (7 11 14) flips to -10 -7 -3, below the root, so a root under MIDI 10 drops
+    const settings = { start: 8, end: 14, step: 1 };
+    const roots = (flip: boolean) => [...new Set(run(body("[V] 1 3"), { ...settings, flip }).flatMap((e) => (e.kind === "note" ? [e.root] : [])))];
+    expect(roots(false)).toEqual([8, 9, 10]);
+    expect(roots(true)).toEqual([10]);
+  });
+});

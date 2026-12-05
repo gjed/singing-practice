@@ -1,0 +1,87 @@
+{
+  "settings": {
+    "start": 48,
+    "end": 59,
+    "tempo": 100,
+    "step": 3,
+    "direction": "up",
+    "flip": true,
+    "cue": false,
+    "countIn": 0,
+    "params": {}
+  },
+  "events": [
+    {
+      "kind": "note",
+      "time": 0,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55,
+      "syllable": "ma"
+    },
+    {
+      "kind": "note",
+      "time": 1,
+      "duration": 0.5,
+      "repetition": 0,
+      "root": 48,
+      "midi": 53,
+      "syllable": "me"
+    },
+    {
+      "kind": "note",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 51,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 3,
+      "duration": 2,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48,
+      "syllable": "ng"
+    },
+    {
+      "kind": "note",
+      "time": 5,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 58,
+      "syllable": "ma"
+    },
+    {
+      "kind": "note",
+      "time": 6,
+      "duration": 0.5,
+      "repetition": 1,
+      "root": 51,
+      "midi": 56,
+      "syllable": "me"
+    },
+    {
+      "kind": "note",
+      "time": 7,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 54,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 8,
+      "duration": 2,
+      "repetition": 1,
+      "root": 51,
+      "midi": 51,
+      "syllable": "ng"
+    }
+  ]
+}

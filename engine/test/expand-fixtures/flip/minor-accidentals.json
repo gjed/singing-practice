@@ -1,0 +1,129 @@
+{
+  "settings": {
+    "start": 48,
+    "end": 59,
+    "tempo": 100,
+    "step": 3,
+    "direction": "up",
+    "flip": true,
+    "cue": false,
+    "countIn": 0,
+    "params": {
+      "scale": "minor"
+    }
+  },
+  "events": [
+    {
+      "kind": "note",
+      "time": 0,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 1,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 53
+    },
+    {
+      "kind": "note",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 49
+    },
+    {
+      "kind": "note",
+      "time": 3,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 4,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 50
+    },
+    {
+      "kind": "note",
+      "time": 5,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 53
+    },
+    {
+      "kind": "note",
+      "time": 6,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 7,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 58
+    },
+    {
+      "kind": "note",
+      "time": 8,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 56
+    },
+    {
+      "kind": "note",
+      "time": 9,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 52
+    },
+    {
+      "kind": "note",
+      "time": 10,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 51
+    },
+    {
+      "kind": "note",
+      "time": 11,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 53
+    },
+    {
+      "kind": "note",
+      "time": 12,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 56
+    },
+    {
+      "kind": "note",
+      "time": 13,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 58
+    }
+  ]
+}

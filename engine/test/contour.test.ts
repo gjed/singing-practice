@@ -23,6 +23,14 @@ describe("degreePosition", () => {
 const v2 = (pattern: string, header = "") => contourV2(exerciseOf(`{title: T}\n${header}${pattern}`));
 
 describe("contourV2", () => {
+  it("follows flip=on in {defaults}, so a flipped exercise is drawn from its top note down, with the same range", () => {
+    const plain = v2("1 3 5");
+    const flipped = v2("1 3 5", "{defaults: flip=on}\n");
+    expect(flipped.notes.map((n) => n.s)).toEqual([7, 3, 0]);
+    expect(plain.notes.map((n) => n.s)).toEqual([0, 4, 7]);
+    expect([flipped.low, flipped.high, flipped.total]).toEqual([plain.low, plain.high, plain.total]);
+  });
+
   it("lists the notes with their beat, written duration and semitones from the root", () => {
     expect(v2("1 3 5 8:2")).toEqual({
       total: 5,

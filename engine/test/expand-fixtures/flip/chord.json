@@ -1,0 +1,127 @@
+{
+  "settings": {
+    "start": 48,
+    "end": 59,
+    "tempo": 100,
+    "step": 3,
+    "direction": "up",
+    "flip": true,
+    "cue": true,
+    "countIn": 0,
+    "params": {}
+  },
+  "events": [
+    {
+      "kind": "chord",
+      "time": 0,
+      "duration": 1,
+      "midi": [
+        48,
+        52,
+        55
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 1,
+      "duration": 3,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        48,
+        51,
+        55
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 1,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 51
+    },
+    {
+      "kind": "note",
+      "time": 3,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 4,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 51
+    },
+    {
+      "kind": "chord",
+      "time": 5,
+      "duration": 1,
+      "midi": [
+        51,
+        55,
+        58
+      ],
+      "repetition": 1,
+      "root": 51
+    },
+    {
+      "kind": "chord",
+      "time": 6,
+      "duration": 3,
+      "repetition": 1,
+      "root": 51,
+      "midi": [
+        51,
+        54,
+        58
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 6,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 58
+    },
+    {
+      "kind": "note",
+      "time": 7,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 54
+    },
+    {
+      "kind": "note",
+      "time": 8,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 51
+    },
+    {
+      "kind": "note",
+      "time": 9,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 54
+    }
+  ]
+}
