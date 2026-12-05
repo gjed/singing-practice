@@ -3,13 +3,13 @@
 How to add or fix a vocal exercise, and how PRs are handled in this repo.
 
 The engine, CLI and site are still being built. Run `make all` before you open
-a PR: it type-checks, lints every exercise and collection, checks the theme
+a PR: it type-checks, lints every exercise, collection and plan, checks the theme
 contrast and runs the tests.
 Other commands are documented by the changes that introduce them.
 
 ## Checking your changes
 
-`make lint` checks every exercise and collection. It needs Node 24 or later and
+`make lint` checks every exercise, collection and plan. It needs Node 24 or later and
 installs the npm dependencies the first time.
 
 ```sh
@@ -93,6 +93,25 @@ files under `exercises/` for working examples.
 1. Commit: `fix(exercises): <what was wrong>`.
 1. Open a PR.
 
+## Adding a plan
+
+A plan is a session a singer repeats for some weeks, getting a little harder
+each level. Plans are library-only: there is no editor for them.
+
+1. Create `plans/<id>.yaml`, with a kebab-case id. The id may match a
+   collection's, because plans are a separate namespace.
+1. Write `title`, `title.it`, `description`, `description.it`, `weeks` (leave it
+   out for an ongoing plan), `sessionsPerWeek`, the `session` items and the
+   `rules`, following [docs/plan-format.md](docs/plan-format.md). Items are
+   written like a collection's: an exercise id, an `{ id: …, tempo: 88 }` map or
+   `pause: 20s`. Add `progress: { end: +1, tempo: +4 }` to an item that should
+   climb each level.
+1. Run `make lint FILES="plans/<id>.yaml"`. It reports an unknown exercise id,
+   a setting the exercise does not take, a bad `progress` and a rating in both
+   `advance` and `hold`, each at its line and column.
+1. Commit: `feat(exercises): add the <plan title> plan`.
+1. Open a PR (see below).
+
 ## Sending an exercise without a PR
 
 The **Submit to the library** button in the site's editor opens a prefilled
@@ -115,10 +134,10 @@ GitHub's sign-in redirect cannot carry, is not prefilled: the editor says so, an
 - Open PRs against `main`.
 - Every PR runs the PR check. The Engine tests job runs `make typecheck test`
   when the engine, the CLI, the site or the build files change, and the lint job runs the
-  full `make lint` when exercises, collections, the facet and language
+  full `make lint` when exercises, collections, plans, the facet and language
   vocabularies, the UI strings in `site/i18n/`, the CLI, the engine or the build files change. Findings show
   up as annotations on the changed files. The Site build job runs `make site`
-  when the site, the engine, the CLI, the exercises, the collections or the build
+  when the site, the engine, the CLI, the exercises, the collections, the plans or the build
   files change. The Contrast job runs `make contrast` when `themes.yaml`, `main.css`,
   a category's `category.yaml`, the CLI or the build files change. `make all` runs the
   commands of the Engine tests, lint and Contrast jobs locally, so run it first.
@@ -134,8 +153,8 @@ workflow by hand from `main` (Actions → Release → Run workflow). It skips
 semantic-release and rebuilds and redeploys the site from the highest `v*` tag.
 `.releaserc.json` is authoritative.
 
-Each release carries two files. `exercises.zip` holds the `exercises/` and
-`collections/` folders. `midi.zip` holds one MIDI file per exercise and voice
+Each release carries two files. `exercises.zip` holds the `exercises/`,
+`collections/` and `plans/` folders. `midi.zip` holds one MIDI file per exercise and voice
 preset, all in one folder and named `<category>_<exercise>_<voice>.mid`, for
 example `range_major-arpeggio_tenor.mid`. Each MIDI file plays the exercise at its
 own defaults over the range of the voice. `make midi` writes both to

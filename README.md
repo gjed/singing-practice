@@ -8,6 +8,7 @@
 | `brand/`                            | gjed mark (light and dark) and logo-usage notes, for the "made by gjed" credit                                                                                             |
 | `exercises/`                        | Four sample `.vex` files with facets, in the repo layout                                                                                                                   |
 | `collections/`                      | The library collections: Daily warm-up, Choir warm-up and Range builder                                                                                                    |
+| `plans/`                            | The library plans: Range builder, Agility starter and Daily warm-up habit                                                                                                  |
 
 ## Design direction
 
