@@ -1,6 +1,6 @@
 import type { Exercise, Param } from "./ast.js";
 import { DIRECTIONS, noteNameMidi } from "./directives.js";
-import { VOICES, type Voice } from "./voices.js";
+import { VOICES, VOICE_NAMES, type Voice } from "./voices.js";
 
 export type Direction = (typeof DIRECTIONS)[number];
 
@@ -160,6 +160,55 @@ function parseParam(param: Param, text: string): string | undefined {
   if (param.kind === "options") return param.values.includes(text) ? text : undefined;
   const n = integer(text, param.min, param.max);
   return n === undefined ? undefined : String(n);
+}
+
+const SETTING_SYNTAX: Readonly<Record<string, string>> = {
+  start: "a note name such as C3",
+  end: "a note name such as C4",
+  voice: `one of ${VOICE_NAMES.join(", ")}`,
+  tempo: "an integer, 20 to 300",
+  step: "+1 to +12, with the sign",
+  direction: `one of ${DIRECTIONS.join(", ")}`,
+  flip: "on or off",
+  cue: "on or off",
+  "count-in": "off, or 1bar to 4bar",
+};
+
+/**
+ * Why `text` is not something `resolveSettings` would take for `key` on `exercise`, or `undefined` when it is a value
+ * of a setting or of a declared parameter. `resolveSettings` ignores what this rejects, so a file that is written
+ * once and read often, such as a library plan, is checked with it.
+ */
+export function settingProblem(exercise: Exercise, key: string, text: string): string | undefined {
+  let valid: boolean;
+  switch (key) {
+    case "start":
+    case "end":
+      valid = parseNote(text) !== undefined;
+      break;
+    case "voice":
+      valid = Object.hasOwn(VOICES, text);
+      break;
+    case "tempo":
+    case "step":
+    case "direction":
+    case "flip":
+    case "cue":
+    case "count-in":
+      valid = parseSetting(key, text) !== undefined;
+      break;
+    default: {
+      const param = exercise.params.find((p) => p.name === key);
+      if (!param) {
+        const own = exercise.params.map((p) => p.name);
+        return `unknown setting "${key}" (known: ${[...Object.keys(SETTING_SYNTAX), ...own].join(", ")})`;
+      }
+      valid = parseParam(param, text) !== undefined;
+      if (!valid) return `"${text}" is not a value of parameter "${key}" (${param.kind === "options" ? param.values.join(", ") : `an integer, ${param.min} to ${param.max}`})`;
+      return undefined;
+    }
+  }
+  return valid ? undefined : `"${text}" is not a value of ${key} (${SETTING_SYNTAX[key]})`;
 }
 
 /** `start` and `end` a layer sets, after its `voice`: an explicit note wins over the preset. */
