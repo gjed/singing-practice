@@ -17,7 +17,7 @@ exists on `main` before assuming a path or a command is there.
 ## Target layout
 
 From the plan ("Repository layout and data model"). Directories other than
-`exercises/`, `collections/`, `design/`, `brand/` and `plan/` do not exist yet.
+`exercises/`, `collections/`, `plans/`, `design/`, `brand/` and `plan/` do not exist yet.
 
 ```text
 exercises/
@@ -31,6 +31,7 @@ engine/                      TypeScript package, no DOM dependencies
   src/contour.ts             AST -> notes and glides of a tile picture
   test/                      fixtures: .vex in, events JSON out
 collections/                 library collections, one YAML file each
+plans/                       library plans, one YAML file each (docs/plan-format.md)
 api/                         Lambda handlers (TypeScript, reuse engine/)
 infra/                       OpenTofu: Cognito, API Gateway, Lambda, DynamoDB, SES, Budgets
 cli/vex.ts                   lint, build-data, new

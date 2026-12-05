@@ -76,7 +76,7 @@ key, at the line where the key goes.
 
 ## Content
 
-An exercise's `{title.it: …}` and `{description.it: …}`, a collection's
+An exercise's `{title.it: …}` and `{description.it: …}`, a collection's or a plan's
 `title.it` and `description.it`, and a category's `name.it` and
 `description.it` are used on Italian pages. When a translation is missing the
 page falls back to English, and `vex lint` warns about it without failing.
