@@ -324,7 +324,7 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
 
   `at` is when the queue ended. `played` is the exercise id on an exercise page,
   the routine id on a routine page, `mine/<id>` for a singer's own routine on
-  `routines/mine/` (so it is never taken for a library routine of the same id)
+  `routines/mine/` (so it is never taken for a library routine of the same id),
   `favourites` on the Favourites routine and `plan/<plan id>` for a session of a
   plan (see [Plans](#plans)).
   `rating` is `easy`, `comfortable`, `a-bit-hard` or `too-hard`. `seconds` is how
