@@ -35,15 +35,21 @@ see [shell.md](shell.md)), so nothing but the session is on screen:
 
 ## The panel
 
-The panel shows From, To, Tempo and Direction. Under **More options** (a
-disclosure that keeps its open or closed state while a run plays and when the
-phone's sheet closes and opens) are the voice preset, step, count-in, cue, loop
-and one control for each `{param}` the exercise declares: a
-native dropdown for a list, a native slider for a range. Direction is a row of chip
-buttons: the one in use is `aria-pressed`, and pressing another applies it.
-Tab, Space and Enter work on them as on any button. The controls keep their ids
-and `data-setting` attributes, so the layers, the URL and the keyboard work the
-same whether More options is open or not.
+The panel shows From, To, Tempo, Direction and Step, with no disclosure to open.
+Under **More options** (a disclosure that keeps its open or closed state while a
+run plays and when the phone's sheet closes and opens) are the voice preset,
+count-in, cue, loop and one control for each `{param}` the exercise declares: a
+native dropdown for a list, a native slider for a range. The controls keep their ids and `data-setting` attributes, so the layers, the URL and the keyboard work the same whether More options is open or not.
+
+- **Direction** is a row of chip buttons: the one in use is `aria-pressed`, and
+  pressing another applies it. Tab, Space and Enter work on the chips as on any
+  button. With nothing setting it, a run goes up and then
+  back down, without repeating the top root. An exercise or a collection item that
+  sets its own direction keeps it.
+
+- **Step** is a native dropdown, `+1` to `+12`: the semitones between one
+  repetition's root and the next, `+1` unless the exercise sets another. It is
+  always positive; Direction decides which way the roots run.
 
 - **From and to** (start and end in the layers) are note pickers: a note field between a minus and a plus
   button. A button, the up and down arrows or the page keys apply at once, one
@@ -54,13 +60,17 @@ same whether More options is open or not.
   or press Enter. A value that does not fit the syntax, or that would put start
   above end, is ignored: the field goes back to the value in use and a line
   under the panel says so.
+
 - **Voice preset** fills start and end together. It shows a voice only while
   the range is exactly that voice's range.
+
 - **Use my range** (next to the panel's title) sets start and end to the saved
   range through the panel layer, so it wins over the URL. With no saved range it
   says so and points to the My range page.
+
 - Every control applies the same way as any other layer, through
   `resolveSettings` in `engine/src/settings.ts`.
+
 - **Loop** is a checkbox, off by default. It is a setting of the page, not of
   the engine: `loop=1` in the URL turns it on, and the panel writes `loop=1` or
   `loop=0` like any other value.
@@ -157,7 +167,7 @@ At 600px and narrower the Play, Stop and Restart buttons are a bar fixed to the
 bottom of the screen, showing only the ones that apply: Play, or Stop and Restart
 side by side. Under it the settings are a
 bottom sheet: the Settings bar shows the range, the tempo and the direction, and
-opens the panel upwards. The bar is a button with `aria-expanded`, so Enter and
+opens the panel upwards, with Step among the controls and no disclosure to open. The bar is a button with `aria-expanded`, so Enter and
 Space open and close it; Escape closes it and returns the focus to the bar, and
 so does a click outside it. The session strip wraps under End session, and
 the ladder is a row of three.
@@ -239,7 +249,9 @@ trimmed.
   `{param}` values. Only the ones away from what the exercise plays with when
   nothing but the saved range is set are kept, so an exercise left as it is has no
   settings and still follows My range. The count-in, the cue, Loop and the step
-  are not kept. The add is said once in the page's polite live region, shown next
+  are not kept. An item that holds no direction takes the exercise's, so a routine
+  saved before the built-in direction became up and down now goes up and back for
+  an exercise that sets none. The add is said once in the page's polite live region, shown next
   to the button with a link to the routine, and refused with a reason when a bound
   is passed or the browser will not store it. There is no routine mode in the
   editor and no add control on the library's tiles.
