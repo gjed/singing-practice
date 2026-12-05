@@ -132,19 +132,21 @@ describe("settingsAway", () => {
     expect(settingsAway(speed, shown({ tempo: "100", start: "C3" }), base())).toEqual({});
   });
 
-  it("keeps the tempo, the range, the direction and the exercise's own parameters that were moved", () => {
-    expect(settingsAway(speed, shown({ tempo: "80", start: "D3", end: "E4", direction: "down", speed: "3", scale: "minor" }), base())).toEqual({
+  it("keeps the tempo, the range, the direction, the step and the exercise's own parameters that were moved", () => {
+    expect(settingsAway(speed, shown({ tempo: "80", start: "D3", end: "E4", direction: "down", step: "+3", speed: "3", scale: "minor" }), base())).toEqual({
       tempo: "80",
       start: "D3",
       end: "E4",
       direction: "down",
+      step: "+3",
       speed: "3",
       scale: "minor",
     });
   });
 
   it("leaves out what the panel holds that is not one of those, and what the saved range already gives", () => {
-    expect(settingsAway(speed, shown({ "count-in": "2bar", cue: "off", loop: "1", step: "+3" }), base())).toEqual({});
+    expect(settingsAway(speed, shown({ "count-in": "2bar", cue: "off", loop: "1" }), base())).toEqual({});
+    expect(settingsAway(speed, shown({ step: "+1" }), base())).toEqual({});
     const saved = { saved: { start: "A2", end: "E4" } };
     expect(settingsAway(speed, shown({}, saved), base(saved))).toEqual({});
     expect(settingsAway(speed, shown({ end: "G4" }, saved), base(saved))).toEqual({ end: "G4" });

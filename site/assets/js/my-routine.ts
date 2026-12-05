@@ -48,13 +48,14 @@ function start(page: HTMLElement): void {
   let routine: UserRoutine = found;
   const id = found.id;
 
-  /** A line for the settings an item was saved with: `90 bpm · From A2 · Direction down · Scale: minor`. */
+  /** A line for the settings an item was saved with: `90 bpm · From A2 · Direction down · Step +3 · Scale: minor`. */
   function settingsLine(settings: Readonly<Record<string, string>> | undefined): string {
     const parts = Object.entries(settings ?? {}).map(([key, value]) => {
       if (key === "tempo") return t("bpm", { n: value });
       if (key === "start") return `${t("settingFrom")} ${value}`;
       if (key === "end") return `${t("settingTo")} ${value}`;
       if (key === "direction") return t(DIRECTIONS[value] ?? "settingDirection");
+      if (key === "step") return `${t("settingStepShort")} ${value}`;
       return `${paramLabel(strings, key)}: ${valueLabel(strings, key, value)}`;
     });
     return parts.length === 0 ? t("routineDefaultSettings") : parts.join(" · ");
