@@ -124,11 +124,11 @@ describe("vex lint", () => {
     ]);
   });
 
-  it("rejects a plan item whose start is above its end, which the player would drop", () => {
+  it("rejects start, end and voice in a plan item: a plan runs in the singer's saved range", () => {
     expect(vex(["lint", "plans/bad-range.yaml"]).lines).toEqual([
-      "plans/bad-range.yaml:5:24: error: start C5 is above end C3, so the run ignores both and uses the singer's own range",
-      "plans/bad-range.yaml:6:24: error: start C3 is above end C2, so the run ignores both and uses the singer's own range",
-      "plans/bad-range.yaml:7:37: error: start C5 is above end C4, so the run ignores both and uses the singer's own range",
+      `plans/bad-range.yaml:5:24: error: a plan item does not set "start": a plan runs in the singer's own saved range`,
+      `plans/bad-range.yaml:5:35: error: a plan item does not set "end": a plan runs in the singer's own saved range`,
+      `plans/bad-range.yaml:6:24: error: a plan item does not set "voice": a plan runs in the singer's own saved range`,
     ]);
   });
 

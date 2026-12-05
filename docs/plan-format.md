@@ -50,7 +50,7 @@ Any other key is an error. A missing `title.it` or `description.it` is a warning
 The `session` is the template of one practice session, in the order sung. An item is written exactly like an item of a collection:
 
 - an exercise id, `warm-up/lip-trill`: the exercise at its own settings;
-- a map with an `id` and settings, `{ id: range/major-arpeggio, tempo: 88 }`: the exercise with those settings over its own `{defaults}`. The keys are the settings of the [Settings table](vex-format.md#settings) (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`) and the `{param}` names the exercise declares. `vex lint` checks each value against the exercise, so a `tempo: fast` or a parameter the exercise does not have is an error, and so is a `start` above the `end` the item ends up with (the player drops such a pair and runs at the singer's own range);
+- a map with an `id` and settings, `{ id: range/major-arpeggio, tempo: 88 }`: the exercise with those settings over its own `{defaults}`. The keys are the settings of the [Settings table](vex-format.md#settings) except the range (`tempo`, `step`, `direction`, `flip`, `cue`, `count-in`) and the `{param}` names the exercise declares. `vex lint` checks each value against the exercise, so a `tempo: fast` or a parameter the exercise does not have is an error. `start`, `end` and `voice` are an error too: a plan runs in the singer's own saved range, and only `progress` moves its top note;
 - a pause, `pause: 20s`: a whole number of seconds. A pause carries nothing else.
 
 Every id must be an exercise of the library.
@@ -68,7 +68,7 @@ progress: { end: +1, tempo: +4 }
 | `end`   | semitones | Moves the highest root of the run. |
 | `tempo` | bpm       | Changes the tempo.                 |
 
-Both are signed whole numbers, and at least one is needed. A negative number goes down: `tempo: -2` slows the item a little each level. There is no `start`: the lowest root is the singer's own range, and a plan that climbs does so at the top.
+Both are signed whole numbers, and at least one is needed. A negative number goes down: `tempo: -2` slows the item a little each level. There is no `start`, and no `end` or `voice` on the item either: the base range is the singer's saved range, and a plan that climbs does so at the top, `end` semitones higher per level than that range.
 
 The plan does not say when a level goes up. That is the job of the scheduler on the site, which reads `rules`.
 

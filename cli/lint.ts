@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { defaultSettings, formatNote, parse, parseNote, settingProblem, VOICES } from "@singing-practice/engine";
+import { parse, settingProblem } from "@singing-practice/engine";
 import type { DirectiveNode, Exercise } from "@singing-practice/engine";
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
 import type { Document, Node, YAMLMap } from "yaml";
@@ -513,6 +513,9 @@ interface PlanContext {
   exerciseOf: (id: string) => Exercise | undefined;
 }
 
+/** The settings of the singer's range. A plan leaves them to the singer's saved range, so an item may not set them. */
+const RANGE_SETTINGS = ["start", "end", "voice"];
+
 /** `progress` is what one level adds to an item: `end` in semitones and `tempo` in bpm, signed whole numbers. */
 const PROGRESS_KEYS = ["end", "tempo"] as const;
 
@@ -536,7 +539,7 @@ function lintProgress(node: Node | null | undefined, item: Node, report: Report)
 
 /**
  * The items of a collection or a plan session: an exercise id, an `{id: …}` map with settings, or a `{pause: …}` map.
- * With a `plan`, a settings key must be one the exercise takes, with a value it takes, a pause carries nothing else,
+ * With a `plan`, a settings key must be one the exercise takes (but not `start`, `end` or `voice`), with a value it takes, a pause carries nothing else,
  * and an exercise may carry `progress`.
  */
 function lintItems(items: Node[], ids: Set<string>, report: Report, plan?: PlanContext): void {
@@ -579,7 +582,6 @@ function lintItems(items: Node[], ids: Set<string>, report: Report, plan?: PlanC
     }
     if (!plan || !isMap(item)) continue;
     const exercise = plan.exerciseOf(id);
-    const given = new Map<string, { key: Node; text: string }>();
     for (const pair of item.items) {
       const key = isScalar(pair.key) ? pair.key.value : undefined;
       const value = pair.value as Node | null;
@@ -589,39 +591,17 @@ function lintItems(items: Node[], ids: Set<string>, report: Report, plan?: PlanC
         continue;
       }
       const text = scalarText(value);
-      if (typeof key !== "string") report(pair.key as Node, "error", "keys must be text");
-      else if (text === undefined) report(value ?? (pair.key as Node), "error", `"${key}" takes a single value`);
-      else {
+      if (typeof key !== "string") {
+        report(pair.key as Node, "error", "keys must be text");
+      } else if (RANGE_SETTINGS.includes(key)) {
+        report(pair.key as Node, "error", `a plan item does not set "${key}": a plan runs in the singer's own saved range`);
+      } else if (text === undefined) {
+        report(value ?? (pair.key as Node), "error", `"${key}" takes a single value`);
+      } else {
         const problem = exercise && settingProblem(exercise, key, text);
         if (problem) report(pair.key as Node, "error", problem);
-        else given.set(key, { key: pair.key as Node, text });
       }
     }
-    if (exercise) lintItemRange(exercise, given, report);
-  }
-}
-
-/**
- * `resolveSettings` keeps an item's `start` and `end` only when start is not above end, after the voice preset and over
- * the exercise's own range; otherwise it drops the pair and the plan would run at the singer's own range.
- */
-function lintItemRange(exercise: Exercise, given: Map<string, { key: Node; text: string }>, report: Report): void {
-  const defaults = defaultSettings(exercise);
-  let { start, end } = defaults;
-  const voice = given.get("voice")?.text;
-  if (voice !== undefined && Object.hasOwn(VOICES, voice)) {
-    start = VOICES[voice as keyof typeof VOICES].lowest;
-    end = VOICES[voice as keyof typeof VOICES].highest;
-  }
-  for (const name of ["start", "end"] as const) {
-    const midi = parseNote(given.get(name)?.text ?? "");
-    if (midi === undefined) continue;
-    if (name === "start") start = midi;
-    else end = midi;
-  }
-  const at = given.get("start") ?? given.get("end");
-  if (at && start > end) {
-    report(at.key, "error", `start ${formatNote(start)} is above end ${formatNote(end)}, so the run ignores both and uses the singer's own range`);
   }
 }
 

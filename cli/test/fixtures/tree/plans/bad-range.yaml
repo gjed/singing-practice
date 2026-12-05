@@ -2,10 +2,8 @@ title: Bad range
 title.it: Estensione sbagliata
 sessionsPerWeek: 3
 session:
-  - { id: range/clean, start: C5, end: C3 }
-  - { id: range/clean, end: C2 }
-  - { id: range/clean, voice: bass, start: C5 }
   - { id: range/clean, start: C3, end: C5 }
   - { id: range/clean, voice: tenor }
+  - { id: range/clean, tempo: 88 }
 rules:
   advance: easy
