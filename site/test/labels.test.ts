@@ -37,7 +37,7 @@ describe("degreeLabel", () => {
 
 describe("rootsOf", () => {
   it("reads the root of each repetition from its events", () => {
-    const e = exercise("{title: T}\n{focus: range}\n{defaults: start=C3 end=C4 step=+2 count-in=off cue=off}\n3 5 | 1:2\n");
+    const e = exercise("{title: T}\n{focus: range}\n{defaults: start=C3 end=C4 step=+2 direction=up count-in=off cue=off}\n3 5 | 1:2\n");
     const settings = defaultSettings(e);
     const events = expand(e, settings);
     expect(rootsOf(events)).toEqual([48, 50, 52]);

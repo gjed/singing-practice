@@ -4,7 +4,7 @@
     "end": 69,
     "tempo": 60,
     "step": 2,
-    "direction": "up",
+    "direction": "up-down",
     "cue": true,
     "countIn": 1,
     "params": {}
@@ -267,6 +267,198 @@
       "midi": [
         68,
         56
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "chord",
+      "time": 74,
+      "duration": 2,
+      "midi": [
+        54,
+        58,
+        61
+      ],
+      "repetition": 5,
+      "root": 54
+    },
+    {
+      "kind": "chord",
+      "time": 76,
+      "duration": 12,
+      "repetition": 5,
+      "root": 54,
+      "midi": [
+        54,
+        58,
+        61
+      ]
+    },
+    {
+      "kind": "glide",
+      "time": 76,
+      "duration": 4,
+      "repetition": 5,
+      "root": 54,
+      "midi": [
+        54,
+        66
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "glide",
+      "time": 80,
+      "duration": 4,
+      "repetition": 5,
+      "root": 54,
+      "midi": [
+        66,
+        54
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "chord",
+      "time": 88,
+      "duration": 2,
+      "midi": [
+        52,
+        56,
+        59
+      ],
+      "repetition": 6,
+      "root": 52
+    },
+    {
+      "kind": "chord",
+      "time": 90,
+      "duration": 12,
+      "repetition": 6,
+      "root": 52,
+      "midi": [
+        52,
+        56,
+        59
+      ]
+    },
+    {
+      "kind": "glide",
+      "time": 90,
+      "duration": 4,
+      "repetition": 6,
+      "root": 52,
+      "midi": [
+        52,
+        64
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "glide",
+      "time": 94,
+      "duration": 4,
+      "repetition": 6,
+      "root": 52,
+      "midi": [
+        64,
+        52
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "chord",
+      "time": 102,
+      "duration": 2,
+      "midi": [
+        50,
+        54,
+        57
+      ],
+      "repetition": 7,
+      "root": 50
+    },
+    {
+      "kind": "chord",
+      "time": 104,
+      "duration": 12,
+      "repetition": 7,
+      "root": 50,
+      "midi": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "kind": "glide",
+      "time": 104,
+      "duration": 4,
+      "repetition": 7,
+      "root": 50,
+      "midi": [
+        50,
+        62
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "glide",
+      "time": 108,
+      "duration": 4,
+      "repetition": 7,
+      "root": 50,
+      "midi": [
+        62,
+        50
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "chord",
+      "time": 116,
+      "duration": 2,
+      "midi": [
+        48,
+        52,
+        55
+      ],
+      "repetition": 8,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 118,
+      "duration": 12,
+      "repetition": 8,
+      "root": 48,
+      "midi": [
+        48,
+        52,
+        55
+      ]
+    },
+    {
+      "kind": "glide",
+      "time": 118,
+      "duration": 4,
+      "repetition": 8,
+      "root": 48,
+      "midi": [
+        48,
+        60
+      ],
+      "syllable": "ng"
+    },
+    {
+      "kind": "glide",
+      "time": 122,
+      "duration": 4,
+      "repetition": 8,
+      "root": 48,
+      "midi": [
+        60,
+        48
       ],
       "syllable": "ng"
     }

@@ -56,7 +56,7 @@ describe("buildData", () => {
       description: "Listed after the first",
       translations: { title: { it: "Secondo" }, description: { it: "Dopo il primo" } },
       facets: { focus: ["range", "warm-up"], technique: ["legato"], level: "beginner", voice: "any" },
-      computed: { span: "fifth", length: "short", semitones: 7, lowest: 0, highest: 7, seconds: 35 },
+      computed: { span: "fifth", length: "short", semitones: 7, lowest: 0, highest: 7, seconds: 61 },
       contour: expect.objectContaining({ total: expect.any(Number), notes: expect.any(Array), glides: [], legato: true }),
       defaults: { tempo: "90", scale: "minor" },
       params: [
@@ -69,7 +69,7 @@ describe("buildData", () => {
 
   it("computes span and length per exercise", () => {
     const computed = Object.fromEntries(data.exercises.map((e) => [e.id, e.computed]));
-    expect(computed["warm-up/siren"]).toMatchObject({ span: "octave", length: "short", semitones: 12, lowest: 0, highest: 12, seconds: 64 });
+    expect(computed["warm-up/siren"]).toMatchObject({ span: "octave", length: "short", semitones: 12, lowest: 0, highest: 12, seconds: 112 });
     expect(computed["misc/lonely"]).toMatchObject({ span: "third", length: "short", semitones: 0 });
   });
 
@@ -112,22 +112,22 @@ describe("buildData", () => {
 
   it("keeps the items in order, with their settings as text and a pause as its seconds", () => {
     expect(data.collections[0]?.items).toEqual([
-      { kind: "exercise", id: "warm-up/siren", seconds: 64 },
+      { kind: "exercise", id: "warm-up/siren", seconds: 112 },
       { kind: "pause", seconds: 20 },
       { kind: "exercise", id: "range/second", settings: { tempo: "60", scale: "major" }, seconds: expect.any(Number) },
-      { kind: "exercise", id: "warm-up/siren", settings: { tempo: "120" }, seconds: 32 },
+      { kind: "exercise", id: "warm-up/siren", settings: { tempo: "120" }, seconds: 56 },
       // `step: +4` is read as the number 4 by YAML; the source text keeps the `+` that makes it a step
-      { kind: "exercise", id: "warm-up/siren", settings: { step: "+4" }, seconds: 40 },
+      { kind: "exercise", id: "warm-up/siren", settings: { step: "+4" }, seconds: 64 },
     ]);
   });
 
   it("works out the length of an item at its settings, and the total from the items", () => {
     const [morning, solo] = data.collections;
     const second = morning?.items[2];
-    // the exercise runs 35 s at its own tempo of 90, so at 60 it runs half as long again, and the siren at 120 is half of 64 s
-    expect(second).toMatchObject({ seconds: 52 });
-    // the siren steps by +2 at 64 s, so by +4 it visits half as many roots and is shorter
-    expect(morning?.seconds).toBe(64 + 20 + 52 + 32 + 40);
+    // the exercise runs 61 s at its own tempo of 90, so at 60 it runs half as long again, and the siren at 120 is half of 112 s
+    expect(second).toMatchObject({ seconds: 92 });
+    // the siren steps by +2 at 112 s, so by +4 it visits about half as many roots and is shorter
+    expect(morning?.seconds).toBe(112 + 20 + 92 + 56 + 64);
     expect(morning?.exercises).toBe(4);
     expect(solo).toMatchObject({ exercises: 1, seconds: data.exercises.find((e) => e.id === "misc/lonely")?.computed.seconds });
   });

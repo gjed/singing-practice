@@ -55,15 +55,15 @@ describe("computeFacets span", () => {
 
 describe("computeFacets length", () => {
   it("is the run at default settings, count-in included, at the default tempo", () => {
-    // 13 roots (C3 to C4), a 4-beat repetition each, a 4-beat count-in, 120 bpm: 56 beats, 28 seconds
+    // 25 roots (C3 up to C4 and back, the top root once), a 4-beat repetition each, a 4-beat count-in, 120 bpm: 104 beats, 52 seconds
     const run = facets("{defaults: tempo=120}\n[I] 1:4");
-    expect(run.seconds).toBe(28);
+    expect(run.seconds).toBe(52);
     expect(run.length).toBe("short");
   });
 
   it("is medium between two and five minutes and long above", () => {
     // at 20 bpm a beat is 3 seconds
-    expect(facets("{defaults: tempo=20}\n[I] 1:4")).toMatchObject({ seconds: 168, length: "medium" });
-    expect(facets("{defaults: tempo=20}\n[I] 1:8")).toMatchObject({ seconds: 324, length: "long" });
+    expect(facets("{defaults: tempo=20}\n[I] 1:2")).toMatchObject({ seconds: 162, length: "medium" });
+    expect(facets("{defaults: tempo=20}\n[I] 1:4")).toMatchObject({ seconds: 312, length: "long" });
   });
 });

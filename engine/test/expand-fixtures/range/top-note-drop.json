@@ -4,7 +4,7 @@
     "end": 57,
     "tempo": 100,
     "step": 2,
-    "direction": "up",
+    "direction": "up-down",
     "cue": false,
     "countIn": 0,
     "params": {}
@@ -57,6 +57,30 @@
       "repetition": 1,
       "root": 50,
       "midi": 57
+    },
+    {
+      "kind": "note",
+      "time": 6,
+      "duration": 1,
+      "repetition": 2,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 7,
+      "duration": 1,
+      "repetition": 2,
+      "root": 48,
+      "midi": 52
+    },
+    {
+      "kind": "note",
+      "time": 8,
+      "duration": 1,
+      "repetition": 2,
+      "root": 48,
+      "midi": 55
     }
   ]
 }

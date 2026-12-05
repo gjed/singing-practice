@@ -4,7 +4,7 @@
     "end": 53,
     "tempo": 100,
     "step": 1,
-    "direction": "up",
+    "direction": "up-down",
     "cue": true,
     "countIn": 2,
     "params": {}
@@ -105,6 +105,34 @@
       "repetition": 1,
       "root": 49,
       "midi": 53
+    },
+    {
+      "kind": "chord",
+      "time": 16,
+      "duration": 2,
+      "midi": [
+        48,
+        52,
+        55
+      ],
+      "repetition": 2,
+      "root": 48
+    },
+    {
+      "kind": "note",
+      "time": 18,
+      "duration": 1,
+      "repetition": 2,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 19,
+      "duration": 1,
+      "repetition": 2,
+      "root": 48,
+      "midi": 52
     }
   ]
 }
