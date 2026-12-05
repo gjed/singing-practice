@@ -30,7 +30,8 @@ exercise page sets it (`site/content/_content.gotmpl`).
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the saved range
-and back up and restore. All of it stays on the device:
+and back up and restore. All of it stays on the device. The small things are in
+`localStorage`, where the pages read them synchronously at start:
 
 | Setting      | `localStorage` key                                                |
 | ------------ | ----------------------------------------------------------------- |
@@ -41,8 +42,18 @@ and back up and restore. All of it stays on the device:
 | My range     | `singing-practice.range`                                          |
 | My exercises | `singing-practice.myExercises` (saved from the editor)            |
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
-| Check-ins    | `singing-practice.checkins` (how each session felt, last 500)     |
 | Routines     | `singing-practice.routines` (your own routines, with their items) |
+
+The check-ins, how each session felt, are in the site's IndexedDB database
+(`singing-practice`, object store `checkins`, one record per session, no limit on
+how many), because the history grows without bound. `site/assets/js/db.ts` opens
+the database and is where later features, such as recordings, add object stores.
+Older versions kept the check-ins in `localStorage` under
+`singing-practice.checkins`: the first page that reads the history (the player, the
+settings page) moves that list into IndexedDB and removes the key once the write
+succeeded. Text under that key that cannot be read is left as it is and not moved.
+A browser that refuses IndexedDB still plays sessions; the check-in is reported as
+not kept.
 
 The player and the editor start from the saved note names. The chips in the
 player change them for that page only.
@@ -50,7 +61,8 @@ player change them for that page only.
 ## Back up and restore
 
 `site/assets/js/storage.ts` lists every key above, with a check for each value
-and the backup format. "Back up my data" downloads
+and the backup format; the check-ins are read from and written to IndexedDB.
+"Back up my data" downloads
 `singing-practice-backup-<date>.json`:
 
 ```json
@@ -63,9 +75,14 @@ and the backup format. "Back up my data" downloads
 ```
 
 The values are under the store's name, not its `localStorage` key, so the file
-does not depend on where the data is kept. "Restore from a file" checks every
-value, asks, then replaces what is stored (a store the file lacks is cleared)
-and reloads, in the file's language when the site has it. A language or accent
+does not depend on where the data is kept: the check-ins are one list under
+`checkins`, as they were when they were in `localStorage`, and a backup made then
+restores unchanged. "Restore from a file" checks every
+value, asks, then replaces what is stored (a store the file lacks is cleared, and
+so are the check-ins, in IndexedDB) and reloads, in the file's language when the
+site has it. If the browser refuses a write, what was stored before is put back, in
+`localStorage` and in IndexedDB. A browser whose IndexedDB cannot be read
+restores a file without check-ins, and refuses one that has them. A language or accent
 this build does not ship is left out and the rest is restored. A file that is not
 JSON, is not a backup of this site, comes from a newer version, has a name no
 store has or has a value its store refuses is refused with a message and
@@ -75,9 +92,9 @@ The routines are one store, `routines`, in the backup. A backup made before
 routines existed has none, and restoring it clears the routines on the device like
 any store the file lacks.
 
-A feature that keeps something new on the device adds its key to `KEYS` and one
-entry to `STORES` in `storage.ts`; the backup, the restore and the tests then
-cover it. The keys are in `store-keys.ts`, which has no imports, so pages that run
+A feature that keeps something small and new on the device adds its key to `KEYS`
+and one entry to `STORES` in `storage.ts`; the backup, the restore and the tests
+then cover it. The keys are in `store-keys.ts`, which has no imports, so pages that run
 everywhere can use them without the engine's parser.
 
 ## Exercise files
