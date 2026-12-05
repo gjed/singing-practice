@@ -253,14 +253,14 @@ A rule of thumb: if changing a value changes which exercise it is, it belongs in
 | `voice`        | Preset that fills `start` and `end`                      | `soprano`, `mezzo`, `alto`, `tenor`, `baritone`, `bass` | none       |
 | `tempo`        | Beats per minute                                         | Integer, 20 to 300                                      | `100`      |
 | `step`         | Semitones between repetitions                            | `+1` to `+12`, with the sign                            | `+1`       |
-| `direction`    | Order of roots                                           | `up`, `down`, `up-down`, `down-up`                      | `up`       |
+| `direction`    | Order of roots                                           | `up`, `down`, `up-down`, `down-up`                      | `up-down`  |
 | `cue`          | Play the `{cue}` before each repetition                  | `on`, `off`                                             | `on`       |
 | `count-in`     | Clicks before the first cue                              | `off`, or `1bar` to `4bar`                              | `1bar`     |
 
 - A note name is a letter `A`–`G`, an optional `#` or `b`, an optional `-`, and one octave digit, in scientific pitch notation: `C4` is middle C, MIDI 60. The result must be MIDI 0 to 127.
 - `end` also caps what the singer sings: a run leaves out every root whose highest sung note would pass `end`. Accompaniment chords are not sung and do not count, and notes below `start` are not checked. A root is also left out when any of its notes, accompaniment included, would fall outside MIDI 0 to 127.
-- `direction` orders the roots, which run from `start` upward by `step`. `up-down` and `down-up` turn without repeating the root at the turn: `C D E D C`.
-- `step` is always positive. The `direction` setting decides which way the roots run.
+- `direction` orders the roots, which run from `start` upward by `step`. `up-down` and `down-up` turn without repeating the root at the turn: `C D E D C`. With no `direction` set anywhere, a run goes up and then back down. An exercise that should only climb says `direction=up` in its `{defaults}`.
+- `step` is always positive. The `direction` setting decides which way the roots run. A step of `+1` moves one semitone after each repetition.
 - A bar for `count-in` is `{meter}` beats, or 4 beats without `{meter}`. The panel shows `1bar` as "1 bar".
 - `voice` and `cue` here are settings. They are not the `voice` facet directive and the `{cue}` directive, which are separate things.
 - The preset ranges behind `voice` are not listed on this page; the engine defines them in `engine/src/voices.ts`. `range-order` uses them (see [File-level errors](#file-level-errors)).
