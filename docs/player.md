@@ -245,10 +245,10 @@ trimmed.
 - **Adding from the player.** An exercise page has **Add to a routine** in its
   settings. It saves the exercise being shown as the last item of a routine the
   singer picks, or of a new one they name there, with the settings the panel holds
-  now: the tempo, the start and the end, the direction and the exercise's own
-  `{param}` values. Only the ones away from what the exercise plays with when
+  now: the tempo, the start and the end, the direction, the step and the exercise's
+  own `{param}` values. Only the ones away from what the exercise plays with when
   nothing but the saved range is set are kept, so an exercise left as it is has no
-  settings and still follows My range. The count-in, the cue, Loop and the step
+  settings and still follows My range. The count-in, the cue and Loop
   are not kept. An item that holds no direction takes the exercise's, so a routine
   saved before the built-in direction became up and down now goes up and back for
   an exercise that sets none. The add is said once in the page's polite live region, shown next
