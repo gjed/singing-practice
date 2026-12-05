@@ -325,7 +325,8 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
   `at` is when the queue ended. `played` is the exercise id on an exercise page,
   the routine id on a routine page, `mine/<id>` for a singer's own routine on
   `routines/mine/` (so it is never taken for a library routine of the same id)
-  and `favourites` on the Favourites routine.
+  `favourites` on the Favourites routine and `plan/<plan id>` for a session of a
+  plan (see [Plans](#plans)).
   `rating` is `easy`, `comfortable`, `a-bit-hard` or `too-hard`. `seconds` is how
   long the queue was sung, in whole seconds. `items` has one
   entry for each exercise that was sung, in queue order: the settings it was played
@@ -355,6 +356,65 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
   read and removes the key only after the write succeeded, so running it twice or in
   two tabs adds no record twice. Text under that key that cannot be read is left
   where it is and not moved.
+
+## Plans
+
+A plan says what to sing each session and how it gets harder from week to week.
+The scheduler (`site/assets/js/schedule.ts`, tests in
+`site/test/schedule.test.ts`) works out which session is next and at what level
+from four things: a library plan, what the singer chose (the plan, the day it
+started and the weekdays they practise), the check-ins and the time now. It has
+no DOM, no storage and no clock of its own. Plans are library-only: it never sees
+a plan the singer made.
+
+- **A session of a plan** is a check-in whose `played` is `plan/<plan id>` (so
+  `plan/range-builder`), made on or after the start day. The Plan page records
+  it; the scheduler reads it. Check-ins of another plan, of a routine or of an
+  exercise never count, and neither does one from before the start day. Days are
+  the singer's own local days, not UTC days, and a change of clocks does not move
+  a session to another day.
+- **One session a day.** A plan asks for one session a day. If there are several
+  check-ins of the plan on one day, only the first counts, so a second run, or
+  singing twice to catch up, never moves the plan on twice. A session sung on a
+  day that is not a practice day counts, and that day's session is done.
+- **Weeks are runs of sessions.** A plan week is not a calendar week: it is the
+  next `sessionsPerWeek` sessions that count, and it begins when the one before
+  ends, on whatever day that is. There is no Monday or start-weekday boundary, and
+  a plan started on a Saturday has no short first week. A week with too few
+  sessions is not over yet, however many calendar weeks go by: the plan moves at
+  the singer's pace. A plan with `weeks` is finished when its last week is done,
+  at whatever level it reached; a plan without `weeks` never is, and its climb
+  lists the weeks up to the current one.
+- **Missed days roll forward.** Which session is next depends only on how many
+  have counted, and one is due on a practice day at most. A session not sung on its
+  day is due on the next practice day: it is never lost and never doubled. On a
+  day that is not a practice day nothing is due, and the next practice day is the
+  first one after today. With the start day in the future nothing is due and no
+  check-in counts yet; the next practice day is the first on or after the start.
+- **What a rating does.** The plan lists ratings under `rules.hold` and
+  `rules.advance`.
+  - A session rated in **hold** (too hard, in the library plans) is sung but does
+    not count: the week and the level wait, and the next session is the same one at
+    the same level.
+  - A session rated in **advance** counts, and keeps the week clean.
+  - A session rated in **neither** counts toward the week but spoils it.
+  - A rating in both lists is taken as hold.
+- **Levels.** Level 0 is the plan as written. When a week is done the level goes
+  up by one if the week was clean, that is if every session that counted in it was
+  rated in `rules.advance`. After a week with a session in neither list the next
+  week is sung at the same level again. A level never goes down. Each level adds
+  the `progress` of an exercise once more: `progress.end` semitones on `end` and
+  `progress.tempo` bpm on `tempo`, times the level.
+- **What it returns.** Whether today is a practice day, whether a session was
+  already sung today, whether the next session is due today, and the next practice
+  day. The week (from 1) and the level, and the sessions done this week of
+  `sessionsPerWeek`. Whether the plan is finished. The items of the next session:
+  each exercise with its own `settings` and the level's `offsets` (`end` in
+  semitones and `tempo` in bpm), which the page applies through the settings
+  resolution of the engine; the voice range is not resolved here. And for the
+  climb chart one entry per week with its level, the offsets of the first item
+  that has a `progress`, and whether the week is done, current or to come. The
+  level of a week to come assumes every remaining session is rated in advance.
 
 ## URL parameters
 
