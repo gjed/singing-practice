@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_SETTINGS, VOICES, defaultSettings, formatNote, parseNote, resolveSettings } from "../src/index.js";
+import { BUILT_IN_SETTINGS, VOICES, defaultSettings, formatNote, parseNote, resolveSettings, settingProblem } from "../src/index.js";
 import type { Settings } from "../src/index.js";
 import { exerciseOf, withHeader } from "./parse-helpers.js";
 
@@ -306,5 +306,31 @@ describe("parseNote and formatNote", () => {
     expect(parseNote(" C3")).toBeUndefined();
     expect(parseNote("G9")).toBe(127);
     expect(parseNote("G#9")).toBeUndefined();
+  });
+});
+
+describe("settingProblem", () => {
+  const e = exercise();
+
+  it("accepts what resolveSettings reads, for a setting and for a declared parameter", () => {
+    for (const [key, text] of [["tempo", "88"], ["step", "+2"], ["start", "A2"], ["voice", "tenor"], ["direction", "up"], ["flip", "on"], ["cue", "off"], ["count-in", "2bar"], ["scale", "minor"], ["speed", "3"]] as const) {
+      expect(settingProblem(e, key, text), `${key}=${text}`).toBeUndefined();
+    }
+  });
+
+  it("names the syntax a bad value breaks", () => {
+    expect(settingProblem(e, "tempo", "fast")).toBe('"fast" is not a value of tempo (an integer, 20 to 300)');
+    expect(settingProblem(e, "tempo", "400")).toContain("20 to 300");
+    expect(settingProblem(e, "step", "2")).toContain("+1 to +12");
+    expect(settingProblem(e, "start", "H3")).toContain("a note name");
+    expect(settingProblem(e, "voice", "castrato")).toContain("soprano");
+    expect(settingProblem(e, "scale", "dorian")).toBe('"dorian" is not a value of parameter "scale" (major, minor)');
+    expect(settingProblem(e, "speed", "9")).toBe('"9" is not a value of parameter "speed" (an integer, 2 to 5)');
+  });
+
+  it("rejects a key that is neither a setting nor a parameter of the exercise", () => {
+    expect(settingProblem(e, "volume", "3")).toBe(
+      'unknown setting "volume" (known: start, end, voice, tempo, step, direction, flip, cue, count-in, scale, speed)',
+    );
   });
 });
