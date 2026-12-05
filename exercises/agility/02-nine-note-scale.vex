@@ -5,7 +5,7 @@
 {focus: agility}
 {technique: legato}
 {level: advanced}
-{defaults: start=C3 end=A4 tempo=132 step=+2}
+{defaults: start=C3 end=A4 tempo=132 step=+2 direction=up}
 {meter: 4}
 {vowel: ah}
 {cue: [I:2]}

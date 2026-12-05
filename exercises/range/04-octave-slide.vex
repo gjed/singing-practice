@@ -5,7 +5,7 @@
 {focus: range}
 {technique: siren}
 {level: intermediate}
-{defaults: start=C3 end=A4 tempo=70 step=+2}
+{defaults: start=C3 end=A4 tempo=70 step=+2 direction=up}
 {vowel: oo}
 {cue: [I:2]}
 [I] 1 8~1:3 | r:4
