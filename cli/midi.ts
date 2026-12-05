@@ -16,8 +16,8 @@ export const ZIP = "exercises.zip";
 /** The archive of every MIDI file, next to `exercises.zip` in the output. */
 export const MIDI_ZIP = "midi.zip";
 
-/** The folders of the library that go in the archive. `collections/` is left out when there is none. */
-const ARCHIVED = ["exercises", "collections"];
+/** The folders of the library that go in the archive. `collections/` and `plans/` are left out when there is none. */
+const ARCHIVED = ["exercises", "collections", "plans"];
 
 /**
  * The file name of an exercise rendered for a voice: `range/major-arpeggio` and `tenor` give

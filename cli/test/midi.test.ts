@@ -56,6 +56,14 @@ describe("vex midi", () => {
       ids.flatMap((id) => VOICE_NAMES.map((voice) => midiName(id, voice))).sort(),
     );
     expect(result.stderr).toBe(`wrote midi.zip and exercises.zip (${ids.length * VOICE_NAMES.length} MIDI files) to ${out}\n`);
+    expect(entries(path.join(out, "exercises.zip")).filter((name) => !name.startsWith("exercises/"))).toEqual([
+      "collections/",
+      "collections/morning.yaml",
+      "collections/solo.yaml",
+      "plans/",
+      "plans/climb.yaml",
+      "plans/habit.yaml",
+    ]);
     // a zip file starts with PK
     for (const zip of ["midi.zip", "exercises.zip"]) {
       expect(readFileSync(path.join(out, zip)).subarray(0, 2).toString("latin1")).toBe("PK");

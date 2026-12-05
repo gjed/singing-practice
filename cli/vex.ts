@@ -24,7 +24,7 @@ It prints the findings like lint and writes nothing when there is any error.
 
 midi lints the whole library, then writes ${MIDI_ZIP} into --out (default ${DEFAULT_OUT}, under the root; relative
 paths are from the current directory). It holds one <category>_<exercise>_<voice>.mid per exercise and voice
-preset, each with the exercise's own defaults at the range of the voice. ${ZIP}, with exercises/ and collections/,
+preset, each with the exercise's own defaults at the range of the voice. ${ZIP}, with exercises/, collections/ and plans/,
 goes in --out too. It needs the zip command, writes nothing when there is a lint error, and keeps what else is
 in --out.
 
