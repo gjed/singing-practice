@@ -46,9 +46,9 @@ jobs:
           fi
 
           # Always the full library, never only the changed files: a full run
-          # catches deleted or renamed files and collections that still
+          # catches deleted or renamed files and collections or plans that still
           # reference a removed id.
-          if echo "$CHANGED" | grep -qE '^(exercises/|collections/|site/data/facets\.yaml$|site/data/languages\.yaml$|site/i18n/|cli/|engine/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(exercises/|collections/|plans/|site/data/facets\.yaml$|site/data/languages\.yaml$|site/i18n/|cli/|engine/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "lint=true" >> "$GITHUB_OUTPUT"
           else
             echo "lint=false" >> "$GITHUB_OUTPUT"
@@ -57,7 +57,7 @@ jobs:
           # The site is built from the library, the engine, the CLI and the
           # brand mark (mounted into the site's assets) as well as from site/
           # itself.
-          if echo "$CHANGED" | grep -qE '^(site/|brand/|engine/|cli/|exercises/|collections/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(site/|brand/|engine/|cli/|exercises/|collections/|plans/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "site=true" >> "$GITHUB_OUTPUT"
           else
             echo "site=false" >> "$GITHUB_OUTPUT"
@@ -106,7 +106,7 @@ jobs:
 
       # Same as `make lint`, with findings printed as ::error / ::warning
       # annotations. The exit code is the CLI's: 1 on any error.
-      - name: Lint every exercise and collection
+      - name: Lint every exercise, collection and plan
         run: npm run --silent vex -- lint --format github
 
   contrast:
