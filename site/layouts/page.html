@@ -191,7 +191,13 @@
                     {{ end }}
                   </div>
                 </div>
-                {{- /* Everything but the range, the tempo and the direction. The details element keeps its own state, so it stays as the singer left it while they play and when the phone's sheet closes and opens. */}}
+                <p class="field">
+                  <label for="setting-step">{{ i18n "settingStep" }}</label>
+                  <select id="setting-step" data-setting="step">
+                    {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
+                  </select>
+                </p>
+                {{- /* Everything but the range, the tempo, the direction and the step. The details element keeps its own state, so it stays as the singer left it while they play and when the phone's sheet closes and opens. */}}
                 <details class="more" data-more>
                   <summary>{{ i18n "moreOptions" }}</summary>
                   <div class="more-body">
@@ -202,12 +208,6 @@
                         {{ range slice "soprano" "mezzo" "alto" "tenor" "baritone" "bass" }}
                         <option value="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</option>
                         {{ end }}
-                      </select>
-                    </p>
-                    <p class="field field-half">
-                      <label for="setting-step">{{ i18n "settingStep" }}</label>
-                      <select id="setting-step" data-setting="step">
-                        {{ range seq 1 12 }}<option value="+{{ . }}">+{{ . }}</option>{{ end }}
                       </select>
                     </p>
                     <p class="field field-half">
