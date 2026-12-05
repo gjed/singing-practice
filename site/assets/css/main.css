@@ -246,7 +246,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .field-theme label, .field label, .params label, .chip-label { color: var(--ink2); font-size: 14px; font-weight: 600; }
 .appearance select { height: 40px; font-size: 14px; }
 
-.mode, .language, .ed-tabs, .lib-tabs {
+.mode, .language, .ed-tabs, .lib-tabs, .period {
   display: inline-flex;
   gap: 4px;
   min-width: 0;
@@ -260,7 +260,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .mode label { position: relative; display: block; }
 .mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
-.mode span, .language a, .ed-tab, .lib-tab {
+.mode span, .language a, .ed-tab, .lib-tab, .period button {
   display: flex;
   align-items: center;
   min-height: 36px;
@@ -274,7 +274,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   text-decoration: none;
 }
 
-.mode input:checked + span, .language a[aria-current], .ed-tab[aria-selected="true"], .lib-tab[aria-selected="true"] {
+.mode input:checked + span, .language a[aria-current], .ed-tab[aria-selected="true"], .lib-tab[aria-selected="true"], .period button[aria-pressed="true"] {
   background: var(--surface);
   font-weight: 700;
 }
@@ -286,12 +286,13 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   .mode input:checked + span,
   .language a[aria-current],
   .ed-tab[aria-selected="true"],
-  .lib-tab[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .lib-tab[aria-selected="true"],
+  .period button[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
 @media (max-width: 719px) {
   .appearance { justify-content: space-between; }
-  .appearance select, .mode span, .language a, .lib-tab { min-height: 44px; height: 44px; }
+  .appearance select, .mode span, .language a, .lib-tab, .period button { min-height: 44px; height: 44px; }
   .field-theme { flex: 1 1 auto; }
   .field-theme select { flex: 1 1 auto; min-width: 0; }
   .language, .mode { display: flex; flex: 1 1 100%; }
@@ -1308,3 +1309,53 @@ output { font-size: 14px; font-weight: 600; }
   text-decoration: none;
 }
 .tile-edit:hover { background: var(--surface-2); }
+
+/* ── Progress page ─────────────────────────────────────────────────────── */
+
+/* The period switch, the range chart (one column a week, a band from the lowest to the highest note), the recent sessions and
+   the time figures (assets/js/progress-page.ts). The chart is drawn from the tokens: the current week in the accent, the
+   others in the greys, so a week reads without colour alone. */
+.progress-page, .progress-body { display: flex; flex-direction: column; gap: 28px; }
+.progress-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.progress-head .player-head .description { font-size: 15px; }
+
+.progress-card { display: flex; flex: 1 1 420px; flex-direction: column; gap: 16px; min-width: 0; padding: var(--card-pad); border-radius: var(--radius-xl); background: var(--surface); }
+.progress-empty { display: flex; flex-direction: column; gap: 12px; }
+.progress-empty .band-link { margin-left: 0; }
+.progress-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.progress-card .section-label { font-size: 20px; font-weight: 700; }
+.progress-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--gutter); }
+
+.progress-chart { display: flex; gap: 12px; height: 320px; }
+.progress-axis { position: relative; flex: none; width: 3.5ch; margin-bottom: 28px; color: var(--ink2); font-size: 13px; }
+.progress-tick { position: absolute; right: 0; transform: translateY(-50%); line-height: 1; white-space: nowrap; }
+.progress-weeks { display: grid; flex: 1; gap: var(--week-gap, 14px); min-width: 0; }
+.progress-week { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.progress-track { position: relative; flex: 1; border-radius: var(--radius-md); background: var(--surface-2); overflow: hidden; }
+.progress-band { position: absolute; left: 0; right: 0; min-height: 6px; border-top: 4px solid var(--ink2); border-radius: var(--radius-md); background: var(--line-strong); }
+.progress-band[data-current] { border-top-color: var(--accent-strong); background: var(--accent-tint); }
+.progress-week-label { height: 20px; overflow: visible; color: var(--ink2); font-size: 13px; line-height: 20px; text-align: center; white-space: nowrap; }
+
+.progress-table summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-strong); cursor: pointer; font-weight: 600; }
+.progress-table table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 15px; }
+.progress-table th, .progress-table td { padding: 10px 12px 10px 0; border-top: 1px solid var(--line); text-align: left; }
+.progress-table thead th { border-top: 0; color: var(--ink2); font-size: 14px; }
+
+.progress-sessions { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.progress-session { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.progress-session-title { font-weight: 600; overflow-wrap: anywhere; }
+.progress-session-meta, .progress-session-top { color: var(--ink2); font-size: 14px; }
+.progress-session-rating { font-size: 15px; text-align: right; }
+.progress-session-top { text-align: right; }
+
+.progress-figures { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; }
+.progress-figures dt { color: var(--ink2); font-size: 14px; }
+.progress-figures dd { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+
+@media (max-width: 719px) {
+  .progress-page { gap: 20px; }
+  .progress-body { gap: 20px; }
+  .progress-chart { height: 240px; }
+  .progress-head .period { display: flex; flex: 1 1 100%; }
+  .progress-head .period button { flex: 1 1 0; justify-content: center; }
+}

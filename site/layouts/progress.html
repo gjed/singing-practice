@@ -1,0 +1,87 @@
+{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises and routines, in the page language, to name what was played by. */ -}}
+{{ define "main" }}
+  {{ $lang := site.Language.Lang }}
+  {{ $exercises := dict }}
+  {{ range hugo.Data.exercises.exercises }}
+    {{ $exercises = merge $exercises (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+  {{ end }}
+  {{ $routines := dict }}
+  {{ range hugo.Data.exercises.collections }}
+    {{ $routines = merge $routines (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+  {{ end }}
+  <div class="page">
+    <article class="progress-page" data-progress>
+      <script type="application/json" data-titles>{{ dict "exercises" $exercises "routines" $routines | jsonify | safeJS }}</script>
+      <header class="progress-head">
+        <div class="player-head">
+          <h1>{{ i18n "progress" }}</h1>
+          <p class="description" role="status" data-summary></p>
+        </div>
+        <div class="period" role="group" aria-label="{{ i18n "progressPeriod" }}" data-periods hidden>
+          <button type="button" aria-pressed="false" data-period="4w">{{ i18n "progressPeriod4w" }}</button>
+          <button type="button" aria-pressed="true" data-period="8w">{{ i18n "progressPeriod8w" }}</button>
+          <button type="button" aria-pressed="false" data-period="all">{{ i18n "progressPeriodAll" }}</button>
+        </div>
+      </header>
+
+      <section class="empty progress-empty" data-empty hidden>
+        <h2 class="section-label">{{ i18n "progressEmptyTitle" }}</h2>
+        <p>{{ i18n "progressEmptyBody" }}</p>
+        <p><a class="band-link" href="{{ "" | relLangURL }}">{{ i18n "progressEmptyLink" }}</a></p>
+      </section>
+
+      <div class="progress-body" data-body hidden>
+        <section class="progress-card" aria-labelledby="progress-chart-title">
+          <div class="progress-card-head">
+            <h2 id="progress-chart-title" class="section-label">{{ i18n "progressChartTitle" }}</h2>
+            <p class="hint">{{ i18n "progressChartHint" }}</p>
+          </div>
+          <div class="progress-chart" role="img" data-chart>
+            <div class="progress-axis" aria-hidden="true" data-axis></div>
+            <div class="progress-weeks" aria-hidden="true" data-weeks></div>
+          </div>
+          <p data-movement></p>
+          <details class="progress-table" data-table>
+            <summary>{{ i18n "progressTable" }}</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{{ i18n "progressWeek" }}</th>
+                  <th scope="col">{{ i18n "progressLowest" }}</th>
+                  <th scope="col">{{ i18n "progressHighest" }}</th>
+                </tr>
+              </thead>
+              <tbody data-table-rows></tbody>
+            </table>
+          </details>
+        </section>
+
+        <div class="progress-columns">
+          <section class="progress-card" aria-labelledby="progress-recent-title">
+            <h2 id="progress-recent-title" class="section-label">{{ i18n "progressRecent" }}</h2>
+            <ol class="progress-sessions" data-recent></ol>
+            <p class="hint" data-recent-none hidden>{{ i18n "progressRecentNone" }}</p>
+          </section>
+
+          <section class="progress-card" aria-labelledby="progress-time-title">
+            <h2 id="progress-time-title" class="section-label">{{ i18n "progressTime" }}</h2>
+            <dl class="progress-figures">
+              <div>
+                <dt>{{ i18n "progressPerSession" }}</dt>
+                <dd data-per-session></dd>
+              </div>
+              <div>
+                <dt>{{ i18n "progressTotal" }}</dt>
+                <dd data-total></dd>
+              </div>
+            </dl>
+            <p class="hint" data-untimed hidden>{{ i18n "progressUntimed" }}</p>
+          </section>
+        </div>
+      </div>
+    </article>
+  </div>
+  {{ with resources.Get "js/progress-page.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}

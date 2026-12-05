@@ -1037,3 +1037,140 @@ other = "You have no routines of your own yet. Open an exercise, set it up, and 
 
 [routineError-stale]
 other = "This routine was changed in another tab. The list now shows what is stored; try again."
+
+# The Progress page (site/assets/js/progress.ts, progress-page.ts).
+
+[progress]
+other = "Progress"
+
+[progressPeriod]
+other = "Period"
+
+[progressPeriod4w]
+other = "4 weeks"
+
+[progressPeriod8w]
+other = "8 weeks"
+
+[progressPeriodAll]
+other = "All time"
+
+[progressSessionsOne]
+other = "1 session"
+
+[progressSessionsMany]
+other = "{n} sessions"
+
+[progressSummaryWeeks]
+other = "{sessions} in the last {weeks} weeks."
+
+[progressSummaryAll]
+other = "{sessions} so far."
+
+[progressNoSessionsWeeks]
+other = "No sessions in the last {weeks} weeks."
+
+[progressChartTitle]
+other = "Your comfortable range, week by week"
+
+[progressChartHint]
+other = "From the lowest and highest notes of the sessions you rated Easy or Comfortable"
+
+[progressChartLabelWeeks]
+other = "Comfortable range for each of the last {weeks} weeks."
+
+[progressChartLabelAll]
+other = "Comfortable range for each week so far."
+
+[progressTopUp]
+other = "Your top note went up from {from} to {to}."
+
+[progressTopDown]
+other = "Your top note came down from {from} to {to}."
+
+[progressTopSame]
+other = "Your top note held steady at {note}."
+
+[progressBottomUp]
+other = "Your low end moved up from {from} to {to}."
+
+[progressBottomDown]
+other = "Your low end went down from {from} to {to}."
+
+[progressBottomSame]
+other = "Your low end held steady at {note}."
+
+[progressOneWeek]
+other = "So far your comfortable range runs from {low} to {high}. Sing in another week to see how it moves."
+
+[progressNoRange]
+other = "No session in this period was rated Easy or Comfortable, so there is no range to show."
+
+[progressTable]
+other = "Week by week, as a table"
+
+[progressWeek]
+other = "Week starting"
+
+[progressLowest]
+other = "Lowest note"
+
+[progressHighest]
+other = "Highest note"
+
+[progressNoSessionsWeek]
+other = "No sessions"
+
+[progressNoComfortable]
+other = "No session rated Easy or Comfortable"
+
+[progressRecent]
+other = "Recent sessions"
+
+[progressRecentNone]
+other = "No sessions in this period."
+
+[progressTop]
+other = "Top {note}"
+
+[progressKindExercise]
+other = "Exercise"
+
+[progressKindRoutine]
+other = "Routine"
+
+[progressKindMine]
+other = "Your routine"
+
+[progressKindFavourites]
+other = "Favourites"
+
+[progressDeletedRoutine]
+other = "A routine you deleted"
+
+[progressTime]
+other = "Time sung"
+
+[progressPerSession]
+other = "Per session"
+
+[progressTotal]
+other = "Total time sung"
+
+[progressMinutes]
+other = "{n} min"
+
+[progressHoursMinutes]
+other = "{h} h {m} min"
+
+[progressUntimed]
+other = "Sessions from before the time was recorded count as sessions, but are left out of these figures."
+
+[progressEmptyTitle]
+other = "No sessions yet"
+
+[progressEmptyBody]
+other = "Your progress builds up from your check-ins. Play an exercise or a routine through to the end, then say how it felt, and your sessions and your range will show up here."
+
+[progressEmptyLink]
+other = "Pick an exercise"
