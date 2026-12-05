@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { VOICES, defaultSettings, expand, hasRepetition, parse, parseNote, resolveSettings } from "@singing-practice/engine";
 import type { Param } from "@singing-practice/engine";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { planRange } from "../assets/js/layers";
+import { planRange, urlLayer } from "../assets/js/layers";
 import { createPanel, paramControl, paramLabel, settingText, settingsSummary, valueLabel, voiceOf } from "../assets/js/panel";
 
 const exercise = (() => {
@@ -15,9 +15,9 @@ const exercise = (() => {
 describe("settingText", () => {
   it("writes every setting in the syntax of a layer, so the engine reads it back", () => {
     const settings = resolveSettings(exercise, {
-      panel: { start: "Bb2", end: "F#4", tempo: "90", step: "+3", direction: "down-up", cue: "off", "count-in": "2bar", scale: "minor", speed: "3" },
+      panel: { start: "Bb2", end: "F#4", tempo: "90", step: "+3", direction: "down-up", flip: "on", cue: "off", "count-in": "2bar", scale: "minor", speed: "3" },
     });
-    const keys = ["start", "end", "tempo", "step", "direction", "cue", "count-in", "scale", "speed"];
+    const keys = ["start", "end", "tempo", "step", "direction", "flip", "cue", "count-in", "scale", "speed"];
     const layer = Object.fromEntries(keys.map((key) => [key, settingText(settings, key)]));
     expect(layer).toEqual({
       start: "A#2",
@@ -25,6 +25,7 @@ describe("settingText", () => {
       tempo: "90",
       step: "+3",
       direction: "down-up",
+      flip: "on",
       cue: "off",
       "count-in": "2bar",
       scale: "minor",
@@ -179,6 +180,16 @@ describe("createPanel on the range being played", () => {
     const { panel, fields } = panelOf(true);
     expect(panel.apply({ end: "B3" })).toBe(true);
     expect([fields[0]?.value, fields[1]?.value]).toEqual(["G2", "B3"]);
+  });
+
+  it("takes flip, and a link's flip=on turns it on under the panel", () => {
+    const { panel } = panelOf(true);
+    expect(panel.settings().flip).toBe(false);
+    expect(panel.apply({ flip: "on" })).toBe(true);
+    expect(panel.settings().flip).toBe(true);
+    expect(panel.apply({ flip: "off" })).toBe(true);
+    expect(panel.settings().flip).toBe(false);
+    expect(planRange(rossini, { saved, url: urlLayer("?flip=on") }).settings.flip).toBe(true);
   });
 
   it("still refuses a value that leaves no room to sing the run", () => {

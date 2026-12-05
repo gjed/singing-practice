@@ -221,7 +221,7 @@ The pattern is the union of the branches: the engine picks one branch per `{if}`
 
 - A name is lowercase letters, digits and hyphens, starting with a letter. A value is lowercase letters, digits and hyphens, starting with a letter or a digit.
 
-- A name must not be a setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `cue`, `count-in`).
+- A name must not be a setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`).
 
 - `scale` is special: it selects the scale for degree resolution, and its values must come from the scale list above. Without it the scale is `major`.
 
@@ -254,6 +254,7 @@ A rule of thumb: if changing a value changes which exercise it is, it belongs in
 | `tempo`        | Beats per minute                                         | Integer, 20 to 300                                      | `100`      |
 | `step`         | Semitones between repetitions                            | `+1` to `+12`, with the sign                            | `+1`       |
 | `direction`    | Order of roots                                           | `up`, `down`, `up-down`, `down-up`                      | `up-down`  |
+| `flip`         | Turn the pattern upside down inside its range            | `on`, `off`                                             | `off`      |
 | `cue`          | Play the `{cue}` before each repetition                  | `on`, `off`                                             | `on`       |
 | `count-in`     | Clicks before the first cue                              | `off`, or `1bar` to `4bar`                              | `1bar`     |
 
@@ -261,9 +262,29 @@ A rule of thumb: if changing a value changes which exercise it is, it belongs in
 - `end` also caps what the singer sings: a run leaves out every root whose highest sung note would pass `end`. Accompaniment chords are not sung and do not count, and notes below `start` are not checked. A root is also left out when any of its notes, accompaniment included, would fall outside MIDI 0 to 127.
 - `direction` orders the roots, which run from `start` upward by `step`. `up-down` and `down-up` turn without repeating the root at the turn: `C D E D C`. With no `direction` set anywhere, a run goes up and then back down. An exercise that should only climb says `direction=up` in its `{defaults}`.
 - `step` is always positive. The `direction` setting decides which way the roots run. A step of `+1` moves one semitone after each repetition.
+- `flip` turns the pattern upside down in its own range; see [Flip](#flip).
 - A bar for `count-in` is `{meter}` beats, or 4 beats without `{meter}`. The panel shows `1bar` as "1 bar".
 - `voice` and `cue` here are settings. They are not the `voice` facet directive and the `{cue}` directive, which are separate things.
 - The preset ranges behind `voice` are not listed on this page; the engine defines them in `engine/src/voices.ts`. `range-order` uses them (see [File-level errors](#file-level-errors)).
+
+### Flip
+
+`flip=on` plays each repetition upside down, so a pattern that rises first starts on its top note. It is a setting like `direction`, so the singer sets it in the panel, a link or a collection item carries it, and `{defaults: flip=on}` seeds it. There is no marker in the pattern itself.
+
+Each sung pitch moves to its mirror between the lowest and the highest sung pitch of the pattern: a note `p` semitones above the root becomes `lowest + highest - p`. The lowest and the highest are those of the pattern from that root, from notes and from either end of a glide; accompaniment chords do not set them.
+
+From a root of C in `major`:
+
+| Pattern     | Sounds    | Flipped       | Sounds      |
+| ----------- | --------- | ------------- | ----------- |
+| `1 2 1`     | C D C     | `2 1 2`       | D C D       |
+| `1 2 3 4 5` | C D E F G | `5 4 b3 2 1`  | G F E♭ D C  |
+| `1 3 5 3 1` | C E G E C | `5 b3 1 b3 5` | G E♭ C E♭ G |
+| `1:2`       | C         | `1:2`         | C           |
+
+- The mirror works on the pitches that sound, not on degree numbers, so every interval keeps its size and turns its direction: in `major`, `1 3 5` is a major third up and a minor third up, and its flip is a major third down and a minor third down, G E♭ C. Read as degrees that is `5 b3 1`, not `5 3 1`. A pattern of two pitches, such as `1 2 1`, flips to the same shape either way. A note with an accidental is mirrored as the pitch it sounds, so `b3` and `#4` follow the same rule in every scale: in `minor`, `1 3 5` (C E♭ G) flips to G E C.
+- Rests and syllables keep their place in time and only the pitches change. A glide flips both ends, and a chord in the pattern flips each of its tones, lowest first. The `{cue}` is never flipped and the count-in is unchanged.
+- The roots step as without flip, and a run is as long. The mirror keeps the lowest and the highest sung pitch where they are, so `end` caps the same notes; a run drops a root only when a flipped chord tone would leave MIDI 0 to 127.
 
 ### Defaults
 

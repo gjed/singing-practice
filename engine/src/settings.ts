@@ -15,6 +15,8 @@ export interface Settings {
   /** Semitones between repetitions, 1 to 12. */
   step: number;
   direction: Direction;
+  /** Turn the pattern upside down inside its own range, so it starts on its top note (see "Flip" in docs/vex-format.md). */
+  flip: boolean;
   /** Play the `{cue}` before each repetition. */
   cue: boolean;
   /** Bars of clicks before the first cue; 0 is off. */
@@ -30,6 +32,7 @@ export const BUILT_IN_SETTINGS: Readonly<Omit<Settings, "params">> = {
   tempo: 100,
   step: 1,
   direction: "up-down",
+  flip: false,
   cue: true,
   countIn: 1,
 };
@@ -73,6 +76,9 @@ export function defaultSettings(exercise: Exercise): Settings {
       case "direction":
         settings.direction = value as Direction;
         break;
+      case "flip":
+        settings.flip = value === "on";
+        break;
       case "cue":
         settings.cue = value === "on";
         break;
@@ -88,7 +94,7 @@ export function defaultSettings(exercise: Exercise): Settings {
 
 /**
  * One layer of the resolution order as the text a singer or a link supplies: setting names (`start`, `end`,
- * `voice`, `tempo`, `step`, `direction`, `cue`, `count-in`) and parameter names, each with a value in the
+ * `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`) and parameter names, each with a value in the
  * syntax of the Settings table of docs/vex-format.md (`A2`, `90`, `+2`, `off`, `2bar`). Unknown keys and
  * values that do not fit the syntax are ignored.
  */
@@ -138,6 +144,7 @@ function parseSetting(key: string, text: string): number | string | boolean | un
       return text.startsWith("+") ? integer(text.slice(1), 1, 12) : undefined;
     case "direction":
       return (DIRECTIONS as readonly string[]).includes(text) ? text : undefined;
+    case "flip":
     case "cue":
       return text === "on" ? true : text === "off" ? false : undefined;
     case "count-in":
@@ -198,6 +205,11 @@ function applyLayer(exercise: Exercise, settings: Settings, layer: SettingsLayer
       case "direction": {
         const value = parseSetting(key, text);
         if (typeof value === "string") settings.direction = value as Direction;
+        break;
+      }
+      case "flip": {
+        const value = parseSetting(key, text);
+        if (typeof value === "boolean") settings.flip = value;
         break;
       }
       case "cue": {

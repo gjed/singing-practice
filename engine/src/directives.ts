@@ -19,7 +19,7 @@ const DIRECTIVES = new Set([
   "meter",
 ]);
 const TRANSLATABLE = new Set(["title", "description"]);
-export const SETTINGS = new Set(["start", "end", "voice", "tempo", "step", "direction", "cue", "count-in"]);
+export const SETTINGS = new Set(["start", "end", "voice", "tempo", "step", "direction", "flip", "cue", "count-in"]);
 const SCALES = ["major", "minor", "harmonic-minor", "dorian"];
 export const ARTICULATIONS = ["legato", "staccato"] as const;
 export const DIRECTIONS = ["up", "down", "up-down", "down-up"] as const;
@@ -144,6 +144,7 @@ function checkSetting(s: string, key: string, a: number, b: number): number | un
     case "direction":
       checkEnum(s, a, b, [...DIRECTIONS]);
       return undefined;
+    case "flip":
     case "cue":
       checkEnum(s, a, b, ["on", "off"]);
       return undefined;

@@ -48,10 +48,11 @@ expand-fixtures/
   values, then its `{defaults}`, `voice` included. A fixture with no settings file runs on exactly that.
 - `<name>.settings.json` overrides fields of that result, standing in for the layers above `{defaults}`
   (saved range, URL, panel), which are not part of the engine yet. It holds some of the `Settings` fields:
-  `start`, `end`, `tempo`, `step`, `direction`, `cue`, `countIn` (bars, 0 is off) and `params`, which is
+  `start`, `end`, `tempo`, `step`, `direction`, `flip`, `cue`, `countIn` (bars, 0 is off) and `params`, which is
   merged into the parameter values. `start` and `end` take a note name (`"C3"`) or a MIDI number.
   An unknown field fails the fixture.
-- The expected `.json` holds the settings that were used and the events, so a reviewer sees both.
+- The expected `.json` holds the settings that were used and the events, so a reviewer sees both. It leaves
+  `flip` out when it is off, so the fixtures of the runs that do not flip hold no such line.
 - A `.settings.json` is never taken for an expected output, and one with no `.vex` beside it is ignored.
 - Set `countIn` to 0 and `cue` to false in a fixture that is not about them, to keep its output short.
 - `time` and `duration` are in beats, `midi` is a MIDI note number (a list for a chord or a glide) and

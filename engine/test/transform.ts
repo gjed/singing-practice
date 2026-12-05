@@ -41,11 +41,13 @@ function settingsFor(exercise: Exercise, settingsPath: string): Settings {
 /**
  * The function the expand fixtures in `expand-fixtures/` run through: `.vex` text in, the settings that were
  * used and the event list out. The settings are `defaultSettings` of the file, overridden by the
- * `<name>.settings.json` beside it when there is one.
+ * `<name>.settings.json` beside it when there is one. The settings it writes leave out `flip` when it is off.
  */
 export const expandTransform: Transform = (source, ctx) => {
   const result = parse(source);
   if (!result.ok) throw new Error(`fixture does not parse: ${JSON.stringify(result.errors)}`);
   const settings = settingsFor(result.exercise, ctx.vexPath.replace(/\.vex$/, SETTINGS_SUFFIX));
-  return { settings, events: expand(result.exercise, settings) };
+  // `flip` is written only when it is on, so the fixtures of the runs that never flip stay as they were.
+  const { flip, ...unflipped } = settings;
+  return { settings: flip ? settings : unflipped, events: expand(result.exercise, settings) };
 };

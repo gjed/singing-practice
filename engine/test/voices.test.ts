@@ -42,18 +42,20 @@ describe("defaultSettings", () => {
       tempo: 100,
       step: 1,
       direction: "up-down",
+      flip: false,
       cue: true,
       countIn: 1,
     });
   });
 
   it("applies every setting of {defaults}", () => {
-    expect(settingsOf("{defaults: start=A2 end=E4 tempo=120 step=+3 direction=down-up cue=off count-in=3bar}")).toEqual({
+    expect(settingsOf("{defaults: start=A2 end=E4 tempo=120 step=+3 direction=down-up flip=on cue=off count-in=3bar}")).toEqual({
       start: midi("A2"),
       end: midi("E4"),
       tempo: 120,
       step: 3,
       direction: "down-up",
+      flip: true,
       cue: false,
       countIn: 3,
       params: {},

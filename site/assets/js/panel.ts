@@ -75,6 +75,8 @@ export function settingText(settings: Settings, key: string): string | undefined
       return `+${settings.step}`;
     case "direction":
       return settings.direction;
+    case "flip":
+      return settings.flip ? "on" : "off";
     case "cue":
       return settings.cue ? "on" : "off";
     case "count-in":

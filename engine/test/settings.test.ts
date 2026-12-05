@@ -28,6 +28,14 @@ describe("resolveSettings: the layers", () => {
     expect(resolve(exercise()).tempo).toBe(BUILT_IN_SETTINGS.tempo);
   });
 
+  it("is off unless a layer turns it on, and takes flip from {defaults}", () => {
+    expect(resolve(exercise()).flip).toBe(false);
+    expect(resolve(exercise("flip=on")).flip).toBe(true);
+    expect(resolve(exercise("flip=on"), { item: { flip: "off" } }).flip).toBe(false);
+    expect(resolve(exercise(), { item: { flip: "on" }, panel: { flip: "bad" } }).flip).toBe(true);
+    expect(resolve(exercise(), { saved: { flip: "on" } }).flip).toBe(false);
+  });
+
   it("lets a higher layer win, setting by setting", () => {
     const e = exercise("tempo=100 step=+1 direction=up");
     const s = resolve(e, {
@@ -83,6 +91,9 @@ describe("resolveSettings: values that do not fit are ignored", () => {
     ["step", "+1.5"],
     ["direction", "sideways"],
     ["direction", "UP"],
+    ["flip", "yes"],
+    ["flip", "true"],
+    ["flip", "ON"],
     ["cue", "yes"],
     ["cue", "true"],
     ["count-in", "5bar"],
@@ -126,6 +137,8 @@ describe("resolveSettings: values that do not fit are ignored", () => {
     expect(url({ step: "+12" }).step).toBe(12);
     expect(url({ "count-in": "off" }).countIn).toBe(0);
     expect(url({ "count-in": "4bar" }).countIn).toBe(4);
+    expect(url({ flip: "on" }).flip).toBe(true);
+    expect(url({ flip: "off" }, "flip=on").flip).toBe(false);
     expect(url({ cue: "off" }).cue).toBe(false);
     expect(url({ cue: "on" }, "cue=off").cue).toBe(true);
     expect(url({ direction: "down-up" }).direction).toBe("down-up");

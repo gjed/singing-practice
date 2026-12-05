@@ -144,6 +144,14 @@ describe("settingsAway", () => {
     });
   });
 
+  it("keeps a flip the panel turned on or off away from the exercise's own", () => {
+    expect(settingsAway(speed, shown({ flip: "on" }), base())).toEqual({ flip: "on" });
+    expect(settingsAway(speed, shown({ flip: "off" }), base())).toEqual({});
+    const flipped = exerciseOf("{title: Run}\n{defaults: flip=on}\n1 3 5\n");
+    const flippedBase = planRange(flipped, {}).settings;
+    expect(settingsAway(flipped, planRange(flipped, { panel: { flip: "off" } }).settings, flippedBase)).toEqual({ flip: "off" });
+  });
+
   it("leaves out what the panel holds that is not one of those, and what the saved range already gives", () => {
     expect(settingsAway(speed, shown({ "count-in": "2bar", cue: "off", loop: "1" }), base())).toEqual({});
     expect(settingsAway(speed, shown({ step: "+1" }), base())).toEqual({});

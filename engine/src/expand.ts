@@ -173,6 +173,22 @@ function buildSlots(
 }
 
 /**
+ * The slots with every pitch mirrored inside the range the pattern sings: an offset `o` becomes
+ * `lowest + highest - o`, with `lowest` and `highest` taken from the sung notes and glide ends (accompaniment
+ * chords do not set the range). A chord's tones are mirrored too and kept lowest first. Times, durations and
+ * syllables stay where they are. A pattern with no sung note has no range and is returned as it is.
+ */
+function flipSlots(slots: Slot[]): Slot[] {
+  const sung = slots.filter((s) => s.kind !== "chord").flatMap((s) => s.offsets);
+  if (sung.length === 0) return slots;
+  const mirror = Math.min(...sung) + Math.max(...sung);
+  return slots.map((slot) => {
+    const offsets = slot.offsets.map((o) => mirror - o);
+    return { ...slot, offsets: slot.kind === "chord" ? offsets.sort((a, b) => a - b) : offsets };
+  });
+}
+
+/**
  * Whether a run has any repetition. It has none when the settings drop every root, for instance a saved range
  * narrower than the pattern: `expand` then returns the count-in clicks and nothing else, and playing it is silent.
  */
@@ -207,6 +223,10 @@ function ordered(grid: number[], direction: Direction): number[] {
  * - **Pitches.** A degree resolves through the `scale` parameter (`major` when there is none), then the
  *   accidental and the octave marks apply. Syllables fall back to the `vowel`, from `{vowel}` or the
  *   `vowel` parameter.
+ * - **Flip.** With `flip` on, every pitch of the pattern is mirrored inside the range it sings, so a pitch `p`
+ *   becomes `lowest + highest - p` and `1-2-1` is `2-1-2`. Rests, syllables and times stay; a glide flips both ends;
+ *   a chord flips each tone. The roots are the grid as without it, and `end` and the voice range apply to the
+ *   flipped pitches. The cue is not flipped.
  * - **Articulation.** With the `articulation` parameter at `staccato`, each sung note sounds for half of its
  *   written duration, but at least a quarter of a beat and never more than written. Note starts, glides,
  *   chords and the cue are unchanged, and `legato` is the pattern as written.
@@ -230,11 +250,13 @@ export function expand(exercise: Exercise, settings: Settings, options: { writte
   const scale = SCALES[scaleName] ?? SCALES["major"]!;
   const vowel = paramValue(exercise, settings, "vowel") ?? exercise.vowel;
   const detached = !options.written && paramValue(exercise, settings, "articulation") === "staccato";
-  const { slots, length } = buildSlots(
+  const built = buildSlots(
     flatten(exercise.pattern, (name) => paramValue(exercise, settings, name)),
     scale,
     vowel,
   );
+  const { length } = built;
+  const slots = settings.flip ? flipSlots(built.slots) : built.slots;
 
   const cue = settings.cue ? exercise.cue : undefined;
   const cueOffsets = cue ? chordOffsets(cue, scale) : [];
