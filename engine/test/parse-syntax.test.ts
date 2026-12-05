@@ -93,6 +93,7 @@ describe("syntax errors: {defaults} and {param}", () => {
     ["{defaults: direction=sideways}", "invalid-value", { find: "sideways" }],
     ["{defaults: direction=UP}", "invalid-value", { find: "UP" }],
     ["{defaults: cue=maybe}", "invalid-value", { find: "maybe" }],
+    ["{defaults: flip=maybe}", "invalid-value", { find: "maybe" }],
     ["{defaults: voice=castrato}", "invalid-value", { find: "castrato" }],
     ["{defaults: count-in=0bar}", "invalid-value", { find: "0bar" }],
     ["{defaults: count-in=5bar}", "invalid-value", { find: "5bar" }],

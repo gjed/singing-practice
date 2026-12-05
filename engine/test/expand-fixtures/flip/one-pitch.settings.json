@@ -1,0 +1,9 @@
+{
+  "start": "C3",
+  "end": "E3",
+  "step": 2,
+  "direction": "up",
+  "cue": false,
+  "countIn": 0,
+  "flip": true
+}
