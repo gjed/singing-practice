@@ -19,7 +19,8 @@ import { KEYS } from "./store-keys";
  *     "items": [{ "id": "warm-up/siren", "tempo": 100, "start": "C3", "end": "C4", "direction": "up", "lowest": "C3", "highest": "G4" }] }
  *
  * `played` is the exercise id on an exercise page (it has a slash), the routine id on a routine page (`daily-warm-up`)
- * `mine/<id>` on a singer's own routine (routines.ts `playedOf`) and `favourites` on the Favourites routine. Notes are names the engine reads (`formatNote`), like the saved range.
+ * `mine/<id>` on a singer's own routine (routines.ts `playedOf`), `favourites` on the Favourites routine and `plan/<id>` for a
+ * session of a plan (schedule.ts `planPlayed`). Notes are names the engine reads (`formatNote`), like the saved range.
  * `seconds` is how long the queue was sung, in whole seconds, and only records made since the Progress page have it: an older record is valid without it.
  */
 
@@ -51,7 +52,7 @@ export interface CheckinItem {
 export interface CheckinRecord {
   /** When the session ended, ISO 8601 in UTC. */
   at: string;
-  /** What was played: an exercise id, a routine id or `favourites`. */
+  /** What was played: an exercise id, a routine id, `mine/<id>`, `favourites` or `plan/<plan id>` for a session of a plan. */
   played: string;
   rating: Rating;
   /** How long the queue was sung, in whole seconds. Left out of a record made before it was kept. */
@@ -119,7 +120,7 @@ const hasKeys = (value: Record<string, unknown>, keys: readonly string[]): boole
   Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 const note = (value: unknown): number | undefined => (typeof value === "string" ? parseNote(value) : undefined);
 
-/** An exercise id, a routine id (`daily-warm-up`), `mine/<id>` for a singer's own routine, or `favourites`. */
+/** An exercise id, a routine id (`daily-warm-up`), `mine/<id>` for a singer's own routine, `plan/<id>` for a session of a plan, or `favourites`. */
 const PLAYED = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const DIRECTIONS: readonly string[] = ["up", "down", "up-down", "down-up"];
