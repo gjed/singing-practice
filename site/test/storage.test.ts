@@ -332,6 +332,17 @@ describe("a backup", () => {
     expect((await createBackup(new Date(0), target, idb)).data).toEqual((await createBackup(new Date(0), source.storage, source.idb)).data);
   });
 
+  it("restores check-ins with and without a duration, so a file made before it was kept still restores", async () => {
+    const timed = { ...CHECKIN, at: "2026-03-02T10:20:30.000Z", seconds: 312 };
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { checkins: [CHECKIN, timed] } });
+    const [target, idb] = [memory(), new IDBFactory()];
+    expect((await restoreBackup(file, {}, target, idb)).ok).toBe(true);
+    expect(await loadCheckins(target, idb)).toEqual([CHECKIN, timed]);
+    expect((await createBackup(new Date(0), target, idb)).data["checkins"]).toEqual([CHECKIN, timed]);
+    const bad = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { checkins: [{ ...CHECKIN, seconds: -1 }] } });
+    expect((await restoreBackup(bad, {}, memory(), new IDBFactory())).ok).toBe(false);
+  });
+
   it("restores a file made before the check-ins moved, which holds the same list under the same name", async () => {
     const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", checkins: [CHECKIN] } });
     const [target, idb] = [memory(), new IDBFactory()];
