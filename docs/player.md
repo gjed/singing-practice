@@ -324,11 +324,17 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
   what was reached. The range history takes them
   at a rating of Comfortable or easier. An exercise that never sounded a note has no entry.
 
-- **The store.** `singing-practice.checkins`, called `checkins` in the backup
-  (see [shell.md](shell.md#back-up-and-restore)), oldest record first. It keeps the
-  last 500 records and drops the oldest, because localStorage is small; the move
-  of the personal data to IndexedDB in #115 lifts that ceiling. What is stored but
-  cannot be read is never overwritten.
+- **The store.** The object store `checkins` of the site's IndexedDB database
+  (`site/assets/js/db.ts`), one record each, oldest first, with no limit on how
+  many. It is called `checkins` in the backup (see
+  [shell.md](shell.md#back-up-and-restore)). Reading and adding are asynchronous:
+  the player closes the question when a rating is chosen and says the answer was
+  kept once the record is stored, and says nothing if the browser would not store it.
+  Older versions kept the list in `localStorage` under `singing-practice.checkins`
+  (500 records at most); `migrateCheckins` moves it the first time the history is
+  read and removes the key only after the write succeeded, so running it twice or in
+  two tabs adds no record twice. Text under that key that cannot be read is left
+  where it is and not moved.
 
 ## URL parameters
 
