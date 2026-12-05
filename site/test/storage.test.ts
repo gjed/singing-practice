@@ -300,6 +300,28 @@ describe("a backup", () => {
     expect(storage.map.has(KEYS.checkins)).toBe(false);
   });
 
+  describe("when IndexedDB cannot be read", () => {
+    const refusing = {
+      open: () => {
+        throw new DOMException("denied", "SecurityError");
+      },
+    };
+
+    it("carries the list an older version left in localStorage, which could not be moved", async () => {
+      const storage = memory({ [KEYS.mode]: "dark", [KEYS.checkins]: JSON.stringify([CHECKIN]) });
+      const backup = await createBackup(new Date(), storage, refusing);
+      expect(backup.data).toEqual({ mode: "dark", checkins: [CHECKIN] });
+      expect(storage.map.has(KEYS.checkins)).toBe(true);
+    });
+
+    it("is refused, not made without the history, when there is no list to carry", async () => {
+      await expect(createBackup(new Date(), memory({ [KEYS.mode]: "dark" }), refusing)).rejects.toBeInstanceOf(Error);
+      const garbage = memory({ [KEYS.checkins]: "{not json" });
+      await expect(createBackup(new Date(), garbage, refusing)).rejects.toBeInstanceOf(Error);
+      expect(garbage.map.get(KEYS.checkins)).toBe("{not json");
+    });
+  });
+
   it("restores to the same data on an empty device, through the file text", async () => {
     const source = await device();
     const file = JSON.stringify(await createBackup(new Date(), source.storage, source.idb), null, 2);

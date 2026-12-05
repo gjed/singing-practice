@@ -800,6 +800,9 @@ other = "Ripristina da un file"
 [backupDone]
 other = "Backup scaricato come {name}."
 
+[backupUnreadable]
+other = "Il browser non ha permesso al sito di leggere lo storico dei check-in, quindi non è stato creato alcun backup. Riprova, oppure chiudi prima le altre schede di questo sito."
+
 [restoreConfirm]
 other = "Sostituire tutto ciò che il sito conserva su questo dispositivo con il contenuto di questo backup? Quello che c'è ora andrà perso."
 
