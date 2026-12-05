@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { parse, settingProblem } from "@singing-practice/engine";
+import { defaultSettings, formatNote, parse, parseNote, settingProblem, VOICES } from "@singing-practice/engine";
 import type { DirectiveNode, Exercise } from "@singing-practice/engine";
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
 import type { Document, Node, YAMLMap } from "yaml";
@@ -579,6 +579,7 @@ function lintItems(items: Node[], ids: Set<string>, report: Report, plan?: PlanC
     }
     if (!plan || !isMap(item)) continue;
     const exercise = plan.exerciseOf(id);
+    const given = new Map<string, { key: Node; text: string }>();
     for (const pair of item.items) {
       const key = isScalar(pair.key) ? pair.key.value : undefined;
       const value = pair.value as Node | null;
@@ -593,8 +594,34 @@ function lintItems(items: Node[], ids: Set<string>, report: Report, plan?: PlanC
       else {
         const problem = exercise && settingProblem(exercise, key, text);
         if (problem) report(pair.key as Node, "error", problem);
+        else given.set(key, { key: pair.key as Node, text });
       }
     }
+    if (exercise) lintItemRange(exercise, given, report);
+  }
+}
+
+/**
+ * `resolveSettings` keeps an item's `start` and `end` only when start is not above end, after the voice preset and over
+ * the exercise's own range; otherwise it drops the pair and the plan would run at the singer's own range.
+ */
+function lintItemRange(exercise: Exercise, given: Map<string, { key: Node; text: string }>, report: Report): void {
+  const defaults = defaultSettings(exercise);
+  let { start, end } = defaults;
+  const voice = given.get("voice")?.text;
+  if (voice !== undefined && Object.hasOwn(VOICES, voice)) {
+    start = VOICES[voice as keyof typeof VOICES].lowest;
+    end = VOICES[voice as keyof typeof VOICES].highest;
+  }
+  for (const name of ["start", "end"] as const) {
+    const midi = parseNote(given.get(name)?.text ?? "");
+    if (midi === undefined) continue;
+    if (name === "start") start = midi;
+    else end = midi;
+  }
+  const at = given.get("start") ?? given.get("end");
+  if (at && start > end) {
+    report(at.key, "error", `start ${formatNote(start)} is above end ${formatNote(end)}, so the run ignores both and uses the singer's own range`);
   }
 }
 

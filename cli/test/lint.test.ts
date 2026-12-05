@@ -124,6 +124,14 @@ describe("vex lint", () => {
     ]);
   });
 
+  it("rejects a plan item whose start is above its end, which the player would drop", () => {
+    expect(vex(["lint", "plans/bad-range.yaml"]).lines).toEqual([
+      "plans/bad-range.yaml:5:24: error: start C5 is above end C3, so the run ignores both and uses the singer's own range",
+      "plans/bad-range.yaml:6:24: error: start C3 is above end C2, so the run ignores both and uses the singer's own range",
+      "plans/bad-range.yaml:7:37: error: start C5 is above end C4, so the run ignores both and uses the singer's own range",
+    ]);
+  });
+
   it("rejects an unknown plan key, weeks and sessionsPerWeek out of range and an empty session", () => {
     expect(vex(["lint", "plans/bad-keys.yaml"]).lines).toEqual([
       'plans/bad-keys.yaml:3:1: error: language "de" is not shipped by the site (en, it)',
@@ -282,6 +290,7 @@ describe("vex lint", () => {
         "plans/bad-keys-types.yaml",
         "plans/bad-keys.yaml",
         "plans/bad-progress.yaml",
+        "plans/bad-range.yaml",
         "plans/bad-rules-missing.yaml",
         "plans/bad-rules.yaml",
         "plans/bad-settings.yaml",
