@@ -1033,3 +1033,140 @@ other = "Non hai ancora routine tue. Apri un esercizio, impostalo e usa «Aggiun
 
 [routineError-stale]
 other = "Questa routine è stata modificata in un'altra scheda. L'elenco ora mostra ciò che è salvato; riprova."
+
+# The Progress page (site/assets/js/progress.ts, progress-page.ts).
+
+[progress]
+other = "Progressi"
+
+[progressPeriod]
+other = "Periodo"
+
+[progressPeriod4w]
+other = "4 settimane"
+
+[progressPeriod8w]
+other = "8 settimane"
+
+[progressPeriodAll]
+other = "Sempre"
+
+[progressSessionsOne]
+other = "1 sessione"
+
+[progressSessionsMany]
+other = "{n} sessioni"
+
+[progressSummaryWeeks]
+other = "{sessions} nelle ultime {weeks} settimane."
+
+[progressSummaryAll]
+other = "{sessions} finora."
+
+[progressNoSessionsWeeks]
+other = "Nessuna sessione nelle ultime {weeks} settimane."
+
+[progressChartTitle]
+other = "La tua estensione comoda, settimana per settimana"
+
+[progressChartHint]
+other = "Dalla nota più bassa e da quella più alta delle sessioni che hai valutato «Facile» o «Comoda»"
+
+[progressChartLabelWeeks]
+other = "Estensione comoda per ciascuna delle ultime {weeks} settimane."
+
+[progressChartLabelAll]
+other = "Estensione comoda per ogni settimana finora."
+
+[progressTopUp]
+other = "La tua nota più alta è salita da {from} a {to}."
+
+[progressTopDown]
+other = "La tua nota più alta è scesa da {from} a {to}."
+
+[progressTopSame]
+other = "La tua nota più alta è rimasta ferma su {note}."
+
+[progressBottomUp]
+other = "La nota più bassa è salita da {from} a {to}."
+
+[progressBottomDown]
+other = "La nota più bassa è scesa da {from} a {to}."
+
+[progressBottomSame]
+other = "La nota più bassa è rimasta ferma su {note}."
+
+[progressOneWeek]
+other = "Per ora la tua estensione comoda va da {low} a {high}. Canta anche in un'altra settimana per vedere come cambia."
+
+[progressNoRange]
+other = "In questo periodo nessuna sessione è stata valutata «Facile» o «Comoda», quindi non c'è un'estensione da mostrare."
+
+[progressTable]
+other = "Settimana per settimana, in tabella"
+
+[progressWeek]
+other = "Settimana dal"
+
+[progressLowest]
+other = "Nota più bassa"
+
+[progressHighest]
+other = "Nota più alta"
+
+[progressNoSessionsWeek]
+other = "Nessuna sessione"
+
+[progressNoComfortable]
+other = "Nessuna sessione «Facile» o «Comoda»"
+
+[progressRecent]
+other = "Sessioni recenti"
+
+[progressRecentNone]
+other = "Nessuna sessione in questo periodo."
+
+[progressTop]
+other = "Fino a {note}"
+
+[progressKindExercise]
+other = "Esercizio"
+
+[progressKindRoutine]
+other = "Routine"
+
+[progressKindMine]
+other = "Tua routine"
+
+[progressKindFavourites]
+other = "Preferiti"
+
+[progressDeletedRoutine]
+other = "Una routine eliminata"
+
+[progressTime]
+other = "Tempo di canto"
+
+[progressPerSession]
+other = "Per sessione"
+
+[progressTotal]
+other = "Tempo totale di canto"
+
+[progressMinutes]
+other = "{n} min"
+
+[progressHoursMinutes]
+other = "{h} h {m} min"
+
+[progressUntimed]
+other = "Le sessioni di prima che il tempo venisse registrato contano come sessioni, ma non rientrano in questi dati."
+
+[progressEmptyTitle]
+other = "Ancora nessuna sessione"
+
+[progressEmptyBody]
+other = "I tuoi progressi nascono dai check-in. Fai un esercizio o una routine fino in fondo, poi dì com'è andata: qui compariranno le sessioni e la tua estensione."
+
+[progressEmptyLink]
+other = "Scegli un esercizio"

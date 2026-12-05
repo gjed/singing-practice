@@ -1,5 +1,5 @@
 # The items of the sidebar and the tab bar, in order (layouts/_partials/nav.html). A phase that adds a page adds an
-# entry here and nothing else: the artboards' Today, Plan, Progress and Studio take their icons from the commented
+# entry here and nothing else: the artboards' Today, Plan and Studio take their icons from the commented
 # lines below.
 #
 #   id       what a page names in its `nav` front matter to mark this item as its own
@@ -15,10 +15,6 @@
 #   titleKey: plan
 #   path: plan/
 #   icon: M4 6h16v14H4zM4 10h16M9 3v5M15 3v5
-# - id: progress
-#   titleKey: progress
-#   path: progress/
-#   icon: M4 19 L10 13 L14 16 L20 7M15 7h5v5
 # - id: studio
 #   titleKey: studio
 #   path: studio/
@@ -27,3 +23,7 @@
   titleKey: library
   path: ""
   icon: M4 4h5v16H4zM11 4h5v16h-5zM18 6l2 .5-3 14-2-.5z
+- id: progress
+  titleKey: progress
+  path: progress/
+  icon: M4 19 L10 13 L14 16 L20 7M15 7h5v5
