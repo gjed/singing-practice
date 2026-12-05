@@ -287,6 +287,12 @@ function start(page: HTMLElement): void {
   });
 
   window.addEventListener("pagehide", releaseAudio);
+  // Back from another page with this one cached: pagehide took the player's audio, and another tab may have changed the tracks.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    const id = selected;
+    void refresh().then(() => (id !== undefined && selected === id ? select(id, false) : undefined));
+  });
 
   void (async () => {
     persisted = await navigator.storage?.persisted?.().catch(() => false);
