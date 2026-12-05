@@ -716,7 +716,10 @@ function lintRules(entry: Entry, report: Report): void {
 }
 
 function lintPlanFile(file: string, text: string, vocabulary: Vocabulary, ids: Set<string>, exerciseOf: (id: string) => Exercise | undefined, add: Add): void {
-  if (!KEBAB.test(path.posix.basename(file, ".yaml"))) add(1, 1, "error", "a plan lives at plans/<id>.yaml, with a kebab-case id");
+  if (!file.endsWith(".yaml") || !KEBAB.test(path.posix.basename(file, ".yaml"))) {
+    add(1, 1, "error", "a plan lives at plans/<id>.yaml, with a kebab-case id");
+    if (!file.endsWith(".yaml")) return;
+  }
   const parsed = parseYaml(text, add);
   if (!parsed) return;
   const { doc, lc } = parsed;
@@ -772,7 +775,14 @@ function listCategories(root: string): string[] {
 function discover(root: string): Target[] {
   const exercises = listFiles(path.join(root, "exercises"), (n) => n.endsWith(".vex"));
   const collections = listFiles(path.join(root, "collections"), (n) => /\.ya?ml$/.test(n));
-  const plans = listFiles(path.join(root, "plans"), (n) => n.endsWith(".yaml"));
+  // every file in plans/ is linted, so a plan saved as .yml is an error and not silently left out of the site
+  const plansDir = path.join(root, "plans");
+  const plans = existsSync(plansDir)
+    ? readdirSync(plansDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => entry.name)
+        .sort()
+    : [];
   return [
     ...listCategories(root).map((c): Target => ({ file: `exercises/${c}/category.yaml`, kind: "category" })),
     ...exercises.map((f): Target => ({ file: `exercises/${f}`, kind: "exercise" })),
@@ -783,7 +793,7 @@ function discover(root: string): Target[] {
 
 /**
  * Resolves the files to lint. A path under `exercises/<category>/` also lints that category's category.yaml.
- * A path that is neither under `exercises/` nor a collection or plan file is skipped.
+ * A path that is neither under `exercises/` nor a collection or a file of `plans/` is skipped.
  */
 function select(options: LintOptions, findings: Finding[]): Target[] {
   const { root, paths } = options;
@@ -807,7 +817,7 @@ function select(options: LintOptions, findings: Finding[]): Target[] {
       targets.push({ file, kind: "exercise" });
     } else if (/^collections\/[^/]+\.ya?ml$/.test(file)) {
       targets.push({ file, kind: "collection" });
-    } else if (/^plans\/[^/]+\.yaml$/.test(file)) {
+    } else if (/^plans\/[^/]+$/.test(file)) {
       targets.push({ file, kind: "plan" });
     }
   }

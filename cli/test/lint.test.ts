@@ -152,6 +152,12 @@ describe("vex lint", () => {
     ]);
   });
 
+  it("reports a plan that is not a .yaml file instead of leaving it out", () => {
+    expect(vex(["lint", "plans/wrong-extension.yml"]).lines).toEqual([
+      "plans/wrong-extension.yml:1:1: error: a plan lives at plans/<id>.yaml, with a kebab-case id",
+    ]);
+  });
+
   it("wants a kebab-case file name for a plan", () => {
     expect(vex(["lint", "plans/Bad_Name.yaml"]).lines).toEqual([
       "plans/Bad_Name.yaml:1:1: error: a plan lives at plans/<id>.yaml, with a kebab-case id",
@@ -295,6 +301,7 @@ describe("vex lint", () => {
         "plans/bad-rules.yaml",
         "plans/bad-settings.yaml",
         "plans/no-italian.yaml",
+        "plans/wrong-extension.yml",
       ]),
     );
     expect(result.code).toBe(1);

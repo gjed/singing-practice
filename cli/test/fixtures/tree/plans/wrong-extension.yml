@@ -1,0 +1,16 @@
+title: Clean plan
+title.it: Piano pulito
+description: Every id and rating exists
+description.it: Ogni id e ogni voto esiste
+weeks: 6
+sessionsPerWeek: 4
+session:
+  - range/clean
+  - id: range/param-labels
+    tempo: 88
+    scale: minor
+    progress: { end: +1, tempo: +4 }
+  - pause: 20s
+rules:
+  advance: [easy, comfortable]
+  hold: too-hard
