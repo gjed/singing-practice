@@ -10,10 +10,11 @@ stylesheet shows one of them.
 The items are in `site/data/nav.yaml`: an `id`, the `titleKey` of the label in
 `site/i18n/<lang>.toml`, a `path` under the language root (empty is the home
 page) and the `d` of a 24 by 24 stroked icon. A phase that adds a page adds an
-entry; the comments in the file hold the icons of Today, Plan, Progress and
-Studio. The sidebar also has "Create an exercise", the My range card and the
-language, colour mode and settings buttons, and ends with "made by gjed". The
-tab bar shows the items, Create, My range and Settings.
+entry; the comments in the file hold the icons of Today, Plan and Studio. The
+items today are the Library and Progress. The sidebar also has "Create an
+exercise", the My range card and the language, colour mode and settings buttons,
+and ends with "made by gjed". The tab bar shows the items, Create, My range and
+Settings.
 
 A page names its own item in its `nav` front matter, and the item gets
 `aria-current="page"`. A page below an item, such as an exercise below the
@@ -25,6 +26,43 @@ A page with `shell: false` in its front matter has neither the sidebar nor the
 tab bar, and the body has no `has-shell` class. The footer stays, because it
 carries the piano credit. The session player uses this for its focus mode: every
 exercise page sets it (`site/content/_content.gotmpl`).
+
+## Progress
+
+The Progress page (`site/content/progress.md`, `site/layouts/progress.html`,
+`site/assets/js/progress-page.ts`) shows the check-ins back to the singer. It has
+no store of its own: every time it opens it reads the check-ins from IndexedDB
+and works out the figures (`site/assets/js/progress.ts`, with no DOM, tested in
+`site/test/progress.test.ts`), so a session that is added, restored or deleted
+changes the page and nothing is kept twice. The page carries only the titles of
+the library's exercises and routines, in the page language; a session of a
+singer's own routine is named from `localStorage`, and one whose routine or
+exercise is gone is shown as "A routine you deleted" or by its id.
+
+- **Period.** Three buttons (4 weeks, 8 weeks, all time; 8 weeks to start) with
+  `aria-pressed`. A period of `n` weeks is the current week and the `n - 1`
+  before it, and all time runs from the week of the first session.
+- **Weeks start on Monday**, in the singer's own time zone: a session belongs to
+  the week its local date falls in.
+- **Range chart.** One column per week. Its band runs from the lowest to the
+  highest note of the items of that week's sessions rated Easy or Comfortable
+  (`COMFORTABLE_OR_EASIER`). A session rated A bit hard or Too hard counts as a
+  session and as time sung, but does not move a band. A week with no such
+  session is an empty column. Notes are compared as MIDI numbers, not by name.
+  Under the chart a sentence says how the top and the bottom moved, from the
+  first week of the period that has a band to the last, and a table of the weeks
+  holds the same figures. The chart itself is hidden from assistive technology:
+  its label (the sentence) and the table are its text alternative.
+- **Recent sessions.** The five newest of the period: what was played, the
+  rating, the date, the time if known and the highest note sung.
+- **Time sung.** Minutes per session and the total, from the records that carry
+  their duration (see [player.md](player.md#the-check-in)). A record made before
+  the duration was kept is a session, but it is left out of both figures rather
+  than counted as no time; the page says so when that applies.
+- **Empty state.** With no check-ins the page says that a session finished in
+  the player and rated is what fills it, and links to the library.
+
+The Recordings card of the design waits for the Studio phase.
 
 ## Settings
 
