@@ -132,6 +132,40 @@ describe("buildData", () => {
     expect(solo).toMatchObject({ exercises: 1, seconds: data.exercises.find((e) => e.id === "misc/lonely")?.computed.seconds });
   });
 
+  it("lists the plans by file name, with the title, description, translations and weeks of plan.yaml", () => {
+    expect(data.plans.map((p) => [p.id, p.title, p.description, p.translations, p.weeks, p.sessionsPerWeek])).toEqual([
+      [
+        "climb",
+        "Climb",
+        "A siren, a rest and the second exercise, higher each week.",
+        { title: { it: "Salita" }, description: { it: "Una sirena, una pausa e il secondo esercizio, più in alto ogni settimana." } },
+        4,
+        3,
+      ],
+      ["habit", "Habit", undefined, { title: {}, description: {} }, undefined, 7],
+    ]);
+    expect(data.plans[1]).not.toHaveProperty("description");
+    expect(data.plans[1]).not.toHaveProperty("weeks");
+  });
+
+  it("keeps the session of a plan in order, with progress as numbers and out of the settings", () => {
+    expect(data.plans[0]?.session).toEqual([
+      { kind: "exercise", id: "warm-up/siren", seconds: 112 },
+      { kind: "pause", seconds: 20 },
+      { kind: "exercise", id: "range/second", settings: { tempo: "60", scale: "major" }, progress: { end: 1, tempo: 4 }, seconds: 92 },
+    ]);
+    expect(data.plans[1]?.session).toEqual([
+      { kind: "exercise", id: "warm-up/siren", settings: { step: "+4" }, progress: { tempo: -2 }, seconds: 64 },
+    ]);
+  });
+
+  it("gives the rules as lists, whether the file wrote a rating or a list, and an empty hold when it has none", () => {
+    expect(data.plans.map((p) => p.rules)).toEqual([
+      { advance: ["easy", "comfortable"], hold: ["too-hard"] },
+      { advance: ["comfortable"], hold: [] },
+    ]);
+  });
+
   it("leaves out a description the exercise does not have", () => {
     const first = data.exercises.find((e) => e.id === "range/first");
     expect(first).not.toHaveProperty("description");
@@ -144,7 +178,7 @@ describe("vex build-data", () => {
     const root = scratch("build-data-ok");
     const result = vex(["build-data"], root);
     expect(result.code).toBe(0);
-    expect(result.stderr).toBe("wrote site/data/exercises.json: 4 exercises in 3 categories, 2 collections\n");
+    expect(result.stderr).toBe("wrote site/data/exercises.json: 4 exercises in 3 categories, 2 collections, 2 plans\n");
     const built = buildData(root);
     if (!built.ok) throw new Error("fixture does not build");
     expect(readFileSync(path.join(root, OUTPUT), "utf8")).toBe(serialize(built.data));
@@ -198,6 +232,27 @@ describe("the real library", () => {
       expect(collection.seconds, collection.id).toBeGreaterThan(0);
       for (const item of collection.items) if (item.kind === "exercise") expect(known.has(item.id), `${collection.id}: ${item.id}`).toBe(true);
     }
+  });
+
+  it("has every plan with an Italian title and description, rules that do not overlap and items that are exercises of the library", () => {
+    const { plans, exercises } = JSON.parse(build()) as SiteData;
+    const known = new Set(exercises.map((e) => e.id));
+    expect(plans.map((p) => p.id)).toEqual(["agility-starter", "daily-warm-up-habit", "range-builder"]);
+    for (const plan of plans) {
+      expect(plan.translations.title?.["it"], plan.id).toBeTruthy();
+      expect(plan.translations.description?.["it"], plan.id).toBeTruthy();
+      expect(plan.sessionsPerWeek, plan.id).toBeGreaterThanOrEqual(1);
+      expect(plan.sessionsPerWeek, plan.id).toBeLessThanOrEqual(7);
+      expect(plan.rules.advance.length, plan.id).toBeGreaterThan(0);
+      expect(plan.rules.advance.filter((rating) => plan.rules.hold.includes(rating)), plan.id).toEqual([]);
+      for (const item of plan.session) {
+        expect(item.seconds, plan.id).toBeGreaterThan(0);
+        if (item.kind === "exercise") expect(known.has(item.id), `${plan.id}: ${item.id}`).toBe(true);
+      }
+    }
+    expect(plans.find((p) => p.id === "daily-warm-up-habit")).not.toHaveProperty("weeks");
+    expect(plans.find((p) => p.id === "range-builder")).toMatchObject({ weeks: 6, sessionsPerWeek: 4 });
+    expect(plans.find((p) => p.id === "agility-starter")?.weeks).toBe(5);
   });
 
   it("has every exercise under its category and a parseable id", () => {
