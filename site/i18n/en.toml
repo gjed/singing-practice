@@ -1245,3 +1245,30 @@ other = "The tracks on this device could not be read."
 
 [studioUnsupported]
 other = "This browser cannot keep files on the device, so the Studio cannot store backing tracks. Try a current Firefox, Chrome, Safari or Edge, in a normal window rather than a private one."
+
+[studioStorage]
+other = "Storage"
+
+[studioSpaceTracks]
+other = "Tracks on this device: {size}."
+
+[studioSpaceQuota]
+other = "This browser lets the site use {quota} in all; {usage} is in use now."
+
+[studioSpaceUnknown]
+other = "This browser does not say how much space the site may use, so the Studio cannot warn you before it runs out."
+
+[studioPersistYes]
+other = "The browser has agreed to keep your tracks until you delete them."
+
+[studioPersistNo]
+other = "The browser may clear your tracks if the device runs short of space. Adding your first track asks it not to."
+
+[studioPersistDenied]
+other = "The browser did not agree to keep your tracks, so it may clear them if the device runs short of space. Keep the original files."
+
+[studioPersistUnavailable]
+other = "This browser cannot promise to keep your tracks, so keep the original files."
+
+[studioQuotaWarn]
+other = "Adding “{name}” would take the site past the warning level ({percent}%) of the space the browser allows: {usage} of {quota} would be in use. Add it anyway?"
