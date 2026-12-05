@@ -240,7 +240,8 @@ describe("minutesOf", () => {
 });
 
 describe("playedKind", () => {
-  it("tells an exercise, a library routine, a singer's own routine and the Favourites routine apart", () => {
+  it("tells an exercise, a library routine, a singer's own routine, a session of a plan and the Favourites routine apart", () => {
+    expect(playedKind("plan/range-builder")).toBe("plan");
     expect(playedKind("warm-up/siren")).toBe("exercise");
     expect(playedKind("daily-warm-up")).toBe("routine");
     expect(playedKind("mine/r1abc")).toBe("mine");

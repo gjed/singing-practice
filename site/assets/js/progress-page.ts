@@ -11,8 +11,8 @@ import { loadRoutines } from "./routines";
  * an older localStorage history first), turned into figures by progress.ts and drawn here. The period switch is three buttons
  * that carry aria-pressed, so it works from the keyboard and with a screen reader. The chart is drawn from plain elements and
  * is hidden from assistive technology except for its text alternative: the label of the chart, which says how the top and the
- * bottom moved, and a table of the weeks beside it. What was played is named from the titles the page carries; a deleted routine
- * or an exercise the library no longer has gets a plain fallback. Nothing here evaluates text.
+ * bottom moved, and a table of the weeks beside it. What was played is named from the titles the page carries; a deleted routine,
+ * an exercise or a plan the library no longer has gets a plain fallback. Nothing here evaluates text.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -22,7 +22,7 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
 }
 
 const RATING_KEYS: Readonly<Record<Rating, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
-const KIND_KEYS = { exercise: "progressKindExercise", routine: "progressKindRoutine", mine: "progressKindMine", favourites: "progressKindFavourites" } as const;
+const KIND_KEYS = { exercise: "progressKindExercise", routine: "progressKindRoutine", mine: "progressKindMine", plan: "progressKindPlan", favourites: "progressKindFavourites" } as const;
 const NONE = "–";
 /** The width in pixels a week label needs: `30 Nov` at 13px, with room either side. */
 const LABEL_WIDTH = 56;
@@ -30,6 +30,7 @@ const LABEL_WIDTH = 56;
 interface Titles {
   exercises: Record<string, string>;
   routines: Record<string, string>;
+  plans: Record<string, string>;
 }
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -78,6 +79,10 @@ function start(page: HTMLElement): void {
       case "mine": {
         const id = played.slice("mine/".length);
         return loadRoutines().find((routine) => routine.id === id)?.title ?? t("progressDeletedRoutine");
+      }
+      case "plan": {
+        const id = played.slice("plan/".length);
+        return titles.plans[id] ?? id;
       }
       case "routine":
         return titles.routines[played] ?? played;

@@ -1,4 +1,4 @@
-{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises and routines, in the page language, to name what was played by. */ -}}
+{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises, routines and plans, in the page language, to name what was played by. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $exercises := dict }}
@@ -9,9 +9,13 @@
   {{ range hugo.Data.exercises.collections }}
     {{ $routines = merge $routines (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
   {{ end }}
+  {{ $plans := dict }}
+  {{ range hugo.Data.exercises.plans }}
+    {{ $plans = merge $plans (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+  {{ end }}
   <div class="page">
     <article class="progress-page" data-progress>
-      <script type="application/json" data-titles>{{ dict "exercises" $exercises "routines" $routines | jsonify | safeJS }}</script>
+      <script type="application/json" data-titles>{{ dict "exercises" $exercises "routines" $routines "plans" $plans | jsonify | safeJS }}</script>
       <header class="progress-head">
         <div class="player-head">
           <h1>{{ i18n "progress" }}</h1>

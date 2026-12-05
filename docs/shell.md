@@ -35,9 +35,11 @@ no store of its own: every time it opens it reads the check-ins from IndexedDB
 and works out the figures (`site/assets/js/progress.ts`, with no DOM, tested in
 `site/test/progress.test.ts`), so a session that is added, restored or deleted
 changes the page and nothing is kept twice. The page carries only the titles of
-the library's exercises and routines, in the page language; a session of a
-singer's own routine is named from `localStorage`, and one whose routine or
-exercise is gone is shown as "A routine you deleted" or by its id.
+the library's exercises, routines and plans, in the page language; a session of
+a singer's own routine is named from `localStorage`, and one whose routine,
+exercise or plan is gone is shown as "A routine you deleted" or by its id. A
+session of a plan (`played` is `plan/<id>`, see
+[player.md](player.md#plans)) is labelled "Plan" and named by the plan's title.
 
 - **Period.** Three buttons (4 weeks, 8 weeks, all time; 8 weeks to start) with
   `aria-pressed`. A period of `n` weeks is the current week and the `n - 1`
