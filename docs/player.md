@@ -63,9 +63,9 @@ native dropdown for a list, a native slider for a range. The controls keep their
 
 - **Flip** (`flip` in the layers) is an Off and On pair of chip buttons, like Direction: the one
   in use is `aria-pressed`, and Tab, Space and Enter work on them as on any button. With On each
-  repetition plays upside down inside its own range, so `1 2 1` is `2 1 2` from every root, with the
+  repetition plays upside down inside its own range, so `1 3 5 3 1` is `5 3 1 3 5` from every root, with the
   same roots and the same run length (see [Flip](vex-format.md#flip)). The pattern view and the
-  starting-note ladder follow it, the cue is not flipped, and the editor's preview has the same
+  starting-note ladder follow it, the cue and the chords of the pattern are not flipped, and the editor's preview has the same
   control. Flip is off unless the exercise's `{defaults}`, a collection item or the address turn it on.
   The collapsed sheet's line does not show it. The library's tiles draw the exercise as written, so
   a tile changes only for an exercise whose own `{defaults}` set `flip=on`.
