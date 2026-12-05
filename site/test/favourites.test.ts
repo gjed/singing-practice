@@ -1,3 +1,4 @@
+import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { MAX_FAVOURITES, isFavourites, knownFavourites, loadFavourites, toggleFavourite } from "../assets/js/favourites";
 import { KEYS, createBackup, restoreBackup } from "../assets/js/storage";
@@ -85,20 +86,20 @@ describe("isFavourites", () => {
 });
 
 describe("favourites in a backup", () => {
-  it("are carried, in order, and restored to the same list", () => {
+  it("are carried, in order, and restored to the same list", async () => {
     const source = memory({ [KEYS.favourites]: JSON.stringify(["warm-up/siren", "range/major-arpeggio"]) });
-    const backup = createBackup(new Date(), source);
+    const backup = await createBackup(new Date(), source, new IDBFactory());
     expect(backup.data["favourites"]).toEqual(["warm-up/siren", "range/major-arpeggio"]);
     const target = memory({ [KEYS.favourites]: JSON.stringify(["agility/five-note-scale"]) });
-    expect(restoreBackup(JSON.stringify(backup), {}, target).ok).toBe(true);
+    expect((await restoreBackup(JSON.stringify(backup), {}, target, new IDBFactory())).ok).toBe(true);
     expect(loadFavourites(target)).toEqual(["warm-up/siren", "range/major-arpeggio"]);
   });
 
-  it("are cleared by a backup that has none, and refused when malformed", () => {
+  it("are cleared by a backup that has none, and refused when malformed", async () => {
     const target = memory({ [KEYS.favourites]: JSON.stringify(["warm-up/siren"]) });
     const file = (data: unknown) => JSON.stringify({ format: "singing-practice-backup", version: 1, exportedAt: "2026-01-01T00:00:00Z", data });
-    expect(restoreBackup(file({ mode: "dark" }), {}, target).ok).toBe(true);
+    expect((await restoreBackup(file({ mode: "dark" }), {}, target, new IDBFactory())).ok).toBe(true);
     expect(loadFavourites(target)).toEqual([]);
-    expect(restoreBackup(file({ favourites: ["nope nope"] }), {}, target)).toEqual({ ok: false, error: "invalid", name: "favourites" });
+    expect(await restoreBackup(file({ favourites: ["nope nope"] }), {}, target, new IDBFactory())).toEqual({ ok: false, error: "invalid", name: "favourites" });
   });
 });

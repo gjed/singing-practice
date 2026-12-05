@@ -1,8 +1,11 @@
 import { expand, parse, resolveSettings } from "@singing-practice/engine";
 import type { Exercise } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { MAX_CHECKINS, addCheckin, beginSung, checkin, hear, isCheckins, loadCheckins, withTempo } from "../assets/js/checkin";
+import { IDBFactory } from "fake-indexeddb";
+import { addCheckin, beginSung, checkin, hear, isCheckins, loadCheckins, migrateCheckins, withTempo } from "../assets/js/checkin";
 import type { CheckinRecord, Rating, Sung } from "../assets/js/checkin";
+import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
+import type { Factory } from "../assets/js/db";
 import { playedOf } from "../assets/js/routines";
 import { KEYS } from "../assets/js/store-keys";
 
@@ -15,6 +18,7 @@ function memory(entries: Record<string, string> = {}, failOn?: string) {
       if (key === failOn) throw new Error("quota");
       map.set(key, value);
     },
+    removeItem: (key: string) => void map.delete(key),
   };
 }
 
@@ -121,13 +125,13 @@ describe("checkin", () => {
     expect(isCheckins([record])).toBe(true);
   });
 
-  it("records a user routine as mine/<id>, which the validator accepts and the store keeps", () => {
-    const storage = memory();
+  it("records a user routine as mine/<id>, which the validator accepts and the store keeps", async () => {
+    const [storage, idb] = [memory(), new IDBFactory()];
     const record = checkin(playedOf("daily-warm-up"), "comfortable", [sing(undefined, "a/scale", scale)], at) as CheckinRecord;
     expect(record.played).toBe("mine/daily-warm-up");
     expect(isCheckins([record])).toBe(true);
-    expect(addCheckin(record, storage)).toBe(true);
-    expect(loadCheckins(storage).map((entry) => entry.played)).toEqual(["mine/daily-warm-up"]);
+    expect(await addCheckin(record, storage, idb)).toBe(true);
+    expect((await loadCheckins(storage, idb)).map((entry) => entry.played)).toEqual(["mine/daily-warm-up"]);
   });
 
   it("is nothing when nothing was sung, so there is nothing to ask", () => {
@@ -169,9 +173,8 @@ describe("isCheckins", () => {
     expect(bad({ played: "favourites" })).toBe(true);
   });
 
-  it("holds at most MAX_CHECKINS records", () => {
-    expect(isCheckins(Array.from({ length: MAX_CHECKINS }, () => good))).toBe(true);
-    expect(isCheckins(Array.from({ length: MAX_CHECKINS + 1 }, () => good))).toBe(false);
+  it("has no bound on how many records it holds", () => {
+    expect(isCheckins(Array.from({ length: 5000 }, () => good))).toBe(true);
   });
 });
 
@@ -182,49 +185,160 @@ describe("the store", () => {
     rating: "easy",
     items: [{ id: "a/scale", tempo: 80, start: "C3", end: "G3", direction: "up", lowest: "C3", highest: "B3" }],
   });
+  /** A browser that has IndexedDB but refuses to open it, and one whose open request fails. */
+  const refusing: Factory = {
+    open: () => {
+      throw new DOMException("denied", "SecurityError");
+    },
+  };
+  const failing: Factory = {
+    open: () => {
+      const request = {} as IDBOpenDBRequest;
+      queueMicrotask(() => request.onerror?.call(request, new Event("error")));
+      return request;
+    },
+  };
 
-  it("adds each record after the ones stored", () => {
+  it("adds each record after the ones stored", async () => {
+    const [storage, idb] = [memory(), new IDBFactory()];
+    expect(await addCheckin(record(1), storage, idb)).toBe(true);
+    expect(await addCheckin(record(2), storage, idb)).toBe(true);
+    expect((await loadCheckins(storage, idb)).map((stored) => stored.at)).toEqual([record(1).at, record(2).at]);
+  });
+
+  it("keeps more than 500 records, all of them, oldest first", async () => {
+    const [storage, idb] = [memory(), new IDBFactory()];
+    await replaceAll(OBJECT_STORES.checkins, Array.from({ length: 600 }, (_, n) => record(n)), idb);
+    expect(await addCheckin(record(600), storage, idb)).toBe(true);
+    const stored = await loadCheckins(storage, idb);
+    expect(stored).toHaveLength(601);
+    expect(stored[0]).toEqual(record(0));
+    expect(stored[600]).toEqual(record(600));
+  });
+
+  it("does not throw or store when the browser refuses IndexedDB, and says so", async () => {
     const storage = memory();
-    expect(addCheckin(record(1), storage)).toBe(true);
-    expect(addCheckin(record(2), storage)).toBe(true);
-    expect(loadCheckins(storage).map((stored) => stored.at)).toEqual([record(1).at, record(2).at]);
+    for (const idb of [refusing, failing]) {
+      expect(await addCheckin(record(1), storage, idb)).toBe(false);
+      expect(await loadCheckins(storage, idb)).toEqual([]);
+    }
+    // No IndexedDB at all, as in an old browser: this test environment has none.
+    expect(await addCheckin(record(1), storage)).toBe(false);
+    expect(await loadCheckins(storage)).toEqual([]);
   });
 
-  it("keeps the last MAX_CHECKINS, dropping the oldest first", () => {
-    const storage = memory({ [KEYS.checkins]: JSON.stringify(Array.from({ length: MAX_CHECKINS }, (_, n) => record(n))) });
-    expect(addCheckin(record(MAX_CHECKINS), storage)).toBe(true);
-    const stored = loadCheckins(storage);
-    expect(stored).toHaveLength(MAX_CHECKINS);
-    expect(stored[0]).toEqual(record(1));
-    expect(stored[MAX_CHECKINS - 1]).toEqual(record(MAX_CHECKINS));
+  it("does not throw when localStorage cannot be read either", async () => {
+    const idb = new IDBFactory();
+    const blocked = {
+      getItem: () => {
+        throw new Error("storage is off");
+      },
+      removeItem: () => undefined,
+    };
+    expect(await addCheckin(record(1), blocked, idb)).toBe(true);
+    expect(await loadCheckins(blocked, idb)).toEqual([record(1)]);
   });
 
-  it("does not throw or store when the browser refuses the write, and says so", () => {
-    expect(addCheckin(record(1), memory({}, KEYS.checkins))).toBe(false);
-    expect(
-      addCheckin(record(1), {
-        getItem: () => {
-          throw new Error("storage is off");
-        },
-        setItem: () => undefined,
-      }),
-    ).toBe(false);
+  it("refuses a record the store could not read back, and leaves the list as it was", async () => {
+    const [storage, idb] = [memory(), new IDBFactory()];
+    await addCheckin(record(1), storage, idb);
+    expect(await addCheckin({ ...record(2), played: "morning_routine" }, storage, idb)).toBe(false);
+    expect(await loadCheckins(storage, idb)).toEqual([record(1)]);
   });
 
-  it("refuses a record the store could not read back, and leaves the list as it was", () => {
-    const storage = memory();
-    addCheckin(record(1), storage);
-    const stored = storage.map.get(KEYS.checkins);
-    expect(addCheckin({ ...record(2), played: "morning_routine" }, storage)).toBe(false);
-    expect(storage.map.get(KEYS.checkins)).toBe(stored);
-    expect(loadCheckins(storage)).toHaveLength(1);
+  it("reads only the records that are valid", async () => {
+    const [storage, idb] = [memory(), new IDBFactory()];
+    await replaceAll(OBJECT_STORES.checkins, [record(1), { ...record(2), rating: "fine" }, record(3)], idb);
+    expect((await loadCheckins(storage, idb)).map((stored) => stored.at)).toEqual([record(1).at, record(3).at]);
+  });
+});
+
+describe("the move from localStorage", () => {
+  const record = (n: number): CheckinRecord => ({
+    at: new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString(),
+    played: "a/scale",
+    rating: "easy",
+    items: [{ id: "a/scale", tempo: 80, start: "C3", end: "G3", direction: "up", lowest: "C3", highest: "B3" }],
+  });
+  const list = (count: number) => Array.from({ length: count }, (_, n) => record(n));
+  const legacy = (records: unknown) => memory({ [KEYS.checkins]: JSON.stringify(records) });
+
+  it("moves the records to IndexedDB, in order, and removes the key", async () => {
+    const [storage, idb] = [legacy(list(3)), new IDBFactory()];
+    await migrateCheckins(storage, idb);
+    expect(storage.map.has(KEYS.checkins)).toBe(false);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual(list(3));
   });
 
-  it("never overwrites what is stored but cannot be read", () => {
-    const garbage = memory({ [KEYS.checkins]: "{not json" });
-    expect(addCheckin(record(1), garbage)).toBe(false);
-    expect(garbage.map.get(KEYS.checkins)).toBe("{not json");
-    expect(loadCheckins(garbage)).toEqual([]);
-    expect(loadCheckins(memory())).toEqual([]);
+  it("happens when the history is first read or added to", async () => {
+    const [read, idbRead] = [legacy(list(2)), new IDBFactory()];
+    expect(await loadCheckins(read, idbRead)).toEqual(list(2));
+    expect(read.map.has(KEYS.checkins)).toBe(false);
+    const [added, idbAdded] = [legacy(list(2)), new IDBFactory()];
+    expect(await addCheckin(record(2), added, idbAdded)).toBe(true);
+    expect(await loadCheckins(added, idbAdded)).toEqual(list(3));
+    expect(added.map.has(KEYS.checkins)).toBe(false);
+  });
+
+  it("moves a history longer than the old cap whole", async () => {
+    const [storage, idb] = [legacy(list(500)), new IDBFactory()];
+    await migrateCheckins(storage, idb);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toHaveLength(500);
+  });
+
+  it("keeps the key when IndexedDB would not take the records, and moves them on a later load", async () => {
+    const storage = legacy(list(2));
+    await migrateCheckins(storage, {
+      open: () => {
+        throw new Error("blocked");
+      },
+    });
+    expect(JSON.parse(storage.map.get(KEYS.checkins) as string)).toEqual(list(2));
+    const idb = new IDBFactory();
+    await migrateCheckins(storage, idb);
+    expect(storage.map.has(KEYS.checkins)).toBe(false);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual(list(2));
+  });
+
+  it("leaves unreadable text where it is and does not move it", async () => {
+    const idb = new IDBFactory();
+    for (const raw of ["{not json", JSON.stringify({ not: "a list" }), JSON.stringify([record(1), { ...record(2), rating: "fine" }])]) {
+      const storage = memory({ [KEYS.checkins]: raw });
+      await migrateCheckins(storage, idb);
+      expect(storage.map.get(KEYS.checkins)).toBe(raw);
+      // New check-ins are still kept, beside it.
+      expect(await addCheckin(record(5), storage, idb)).toBe(true);
+      expect(storage.map.get(KEYS.checkins)).toBe(raw);
+    }
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual([record(5), record(5), record(5)]);
+  });
+
+  it("does nothing when nothing is stored", async () => {
+    const [storage, idb] = [memory(), new IDBFactory()];
+    await migrateCheckins(storage, idb);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual([]);
+  });
+
+  it("does not duplicate anything when it runs twice", async () => {
+    const [storage, idb] = [legacy(list(3)), new IDBFactory()];
+    await migrateCheckins(storage, idb);
+    storage.setItem(KEYS.checkins, JSON.stringify(list(3)));
+    await migrateCheckins(storage, idb);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual(list(3));
+    expect(storage.map.has(KEYS.checkins)).toBe(false);
+  });
+
+  it("does not duplicate anything when two tabs run it at once", async () => {
+    const [storage, idb] = [legacy(list(4)), new IDBFactory()];
+    await Promise.all([migrateCheckins(storage, idb), migrateCheckins(storage, idb), loadCheckins(storage, idb)]);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual(list(4));
+    expect(storage.map.has(KEYS.checkins)).toBe(false);
+  });
+
+  it("adds only what a run that stopped half way had not moved", async () => {
+    const [storage, idb] = [legacy(list(4)), new IDBFactory()];
+    await replaceAll(OBJECT_STORES.checkins, list(2), idb);
+    await migrateCheckins(storage, idb);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual(list(4));
   });
 });

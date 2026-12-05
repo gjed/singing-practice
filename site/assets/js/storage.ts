@@ -1,5 +1,7 @@
 import { parse, parseNote } from "@singing-practice/engine";
-import { isCheckins } from "./checkin";
+import { isCheckins, loadCheckins } from "./checkin";
+import { OBJECT_STORES, getAll, replaceAll } from "./db";
+import type { Factory } from "./db";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
@@ -14,10 +16,16 @@ export type { MyExercise };
  * tell whether what it holds is usable, and the backup file that carries all of it to another device.
  *
  * A store has a `name`, which is what the backup file calls it, and a `key`, which is where localStorage keeps it.
- * The file holds validated values under the names, never the keys or the stored text, so a later move of personal data
- * to IndexedDB (#115) changes this module and not the files people already have.
+ * The file holds validated values under the names, never the keys or the stored text, so the place a store is kept
+ * can change without changing the files people already have.
  *
- * A feature that keeps something new on the device adds its key to KEYS and one entry to STORES: favourites (#15)
+ * One store is not in STORES: the check-ins. They are too many for localStorage and live in the site's IndexedDB
+ * database (db.ts), one record each; `KEYS.checkins` is only the place older versions kept them, which `loadCheckins`
+ * moves (checkin.ts) and a restore clears. The backup carries them under the name `checkins` like the others, as one list,
+ * so files made before the move restore unchanged. The takes and backing tracks of Phase 7 will be more object stores of
+ * that database.
+ *
+ * A feature that keeps something small and new on the device adds its key to KEYS and one entry to STORES: favourites (#15)
  * and user routines (#161) did that. The backup, the restore and the tests all go through STORES, so a store listed there
  * is backed up and restored without anything else changing. Each reader keeps its own parsing next to the code that
  * uses it and takes its key from store-keys.ts, which has no imports: this module pulls in the engine's parser, and the
@@ -90,12 +98,14 @@ export const STORES: readonly Store[] = [
   jsonStore("range", KEYS.range, isRange),
   jsonStore("myExercises", KEYS.myExercises, isMyExercises),
   jsonStore("favourites", KEYS.favourites, isFavourites),
-  jsonStore("checkins", KEYS.checkins, isCheckins),
   jsonStore("routines", KEYS.routines, isRoutines),
 ];
 
 type Reader = Pick<Storage, "getItem">;
 type Keeper = Reader & Pick<Storage, "setItem" | "removeItem">;
+
+/** The name of the check-ins in a backup. They are kept in IndexedDB, not listed in STORES. */
+const CHECKINS = "checkins";
 
 /** The usable value a store holds, or `undefined` when nothing usable is stored or the storage cannot be read. */
 export function readStore(store: Store, context: Context = {}, storage?: Reader): unknown {
@@ -162,12 +172,14 @@ export interface Backup {
 }
 
 /** Every store that holds something usable, as a backup. What is not stored, or is unusable, is left out. */
-export function createBackup(now: Date = new Date(), storage?: Reader): Backup {
+export async function createBackup(now: Date = new Date(), storage?: Reader & Pick<Storage, "removeItem">, idb?: Factory): Promise<Backup> {
   const data: Record<string, unknown> = {};
   for (const store of STORES) {
     const value = readStore(store, {}, storage);
     if (value !== undefined) data[store.name] = value;
   }
+  const checkins = await loadCheckins(storage, idb);
+  if (checkins.length > 0) data[CHECKINS] = checkins;
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), data };
 }
 
@@ -202,13 +214,14 @@ export function checkBackup(text: string, context: Context = {}): Restore {
   if (version > BACKUP_VERSION) return { ok: false, error: "newer" };
   const data = file["data"];
   if (!isObject(data) || typeof file["exportedAt"] !== "string") return { ok: false, error: "malformed" };
+  const checks = [...STORES, { name: CHECKINS, check: isCheckins }];
   for (const name of Object.keys(data)) {
-    if (!STORES.some((store) => store.name === name)) return { ok: false, error: "unknown-key", name };
+    if (!checks.some((store) => store.name === name)) return { ok: false, error: "unknown-key", name };
   }
   // A value that is well formed and that only this build's languages or palettes refuse has gone stale, as an unknown
   // stored one does: it is dropped and the rest is restored. A value that is malformed refuses the file.
   const kept: Record<string, unknown> = {};
-  for (const store of STORES) {
+  for (const store of checks) {
     if (!Object.hasOwn(data, store.name)) continue;
     const value = data[store.name];
     if (store.check(value, context)) kept[store.name] = value;
@@ -218,37 +231,63 @@ export function checkBackup(text: string, context: Context = {}): Restore {
 }
 
 /**
- * Replaces everything stored with a checked backup: a store the file holds gets its value, one it lacks is cleared.
- * If the browser refuses a write, what was stored before is put back.
+ * Replaces everything stored with a checked backup: a store the file holds gets its value, one it lacks is cleared. The
+ * check-ins are replaced in IndexedDB and the key older versions kept them under is cleared, so they are not moved back
+ * on the next load. If the browser refuses a write, what was stored before is put back, in localStorage and in IndexedDB.
+ *
+ * A browser whose IndexedDB cannot be read has no history to replace, so a file without check-ins still restores there; one
+ * with check-ins is refused.
  */
-export function applyBackup(data: Record<string, unknown>, storage?: Keeper): Restore {
+export async function applyBackup(data: Record<string, unknown>, storage?: Keeper, idb?: Factory): Promise<Restore> {
   const target = storage ?? localStorage;
+  const keys = [...STORES.map((store) => store.key), KEYS.checkins];
+  let before: (readonly [string, string | null])[];
   try {
-    const before = STORES.map((store) => [store, target.getItem(store.key)] as const);
-    try {
-      for (const store of STORES) {
-        if (Object.hasOwn(data, store.name)) target.setItem(store.key, store.stringify(data[store.name]));
-        else target.removeItem(store.key);
-      }
-    } catch (error) {
-      for (const [store, raw] of before) {
-        try {
-          if (raw === null) target.removeItem(store.key);
-          else target.setItem(store.key, raw);
-        } catch {
-          // Nothing more can be done for this key.
-        }
-      }
-      throw error;
-    }
+    before = keys.map((key) => [key, target.getItem(key)] as const);
   } catch {
+    return { ok: false, error: "storage" };
+  }
+  const history = Object.hasOwn(data, CHECKINS) ? (data[CHECKINS] as unknown[]) : [];
+  let kept: unknown[] | undefined;
+  try {
+    kept = await getAll<unknown>(OBJECT_STORES.checkins, idb);
+  } catch {
+    if (history.length > 0) return { ok: false, error: "storage" };
+  }
+  let replaced = false;
+  try {
+    if (kept !== undefined && (kept.length > 0 || history.length > 0)) {
+      await replaceAll(OBJECT_STORES.checkins, history, idb);
+      replaced = true;
+    }
+    for (const store of STORES) {
+      if (Object.hasOwn(data, store.name)) target.setItem(store.key, store.stringify(data[store.name]));
+      else target.removeItem(store.key);
+    }
+    target.removeItem(KEYS.checkins);
+  } catch {
+    for (const [key, raw] of before) {
+      try {
+        if (raw === null) target.removeItem(key);
+        else target.setItem(key, raw);
+      } catch {
+        // Nothing more can be done for this key.
+      }
+    }
+    if (replaced && kept !== undefined) {
+      try {
+        await replaceAll(OBJECT_STORES.checkins, kept, idb);
+      } catch {
+        // Nothing more can be done for the history.
+      }
+    }
     return { ok: false, error: "storage" };
   }
   return { ok: true, data };
 }
 
 /** Checks backup text and, only when all of it is good, makes it what is stored. */
-export function restoreBackup(text: string, context: Context = {}, storage?: Keeper): Restore {
+export async function restoreBackup(text: string, context: Context = {}, storage?: Keeper, idb?: Factory): Promise<Restore> {
   const checked = checkBackup(text, context);
-  return checked.ok ? applyBackup(checked.data, storage) : checked;
+  return checked.ok ? applyBackup(checked.data, storage, idb) : checked;
 }
