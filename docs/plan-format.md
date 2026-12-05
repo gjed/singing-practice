@@ -50,7 +50,7 @@ Any other key is an error. A missing `title.it` or `description.it` is a warning
 The `session` is the template of one practice session, in the order sung. An item is written exactly like an item of a collection:
 
 - an exercise id, `warm-up/lip-trill`: the exercise at its own settings;
-- a map with an `id` and settings, `{ id: range/major-arpeggio, tempo: 88 }`: the exercise with those settings over its own `{defaults}`. The keys are the settings of the [Settings table](vex-format.md#settings) (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`) and the `{param}` names the exercise declares. `vex lint` checks each value against the exercise, so a `tempo: fast` or a parameter the exercise does not have is an error;
+- a map with an `id` and settings, `{ id: range/major-arpeggio, tempo: 88 }`: the exercise with those settings over its own `{defaults}`. The keys are the settings of the [Settings table](vex-format.md#settings) (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`) and the `{param}` names the exercise declares. `vex lint` checks each value against the exercise, so a `tempo: fast` or a parameter the exercise does not have is an error, and so is a `start` above the `end` the item ends up with (the player drops such a pair and runs at the singer's own range);
 - a pause, `pause: 20s`: a whole number of seconds. A pause carries nothing else.
 
 Every id must be an exercise of the library.
