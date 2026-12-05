@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
+import { addCheckin, isCheckins, loadCheckins } from "../assets/js/checkin";
+import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
 import { slugOf } from "../assets/js/files";
 import { LABELS_KEY } from "../assets/js/labels";
 import { SAVED_RANGE_KEY } from "../assets/js/layers";
@@ -22,6 +25,7 @@ import {
 } from "../assets/js/storage";
 import type { Store } from "../assets/js/storage";
 import { MODE_KEY, PALETTE_KEY } from "../assets/js/theme";
+import type { CheckinRecord } from "../assets/js/checkin";
 
 const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 
@@ -41,7 +45,7 @@ function memory(entries: Record<string, string> = {}, failOn?: string) {
 const SIREN = "{title: Siren}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 3 5 3 | 1:2 r:2\n";
 const FIFTHS = "{title: Fifths}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 5 1 | 5:2 r:2\n";
 
-const CHECKIN = {
+const CHECKIN: CheckinRecord = {
   at: "2026-03-01T10:20:30.000Z",
   played: "warm-up/siren",
   rating: "comfortable",
@@ -50,7 +54,16 @@ const CHECKIN = {
 
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
-/** A device with every store set. */
+/** A device with every store set, the check-ins in its IndexedDB. */
+const device = async () => {
+  const idb = new IDBFactory();
+  const storage = full();
+  await addCheckin(CHECKIN, storage, idb);
+  await addCheckin({ ...CHECKIN, at: "2026-03-02T10:20:30.000Z", rating: "easy" }, storage, idb);
+  return { storage, idb };
+};
+
+/** A device with every store set but the check-ins. */
 const full = () => {
   const storage = memory();
   const at = new Date("2026-03-01T10:00:00Z");
@@ -62,14 +75,15 @@ const full = () => {
   saveMyExercise(SIREN, at, storage, () => "one");
   saveMyExercise(FIFTHS, new Date("2026-03-02T10:00:00Z"), storage, () => "two");
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
-  storage.setItem(KEYS.checkins, JSON.stringify([CHECKIN]));
   storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
   return storage;
 };
 
 describe("the keys", () => {
   it("each has one store, with a name of its own", () => {
-    expect(STORES.map((store) => store.key).sort()).toEqual(Object.values(KEYS).sort());
+    // The check-ins are in IndexedDB; their key is only where older versions kept them.
+    expect([...STORES.map((store) => store.key), KEYS.checkins].sort()).toEqual(Object.values(KEYS).sort());
+    expect(STORES.map((store) => store.name)).not.toContain("checkins");
     expect(new Set(STORES.map((store) => store.name)).size).toBe(STORES.length);
     for (const key of Object.values(KEYS)) expect(key).toMatch(/^singing-practice\.[A-Za-z]+$/);
   });
@@ -105,7 +119,7 @@ describe("the keys", () => {
 });
 
 describe("the validators", () => {
-  const accepts = (name: string, value: unknown, context = {}) => storeOf(name).check(value, context);
+  const accepts = (name: string, value: unknown, context = {}) => (name === "checkins" ? isCheckins(value) : storeOf(name).check(value, context));
 
   it("accept the values the site writes", () => {
     expect(accepts("language", "en")).toBe(true);
@@ -188,11 +202,11 @@ describe("my exercises", () => {
     expect(loadMyExercises(storage)).toEqual([result.ok && result.exercise]);
   });
 
-  it("keeps an entry whose text no longer parses, and never overwrites a list it cannot read", () => {
+  it("keeps an entry whose text no longer parses, and never overwrites a list it cannot read", async () => {
     const stale = { id: "old", text: "{title: Broken\n", title: "Old", savedAt: "2026-01-01T00:00:00.000Z" };
     const storage = memory({ [KEYS.myExercises]: JSON.stringify([stale]) });
     expect(loadMyExercises(storage)).toEqual([stale]);
-    expect(createBackup(new Date(), storage).data["myExercises"]).toEqual([stale]);
+    expect((await createBackup(new Date(), storage, new IDBFactory())).data["myExercises"]).toEqual([stale]);
     expect(saveMyExercise(SIREN, new Date("2026-03-01T10:00:00Z"), storage, () => "new").ok).toBe(true);
     expect(loadMyExercises(storage).map((entry) => entry.id)).toEqual(["old", "new"]);
 
@@ -257,43 +271,91 @@ describe("my exercises", () => {
 });
 
 describe("a backup", () => {
-  it("names the format, the version, the time and each stored value under its store's name", () => {
-    const backup = createBackup(new Date("2026-05-06T07:08:09Z"), full());
+  it("names the format, the version, the time and each stored value under its store's name", async () => {
+    const { storage, idb } = await device();
+    const backup = await createBackup(new Date("2026-05-06T07:08:09Z"), storage, idb);
     expect(backup.format).toBe(BACKUP_FORMAT);
     expect(backup.version).toBe(BACKUP_VERSION);
     expect(backup.exportedAt).toBe("2026-05-06T07:08:09.000Z");
-    expect(Object.keys(backup.data).sort()).toEqual(STORES.map((store) => store.name).sort());
+    expect(Object.keys(backup.data).sort()).toEqual([...STORES.map((store) => store.name), "checkins"].sort());
     expect(backup.data["range"]).toEqual({ start: "A2", end: "E4" });
     expect(backup.data["mode"]).toBe("dark");
+    expect(backup.data["checkins"]).toEqual([CHECKIN, { ...CHECKIN, at: "2026-03-02T10:20:30.000Z", rating: "easy" }]);
     expect(JSON.stringify(backup)).not.toContain("singing-practice.");
   });
 
-  it("leaves out what is not stored or not usable", () => {
-    const backup = createBackup(new Date(), memory({ [KEYS.mode]: "dark", [KEYS.noteLabels]: "numbers", [KEYS.range]: "{" }));
+  it("leaves out what is not stored or not usable", async () => {
+    const backup = await createBackup(new Date(), memory({ [KEYS.mode]: "dark", [KEYS.noteLabels]: "numbers", [KEYS.range]: "{" }), new IDBFactory());
     expect(backup.data).toEqual({ mode: "dark" });
   });
 
-  it("restores to the same data on an empty device, through the file text", () => {
-    const source = full();
-    const file = JSON.stringify(createBackup(new Date(), source), null, 2);
-    const target = memory();
-    expect(restoreBackup(file, { languages: ["en", "it"], palettes: ["default"] }, target).ok).toBe(true);
-    expect(Object.fromEntries(target.map)).toEqual(Object.fromEntries(source.map));
-    expect(createBackup(new Date(0), target).data).toEqual(createBackup(new Date(0), source).data);
+  it("is made, with the rest, on a browser that has no IndexedDB", async () => {
+    const backup = await createBackup(new Date(), memory({ [KEYS.mode]: "dark" }));
+    expect(backup.data).toEqual({ mode: "dark" });
   });
 
-  it("restores a backup made before routines existed, with no routines", () => {
+  it("carries check-ins an older version left in localStorage, which it moves first", async () => {
+    const [storage, idb] = [memory({ [KEYS.checkins]: JSON.stringify([CHECKIN]) }), new IDBFactory()];
+    expect((await createBackup(new Date(), storage, idb)).data["checkins"]).toEqual([CHECKIN]);
+    expect(storage.map.has(KEYS.checkins)).toBe(false);
+  });
+
+  it("restores to the same data on an empty device, through the file text", async () => {
+    const source = await device();
+    const file = JSON.stringify(await createBackup(new Date(), source.storage, source.idb), null, 2);
+    const [target, idb] = [memory(), new IDBFactory()];
+    expect((await restoreBackup(file, { languages: ["en", "it"], palettes: ["default"] }, target, idb)).ok).toBe(true);
+    expect(Object.fromEntries(target.map)).toEqual(Object.fromEntries(source.storage.map));
+    expect(await loadCheckins(target, idb)).toEqual(await loadCheckins(source.storage, source.idb));
+    expect((await createBackup(new Date(0), target, idb)).data).toEqual((await createBackup(new Date(0), source.storage, source.idb)).data);
+  });
+
+  it("restores a file made before the check-ins moved, which holds the same list under the same name", async () => {
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", checkins: [CHECKIN] } });
+    const [target, idb] = [memory(), new IDBFactory()];
+    expect((await restoreBackup(file, {}, target, idb)).ok).toBe(true);
+    expect(await loadCheckins(target, idb)).toEqual([CHECKIN]);
+    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark" });
+  });
+
+  it("restores more than 500 check-ins", async () => {
+    const many = Array.from({ length: 800 }, (_, n) => ({ ...CHECKIN, at: new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString() }));
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { checkins: many } });
+    const [target, idb] = [memory(), new IDBFactory()];
+    expect((await restoreBackup(file, {}, target, idb)).ok).toBe(true);
+    expect(await loadCheckins(target, idb)).toEqual(many);
+  });
+
+  it("restores a backup made before routines existed, with no routines", async () => {
     const target = memory({ [KEYS.routines]: JSON.stringify([{ id: "r1", title: "Morning", items: [] }]) });
     const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", favourites: ["warm-up/siren"] } });
-    expect(restoreBackup(file, {}, target).ok).toBe(true);
+    expect((await restoreBackup(file, {}, target, new IDBFactory())).ok).toBe(true);
     expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.favourites]: JSON.stringify(["warm-up/siren"]) });
   });
 
-  it("replaces what is stored: a store the file lacks is cleared", () => {
-    const target = memory({ [KEYS.mode]: "light", [KEYS.palette]: "default", [KEYS.range]: JSON.stringify({ start: "C3", end: "C4" }) });
+  it("replaces what is stored: a store the file lacks is cleared, the check-ins too", async () => {
+    const { storage: target, idb } = await device();
+    target.setItem(KEYS.range, JSON.stringify({ start: "C3", end: "C4" }));
     const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark" } });
-    expect(restoreBackup(file, {}, target).ok).toBe(true);
+    expect((await restoreBackup(file, {}, target, idb)).ok).toBe(true);
     expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark" });
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual([]);
+  });
+
+  it("replaces the check-ins stored with the file's", async () => {
+    const { storage: target, idb } = await device();
+    const mine = { ...CHECKIN, at: "2026-04-04T04:04:04.000Z", played: "range/major-arpeggio" };
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { checkins: [mine] } });
+    expect((await restoreBackup(file, {}, target, idb)).ok).toBe(true);
+    expect(await loadCheckins(target, idb)).toEqual([mine]);
+  });
+
+  it("clears the key older versions kept check-ins under, so they are not moved back on the next load", async () => {
+    const [target, idb] = [memory({ [KEYS.checkins]: JSON.stringify([CHECKIN]) }), new IDBFactory()];
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark" } });
+    expect((await restoreBackup(file, {}, target, idb)).ok).toBe(true);
+    expect(target.map.has(KEYS.checkins)).toBe(false);
+    expect(await loadCheckins(target, idb)).toEqual([]);
   });
 });
 
@@ -302,58 +364,82 @@ describe("a restore", () => {
     JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: "2026-01-01T00:00:00Z", data, ...changes });
   const before = { [KEYS.mode]: "light", [KEYS.noteLabels]: "letters" };
 
-  const refused = (text: string, error: string, name?: string, context = {}) => {
-    const storage = memory(before);
-    const result = restoreBackup(text, context, storage);
+  const refused = async (text: string, error: string, name?: string, context = {}) => {
+    const [storage, idb] = [memory(before), new IDBFactory()];
+    await addCheckin(CHECKIN, storage, idb);
+    const result = await restoreBackup(text, context, storage, idb);
     expect(result).toEqual(name === undefined ? { ok: false, error } : { ok: false, error, name });
     expect(Object.fromEntries(storage.map)).toEqual(before);
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual([CHECKIN]);
   };
 
-  it("refuses text that is not JSON, and JSON that is not a backup, and changes nothing", () => {
-    refused("{ nope", "malformed");
-    refused("", "malformed");
-    refused("[1, 2]", "malformed");
-    refused("null", "malformed");
-    refused(file({ format: "something-else" }), "format");
-    refused(JSON.stringify({ mode: "dark" }), "format");
-    refused(file({ version: "1" }), "malformed");
-    refused(file({ version: 0 }), "malformed");
-    refused(file({ data: [] }), "malformed");
-    refused(file({ data: undefined }), "malformed");
-    refused(file({ exportedAt: undefined }), "malformed");
+  it("refuses text that is not JSON, and JSON that is not a backup, and changes nothing", async () => {
+    await refused("{ nope", "malformed");
+    await refused("", "malformed");
+    await refused("[1, 2]", "malformed");
+    await refused("null", "malformed");
+    await refused(file({ format: "something-else" }), "format");
+    await refused(JSON.stringify({ mode: "dark" }), "format");
+    await refused(file({ version: "1" }), "malformed");
+    await refused(file({ version: 0 }), "malformed");
+    await refused(file({ data: [] }), "malformed");
+    await refused(file({ data: undefined }), "malformed");
+    await refused(file({ exportedAt: undefined }), "malformed");
   });
 
-  it("refuses a file from a newer version, even when it holds nothing this version knows", () => {
-    refused(file({ version: BACKUP_VERSION + 1 }), "newer");
-    refused(file({ version: BACKUP_VERSION + 1 }, { mode: "dark", shinyNewThing: 1 }), "newer");
+  it("refuses a file from a newer version, even when it holds nothing this version knows", async () => {
+    await refused(file({ version: BACKUP_VERSION + 1 }), "newer");
+    await refused(file({ version: BACKUP_VERSION + 1 }, { mode: "dark", shinyNewThing: 1 }), "newer");
   });
 
-  it("refuses a file with a key no store has, naming it", () => {
-    refused(file({}, { mode: "dark", collections: [] }), "unknown-key", "collections");
-    refused(file({}, { "singing-practice.mode": "dark" }), "unknown-key", "singing-practice.mode");
+  it("refuses a file with a key no store has, naming it", async () => {
+    await refused(file({}, { mode: "dark", collections: [] }), "unknown-key", "collections");
+    await refused(file({}, { "singing-practice.mode": "dark" }), "unknown-key", "singing-practice.mode");
   });
 
-  it("refuses a value its store refuses, naming the store, even when the rest is good", () => {
-    refused(file({}, { mode: "dark", noteLabels: "numbers" }), "invalid", "noteLabels");
-    refused(file({}, { range: { start: "E4", end: "A2" } }), "invalid", "range");
-    refused(file({}, { myExercises: [{ id: "a", text: "{title: Broken\n", savedAt: "2026-01-01T00:00:00Z" }] }), "invalid", "myExercises");
-    refused(file({}, { palette: "Not A Palette!" }), "invalid", "palette", { palettes: ["default"] });
-    refused(file({}, { language: 3 }), "invalid", "language", { languages: ["en", "it"] });
+  it("refuses a value its store refuses, naming the store, even when the rest is good", async () => {
+    await refused(file({}, { mode: "dark", noteLabels: "numbers" }), "invalid", "noteLabels");
+    await refused(file({}, { range: { start: "E4", end: "A2" } }), "invalid", "range");
+    await refused(file({}, { myExercises: [{ id: "a", text: "{title: Broken\n", savedAt: "2026-01-01T00:00:00Z" }] }), "invalid", "myExercises");
+    await refused(file({}, { palette: "Not A Palette!" }), "invalid", "palette", { palettes: ["default"] });
+    await refused(file({}, { language: 3 }), "invalid", "language", { languages: ["en", "it"] });
+    await refused(file({}, { mode: "dark", checkins: [{ ...CHECKIN, rating: "fine" }] }), "invalid", "checkins");
+    await refused(file({}, { checkins: {} }), "invalid", "checkins");
   });
 
-  it("drops a well formed language or palette this build does not ship and restores the rest", () => {
+  it("drops a well formed language or palette this build does not ship and restores the rest", async () => {
     const storage = memory({ ...before, [KEYS.palette]: "default" });
     const data = { mode: "dark", palette: "neon", language: "de", noteLabels: "solfege" };
-    const result = restoreBackup(file({}, data), { palettes: ["default"], languages: ["en", "it"] }, storage);
+    const result = await restoreBackup(file({}, data), { palettes: ["default"], languages: ["en", "it"] }, storage, new IDBFactory());
     expect(result).toEqual({ ok: true, data: { mode: "dark", noteLabels: "solfege" } });
     expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.noteLabels]: "solfege" });
   });
 
-  it("puts back what was stored when the browser refuses a write part way", () => {
-    const storage = memory(before, KEYS.range);
-    const result = applyBackup({ mode: "dark", noteLabels: "solfege", range: { start: "A2", end: "E4" } }, storage);
+  it("puts back what was stored when the browser refuses a write part way, in localStorage and in IndexedDB", async () => {
+    const [storage, idb] = [memory(before, KEYS.range), new IDBFactory()];
+    storage.map.set(KEYS.checkins, JSON.stringify([CHECKIN]));
+    await replaceAll(OBJECT_STORES.checkins, [{ ...CHECKIN, played: "range/major-arpeggio" }], idb);
+    const result = await applyBackup({ mode: "dark", noteLabels: "solfege", range: { start: "A2", end: "E4" }, checkins: [CHECKIN, CHECKIN] }, storage, idb);
     expect(result).toEqual({ ok: false, error: "storage" });
+    expect(Object.fromEntries(storage.map)).toEqual({ ...before, [KEYS.checkins]: JSON.stringify([CHECKIN]) });
+    expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual([{ ...CHECKIN, played: "range/major-arpeggio" }]);
+  });
+
+  it("changes nothing when IndexedDB will not take the check-ins", async () => {
+    const storage = memory(before);
+    const refusing = {
+      open: () => {
+        throw new DOMException("denied", "SecurityError");
+      },
+    };
+    expect(await applyBackup({ mode: "dark", checkins: [CHECKIN] }, storage, refusing)).toEqual({ ok: false, error: "storage" });
     expect(Object.fromEntries(storage.map)).toEqual(before);
+  });
+
+  it("still restores a file with no check-ins on a browser that has no IndexedDB", async () => {
+    const storage = memory(before);
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(true);
+    expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
   });
 
   it("can be checked without writing", () => {

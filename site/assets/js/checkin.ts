@@ -1,5 +1,7 @@
 import { formatNote, parseNote } from "@singing-practice/engine";
 import type { Direction, Event, Settings } from "@singing-practice/engine";
+import { OBJECT_STORES, add, getAll, modify } from "./db";
+import type { Factory } from "./db";
 import { LIBRARY_ID } from "./submit";
 import { KEYS } from "./store-keys";
 
@@ -25,13 +27,6 @@ export type Rating = (typeof RATINGS)[number];
 
 /** The ratings at which a session counts as sung without strain: what the range history takes (#115). */
 export const COMFORTABLE_OR_EASIER: readonly Rating[] = ["easy", "comfortable"];
-
-/**
- * The most records the store keeps. SIMPLIFIED: localStorage holds a few MB for the whole origin, and a record is a few
- * hundred bytes, so the oldest records are dropped once there are more than this. The upgrade path is the move of the
- * personal data to IndexedDB in #115, which has room for the whole history.
- */
-export const MAX_CHECKINS = 500;
 
 /** The most items one record holds: a routine of this many exercises is far longer than any session. */
 export const MAX_ITEMS = 100;
@@ -160,35 +155,74 @@ function isRecord(value: unknown): value is CheckinRecord {
   );
 }
 
-/** Whether `value` is a list this store can hold: records of the shape above, oldest first, at most MAX_CHECKINS. */
-export const isCheckins = (value: unknown): value is CheckinRecord[] => Array.isArray(value) && value.length <= MAX_CHECKINS && value.every(isRecord);
+/** Whether `value` is a list this store can hold: records of the shape above, oldest first. */
+export const isCheckins = (value: unknown): value is CheckinRecord[] => Array.isArray(value) && value.every(isRecord);
 
-type Reader = Pick<Storage, "getItem">;
-type Keeper = Reader & Pick<Storage, "setItem">;
+/*
+ * The history lives in IndexedDB (db.ts), one record per entry, oldest first, with no bound on how many: a record is a few
+ * hundred bytes and a backup file is at most 8 MB. Before this, the list was one JSON text in localStorage under
+ * KEYS.checkins, and `migrateCheckins` moves it. Nothing here throws into the page: a browser that will not open or write
+ * IndexedDB reads as no history and reports a record as not kept.
+ */
 
-/** The stored records, oldest first; none when nothing usable is stored or the storage cannot be read. */
-export function loadCheckins(storage?: Reader): CheckinRecord[] {
+/** What the migration needs of localStorage: to read the old list and to remove it once it is moved. */
+type Legacy = Pick<Storage, "getItem" | "removeItem">;
+
+/**
+ * Moves the list that older versions kept in localStorage into IndexedDB, and removes it only after the write succeeded. A
+ * list that cannot be read is left as it is, and so is one that could not be moved. Safe to run again, and in two tabs at
+ * once: the write happens in one transaction that skips the records already there, so none is added twice.
+ */
+export async function migrateCheckins(storage?: Legacy, idb?: Factory): Promise<void> {
   try {
-    const raw = (storage ?? localStorage).getItem(KEYS.checkins);
-    const value: unknown = raw === null ? undefined : JSON.parse(raw);
-    return isCheckins(value) ? value : [];
+    const target = storage ?? localStorage;
+    const raw = target.getItem(KEYS.checkins);
+    if (raw === null) return;
+    const old: unknown = JSON.parse(raw);
+    if (!isCheckins(old)) return;
+    await modify<CheckinRecord>(
+      OBJECT_STORES.checkins,
+      (stored) => {
+        const present = new Map<string, number>();
+        for (const record of stored) {
+          const text = JSON.stringify(record);
+          present.set(text, (present.get(text) ?? 0) + 1);
+        }
+        const missing = old.filter((record) => {
+          const text = JSON.stringify(record);
+          const count = present.get(text) ?? 0;
+          if (count > 0) present.set(text, count - 1);
+          return count === 0;
+        });
+        return missing.length === 0 ? undefined : [...stored, ...missing];
+      },
+      idb,
+    );
+    target.removeItem(KEYS.checkins);
+  } catch {
+    // Left where it is: the next load tries again.
+  }
+}
+
+/** The stored records, oldest first; none when nothing usable is stored or IndexedDB cannot be read. */
+export async function loadCheckins(storage?: Legacy, idb?: Factory): Promise<CheckinRecord[]> {
+  await migrateCheckins(storage, idb);
+  try {
+    return (await getAll<unknown>(OBJECT_STORES.checkins, idb)).filter(isRecord);
   } catch {
     return [];
   }
 }
 
 /**
- * Adds `record` after the stored ones and drops the oldest beyond MAX_CHECKINS. What is stored but cannot be read is
- * never overwritten, a record that `isCheckins` refuses is not added, and a browser that will not store it is not an error to the page: the result says whether it was kept.
+ * Adds `record` after the stored ones. A record that `isCheckins` refuses is not added, and a browser that will not store
+ * it is not an error to the page: the result says whether it was kept.
  */
-export function addCheckin(record: CheckinRecord, storage?: Keeper): boolean {
-  const target = storage ?? localStorage;
+export async function addCheckin(record: CheckinRecord, storage?: Legacy, idb?: Factory): Promise<boolean> {
+  if (!isRecord(record)) return false;
+  await migrateCheckins(storage, idb);
   try {
-    const raw = target.getItem(KEYS.checkins);
-    const stored: unknown = raw === null ? [] : JSON.parse(raw);
-    // A record the store could not read back would make the whole list unreadable, so it is refused.
-    if (!isCheckins(stored) || !isCheckins([record])) return false;
-    target.setItem(KEYS.checkins, JSON.stringify([...stored, record].slice(-MAX_CHECKINS)));
+    await add(OBJECT_STORES.checkins, record, idb);
     return true;
   } catch {
     return false;

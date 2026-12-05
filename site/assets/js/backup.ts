@@ -1,11 +1,12 @@
 import { download } from "./files";
 import { t } from "./i18n";
+import { migrateCheckins } from "./checkin";
 import { applyBackup, checkBackup, createBackup } from "./storage";
 import type { Context, RestoreError } from "./storage";
 
 /*
  * Back up and restore, on the settings page. "Back up my data" downloads one JSON file of everything the site keeps
- * on this device (storage.ts). "Restore" reads such a file, checks every value of it, asks, and only then replaces
+ * on this device (storage.ts), the check-in history from IndexedDB included. "Restore" reads such a file, checks every value of it, asks, and only then replaces
  * what is stored and reloads; a file that fails any check is refused and nothing changes. Nothing in the file is
  * evaluated: it is parsed as JSON and each value is checked against its store.
  */
@@ -51,10 +52,10 @@ function start(section: HTMLElement): void {
 
   const show = (text: string): void => void (status.textContent = text);
 
-  backupButton.addEventListener("click", () => {
+  backupButton.addEventListener("click", async () => {
     const now = new Date();
     const name = `singing-practice-backup-${dateOf(now)}.json`;
-    download(name, `${JSON.stringify(createBackup(now), null, 2)}\n`, "application/json");
+    download(name, `${JSON.stringify(await createBackup(now), null, 2)}\n`, "application/json");
     show(t("backupDone", { name }));
   });
 
@@ -82,7 +83,7 @@ function start(section: HTMLElement): void {
       return;
     }
     if (!window.confirm(t("restoreConfirm"))) return;
-    const applied = applyBackup(checked.data);
+    const applied = await applyBackup(checked.data);
     if (!applied.ok) {
       show(t("restoreStorage"));
       return;
@@ -97,4 +98,7 @@ function start(section: HTMLElement): void {
 }
 
 const section = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-backup-section]");
-if (section) start(section);
+if (section) {
+  start(section);
+  void migrateCheckins();
+}

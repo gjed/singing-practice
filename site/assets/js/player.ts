@@ -2,7 +2,7 @@ import { createPlayer, expand, formatNote, hasRepetition, parse, toStrudelCode }
 import type { Event, Exercise, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import type { LabelMode } from "./labels";
-import { addCheckin, beginSung, checkin, hear, withTempo } from "./checkin";
+import { addCheckin, beginSung, checkin, hear, migrateCheckins, withTempo } from "./checkin";
 import type { Rating, Sung } from "./checkin";
 import { t } from "./i18n";
 import { loadFavourites } from "./favourites";
@@ -566,11 +566,14 @@ function start(page: HTMLElement): void {
     if (inside) playButton.focus();
   }
 
-  /** Stores the answer with the session and says so. A browser that will not store it is not told to the singer. */
-  function answer(rating: Rating, label: string): void {
+  /**
+   * Stores the answer with the session and says so once it is stored. A browser that will not store it is not told to the
+   * singer. The question closes at once, so a second click on a rating finds nothing to answer.
+   */
+  async function answer(rating: Rating, label: string): Promise<void> {
     const record = asked ? checkin(played, rating, asked.sung, asked.at) : undefined;
-    const stored = record !== undefined && addCheckin(record);
     closeCheckin();
+    const stored = record !== undefined && (await addCheckin(record));
     if (stored) queueStatus.replaceChildren(t("checkinSaved", { answer: label }));
   }
 
@@ -846,7 +849,9 @@ function start(page: HTMLElement): void {
   previousButton.addEventListener("click", () => step(-1));
   nextButton.addEventListener("click", () => step(1));
 
-  for (const button of ratingButtons) button.addEventListener("click", () => answer(button.dataset["rating"] as Rating, button.textContent ?? ""));
+  for (const button of ratingButtons) button.addEventListener("click", () => void answer(button.dataset["rating"] as Rating, button.textContent ?? ""));
+  // History kept by an older version moves to IndexedDB on the first page that opens it.
+  void migrateCheckins();
   checkinSkip.addEventListener("click", closeCheckin);
 
   document.addEventListener("keydown", (event) => {
