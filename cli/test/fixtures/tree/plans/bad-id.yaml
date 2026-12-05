@@ -1,0 +1,12 @@
+title: Bad id
+title.it: Id sbagliato
+sessionsPerWeek: 3
+session:
+  - range/clean
+  - range/missing
+  - id: warm-up/gone
+    tempo: 90
+    progress: { end: +1 }
+  - pause: 20s
+rules:
+  advance: easy

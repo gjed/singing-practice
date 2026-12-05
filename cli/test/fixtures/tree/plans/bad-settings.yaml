@@ -1,0 +1,13 @@
+title: Bad settings
+title.it: Impostazioni sbagliate
+sessionsPerWeek: 3
+session:
+  - id: range/param-labels
+    tempo: fast
+    scale: lydian
+    volume: 3
+    speed: 2
+    step: 2
+    count-in: [1bar]
+rules:
+  advance: easy

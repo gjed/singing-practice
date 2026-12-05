@@ -1,0 +1,7 @@
+title: Missing rules
+title.it: Regole mancanti
+sessionsPerWeek: 3
+session:
+  - range/clean
+rules:
+  hold: too-hard
