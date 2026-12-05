@@ -1,0 +1,18 @@
+title: Agility starter
+title.it: Agilità, i primi passi
+description: Five weeks of faster scales, step by step. Each week the scales run a little quicker.
+description.it: Cinque settimane di scale sempre più veloci, un passo alla volta. Ogni settimana le scale vanno un po' più svelte.
+weeks: 5
+sessionsPerWeek: 4
+session:
+  - warm-up/lip-trill
+  - id: agility/five-note-scale
+    tempo: 84
+    progress: { tempo: +8 }
+  - pause: 20s
+  - id: agility/nine-note-scale
+    tempo: 84
+    progress: { tempo: +10 }
+rules:
+  advance: [easy, comfortable]
+  hold: [a-bit-hard, too-hard]
