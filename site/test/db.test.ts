@@ -1,9 +1,9 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
-import { DB_NAME, DB_VERSION, OBJECT_STORES, add, getAll, modify, replaceAll } from "../assets/js/db";
+import { DB_NAME, DB_VERSION, OBJECT_STORES, add, get, getAll, getEntries, modify, remove, replaceAll, update } from "../assets/js/db";
 import type { Factory } from "../assets/js/db";
 
-const { checkins } = OBJECT_STORES;
+const { checkins, tracks } = OBJECT_STORES;
 
 /** Opens the database at `version` the way a build with fewer or more upgrade steps would, and lets `setup` fill it. */
 function openAt(idb: IDBFactory, version: number, setup: (db: IDBDatabase) => void = () => undefined): Promise<void> {
@@ -38,6 +38,28 @@ describe("the database", () => {
     await openAt(idb, 1, (db) => void db.createObjectStore(checkins, { autoIncrement: true }));
     await add(checkins, { n: 1 }, idb);
     expect(await getAll(checkins, idb)).toEqual([{ n: 1 }]);
+  });
+
+  it("takes a device on version 1, with its check-ins, to the current version with the check-ins intact and the tracks store present", async () => {
+    const idb = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const request = idb.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const store = request.result.createObjectStore(checkins, { autoIncrement: true });
+        store.add({ n: 1 });
+        store.add({ n: 2 });
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+    expect(DB_VERSION).toBeGreaterThan(1);
+
+    expect(await getAll(checkins, idb)).toEqual([{ n: 1 }, { n: 2 }]);
+    expect(await getAll(tracks, idb)).toEqual([]);
+    expect(await idb.databases()).toEqual([{ name: DB_NAME, version: DB_VERSION }]);
   });
 
   it("refuses to open a database made by a newer build, without throwing", async () => {
@@ -101,6 +123,79 @@ describe("the calls", () => {
   });
 });
 
+describe("the calls on one record", () => {
+  const light = (value: unknown): string | undefined => (typeof value === "object" && value !== null ? (value as { title?: string }).title : undefined);
+
+  it("add resolves with the key, and get reads the record back by it", async () => {
+    const idb = new IDBFactory();
+    const first = await add(tracks, { title: "a" }, idb);
+    const second = await add(tracks, { title: "b" }, idb);
+    expect(first).not.toEqual(second);
+    expect(await get(tracks, second, idb)).toEqual({ title: "b" });
+    expect(await get(tracks, 99, idb)).toBeUndefined();
+  });
+
+  it("getEntries lists the keys with what `light` keeps of each record, oldest first, and leaves out the records it refuses", async () => {
+    const idb = new IDBFactory();
+    const a = await add(tracks, { title: "a", big: "x".repeat(1000) }, idb);
+    await add(tracks, { nothing: true }, idb);
+    const c = await add(tracks, { title: "c" }, idb);
+    expect(await getEntries(tracks, light, idb)).toEqual([
+      { key: a, value: "a" },
+      { key: c, value: "c" },
+    ]);
+    expect(await getEntries(tracks, light, new IDBFactory())).toEqual([]);
+  });
+
+  it("update changes one record under the same key and touches no other", async () => {
+    const idb = new IDBFactory();
+    const a = await add(tracks, { title: "a" }, idb);
+    const b = await add(tracks, { title: "b" }, idb);
+    expect(await update<{ title: string }>(tracks, a, (current) => ({ ...current, title: "A" }), idb)).toBe(true);
+    expect(await get(tracks, a, idb)).toEqual({ title: "A" });
+    expect(await get(tracks, b, idb)).toEqual({ title: "b" });
+  });
+
+  it("update does not put back a record that is gone, and writes nothing when its change returns nothing or throws", async () => {
+    const idb = new IDBFactory();
+    const a = await add(tracks, { title: "a" }, idb);
+    await remove(tracks, a, idb);
+    expect(await update(tracks, a, () => ({ title: "back" }), idb)).toBe(false);
+    expect(await getEntries(tracks, light, idb)).toEqual([]);
+
+    const b = await add(tracks, { title: "b" }, idb);
+    expect(await update(tracks, b, () => undefined, idb)).toBe(false);
+    await expect(
+      update(
+        tracks,
+        b,
+        () => {
+          throw new Error("no");
+        },
+        idb,
+      ),
+    ).rejects.toBeInstanceOf(Error);
+    expect(await get(tracks, b, idb)).toEqual({ title: "b" });
+  });
+
+  it("remove deletes one record by its key and does not mind one that is not there", async () => {
+    const idb = new IDBFactory();
+    const a = await add(tracks, { title: "a" }, idb);
+    const b = await add(tracks, { title: "b" }, idb);
+    await remove(tracks, a, idb);
+    await remove(tracks, a, idb);
+    expect(await getEntries(tracks, light, idb)).toEqual([{ key: b, value: "b" }]);
+  });
+
+  it("keep the check-ins and the tracks apart", async () => {
+    const idb = new IDBFactory();
+    await add(checkins, { n: 1 }, idb);
+    await add(tracks, { title: "a" }, idb);
+    expect(await getAll(checkins, idb)).toEqual([{ n: 1 }]);
+    expect(await getAll(tracks, idb)).toEqual([{ title: "a" }]);
+  });
+});
+
 describe("a browser that refuses IndexedDB", () => {
   const refusing: Factory = {
     open: () => {
@@ -128,6 +223,10 @@ describe("a browser that refuses IndexedDB", () => {
       await expect(add(checkins, {}, idb)).rejects.toBeInstanceOf(Error);
       await expect(replaceAll(checkins, [], idb)).rejects.toBeInstanceOf(Error);
       await expect(modify(checkins, () => [], idb)).rejects.toBeInstanceOf(Error);
+      await expect(get(tracks, 1, idb)).rejects.toBeInstanceOf(Error);
+      await expect(getEntries(tracks, () => 1, idb)).rejects.toBeInstanceOf(Error);
+      await expect(update(tracks, 1, () => ({}), idb)).rejects.toBeInstanceOf(Error);
+      await expect(remove(tracks, 1, idb)).rejects.toBeInstanceOf(Error);
     }
   });
 
