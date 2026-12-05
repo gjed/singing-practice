@@ -28,7 +28,7 @@ rules:
 
 ## File and id
 
-`plans/<id>.yaml`, with a kebab-case `<id>`. The file name minus `.yaml` is the plan id. Plans are a separate namespace from collections, so a plan and a collection may share an id (`range-builder` is both).
+`plans/<id>.yaml`, with a kebab-case `<id>`. The file name minus `.yaml` is the plan id. Any other file directly in `plans/`, such as a `.yml`, is an error, so a plan is never left out of the site by its extension. Plans are a separate namespace from collections, so a plan and a collection may share an id (`range-builder` is both).
 
 ## Keys
 
