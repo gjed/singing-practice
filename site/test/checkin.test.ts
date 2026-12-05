@@ -202,6 +202,12 @@ describe("isCheckins", () => {
     expect(bad({ played: "favourites" })).toBe(true);
   });
 
+  it("accepts plan/<id> as what was played, and not a deeper path", () => {
+    expect(bad({ played: "plan/range-builder" })).toBe(true);
+    expect(bad({ played: "plan/range-builder/week-2" })).toBe(false);
+    expect(bad({ played: "plan/Range Builder" })).toBe(false);
+  });
+
   it("has no bound on how many records it holds", () => {
     expect(isCheckins(Array.from({ length: 5000 }, () => good))).toBe(true);
   });
