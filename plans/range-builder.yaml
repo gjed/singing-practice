@@ -1,0 +1,17 @@
+title: Range builder
+title.it: Estensione vocale
+description: Six weeks to a higher top note. Each week the main arpeggio reaches a semitone higher and runs 4 bpm faster.
+description.it: Sei settimane per raggiungere note più alte. Ogni settimana l'arpeggio principale arriva un semitono più in alto e va 4 bpm più veloce.
+weeks: 6
+sessionsPerWeek: 4
+session:
+  - warm-up/lip-trill
+  - warm-up/siren
+  - id: range/major-arpeggio
+    tempo: 88
+    progress: { end: +1, tempo: +4 }
+  - pause: 20s
+  - breath/long-tone
+rules:
+  advance: [easy, comfortable]
+  hold: too-hard

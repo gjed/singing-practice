@@ -1,0 +1,15 @@
+title: Daily warm-up habit
+title.it: L'abitudine del riscaldamento quotidiano
+description: About ten minutes a day, with no end date. The same easy session keeps your voice warm and your practice regular.
+description.it: Circa dieci minuti al giorno, senza scadenza. La stessa sessione leggera tiene la voce calda e la pratica regolare.
+sessionsPerWeek: 7
+session:
+  - warm-up/lip-trill
+  - warm-up/siren
+  - warm-up/hum-to-open
+  - range/major-arpeggio
+  - pause: 20s
+  - breath/long-tone
+rules:
+  advance: [easy, comfortable, a-bit-hard]
+  hold: too-hard
