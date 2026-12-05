@@ -315,6 +315,7 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
     "at": "2026-12-04T16:30:00.000Z",
     "played": "daily-warm-up",
     "rating": "comfortable",
+    "seconds": 312,
     "items": [
       { "id": "warm-up/siren", "tempo": 100, "start": "C3", "end": "A4", "direction": "up", "lowest": "C3", "highest": "A4" }
     ]
@@ -325,13 +326,23 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
   the routine id on a routine page, `mine/<id>` for a singer's own routine on
   `routines/mine/` (so it is never taken for a library routine of the same id)
   and `favourites` on the Favourites routine.
-  `rating` is `easy`, `comfortable`, `a-bit-hard` or `too-hard`. `items` has one
+  `rating` is `easy`, `comfortable`, `a-bit-hard` or `too-hard`. `seconds` is how
+  long the queue was sung, in whole seconds. `items` has one
   entry for each exercise that was sung, in queue order: the settings it was played
   with (the tempo as it was when the exercise last played, the range and the
   direction) and the lowest and highest note that actually sounded. The notes are
   the ones sung, not the configured range, so an exercise left half way records
   what was reached. The range history takes them
   at a rating of Comfortable or easier. An exercise that never sounded a note has no entry.
+
+  `seconds` is optional, and the check accepts a record with or without it (a
+  number from 0 to 86400, a day, when present). It is counted from the first note
+  of each run to where that run stops or ends, rests of a routine included, so
+  time spent stopped between two runs of one session is not in it. Records made
+  before it was kept have no `seconds`, and backups made before that restore
+  unchanged. The Progress page (see [shell.md](shell.md#progress)) counts such a
+  record as a session but leaves it out of the minutes per session and the total
+  time, instead of reading it as no time.
 
 - **The store.** The object store `checkins` of the site's IndexedDB database
   (`site/assets/js/db.ts`), one record each, oldest first, with no limit on how
