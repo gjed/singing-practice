@@ -38,7 +38,7 @@ see [shell.md](shell.md)), so nothing but the session is on screen:
 The panel shows From, To, Tempo, Direction and Step, with no disclosure to open.
 Under **More options** (a disclosure that keeps its open or closed state while a
 run plays and when the phone's sheet closes and opens) are the voice preset,
-count-in, cue, loop and one control for each `{param}` the exercise declares: a
+count-in, Flip, cue, loop and one control for each `{param}` the exercise declares: a
 native dropdown for a list, a native slider for a range. The controls keep their ids and `data-setting` attributes, so the layers, the URL and the keyboard work the same whether More options is open or not.
 
 - **Direction** is a row of chip buttons: the one in use is `aria-pressed`, and
@@ -60,6 +60,15 @@ native dropdown for a list, a native slider for a range. The controls keep their
   or press Enter. A value that does not fit the syntax, or that would put start
   above end, is ignored: the field goes back to the value in use and a line
   under the panel says so.
+
+- **Flip** (`flip` in the layers) is an Off and On pair of chip buttons, like Direction: the one
+  in use is `aria-pressed`, and Tab, Space and Enter work on them as on any button. With On each
+  repetition plays upside down inside its own range, so `1 2 1` is `2 1 2` from every root, with the
+  same roots and the same run length (see [Flip](vex-format.md#flip)). The pattern view and the
+  starting-note ladder follow it, the cue is not flipped, and the editor's preview has the same
+  control. Flip is off unless the exercise's `{defaults}`, a collection item or the address turn it on.
+  The collapsed sheet's line does not show it. The library's tiles draw the exercise as written, so
+  a tile changes only for an exercise whose own `{defaults}` set `flip=on`.
 
 - **Voice preset** fills start and end together. It shows a voice only while
   the range is exactly that voice's range.
@@ -245,7 +254,7 @@ trimmed.
 - **Adding from the player.** An exercise page has **Add to a routine** in its
   settings. It saves the exercise being shown as the last item of a routine the
   singer picks, or of a new one they name there, with the settings the panel holds
-  now: the tempo, the start and the end, the direction, the step and the exercise's
+  now: the tempo, the start and the end, the direction, the step, flip and the exercise's
   own `{param}` values. Only the ones away from what the exercise plays with when
   nothing but the saved range is set are kept, so an exercise left as it is has no
   settings and still follows My range. The count-in, the cue and Loop
@@ -344,10 +353,10 @@ The query string is the URL layer, for example:
 /range/major-arpeggio/?tempo=90&start=A2&scale=minor
 ```
 
-- Any setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`,
+- Any setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`,
   `cue`, `count-in`, `loop`) and any parameter the exercise declares can be a key. The
   values use the syntax of the Settings table: `step=%2B2`, `count-in=2bar`,
-  `cue=off`, `loop=1`. A `+` in a query string means a space, so a bare `step=+2` is read
+  `flip=on`, `cue=off`, `loop=1`. A `+` in a query string means a space, so a bare `step=+2` is read
   as `+2` for that one setting.
 - Unknown keys and values that do not fit are ignored. Nothing from the URL is
   evaluated, and raw Strudel is never accepted from it.
