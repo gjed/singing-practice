@@ -1,6 +1,6 @@
 /*
  * The site's IndexedDB database, with no DOM apart from `indexedDB`. One database holds what is too big or too many
- * for localStorage: today the check-in history, later the takes and the backing tracks (#116). A thing that needs a
+ * for localStorage: the check-in history and the Studio's backing tracks (#116), later its takes. A thing that needs a
  * place there adds its object store name to OBJECT_STORES and one step to UPGRADES; the version is the number of steps,
  * and the browser runs the steps a device has not seen when the database opens.
  *
@@ -11,12 +11,19 @@
 
 export const DB_NAME = "singing-practice";
 
-/** The object stores, by what they hold. Each one lists its records oldest first, in the order they were added. */
-export const OBJECT_STORES = { checkins: "checkins" } as const;
+/**
+ * The object stores, by what they hold. Each one lists its records oldest first, in the order they were added. The
+ * check-ins are read and written as a whole list; `tracks` holds audio blobs, so it is read and written one record at a
+ * time, by the key `add` returns (`getEntries`, `get`, `update`, `remove`), never through `modify` or `replaceAll`.
+ */
+export const OBJECT_STORES = { checkins: "checkins", tracks: "tracks" } as const;
 export type ObjectStore = (typeof OBJECT_STORES)[keyof typeof OBJECT_STORES];
 
 /** Step `n` takes a database at version `n` to `n + 1`. Steps are only ever added at the end. */
-const UPGRADES: readonly ((db: IDBDatabase) => void)[] = [(db) => void db.createObjectStore(OBJECT_STORES.checkins, { autoIncrement: true })];
+const UPGRADES: readonly ((db: IDBDatabase) => void)[] = [
+  (db) => void db.createObjectStore(OBJECT_STORES.checkins, { autoIncrement: true }),
+  (db) => void db.createObjectStore(OBJECT_STORES.tracks, { autoIncrement: true }),
+];
 
 export const DB_VERSION = UPGRADES.length;
 
@@ -82,9 +89,67 @@ export const getAll = <T>(store: ObjectStore, idb?: Factory): Promise<T[]> =>
     request.onsuccess = () => finish(request.result as T[]);
   });
 
-/** Adds `value` after the records of `store`. */
-export const add = (store: ObjectStore, value: unknown, idb?: Factory): Promise<void> =>
-  inTransaction<void>(store, "readwrite", idb, (objects) => void objects.add(value));
+/** Adds `value` after the records of `store`, and resolves with the key it was stored under. */
+export const add = (store: ObjectStore, value: unknown, idb?: Factory): Promise<IDBValidKey> =>
+  inTransaction<IDBValidKey>(store, "readwrite", idb, (objects, finish) => {
+    const request = objects.add(value);
+    request.onsuccess = () => finish(request.result);
+  });
+
+/** A record of a store with its key. */
+export interface Entry<T> {
+  key: IDBValidKey;
+  value: T;
+}
+
+/**
+ * The records of `store` with their keys, oldest first, each cut down by `light` as soon as it is read, so a list of
+ * records that hold blobs keeps only the fields `light` returns and not the blobs. A `light` that returns `undefined`
+ * leaves its record out of the list.
+ */
+export const getEntries = <T>(store: ObjectStore, light: (value: unknown) => T | undefined, idb?: Factory): Promise<Entry<T>[]> =>
+  inTransaction<Entry<T>[]>(store, "readonly", idb, (objects, finish) => {
+    const entries: Entry<T>[] = [];
+    finish(entries);
+    const request = objects.openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      const value = light(cursor.value);
+      if (value !== undefined) entries.push({ key: cursor.key, value });
+      cursor.continue();
+    };
+  });
+
+/** The record stored under `key`, or `undefined` when there is none. */
+export const get = <T>(store: ObjectStore, key: IDBValidKey, idb?: Factory): Promise<T | undefined> =>
+  inTransaction<T | undefined>(store, "readonly", idb, (objects, finish) => {
+    const request = objects.get(key);
+    request.onsuccess = () => finish(request.result as T | undefined);
+  });
+
+/**
+ * Hands the record stored under `key` to `change` and, when it returns a record, stores that under the same key, in one
+ * transaction: nothing else of the store is touched. Resolves with whether a record was written: `false` when there is no
+ * record under `key` (it was removed meanwhile; it is not put back) or `change` returns nothing. If `change` throws,
+ * nothing is written.
+ */
+export const update = <T>(store: ObjectStore, key: IDBValidKey, change: (current: T) => T | undefined, idb?: Factory): Promise<boolean> =>
+  inTransaction<boolean>(store, "readwrite", idb, (objects, finish) => {
+    finish(false);
+    const request = objects.get(key);
+    request.onsuccess = () => {
+      if (request.result === undefined) return;
+      const next = change(request.result as T);
+      if (next === undefined) return;
+      objects.put(next, key);
+      finish(true);
+    };
+  });
+
+/** Removes the record stored under `key`. Removing one that is not there is not an error. */
+export const remove = (store: ObjectStore, key: IDBValidKey, idb?: Factory): Promise<void> =>
+  inTransaction<void>(store, "readwrite", idb, (objects) => void objects.delete(key));
 
 /**
  * Reads the records of `store`, hands them to `change` and, when it returns a list, makes that list what the store holds,
