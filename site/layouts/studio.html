@@ -1,4 +1,4 @@
-{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts). The page carries no data: the list and the player are drawn in the browser from what the device holds. */ -}}
+{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts). The page carries no data: the list, the player and the storage figures are drawn in the browser from what the device holds. */ -}}
 {{ define "main" }}
   <div class="page">
     <article class="studio-page" data-studio>
@@ -51,6 +51,13 @@
           </form>
         </section>
       </div>
+
+      <section class="studio-card" aria-labelledby="studio-storage-title" data-storage>
+        <h2 id="studio-storage-title" class="section-label">{{ i18n "studioStorage" }}</h2>
+        <p data-space-tracks></p>
+        <p class="hint" data-space-quota></p>
+        <p class="hint" data-persist></p>
+      </section>
     </article>
   </div>
   {{ with resources.Get "js/studio-page.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}

@@ -1241,3 +1241,30 @@ other = "Non è stato possibile leggere le basi presenti su questo dispositivo."
 
 [studioUnsupported]
 other = "Questo browser non può conservare file sul dispositivo, quindi lo Studio non può salvare le basi. Prova con una versione recente di Firefox, Chrome, Safari o Edge, in una finestra normale e non privata."
+
+[studioStorage]
+other = "Spazio"
+
+[studioSpaceTracks]
+other = "Basi su questo dispositivo: {size}."
+
+[studioSpaceQuota]
+other = "Questo browser concede al sito {quota} in tutto; ne sono in uso {usage}."
+
+[studioSpaceUnknown]
+other = "Questo browser non dice quanto spazio può usare il sito, perciò lo Studio non può avvisarti prima che finisca."
+
+[studioPersistYes]
+other = "Il browser ha accettato di conservare le tue basi finché non le elimini."
+
+[studioPersistNo]
+other = "Se il dispositivo resta a corto di spazio, il browser potrebbe cancellare le tue basi. Quando aggiungi la prima, gli chiediamo di non farlo."
+
+[studioPersistDenied]
+other = "Il browser non ha accettato di conservare le tue basi, quindi potrebbe cancellarle se il dispositivo resta a corto di spazio. Tieni da parte i file originali."
+
+[studioPersistUnavailable]
+other = "Questo browser non può garantire di conservare le tue basi: tieni da parte i file originali."
+
+[studioQuotaWarn]
+other = "Aggiungere «{name}» farebbe superare al sito la soglia di avviso ({percent}%) dello spazio concesso dal browser: sarebbero in uso {usage} su {quota}. Aggiungerla comunque?"
