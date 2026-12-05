@@ -102,7 +102,7 @@ describe("checkin", () => {
       at: "2026-12-04T16:30:00.000Z",
       played: "warm-up/siren",
       rating: "comfortable",
-      items: [{ id: "warm-up/siren", tempo: 100, start: "C3", end: "C4", direction: "up", lowest: "C3", highest: "C4" }],
+      items: [{ id: "warm-up/siren", tempo: 100, start: "C3", end: "C4", direction: "up-down", lowest: "C3", highest: "C4" }],
     });
     expect(isCheckins([record])).toBe(true);
   });

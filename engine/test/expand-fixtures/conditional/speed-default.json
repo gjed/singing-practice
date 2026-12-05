@@ -4,7 +4,7 @@
     "end": 52,
     "tempo": 100,
     "step": 1,
-    "direction": "up",
+    "direction": "up-down",
     "cue": false,
     "countIn": 0,
     "params": {

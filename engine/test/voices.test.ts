@@ -41,7 +41,7 @@ describe("defaultSettings", () => {
       end: midi("C4"),
       tempo: 100,
       step: 1,
-      direction: "up",
+      direction: "up-down",
       cue: true,
       countIn: 1,
     });

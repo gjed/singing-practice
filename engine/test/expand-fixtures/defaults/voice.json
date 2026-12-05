@@ -4,7 +4,7 @@
     "end": 67,
     "tempo": 100,
     "step": 3,
-    "direction": "up",
+    "direction": "up-down",
     "cue": true,
     "countIn": 0,
     "params": {}
@@ -149,6 +149,118 @@
       "repetition": 4,
       "root": 59,
       "midi": 66
+    },
+    {
+      "kind": "chord",
+      "time": 15,
+      "duration": 1,
+      "midi": [
+        56,
+        60,
+        63
+      ],
+      "repetition": 5,
+      "root": 56
+    },
+    {
+      "kind": "note",
+      "time": 16,
+      "duration": 1,
+      "repetition": 5,
+      "root": 56,
+      "midi": 56
+    },
+    {
+      "kind": "note",
+      "time": 17,
+      "duration": 1,
+      "repetition": 5,
+      "root": 56,
+      "midi": 63
+    },
+    {
+      "kind": "chord",
+      "time": 18,
+      "duration": 1,
+      "midi": [
+        53,
+        57,
+        60
+      ],
+      "repetition": 6,
+      "root": 53
+    },
+    {
+      "kind": "note",
+      "time": 19,
+      "duration": 1,
+      "repetition": 6,
+      "root": 53,
+      "midi": 53
+    },
+    {
+      "kind": "note",
+      "time": 20,
+      "duration": 1,
+      "repetition": 6,
+      "root": 53,
+      "midi": 60
+    },
+    {
+      "kind": "chord",
+      "time": 21,
+      "duration": 1,
+      "midi": [
+        50,
+        54,
+        57
+      ],
+      "repetition": 7,
+      "root": 50
+    },
+    {
+      "kind": "note",
+      "time": 22,
+      "duration": 1,
+      "repetition": 7,
+      "root": 50,
+      "midi": 50
+    },
+    {
+      "kind": "note",
+      "time": 23,
+      "duration": 1,
+      "repetition": 7,
+      "root": 50,
+      "midi": 57
+    },
+    {
+      "kind": "chord",
+      "time": 24,
+      "duration": 1,
+      "midi": [
+        47,
+        51,
+        54
+      ],
+      "repetition": 8,
+      "root": 47
+    },
+    {
+      "kind": "note",
+      "time": 25,
+      "duration": 1,
+      "repetition": 8,
+      "root": 47,
+      "midi": 47
+    },
+    {
+      "kind": "note",
+      "time": 26,
+      "duration": 1,
+      "repetition": 8,
+      "root": 47,
+      "midi": 54
     }
   ]
 }

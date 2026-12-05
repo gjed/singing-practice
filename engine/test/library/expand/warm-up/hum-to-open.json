@@ -4,7 +4,7 @@
     "end": 67,
     "tempo": 80,
     "step": 2,
-    "direction": "up",
+    "direction": "up-down",
     "cue": true,
     "countIn": 1,
     "params": {}
@@ -448,6 +448,384 @@
       "repetition": 9,
       "root": 66,
       "midi": 66,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 104,
+      "duration": 2,
+      "midi": [
+        64,
+        68,
+        71
+      ],
+      "repetition": 10,
+      "root": 64
+    },
+    {
+      "kind": "chord",
+      "time": 106,
+      "duration": 8,
+      "repetition": 10,
+      "root": 64,
+      "midi": [
+        64,
+        68,
+        71
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 106,
+      "duration": 2,
+      "repetition": 10,
+      "root": 64,
+      "midi": 64,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 108,
+      "duration": 2,
+      "repetition": 10,
+      "root": 64,
+      "midi": 64,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 114,
+      "duration": 2,
+      "midi": [
+        62,
+        66,
+        69
+      ],
+      "repetition": 11,
+      "root": 62
+    },
+    {
+      "kind": "chord",
+      "time": 116,
+      "duration": 8,
+      "repetition": 11,
+      "root": 62,
+      "midi": [
+        62,
+        66,
+        69
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 116,
+      "duration": 2,
+      "repetition": 11,
+      "root": 62,
+      "midi": 62,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 118,
+      "duration": 2,
+      "repetition": 11,
+      "root": 62,
+      "midi": 62,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 124,
+      "duration": 2,
+      "midi": [
+        60,
+        64,
+        67
+      ],
+      "repetition": 12,
+      "root": 60
+    },
+    {
+      "kind": "chord",
+      "time": 126,
+      "duration": 8,
+      "repetition": 12,
+      "root": 60,
+      "midi": [
+        60,
+        64,
+        67
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 126,
+      "duration": 2,
+      "repetition": 12,
+      "root": 60,
+      "midi": 60,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 128,
+      "duration": 2,
+      "repetition": 12,
+      "root": 60,
+      "midi": 60,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 134,
+      "duration": 2,
+      "midi": [
+        58,
+        62,
+        65
+      ],
+      "repetition": 13,
+      "root": 58
+    },
+    {
+      "kind": "chord",
+      "time": 136,
+      "duration": 8,
+      "repetition": 13,
+      "root": 58,
+      "midi": [
+        58,
+        62,
+        65
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 136,
+      "duration": 2,
+      "repetition": 13,
+      "root": 58,
+      "midi": 58,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 138,
+      "duration": 2,
+      "repetition": 13,
+      "root": 58,
+      "midi": 58,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 144,
+      "duration": 2,
+      "midi": [
+        56,
+        60,
+        63
+      ],
+      "repetition": 14,
+      "root": 56
+    },
+    {
+      "kind": "chord",
+      "time": 146,
+      "duration": 8,
+      "repetition": 14,
+      "root": 56,
+      "midi": [
+        56,
+        60,
+        63
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 146,
+      "duration": 2,
+      "repetition": 14,
+      "root": 56,
+      "midi": 56,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 148,
+      "duration": 2,
+      "repetition": 14,
+      "root": 56,
+      "midi": 56,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 154,
+      "duration": 2,
+      "midi": [
+        54,
+        58,
+        61
+      ],
+      "repetition": 15,
+      "root": 54
+    },
+    {
+      "kind": "chord",
+      "time": 156,
+      "duration": 8,
+      "repetition": 15,
+      "root": 54,
+      "midi": [
+        54,
+        58,
+        61
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 156,
+      "duration": 2,
+      "repetition": 15,
+      "root": 54,
+      "midi": 54,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 158,
+      "duration": 2,
+      "repetition": 15,
+      "root": 54,
+      "midi": 54,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 164,
+      "duration": 2,
+      "midi": [
+        52,
+        56,
+        59
+      ],
+      "repetition": 16,
+      "root": 52
+    },
+    {
+      "kind": "chord",
+      "time": 166,
+      "duration": 8,
+      "repetition": 16,
+      "root": 52,
+      "midi": [
+        52,
+        56,
+        59
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 166,
+      "duration": 2,
+      "repetition": 16,
+      "root": 52,
+      "midi": 52,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 168,
+      "duration": 2,
+      "repetition": 16,
+      "root": 52,
+      "midi": 52,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 174,
+      "duration": 2,
+      "midi": [
+        50,
+        54,
+        57
+      ],
+      "repetition": 17,
+      "root": 50
+    },
+    {
+      "kind": "chord",
+      "time": 176,
+      "duration": 8,
+      "repetition": 17,
+      "root": 50,
+      "midi": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 176,
+      "duration": 2,
+      "repetition": 17,
+      "root": 50,
+      "midi": 50,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 178,
+      "duration": 2,
+      "repetition": 17,
+      "root": 50,
+      "midi": 50,
+      "syllable": "ah"
+    },
+    {
+      "kind": "chord",
+      "time": 184,
+      "duration": 2,
+      "midi": [
+        48,
+        52,
+        55
+      ],
+      "repetition": 18,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 186,
+      "duration": 8,
+      "repetition": 18,
+      "root": 48,
+      "midi": [
+        48,
+        52,
+        55
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 186,
+      "duration": 2,
+      "repetition": 18,
+      "root": 48,
+      "midi": 48,
+      "syllable": "mm"
+    },
+    {
+      "kind": "note",
+      "time": 188,
+      "duration": 2,
+      "repetition": 18,
+      "root": 48,
+      "midi": 48,
       "syllable": "ah"
     }
   ]

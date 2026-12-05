@@ -4,7 +4,7 @@
     "end": 64,
     "tempo": 100,
     "step": 2,
-    "direction": "up",
+    "direction": "up-down",
     "cue": false,
     "countIn": 0,
     "params": {
@@ -132,6 +132,86 @@
       "repetition": 2,
       "root": 52,
       "midi": 47
+    },
+    {
+      "kind": "note",
+      "time": 18,
+      "duration": 1,
+      "repetition": 3,
+      "root": 50,
+      "midi": 50
+    },
+    {
+      "kind": "note",
+      "time": 19,
+      "duration": 1,
+      "repetition": 3,
+      "root": 50,
+      "midi": 52
+    },
+    {
+      "kind": "note",
+      "time": 20,
+      "duration": 1,
+      "repetition": 3,
+      "root": 50,
+      "midi": 57
+    },
+    {
+      "kind": "note",
+      "time": 21,
+      "duration": 2,
+      "repetition": 3,
+      "root": 50,
+      "midi": 62
+    },
+    {
+      "kind": "note",
+      "time": 23,
+      "duration": 1,
+      "repetition": 3,
+      "root": 50,
+      "midi": 45
+    },
+    {
+      "kind": "note",
+      "time": 24,
+      "duration": 1,
+      "repetition": 4,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 25,
+      "duration": 1,
+      "repetition": 4,
+      "root": 48,
+      "midi": 50
+    },
+    {
+      "kind": "note",
+      "time": 26,
+      "duration": 1,
+      "repetition": 4,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 27,
+      "duration": 2,
+      "repetition": 4,
+      "root": 48,
+      "midi": 60
+    },
+    {
+      "kind": "note",
+      "time": 29,
+      "duration": 1,
+      "repetition": 4,
+      "root": 48,
+      "midi": 43
     }
   ]
 }

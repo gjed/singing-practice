@@ -5,10 +5,10 @@ import { defaultSettings, expand, hasRepetition, resolveSettings } from "../src/
 import type { Event, Settings } from "../src/index.js";
 import { exerciseOf, withHeader } from "./parse-helpers.js";
 
-/** Settings with no count-in and no cue, so a test sees the pattern only unless it asks for more. */
+/** Settings that climb, with no count-in and no cue, so a test sees the pattern only unless it asks for more. */
 const run = (source: string, overrides: Partial<Settings> = {}): Event[] => {
   const exercise = exerciseOf(source);
-  return expand(exercise, { ...defaultSettings(exercise), cue: false, countIn: 0, ...overrides });
+  return expand(exercise, { ...defaultSettings(exercise), direction: "up", cue: false, countIn: 0, ...overrides });
 };
 
 const body = (pattern: string, extra = "") => withHeader(`${pattern}\n`, extra);
@@ -77,6 +77,12 @@ describe("expand, roots", () => {
     expect(at("down")).toEqual([54, 52, 50, 48]);
     expect(at("up-down")).toEqual([48, 50, 52, 54, 52, 50, 48]);
     expect(at("down-up")).toEqual([54, 52, 50, 48, 50, 52, 54]);
+  });
+
+  it("runs up and then down, without repeating the top root, when nothing sets the direction", () => {
+    const exercise = exerciseOf(body("1 5"));
+    const roots = rootsOf(expand(exercise, { ...defaultSettings(exercise), start: 48, end: 62, step: 2, cue: false, countIn: 0 }));
+    expect(roots).toEqual([48, 50, 52, 54, 52, 50, 48]);
   });
 
   it("runs a single root once in every direction", () => {

@@ -4,7 +4,7 @@
     "end": 67,
     "tempo": 90,
     "step": 2,
-    "direction": "up",
+    "direction": "up-down",
     "cue": true,
     "countIn": 1,
     "params": {}
@@ -649,6 +649,558 @@
       "repetition": 8,
       "root": 64,
       "midi": 64,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 94,
+      "duration": 2,
+      "midi": [
+        62,
+        66,
+        69
+      ],
+      "repetition": 9,
+      "root": 62
+    },
+    {
+      "kind": "chord",
+      "time": 96,
+      "duration": 8,
+      "repetition": 9,
+      "root": 62,
+      "midi": [
+        62,
+        66,
+        69
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 96,
+      "duration": 1,
+      "repetition": 9,
+      "root": 62,
+      "midi": 62,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 97,
+      "duration": 1,
+      "repetition": 9,
+      "root": 62,
+      "midi": 63,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 98,
+      "duration": 1,
+      "repetition": 9,
+      "root": 62,
+      "midi": 64,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 99,
+      "duration": 1,
+      "repetition": 9,
+      "root": 62,
+      "midi": 63,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 100,
+      "duration": 2,
+      "repetition": 9,
+      "root": 62,
+      "midi": 62,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 104,
+      "duration": 2,
+      "midi": [
+        60,
+        64,
+        67
+      ],
+      "repetition": 10,
+      "root": 60
+    },
+    {
+      "kind": "chord",
+      "time": 106,
+      "duration": 8,
+      "repetition": 10,
+      "root": 60,
+      "midi": [
+        60,
+        64,
+        67
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 106,
+      "duration": 1,
+      "repetition": 10,
+      "root": 60,
+      "midi": 60,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 107,
+      "duration": 1,
+      "repetition": 10,
+      "root": 60,
+      "midi": 61,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 108,
+      "duration": 1,
+      "repetition": 10,
+      "root": 60,
+      "midi": 62,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 109,
+      "duration": 1,
+      "repetition": 10,
+      "root": 60,
+      "midi": 61,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 110,
+      "duration": 2,
+      "repetition": 10,
+      "root": 60,
+      "midi": 60,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 114,
+      "duration": 2,
+      "midi": [
+        58,
+        62,
+        65
+      ],
+      "repetition": 11,
+      "root": 58
+    },
+    {
+      "kind": "chord",
+      "time": 116,
+      "duration": 8,
+      "repetition": 11,
+      "root": 58,
+      "midi": [
+        58,
+        62,
+        65
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 116,
+      "duration": 1,
+      "repetition": 11,
+      "root": 58,
+      "midi": 58,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 117,
+      "duration": 1,
+      "repetition": 11,
+      "root": 58,
+      "midi": 59,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 118,
+      "duration": 1,
+      "repetition": 11,
+      "root": 58,
+      "midi": 60,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 119,
+      "duration": 1,
+      "repetition": 11,
+      "root": 58,
+      "midi": 59,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 120,
+      "duration": 2,
+      "repetition": 11,
+      "root": 58,
+      "midi": 58,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 124,
+      "duration": 2,
+      "midi": [
+        56,
+        60,
+        63
+      ],
+      "repetition": 12,
+      "root": 56
+    },
+    {
+      "kind": "chord",
+      "time": 126,
+      "duration": 8,
+      "repetition": 12,
+      "root": 56,
+      "midi": [
+        56,
+        60,
+        63
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 126,
+      "duration": 1,
+      "repetition": 12,
+      "root": 56,
+      "midi": 56,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 127,
+      "duration": 1,
+      "repetition": 12,
+      "root": 56,
+      "midi": 57,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 128,
+      "duration": 1,
+      "repetition": 12,
+      "root": 56,
+      "midi": 58,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 129,
+      "duration": 1,
+      "repetition": 12,
+      "root": 56,
+      "midi": 57,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 130,
+      "duration": 2,
+      "repetition": 12,
+      "root": 56,
+      "midi": 56,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 134,
+      "duration": 2,
+      "midi": [
+        54,
+        58,
+        61
+      ],
+      "repetition": 13,
+      "root": 54
+    },
+    {
+      "kind": "chord",
+      "time": 136,
+      "duration": 8,
+      "repetition": 13,
+      "root": 54,
+      "midi": [
+        54,
+        58,
+        61
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 136,
+      "duration": 1,
+      "repetition": 13,
+      "root": 54,
+      "midi": 54,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 137,
+      "duration": 1,
+      "repetition": 13,
+      "root": 54,
+      "midi": 55,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 138,
+      "duration": 1,
+      "repetition": 13,
+      "root": 54,
+      "midi": 56,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 139,
+      "duration": 1,
+      "repetition": 13,
+      "root": 54,
+      "midi": 55,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 140,
+      "duration": 2,
+      "repetition": 13,
+      "root": 54,
+      "midi": 54,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 144,
+      "duration": 2,
+      "midi": [
+        52,
+        56,
+        59
+      ],
+      "repetition": 14,
+      "root": 52
+    },
+    {
+      "kind": "chord",
+      "time": 146,
+      "duration": 8,
+      "repetition": 14,
+      "root": 52,
+      "midi": [
+        52,
+        56,
+        59
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 146,
+      "duration": 1,
+      "repetition": 14,
+      "root": 52,
+      "midi": 52,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 147,
+      "duration": 1,
+      "repetition": 14,
+      "root": 52,
+      "midi": 53,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 148,
+      "duration": 1,
+      "repetition": 14,
+      "root": 52,
+      "midi": 54,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 149,
+      "duration": 1,
+      "repetition": 14,
+      "root": 52,
+      "midi": 53,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 150,
+      "duration": 2,
+      "repetition": 14,
+      "root": 52,
+      "midi": 52,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 154,
+      "duration": 2,
+      "midi": [
+        50,
+        54,
+        57
+      ],
+      "repetition": 15,
+      "root": 50
+    },
+    {
+      "kind": "chord",
+      "time": 156,
+      "duration": 8,
+      "repetition": 15,
+      "root": 50,
+      "midi": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 156,
+      "duration": 1,
+      "repetition": 15,
+      "root": 50,
+      "midi": 50,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 157,
+      "duration": 1,
+      "repetition": 15,
+      "root": 50,
+      "midi": 51,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 158,
+      "duration": 1,
+      "repetition": 15,
+      "root": 50,
+      "midi": 52,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 159,
+      "duration": 1,
+      "repetition": 15,
+      "root": 50,
+      "midi": 51,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 160,
+      "duration": 2,
+      "repetition": 15,
+      "root": 50,
+      "midi": 50,
+      "syllable": "ee"
+    },
+    {
+      "kind": "chord",
+      "time": 164,
+      "duration": 2,
+      "midi": [
+        48,
+        52,
+        55
+      ],
+      "repetition": 16,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 166,
+      "duration": 8,
+      "repetition": 16,
+      "root": 48,
+      "midi": [
+        48,
+        52,
+        55
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 166,
+      "duration": 1,
+      "repetition": 16,
+      "root": 48,
+      "midi": 48,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 167,
+      "duration": 1,
+      "repetition": 16,
+      "root": 48,
+      "midi": 49,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 168,
+      "duration": 1,
+      "repetition": 16,
+      "root": 48,
+      "midi": 50,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 169,
+      "duration": 1,
+      "repetition": 16,
+      "root": 48,
+      "midi": 49,
+      "syllable": "ee"
+    },
+    {
+      "kind": "note",
+      "time": 170,
+      "duration": 2,
+      "repetition": 16,
+      "root": 48,
+      "midi": 48,
       "syllable": "ee"
     }
   ]
