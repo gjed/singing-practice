@@ -33,7 +33,7 @@
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 51
+      "midi": 52
     },
     {
       "kind": "note",
@@ -73,7 +73,7 @@
       "duration": 1,
       "repetition": 1,
       "root": 51,
-      "midi": 54
+      "midi": 55
     },
     {
       "kind": "note",

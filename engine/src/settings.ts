@@ -15,7 +15,7 @@ export interface Settings {
   /** Semitones between repetitions, 1 to 12. */
   step: number;
   direction: Direction;
-  /** Turn the pattern upside down inside its own range, so it starts on its top note (see "Flip" in docs/vex-format.md). */
+  /** Turn the pattern upside down by scale degree inside its own range, so it starts on its top note (see "Flip" in docs/vex-format.md). */
   flip: boolean;
   /** Play the `{cue}` before each repetition. */
   cue: boolean;

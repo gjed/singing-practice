@@ -26,7 +26,7 @@ describe("contourV2", () => {
   it("follows flip=on in {defaults}, so a flipped exercise is drawn from its top note down, with the same range", () => {
     const plain = v2("1 3 5");
     const flipped = v2("1 3 5", "{defaults: flip=on}\n");
-    expect(flipped.notes.map((n) => n.s)).toEqual([7, 3, 0]);
+    expect(flipped.notes.map((n) => n.s)).toEqual([7, 4, 0]);
     expect(plain.notes.map((n) => n.s)).toEqual([0, 4, 7]);
     expect([flipped.low, flipped.high, flipped.total]).toEqual([plain.low, plain.high, plain.total]);
   });
