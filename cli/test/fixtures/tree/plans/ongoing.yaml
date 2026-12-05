@@ -1,0 +1,9 @@
+title: Ongoing plan
+title.it: Piano continuo
+sessionsPerWeek: 7
+session:
+  - id: range/clean
+    progress:
+      tempo: -2
+rules:
+  advance: comfortable

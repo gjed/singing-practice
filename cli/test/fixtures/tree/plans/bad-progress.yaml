@@ -1,0 +1,16 @@
+title: Bad progress
+title.it: Progresso sbagliato
+sessionsPerWeek: 3
+session:
+  - id: range/clean
+    progress: +1
+  - id: range/clean
+    progress: {}
+  - id: range/clean
+    progress: { start: +1, end: 1.5, tempo: fast }
+  - id: range/clean
+    progress: { end: +1 }
+  - pause: 20s
+    progress: { end: +1 }
+rules:
+  advance: easy

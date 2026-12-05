@@ -62,6 +62,94 @@ describe("vex lint", () => {
     ]);
   });
 
+  it("accepts clean plans, with and without weeks, and a progress that goes down", () => {
+    const result = vex(["lint", "plans/clean.yaml", "plans/ongoing.yaml"]);
+    expect(result.lines).toEqual([]);
+    expect(result.code).toBe(0);
+  });
+
+  it("warns about a plan with no Italian title or description and still exits 0", () => {
+    expect(vex(["lint", "plans/no-italian.yaml"])).toMatchObject({
+      lines: [
+        "plans/no-italian.yaml:1:1: warning: missing title.it translation, the site falls back to English",
+        "plans/no-italian.yaml:2:1: warning: missing description.it translation, the site falls back to English",
+      ],
+      code: 0,
+    });
+  });
+
+  it("rejects a plan item with no exercise, at its YAML position", () => {
+    const result = vex(["lint", "plans/bad-id.yaml"]);
+    expect(result.lines).toEqual([
+      'plans/bad-id.yaml:6:5: error: unknown exercise id "range/missing": no file under exercises/ has it',
+      'plans/bad-id.yaml:7:9: error: unknown exercise id "warm-up/gone": no file under exercises/ has it',
+    ]);
+    expect(result.code).toBe(1);
+  });
+
+  it("rejects a bad rating, a rating twice and a rating in both advance and hold", () => {
+    const result = vex(["lint", "plans/bad-rules.yaml"]);
+    expect(result.lines).toEqual([
+      'plans/bad-rules.yaml:7:32: error: rating "easy" is listed twice in advance',
+      'plans/bad-rules.yaml:8:10: error: rating "comfortable" is in both advance and hold: it cannot move the plan on and hold it',
+      'plans/bad-rules.yaml:8:23: error: unknown rating "hard" (known: easy, comfortable, a-bit-hard, too-hard)',
+      'plans/bad-rules.yaml:9:3: error: unknown key "maybe" in rules (known: advance, hold)',
+    ]);
+    expect(result.code).toBe(1);
+    expect(vex(["lint", "plans/bad-rules-missing.yaml"]).lines).toEqual([
+      "plans/bad-rules-missing.yaml:7:3: error: rules needs advance: the ratings that move the plan on",
+    ]);
+  });
+
+  it("rejects a bad progress: not a map, empty, an unknown key, a value that is not a whole number, on a pause", () => {
+    const result = vex(["lint", "plans/bad-progress.yaml"]);
+    expect(result.lines).toEqual([
+      "plans/bad-progress.yaml:6:15: error: progress is a map with end (semitones), tempo (bpm) or both, such as { end: +1, tempo: +4 }",
+      "plans/bad-progress.yaml:8:15: error: progress needs end (semitones), tempo (bpm) or both",
+      'plans/bad-progress.yaml:10:17: error: unknown key "start" in progress (known: end, tempo)',
+      "plans/bad-progress.yaml:10:33: error: progress.end is a signed whole number of semitones, such as +1",
+      "plans/bad-progress.yaml:10:45: error: progress.tempo is a signed whole number of bpm, such as +4",
+      "plans/bad-progress.yaml:14:5: error: a pause has only its seconds: no settings and no progress",
+    ]);
+    expect(result.code).toBe(1);
+  });
+
+  it("checks the settings of a plan item against the exercise", () => {
+    expect(vex(["lint", "plans/bad-settings.yaml"]).lines).toEqual([
+      'plans/bad-settings.yaml:6:5: error: "fast" is not a value of tempo (an integer, 20 to 300)',
+      'plans/bad-settings.yaml:7:5: error: "lydian" is not a value of parameter "scale" (major, minor, dorian)',
+      'plans/bad-settings.yaml:8:5: error: unknown setting "volume" (known: start, end, voice, tempo, step, direction, flip, cue, count-in, scale, speed, length, tone)',
+      'plans/bad-settings.yaml:10:5: error: "2" is not a value of step (+1 to +12, with the sign)',
+      'plans/bad-settings.yaml:11:15: error: "count-in" takes a single value',
+    ]);
+  });
+
+  it("rejects an unknown plan key, weeks and sessionsPerWeek out of range and an empty session", () => {
+    expect(vex(["lint", "plans/bad-keys.yaml"]).lines).toEqual([
+      'plans/bad-keys.yaml:3:1: error: language "de" is not shipped by the site (en, it)',
+      'plans/bad-keys.yaml:4:1: error: unknown key "level" (known: title, description, weeks, sessionsPerWeek, session, rules, title.<lang>, description.<lang>)',
+      "plans/bad-keys.yaml:5:8: error: weeks must be a whole number, 1 or more",
+      "plans/bad-keys.yaml:6:18: error: sessionsPerWeek must be a whole number from 1 to 7",
+      "plans/bad-keys.yaml:7:10: error: session must be a non-empty list",
+    ]);
+    expect(vex(["lint", "plans/bad-keys-types.yaml"]).lines).toEqual([
+      "plans/bad-keys-types.yaml:3:8: error: weeks must be a whole number, 1 or more",
+      "plans/bad-keys-types.yaml:4:18: error: sessionsPerWeek must be a whole number from 1 to 7",
+      "plans/bad-keys-types.yaml:7:8: error: rules is a map with advance and, optionally, hold",
+    ]);
+    expect(vex(["lint", "plans/bad-empty.yaml"]).lines).toEqual([
+      "plans/bad-empty.yaml:1:1: error: missing sessionsPerWeek",
+      "plans/bad-empty.yaml:1:1: error: missing rules: advance names the ratings that move the plan on",
+      "plans/bad-empty.yaml:1:1: error: missing session",
+    ]);
+  });
+
+  it("wants a kebab-case file name for a plan", () => {
+    expect(vex(["lint", "plans/Bad_Name.yaml"]).lines).toEqual([
+      "plans/Bad_Name.yaml:1:1: error: a plan lives at plans/<id>.yaml, with a kebab-case id",
+    ]);
+  });
+
   it("passes parse errors through with their line and column", () => {
     const result = vex(["lint", "exercises/range/05-parse-error.vex"]);
     expect(result.lines).toEqual(["exercises/range/05-parse-error.vex:4:7: error: a degree is 1 to 10 without leading zeros"]);
@@ -164,7 +252,7 @@ describe("vex lint", () => {
     });
   });
 
-  it("lints every exercise and collection when given no paths", () => {
+  it("lints every exercise, collection and plan when given no paths", () => {
     const result = vex(["lint"]);
     const files = new Set(result.lines.map((l) => l.split(":")[0]));
     expect(files).toEqual(
@@ -188,12 +276,22 @@ describe("vex lint", () => {
         "collections/bad-facet-and-language.yaml",
         "collections/bad-id.yaml",
         "collections/bad-pause.yaml",
+        "plans/Bad_Name.yaml",
+        "plans/bad-empty.yaml",
+        "plans/bad-id.yaml",
+        "plans/bad-keys-types.yaml",
+        "plans/bad-keys.yaml",
+        "plans/bad-progress.yaml",
+        "plans/bad-rules-missing.yaml",
+        "plans/bad-rules.yaml",
+        "plans/bad-settings.yaml",
+        "plans/no-italian.yaml",
       ]),
     );
     expect(result.code).toBe(1);
   });
 
-  it("skips files that are neither exercises nor collections, and errors on missing ones", () => {
+  it("skips files that are neither exercises, collections nor plans, and errors on missing ones", () => {
     expect(vex(["lint", "site/data/facets.yaml"]).lines).toEqual([]);
     expect(vex(["lint", "exercises/range/nope.vex"])).toMatchObject({
       lines: ["exercises/range/nope.vex:1:1: error: not a file"],

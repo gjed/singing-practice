@@ -1,0 +1,9 @@
+title: Bad rules
+title.it: Regole sbagliate
+sessionsPerWeek: 3
+session:
+  - range/clean
+rules:
+  advance: [easy, comfortable, easy]
+  hold: [comfortable, hard]
+  maybe: easy

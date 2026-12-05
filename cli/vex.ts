@@ -11,11 +11,11 @@ const USAGE = `usage: vex lint [--root dir] [--format text|github] [path...]
        vex midi [--root dir] [--out dir]
        vex contrast [--root dir] [--format text|github]
 
-Lints exercises/**/*.vex and collections/*.yaml, or only the files given. A run over everything also
+Lints exercises/**/*.vex, collections/*.yaml and plans/*.yaml, or only the files given. A run over everything also
 checks that every key of site/i18n/*.toml is in every language file.
 --root sets the repository root (default: this repository).
 --format github prints GitHub Actions ::error and ::warning annotations instead.
-Files outside exercises/ and collections/ are skipped.
+Files outside exercises/, collections/ and plans/ are skipped.
 Prints one finding per line as file:line:column: error|warning: message.
 Exits 1 when there is any error, 0 otherwise (warnings do not fail).
 

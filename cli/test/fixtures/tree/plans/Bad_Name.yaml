@@ -1,0 +1,7 @@
+title: Bad name
+title.it: Nome sbagliato
+sessionsPerWeek: 3
+session:
+  - range/clean
+rules:
+  advance: easy

@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { parse } from "@singing-practice/engine";
+import { parse, settingProblem } from "@singing-practice/engine";
 import type { DirectiveNode, Exercise } from "@singing-practice/engine";
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
-import type { Document, Node } from "yaml";
+import type { Document, Node, YAMLMap } from "yaml";
 import { lintI18n } from "./i18n.js";
 
 export interface Finding {
@@ -16,9 +16,9 @@ export interface Finding {
 }
 
 export interface LintOptions {
-  /** The repository root: where `exercises/`, `collections/` and `site/data/` live. */
+  /** The repository root: where `exercises/`, `collections/`, `plans/` and `site/data/` live. */
   root: string;
-  /** Files to lint, relative to `cwd`. Without them, every exercise and collection under `root`. */
+  /** Files to lint, relative to `cwd`. Without them, every exercise, collection and plan under `root`. */
   paths?: string[];
   /** What relative `paths` are resolved against. Defaults to the process working directory. */
   cwd?: string;
@@ -457,22 +457,22 @@ function lintCategoryFile(text: string | undefined, vocabulary: Vocabulary, add:
 /** A collection's `{pause: 20s}`: whole seconds, the number in the first group. */
 export const PAUSE = /^([1-9][0-9]*)s$/;
 
-function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<string>, add: Add): void {
-  const parsed = parseYaml(text, add);
-  if (!parsed) return;
-  const { doc, lc } = parsed;
-  const report = (node: Node | null | undefined, severity: Finding["severity"], message: string) => {
-    const { line, column } = yamlPosition(lc, node);
-    add(line, column, severity, message);
-  };
-  const isText = (node: Node | null | undefined): node is Node => isScalar(node) && isNonEmptyString(node.value);
+/** The ratings of a check-in, as `RATINGS` in site/assets/js/checkin.ts. The CLI does not import site code, so keep the two lists the same. */
+export const RATINGS = ["easy", "comfortable", "a-bit-hard", "too-hard"] as const;
 
-  if (!isMap(doc.contents)) {
-    add(1, 1, "error", "a collection is a map with a title and a list of items");
-    return;
-  }
-  const keys = new Map<string, { key: Node; value: Node | null }>();
-  for (const pair of doc.contents.items) {
+type Report = (node: Node | null | undefined, severity: Finding["severity"], message: string) => void;
+type Entry = { key: Node; value: Node | null };
+
+const isText = (node: Node | null | undefined): node is Node => isScalar(node) && isNonEmptyString(node.value);
+
+/** A plan item's value as written: YAML reads an unquoted `+2` as the number 2, and the settings take the text. */
+export const scalarText = (node: Node | null | undefined): string | undefined =>
+  isScalar(node) && node.value !== null && typeof node.value !== "object" ? (node.source ?? String(node.value)) : undefined;
+
+/** The top-level keys of a collection or plan with their nodes. Checks the `title.<lang>` keys and the title and description texts. */
+function readTextKeys(map: YAMLMap, vocabulary: Vocabulary, report: Report, add: Add): Map<string, Entry> {
+  const keys = new Map<string, Entry>();
+  for (const pair of map.items) {
     const key = isScalar(pair.key) ? pair.key.value : undefined;
     const keyNode = pair.key as Node;
     if (typeof key !== "string") {
@@ -505,6 +505,113 @@ function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<strin
       }
     }
   }
+  return keys;
+}
+
+/** What a plan item may carry that a collection item may not: settings checked against the exercise, and `progress`. */
+interface PlanContext {
+  exerciseOf: (id: string) => Exercise | undefined;
+}
+
+/** `progress` is what one level adds to an item: `end` in semitones and `tempo` in bpm, signed whole numbers. */
+const PROGRESS_KEYS = ["end", "tempo"] as const;
+
+function lintProgress(node: Node | null | undefined, item: Node, report: Report): void {
+  if (!isMap(node)) {
+    report(node ?? item, "error", "progress is a map with end (semitones), tempo (bpm) or both, such as { end: +1, tempo: +4 }");
+    return;
+  }
+  if (node.items.length === 0) report(node, "error", "progress needs end (semitones), tempo (bpm) or both");
+  for (const pair of node.items) {
+    const key = isScalar(pair.key) ? pair.key.value : undefined;
+    const value = pair.value as Node | null;
+    if (!(PROGRESS_KEYS as readonly unknown[]).includes(key)) {
+      report(pair.key as Node, "error", `unknown key "${String(key)}" in progress (known: ${PROGRESS_KEYS.join(", ")})`);
+    } else if (!isScalar(value) || typeof value.value !== "number" || !Number.isInteger(value.value)) {
+      const unit = key === "end" ? "semitones" : "bpm";
+      report(value ?? (pair.key as Node), "error", `progress.${String(key)} is a signed whole number of ${unit}, such as ${key === "end" ? "+1" : "+4"}`);
+    }
+  }
+}
+
+/**
+ * The items of a collection or a plan session: an exercise id, an `{id: …}` map with settings, or a `{pause: …}` map.
+ * With a `plan`, a settings key must be one the exercise takes, with a value it takes, a pause carries nothing else,
+ * and an exercise may carry `progress`.
+ */
+function lintItems(items: Node[], ids: Set<string>, report: Report, plan?: PlanContext): void {
+  for (const item of items) {
+    let idNode: Node | null | undefined;
+    if (isScalar(item)) {
+      idNode = item;
+    } else if (isMap(item)) {
+      const hasPause = item.has("pause");
+      const hasId = item.has("id");
+      if (hasPause === hasId) {
+        report(item, "error", hasId ? "an item is either an id or a pause, not both" : "an item needs an id or a pause");
+        continue;
+      }
+      if (hasPause) {
+        const pause = item.get("pause", true) as Node | null | undefined;
+        if (!isScalar(pause) || typeof pause.value !== "string" || !PAUSE.test(pause.value)) {
+          report(pause ?? item, "error", "a pause is a whole number of seconds, such as 20s");
+        }
+        if (plan) {
+          for (const pair of item.items) {
+            if (!isScalar(pair.key) || pair.key.value !== "pause") report(pair.key as Node, "error", "a pause has only its seconds: no settings and no progress");
+          }
+        }
+        continue;
+      }
+      idNode = item.get("id", true) as Node | undefined;
+    } else {
+      report(item, "error", "an item is an exercise id, an {id: …} map or a {pause: …} map");
+      continue;
+    }
+    const id = isScalar(idNode) ? idNode.value : undefined;
+    if (typeof id !== "string") {
+      report(idNode ?? item, "error", "an exercise id must be text");
+      continue;
+    }
+    if (!ids.has(id)) {
+      report(idNode, "error", `unknown exercise id "${id}": no file under exercises/ has it`);
+      continue;
+    }
+    if (!plan || !isMap(item)) continue;
+    const exercise = plan.exerciseOf(id);
+    for (const pair of item.items) {
+      const key = isScalar(pair.key) ? pair.key.value : undefined;
+      const value = pair.value as Node | null;
+      if (key === "id") continue;
+      if (key === "progress") {
+        lintProgress(value, item, report);
+        continue;
+      }
+      const text = scalarText(value);
+      if (typeof key !== "string") report(pair.key as Node, "error", "keys must be text");
+      else if (text === undefined) report(value ?? (pair.key as Node), "error", `"${key}" takes a single value`);
+      else {
+        const problem = exercise && settingProblem(exercise, key, text);
+        if (problem) report(pair.key as Node, "error", problem);
+      }
+    }
+  }
+}
+
+function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<string>, add: Add): void {
+  const parsed = parseYaml(text, add);
+  if (!parsed) return;
+  const { doc, lc } = parsed;
+  const report: Report = (node, severity, message) => {
+    const { line, column } = yamlPosition(lc, node);
+    add(line, column, severity, message);
+  };
+
+  if (!isMap(doc.contents)) {
+    add(1, 1, "error", "a collection is a map with a title and a list of items");
+    return;
+  }
+  const keys = readTextKeys(doc.contents, vocabulary, report, add);
 
   for (const facet of FACETS) {
     const entry = keys.get(facet);
@@ -532,38 +639,98 @@ function lintCollectionFile(text: string, vocabulary: Vocabulary, ids: Set<strin
     report(items.value ?? items.key, "error", "items must be a non-empty list");
     return;
   }
-  for (const item of items.value.items as Node[]) {
-    let idNode: Node | null | undefined;
-    if (isScalar(item)) {
-      idNode = item;
-    } else if (isMap(item)) {
-      const hasPause = item.has("pause");
-      const hasId = item.has("id");
-      if (hasPause === hasId) {
-        report(item, "error", hasId ? "an item is either an id or a pause, not both" : "an item needs an id or a pause");
-        continue;
-      }
-      if (hasPause) {
-        const pause = item.get("pause", true) as Node | null | undefined;
-        if (!isScalar(pause) || typeof pause.value !== "string" || !PAUSE.test(pause.value)) {
-          report(pause ?? item, "error", "a pause is a whole number of seconds, such as 20s");
-        }
-        continue;
-      }
-      idNode = item.get("id", true) as Node | undefined;
-    } else {
-      report(item, "error", "an item is an exercise id, an {id: …} map or a {pause: …} map");
-      continue;
+  lintItems(items.value.items as Node[], ids, report);
+}
+
+const PLAN_KEYS = ["title", "description", "weeks", "sessionsPerWeek", "session", "rules"];
+const RULE_KEYS = ["advance", "hold"] as const;
+
+/** A whole number written in the file, `min` to `max`; reported at its value otherwise. */
+function lintWholeNumber(entry: Entry, name: string, min: number, max: number, report: Report): void {
+  const value = isScalar(entry.value) ? entry.value.value : undefined;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+    report(entry.value ?? entry.key, "error", max === Infinity ? `${name} must be a whole number, ${min} or more` : `${name} must be a whole number from ${min} to ${max}`);
+  }
+}
+
+/** `advance` and `hold` each take a rating or a list of them, from `RATINGS`, and no rating may be in both. */
+function lintRules(entry: Entry, report: Report): void {
+  const rules = entry.value;
+  if (!isMap(rules)) {
+    report(rules ?? entry.key, "error", "rules is a map with advance and, optionally, hold");
+    return;
+  }
+  const seen = new Map<string, string>();
+  for (const pair of rules.items) {
+    const key = isScalar(pair.key) ? pair.key.value : undefined;
+    if (!(RULE_KEYS as readonly unknown[]).includes(key)) {
+      report(pair.key as Node, "error", `unknown key "${String(key)}" in rules (known: ${RULE_KEYS.join(", ")})`);
     }
-    const id = isScalar(idNode) ? idNode.value : undefined;
-    if (typeof id !== "string") report(idNode ?? item, "error", "an exercise id must be text");
-    else if (!ids.has(id)) report(idNode, "error", `unknown exercise id "${id}": no file under exercises/ has it`);
+  }
+  if (!rules.has("advance")) report(rules, "error", "rules needs advance: the ratings that move the plan on");
+  for (const name of RULE_KEYS) {
+    if (!rules.has(name)) continue;
+    const value = rules.get(name, true) as Node | null;
+    const nodes = isSeq(value) ? (value.items as Node[]) : [value];
+    if (isSeq(value) && nodes.length === 0 && name === "advance") report(value, "error", "advance needs at least one rating");
+    for (const node of nodes) {
+      const rating = isScalar(node) ? node.value : undefined;
+      if (typeof rating !== "string" || !(RATINGS as readonly string[]).includes(rating)) {
+        report(node ?? (rules.items.find((p) => isScalar(p.key) && p.key.value === name)?.key as Node), "error", `unknown rating "${String(rating)}" (known: ${RATINGS.join(", ")})`);
+      } else if (seen.get(rating) === name) {
+        report(node, "error", `rating "${rating}" is listed twice in ${name}`);
+      } else if (seen.has(rating)) {
+        report(node, "error", `rating "${rating}" is in both ${seen.get(rating)} and ${name}: it cannot move the plan on and hold it`);
+      } else {
+        seen.set(rating, name);
+      }
+    }
+  }
+}
+
+function lintPlanFile(file: string, text: string, vocabulary: Vocabulary, ids: Set<string>, exerciseOf: (id: string) => Exercise | undefined, add: Add): void {
+  if (!KEBAB.test(path.posix.basename(file, ".yaml"))) add(1, 1, "error", "a plan lives at plans/<id>.yaml, with a kebab-case id");
+  const parsed = parseYaml(text, add);
+  if (!parsed) return;
+  const { doc, lc } = parsed;
+  const report: Report = (node, severity, message) => {
+    const { line, column } = yamlPosition(lc, node);
+    add(line, column, severity, message);
+  };
+
+  if (!isMap(doc.contents)) {
+    add(1, 1, "error", "a plan is a map with a title, a session and rules");
+    return;
+  }
+  const keys = readTextKeys(doc.contents, vocabulary, report, add);
+  for (const [name, entry] of keys) {
+    if (PLAN_KEYS.includes(name) || /^[a-z]+\./.test(name)) continue;
+    report(entry.key, "error", `unknown key "${name}" (known: ${PLAN_KEYS.join(", ")}, title.<lang>, description.<lang>)`);
+  }
+
+  const weeks = keys.get("weeks");
+  if (weeks) lintWholeNumber(weeks, "weeks", 1, Infinity, report);
+  const perWeek = keys.get("sessionsPerWeek");
+  if (perWeek) lintWholeNumber(perWeek, "sessionsPerWeek", 1, 7, report);
+  else add(1, 1, "error", "missing sessionsPerWeek");
+
+  const rules = keys.get("rules");
+  if (rules) lintRules(rules, report);
+  else add(1, 1, "error", "missing rules: advance names the ratings that move the plan on");
+
+  const session = keys.get("session");
+  if (!session) {
+    add(1, 1, "error", "missing session");
+  } else if (!isSeq(session.value) || session.value.items.length === 0) {
+    report(session.value ?? session.key, "error", "session must be a non-empty list");
+  } else {
+    lintItems(session.value.items as Node[], ids, report, { exerciseOf });
   }
 }
 
 interface Target {
   file: string;
-  kind: "exercise" | "collection" | "category";
+  kind: "exercise" | "collection" | "plan" | "category";
 }
 
 function listCategories(root: string): string[] {
@@ -578,16 +745,18 @@ function listCategories(root: string): string[] {
 function discover(root: string): Target[] {
   const exercises = listFiles(path.join(root, "exercises"), (n) => n.endsWith(".vex"));
   const collections = listFiles(path.join(root, "collections"), (n) => /\.ya?ml$/.test(n));
+  const plans = listFiles(path.join(root, "plans"), (n) => n.endsWith(".yaml"));
   return [
     ...listCategories(root).map((c): Target => ({ file: `exercises/${c}/category.yaml`, kind: "category" })),
     ...exercises.map((f): Target => ({ file: `exercises/${f}`, kind: "exercise" })),
     ...collections.map((f): Target => ({ file: `collections/${f}`, kind: "collection" })),
+    ...plans.map((f): Target => ({ file: `plans/${f}`, kind: "plan" })),
   ];
 }
 
 /**
  * Resolves the files to lint. A path under `exercises/<category>/` also lints that category's category.yaml.
- * A path that is neither under `exercises/` nor a collection file is skipped.
+ * A path that is neither under `exercises/` nor a collection or plan file is skipped.
  */
 function select(options: LintOptions, findings: Finding[]): Target[] {
   const { root, paths } = options;
@@ -611,6 +780,8 @@ function select(options: LintOptions, findings: Finding[]): Target[] {
       targets.push({ file, kind: "exercise" });
     } else if (/^collections\/[^/]+\.ya?ml$/.test(file)) {
       targets.push({ file, kind: "collection" });
+    } else if (/^plans\/[^/]+\.yaml$/.test(file)) {
+      targets.push({ file, kind: "plan" });
     }
   }
   return targets;
@@ -630,6 +801,15 @@ export function lint(options: LintOptions): Finding[] {
     if (id !== undefined) ids.set(id, [...(ids.get(id) ?? []), `exercises/${f}`]);
   }
   const idSet = new Set(ids.keys());
+  const parsedExercises = new Map<string, Exercise | undefined>();
+  const exerciseOf = (id: string): Exercise | undefined => {
+    if (!parsedExercises.has(id)) {
+      const file = ids.get(id)?.[0];
+      const result = file === undefined ? undefined : parse(readOptional(root, file) ?? "");
+      parsedExercises.set(id, result?.ok ? result.exercise : undefined);
+    }
+    return parsedExercises.get(id);
+  };
 
   for (const { file, kind } of targets) {
     const own: Finding[] = [];
@@ -637,6 +817,7 @@ export function lint(options: LintOptions): Finding[] {
     const text = readOptional(root, file);
     if (kind === "category") lintCategoryFile(text, vocabulary, add);
     else if (kind === "exercise") lintExerciseFile(file, text ?? "", vocabulary, ids, add);
+    else if (kind === "plan") lintPlanFile(file, text ?? "", vocabulary, idSet, exerciseOf, add);
     else lintCollectionFile(text ?? "", vocabulary, idSet, add);
     findings.push(...own.sort((a, b) => a.line - b.line || a.column - b.column));
   }

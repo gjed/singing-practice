@@ -1,0 +1,7 @@
+title: No Italian
+description: Warns about both
+sessionsPerWeek: 3
+session:
+  - range/clean
+rules:
+  advance: easy

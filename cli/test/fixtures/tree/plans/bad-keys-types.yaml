@@ -1,0 +1,7 @@
+title: Bad key types
+title.it: Tipi sbagliati
+weeks: 2.5
+sessionsPerWeek: often
+session:
+  - range/clean
+rules: easy
