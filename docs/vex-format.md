@@ -271,20 +271,20 @@ A rule of thumb: if changing a value changes which exercise it is, it belongs in
 
 `flip=on` plays each repetition upside down, so a pattern that rises first starts on its top note. It is a setting like `direction`, so the singer sets it in the panel, a link or a collection item carries it, and `{defaults: flip=on}` seeds it. There is no marker in the pattern itself.
 
-Each sung pitch moves to its mirror between the lowest and the highest sung pitch of the pattern: a note `p` semitones above the root becomes `lowest + highest - p`. The lowest and the highest are those of the pattern from that root, from notes and from either end of a glide; accompaniment chords do not set them.
+The mirror works on scale degrees. A note on step `s` of the scale moves to step `lowest + highest - s`, where `lowest` and `highest` are the lowest and highest steps the pattern sings, from notes and from either end of a glide. Octave marks count as 7 steps and a degree above 7 is the same degree an octave up. Because it counts steps of the scale and not semitones, the flipped pattern stays in the key, whatever the `scale`.
 
-From a root of C in `major`:
+| Pattern     | Flipped     |
+| ----------- | ----------- |
+| `1 2 1`     | `2 1 2`     |
+| `1 2 3 4 5` | `5 4 3 2 1` |
+| `1 3 5 3 1` | `5 3 1 3 5` |
+| `1 b3 5`    | `5 b3 1`    |
+| `1:2`       | `1:2`       |
 
-| Pattern     | Sounds    | Flipped       | Sounds      |
-| ----------- | --------- | ------------- | ----------- |
-| `1 2 1`     | C D C     | `2 1 2`       | D C D       |
-| `1 2 3 4 5` | C D E F G | `5 4 b3 2 1`  | G F E♭ D C  |
-| `1 3 5 3 1` | C E G E C | `5 b3 1 b3 5` | G E♭ C E♭ G |
-| `1:2`       | C         | `1:2`         | C           |
-
-- The mirror works on the pitches that sound, not on degree numbers, so every interval keeps its size and turns its direction: in `major`, `1 3 5` is a major third up and a minor third up, and its flip is a major third down and a minor third down, G E♭ C. Read as degrees that is `5 b3 1`, not `5 3 1`. A pattern of two pitches, such as `1 2 1`, flips to the same shape either way. A note with an accidental is mirrored as the pitch it sounds, so `b3` and `#4` follow the same rule in every scale: in `minor`, `1 3 5` (C E♭ G) flips to G E C.
-- Rests and syllables keep their place in time and only the pitches change. A glide flips both ends, and a chord in the pattern flips each of its tones, lowest first. The `{cue}` is never flipped and the count-in is unchanged.
-- The roots step as without flip, and a run is as long. The mirror keeps the lowest and the highest sung pitch where they are, so `end` caps the same notes; a run drops a root only when a flipped chord tone would leave MIDI 0 to 127.
+- An accidental stays on the note it is written on. `1 b3 5` is `5 b3 1`, and in `minor` the third of `1 3 5 3 1` is still a minor third after the flip. The mirror moves the note to a new step and the written alteration goes with it; it is not itself mirrored, so a `#4` at the top of a pattern is a `#` on whatever note lands on step 4 in the flip. A pattern in which the lowest or highest note carries an accidental can therefore end a semitone higher or lower than it did, and `end` and the voice range apply to the flipped pitches.
+- Rests and syllables keep their place in time and only the pitches change. A glide flips both ends.
+- Chords in the pattern are not flipped, and neither is the `{cue}`: they are the harmony under the exercise, and keeping them as written keeps them in the key. The count-in is unchanged.
+- The roots step as without flip, and a run is as long.
 
 ### Defaults
 
