@@ -2,7 +2,7 @@ import { expand, parse, resolveSettings } from "@singing-practice/engine";
 import type { Exercise } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { addCheckin, beginSung, checkin, hear, isCheckins, loadCheckins, migrateCheckins, withTempo } from "../assets/js/checkin";
+import { MAX_SECONDS, addCheckin, beginSung, checkin, hear, isCheckins, loadCheckins, migrateCheckins, withTempo } from "../assets/js/checkin";
 import type { CheckinRecord, Rating, Sung } from "../assets/js/checkin";
 import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
 import type { Factory } from "../assets/js/db";
@@ -134,6 +134,22 @@ describe("checkin", () => {
     expect((await loadCheckins(storage, idb)).map((entry) => entry.played)).toEqual(["mine/daily-warm-up"]);
   });
 
+  it("holds how long it was sung, in whole seconds, when that is known", () => {
+    const sung = [sing(undefined, "a/scale", scale)];
+    expect(checkin("a/scale", "easy", sung, at, 312.6)?.seconds).toBe(313);
+    expect(checkin("a/scale", "easy", sung, at, 10 * MAX_SECONDS)?.seconds).toBe(MAX_SECONDS);
+    expect(isCheckins([checkin("a/scale", "easy", sung, at, 312)])).toBe(true);
+  });
+
+  it("has no duration, not a zero one, when none was given or the one given is not a time", () => {
+    const sung = [sing(undefined, "a/scale", scale)];
+    for (const seconds of [undefined, Number.NaN, Infinity, -5]) {
+      const record = checkin("a/scale", "easy", sung, at, seconds) as CheckinRecord;
+      expect(Object.hasOwn(record, "seconds")).toBe(false);
+      expect(isCheckins([record])).toBe(true);
+    }
+  });
+
   it("is nothing when nothing was sung, so there is nothing to ask", () => {
     expect(checkin("a/scale", "easy", [], at)).toBeUndefined();
     expect(checkin("a/scale", "easy", [beginSung(undefined, "a/scale", resolveSettings(scale, {}))], at)).toBeUndefined();
@@ -166,6 +182,19 @@ describe("isCheckins", () => {
     expect(bad({ items: [{ ...item, tempo: 0 }] })).toBe(false);
     expect(bad({ items: [{ ...item, id: "not an id" }] })).toBe(false);
     expect(bad({ items: [{ ...item, extra: true } as never] })).toBe(false);
+  });
+
+  it("accepts a record with or without a duration, and checks the duration when there is one", () => {
+    expect(bad({})).toBe(true);
+    expect(bad({ seconds: 0 })).toBe(true);
+    expect(bad({ seconds: 312 })).toBe(true);
+    expect(bad({ seconds: MAX_SECONDS })).toBe(true);
+    expect(bad({ seconds: MAX_SECONDS + 1 })).toBe(false);
+    expect(bad({ seconds: -1 })).toBe(false);
+    expect(bad({ seconds: Number.NaN })).toBe(false);
+    expect(bad({ seconds: Infinity })).toBe(false);
+    expect(bad({ seconds: "312" as never })).toBe(false);
+    expect(bad({ seconds: undefined })).toBe(false);
   });
 
   it("accepts a routine id and favourites as what was played", () => {

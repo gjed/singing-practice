@@ -11,15 +11,16 @@ import { KEYS } from "./store-keys";
  * when the queue plays to its end it turns them into one record with `checkin` and stores it with `addCheckin`.
  *
  * A record holds what the plan scheduler (#114) and the range history (#115) read, and nothing else: when the session
- * ended, what was played, the rating, and for each exercise that was sung the settings it was played with and the lowest
- * and highest note actually sung. The notes are the ones that sounded, not the configured range: an exercise left half way
+ * ended, what was played, the rating, how long it was sung, and for each exercise that was sung the settings it was played
+ * with and the lowest and highest note actually sung. The notes are the ones that sounded, not the configured range: an exercise left half way
  * has only the repetitions that were reached, and an item skipped before a note sounded is not in the record.
  *
- *   { "at": "2026-12-04T16:30:00.000Z", "played": "warm-up/siren", "rating": "comfortable",
+ *   { "at": "2026-12-04T16:30:00.000Z", "played": "warm-up/siren", "rating": "comfortable", "seconds": 312,
  *     "items": [{ "id": "warm-up/siren", "tempo": 100, "start": "C3", "end": "C4", "direction": "up", "lowest": "C3", "highest": "G4" }] }
  *
  * `played` is the exercise id on an exercise page (it has a slash), the routine id on a routine page (`daily-warm-up`)
  * `mine/<id>` on a singer's own routine (routines.ts `playedOf`) and `favourites` on the Favourites routine. Notes are names the engine reads (`formatNote`), like the saved range.
+ * `seconds` is how long the queue was sung, in whole seconds, and only records made since the Progress page have it: an older record is valid without it.
  */
 
 export const RATINGS = ["easy", "comfortable", "a-bit-hard", "too-hard"] as const;
@@ -27,6 +28,9 @@ export type Rating = (typeof RATINGS)[number];
 
 /** The ratings at which a session counts as sung without strain: what the range history takes (#115). */
 export const COMFORTABLE_OR_EASIER: readonly Rating[] = ["easy", "comfortable"];
+
+/** The longest a session can last, in seconds: a day. A record that claims more is refused. */
+export const MAX_SECONDS = 24 * 60 * 60;
 
 /** The most items one record holds: a routine of this many exercises is far longer than any session. */
 export const MAX_ITEMS = 100;
@@ -50,6 +54,8 @@ export interface CheckinRecord {
   /** What was played: an exercise id, a routine id or `favourites`. */
   played: string;
   rating: Rating;
+  /** How long the queue was sung, in whole seconds. Left out of a record made before it was kept. */
+  seconds?: number;
   items: CheckinItem[];
 }
 
@@ -86,9 +92,9 @@ export const withTempo = (sung: Sung, tempo: number): Sung => ({ ...sung, settin
 
 /**
  * The record of a session, or `undefined` when nothing was sung, so there is nothing to ask about. `sung` is in the order
- * of the queue.
+ * of the queue, and `seconds` is how long it was sung when the caller knows: it is rounded, and held to MAX_SECONDS.
  */
-export function checkin(played: string, rating: Rating, sung: Iterable<Sung>, at: Date): CheckinRecord | undefined {
+export function checkin(played: string, rating: Rating, sung: Iterable<Sung>, at: Date, seconds?: number): CheckinRecord | undefined {
   const items: CheckinItem[] = [];
   for (const { id, settings, lowest, highest } of sung) {
     if (lowest === undefined || highest === undefined) continue;
@@ -102,7 +108,10 @@ export function checkin(played: string, rating: Rating, sung: Iterable<Sung>, at
       highest: formatNote(highest),
     });
   }
-  return items.length === 0 ? undefined : { at: at.toISOString(), played, rating, items };
+  if (items.length === 0) return undefined;
+  const record: CheckinRecord = { at: at.toISOString(), played, rating, items };
+  if (seconds !== undefined && Number.isFinite(seconds) && seconds >= 0) record.seconds = Math.min(Math.round(seconds), MAX_SECONDS);
+  return record;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -138,9 +147,11 @@ function isItem(value: unknown): value is CheckinItem {
 }
 
 function isRecord(value: unknown): value is CheckinRecord {
-  if (!isObject(value) || !hasKeys(value, ["at", "played", "rating", "items"])) return false;
-  const { at, played, rating, items } = value;
+  const keys = ["at", "played", "rating", "items"];
+  if (!isObject(value) || !hasKeys(value, Object.hasOwn(value, "seconds") ? [...keys, "seconds"] : keys)) return false;
+  const { at, played, rating, items, seconds } = value;
   return (
+    (!Object.hasOwn(value, "seconds") || (typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0 && seconds <= MAX_SECONDS)) &&
     typeof at === "string" &&
     AT.test(at) &&
     !Number.isNaN(Date.parse(at)) &&

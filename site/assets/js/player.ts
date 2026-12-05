@@ -507,8 +507,11 @@ function start(page: HTMLElement): void {
 
   // What each exercise item of the session has sung so far, by position in the queue, for the check-in.
   const sung = new Map<number, Sung>();
-  // The session that has ended and is being asked about: when it ended and what was sung.
-  let asked: { at: Date; sung: Sung[] } | undefined;
+  // How long the queue has been sung, for the check-in: the time of the runs that have ended, and when the first note of the run in progress sounded.
+  let sungMs = 0;
+  let runStart: number | undefined;
+  // The session that has ended and is being asked about: when it ended, what was sung and for how long.
+  let asked: { at: Date; sung: Sung[]; seconds: number } | undefined;
 
   const awake = screenWake();
   const loopNow = () => loopOf({ ...pageLayers.url, ...panel.layer() });
@@ -532,6 +535,10 @@ function start(page: HTMLElement): void {
     ticker = undefined;
     clearRest();
     awake.off();
+    if (runStart !== undefined) {
+      sungMs += performance.now() - runStart;
+      runStart = undefined;
+    }
     shown = next;
     // A disabled button gives up the focus, so it goes to the one that takes over: Space and Tab carry on from there.
     const toPlay = document.activeElement === stopButton || document.activeElement === restartButton;
@@ -547,8 +554,9 @@ function start(page: HTMLElement): void {
 
   /** Asks how the session felt, if the queue that has just played to its end sang anything. The tally starts again either way. */
   function askCheckin(): void {
-    const session = { at: new Date(), sung: [...sung].sort(([a], [b]) => a - b).map(([, tally]) => tally) };
+    const session = { at: new Date(), sung: [...sung].sort(([a], [b]) => a - b).map(([, tally]) => tally), seconds: sungMs / 1000 };
     sung.clear();
+    sungMs = 0;
     if (checkin(played, "easy", session.sung, session.at) === undefined) return;
     asked = session;
     practiceView.setAttribute("data-asking", "");
@@ -571,7 +579,7 @@ function start(page: HTMLElement): void {
    * singer. The question closes at once, so a second click on a rating finds nothing to answer.
    */
   async function answer(rating: Rating, label: string): Promise<void> {
-    const record = asked ? checkin(played, rating, asked.sung, asked.at) : undefined;
+    const record = asked ? checkin(played, rating, asked.sung, asked.at, asked.seconds) : undefined;
     closeCheckin();
     const stored = record !== undefined && (await addCheckin(record));
     if (stored) queueStatus.replaceChildren(t("checkinSaved", { answer: label }));
@@ -679,6 +687,7 @@ function start(page: HTMLElement): void {
     const created = createPlayer(runtime);
     created.onEvent((event) => {
       anchor = { beat: event.time, at: performance.now() };
+      if ((event.kind === "note" || event.kind === "glide") && runStart === undefined) runStart = performance.now();
       const tally = sung.get(index);
       if (tally) sung.set(index, hear(tally, event));
       if (event.kind === "click") {
