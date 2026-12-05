@@ -394,15 +394,16 @@ a plan the singer made.
 - **What a rating does.** The plan lists ratings under `rules.hold` and
   `rules.advance`.
   - A session rated in **hold** (too hard, in the library plans) is sung but does
-    not count: the week and the level wait, and the next session is the same one at
-    the same level.
+    not count: the week waits, the next session is the same one at the same level,
+    and the week it falls in spoils, so the level does not go up at its end.
   - A session rated in **advance** counts, and keeps the week clean.
   - A session rated in **neither** counts toward the week but spoils it.
   - A rating in both lists is taken as hold.
 - **Levels.** Level 0 is the plan as written. When a week is done the level goes
   up by one if the week was clean, that is if every session that counted in it was
-  rated in `rules.advance`. After a week with a session in neither list the next
-  week is sung at the same level again. A level never goes down. Each level adds
+  rated in `rules.advance` and none was rated in hold. After a week with a session
+  in hold or in neither list the next week is sung at the same level again, so a
+  harder rating never climbs sooner than a milder one. A level never goes down. Each level adds
   the `progress` of an exercise once more: `progress.end` semitones on `end` and
   `progress.tempo` bpm on `tempo`, times the level.
 - **What it returns.** Whether today is a practice day, whether a session was

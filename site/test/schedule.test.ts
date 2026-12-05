@@ -200,8 +200,29 @@ describe("schedule: the level", () => {
     const sung = [session(local(12, 7, 18), "comfortable"), session(local(12, 9, 18), "too-hard")];
     const wednesday = schedule(plan(), choice(), sung, local(12, 11));
     expect(wednesday).toMatchObject({ week: 1, level: 0, sessionsDone: 1, due: true });
-    const repeated = [...sung, session(local(12, 11, 18), "comfortable")];
-    expect(schedule(plan(), choice(), repeated, local(12, 14))).toMatchObject({ week: 2, level: 1, sessionsDone: 0 });
+  });
+
+  it("does not climb after a week with a session rated in hold, even when the week is then filled with advancing ones", () => {
+    const sung = [session(local(12, 7, 18), "comfortable"), session(local(12, 9, 18), "too-hard"), session(local(12, 11, 18), "comfortable")];
+    const next = schedule(plan(), choice(), sung, local(12, 14));
+    expect(next).toMatchObject({ week: 2, level: 0, sessionsDone: 0 });
+    expect(next.climb.map((week) => week.level)).toEqual([0, 0, 1, 2, 3, 4]);
+  });
+
+  it("never climbs sooner for a harder rating than for a milder one", () => {
+    const week = (second: Rating): number => {
+      const sung = [session(local(12, 7, 18), "easy"), session(local(12, 9, 18), second), session(local(12, 11, 18), "easy"), session(local(12, 14, 18), "easy")];
+      return schedule(plan(), choice(), sung, local(12, 16)).level;
+    };
+    const levels = ["easy", "comfortable", "a-bit-hard", "too-hard"].map((rating) => week(rating as Rating));
+    expect(levels).toEqual([2, 2, 1, 0]);
+  });
+
+  it("spoils only the week it falls in", () => {
+    const sung = [...run(2, "easy"), session(local(12, 14, 18), "too-hard"), ...run(2, "easy", 15)];
+    expect(schedule(plan(), choice(), sung, local(12, 20))).toMatchObject({ week: 3, level: 1, sessionsDone: 0 });
+    const after = [...sung, ...run(2, "easy", 17)];
+    expect(schedule(plan(), choice(), after, local(12, 25))).toMatchObject({ week: 4, level: 2 });
   });
 
   it("keeps the level for a week when a session counted but was rated in neither list", () => {

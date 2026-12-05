@@ -12,11 +12,13 @@ import type { CheckinRecord, Rating } from "./checkin";
  * - A plan week is not a calendar week. It is a run of `sessionsPerWeek` counted sessions, so it starts when the previous
  *   one is done, on whatever day that is, and a week with too few sessions is simply not over yet. There is no Monday or
  *   start-weekday boundary to fall on, and a start on a Saturday has no short first week.
- * - A session rated in `rules.hold` is sung but does not count: the week and the level wait, and the next session is the
- *   same one again. Any other session counts. A session rated in `rules.advance` also keeps the week clean.
+ * - A session rated in `rules.hold` is sung but does not count toward the week, and it spoils the week it falls in: the
+ *   next session is the same one again, and the level will not go up at the end of that week. Any other session counts.
+ *   A session rated in `rules.advance` also keeps the week clean.
  * - When a week is done, the level goes up by one if the week was clean, which is when every session that counted in it
- *   was rated in `rules.advance`. A session rated in neither list counts toward the week but spoils it: the next week is
- *   sung at the same level again. A level never goes down, and level 0 is the plan as written.
+ *   was rated in `rules.advance` and none in it was rated in `rules.hold`. A session rated in neither list counts toward
+ *   the week but spoils it too: the next week is sung at the same level again. So a harder rating never climbs sooner
+ *   than a milder one. A level never goes down, and level 0 is the plan as written.
  * - A missed day rolls forward without any bookkeeping: which session is next depends only on how many have counted, and
  *   at most one is due on a day, so a session not sung on its day is due on the next practice day, never lost and never
  *   doubled. A session sung on a day that is not a practice day counts, and that day's session is done.
@@ -161,7 +163,10 @@ export function schedule(plan: SitePlan, choice: Choice, checkins: readonly Chec
   let clean = true;
   let finished = false;
   for (const { rating } of sessions) {
-    if (plan.rules.hold.includes(rating)) continue;
+    if (plan.rules.hold.includes(rating)) {
+      clean = false;
+      continue;
+    }
     done += 1;
     if (!plan.rules.advance.includes(rating)) clean = false;
     if (done < sessionsPerWeek) continue;
