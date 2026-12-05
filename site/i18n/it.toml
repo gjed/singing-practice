@@ -1170,3 +1170,74 @@ other = "I tuoi progressi nascono dai check-in. Fai un esercizio o una routine f
 
 [progressEmptyLink]
 other = "Scegli un esercizio"
+
+# The Studio page (site/assets/js/studio-page.ts, track.ts).
+
+[studio]
+other = "Studio"
+
+[studioIntro]
+other = "Canta sulle tue basi musicali. Restano su questo dispositivo."
+
+[studioUpload]
+other = "Carica una base musicale"
+
+[studioTracks]
+other = "Basi"
+
+[studioEmpty]
+other = "Ancora nessuna base. Carica un file audio e resterà su questo dispositivo: potrai ascoltarlo qui, dargli un titolo e una tonalità, ed eliminarlo quando vuoi."
+
+[studioPlayer]
+other = "Ascolta {title}"
+
+[studioDetails]
+other = "Dettagli"
+
+[studioFieldTitle]
+other = "Titolo"
+
+[studioFieldKey]
+other = "Tonalità"
+
+[studioKeyHint]
+other = "Facoltativa, per esempio Sol minore."
+
+[studioSave]
+other = "Salva"
+
+[studioSaved]
+other = "Salvato."
+
+[studioSaveFailed]
+other = "Non è stato possibile salvare la modifica su questo dispositivo."
+
+[studioTitleRequired]
+other = "Dai un titolo alla base."
+
+[studioDelete]
+other = "Elimina questa base"
+
+[studioDeleteConfirm]
+other = "Eliminare «{title}» da questo dispositivo? L'operazione non si può annullare."
+
+[studioDeleted]
+other = "«{title}» è stata eliminata."
+
+[studioDeleteFailed]
+other = "Non è stato possibile eliminare la base."
+
+[studioAdded]
+other = "«{title}» è stata aggiunta."
+
+[studioNotAudio]
+other = "«{name}» non è un file audio che questo browser sappia riprodurre. Prova con un file MP3, M4A, WAV o OGG."
+
+[studioNotStored]
+other = "Non è stato possibile salvare «{name}» su questo dispositivo. Forse il browser ha finito lo spazio o qui non permette di salvare file."
+
+[studioReadFailed]
+other = "Non è stato possibile leggere le basi presenti su questo dispositivo."
+
+[studioUnsupported]
+other = "Questo browser non può conservare file sul dispositivo, quindi lo Studio non può salvare le basi. Prova con una versione recente di Firefox, Chrome, Safari o Edge, in una finestra normale e non privata."

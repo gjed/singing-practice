@@ -231,6 +231,11 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 }
 
 .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Six items on a phone: a little less padding and type, so that "Impostazioni" still fits at 390px. */
+@media (max-width: 479px) {
+  .tabbar ul { padding-inline: 2px; }
+  .tabbar a { font-size: 11px; }
+}
 .tabbar a[aria-current] { color: var(--ink); font-weight: 700; }
 .tabbar a[aria-current] svg { stroke: var(--accent-strong); }
 
@@ -1358,4 +1363,49 @@ output { font-size: 14px; font-weight: 600; }
   .progress-chart { height: 240px; }
   .progress-head .period { display: flex; flex: 1 1 100%; }
   .progress-head .period button { flex: 1 1 0; justify-content: center; }
+}
+
+/* ── Studio page ───────────────────────────────────────────────────────── */
+
+/* The backing tracks (assets/js/studio-page.ts): a list of tracks, the selected one with the browser's own audio controls and
+   its details, and the storage figures. The selected track is marked by weight and the accent dot as well as the surface. */
+.studio-page { display: flex; flex-direction: column; gap: 28px; }
+.studio-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.studio-head .player-head .description { font-size: 15px; }
+.studio-head .controls { margin: 0; }
+.studio-notice { margin: 0; padding: 14px var(--card-pad); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
+.studio-notice:empty { display: none; }
+
+.studio-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: var(--card-pad); border-radius: var(--radius-xl); background: var(--surface); }
+.studio-card .section-label { font-size: 20px; font-weight: 700; }
+.studio-card p { margin: 0; }
+.studio-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--gutter); }
+.studio-list { flex: 1 1 240px; max-width: 320px; gap: 8px; }
+.studio-list .section-label { margin-bottom: 4px; }
+.studio-detail { flex: 999 1 420px; }
+
+.studio-tracks { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.studio-track { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
+.studio-track:hover { background: var(--surface-2); }
+.studio-track[aria-current] { background: var(--surface-2); }
+.studio-track[aria-current] .studio-track-title::before { content: "● " / ""; color: var(--accent-strong); }
+.studio-track-title { font-weight: 600; overflow-wrap: anywhere; }
+.studio-track[aria-current] .studio-track-title { font-weight: 700; }
+.studio-track-meta { color: var(--ink2); font-size: 14px; }
+
+.studio-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.studio-detail-title { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.studio-audio { width: 100%; min-height: 44px; }
+.studio-form { display: flex; flex-direction: column; gap: 16px; max-width: 480px; }
+.studio-form .section-label { font-size: 17px; }
+.studio-field { display: flex; flex-direction: column; gap: 6px; }
+.studio-field label { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.studio-field input { width: 100%; }
+.studio-form .controls { margin: 0; }
+
+@media (max-width: 719px) {
+  .studio-page { gap: 20px; }
+  .studio-list { flex-basis: 100%; max-width: none; }
+  .studio-head .controls { flex: 1 1 100%; }
+  .studio-head .controls button { flex: 1 1 100%; }
 }

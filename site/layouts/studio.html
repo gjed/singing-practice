@@ -1,0 +1,59 @@
+{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts). The page carries no data: the list and the player are drawn in the browser from what the device holds. */ -}}
+{{ define "main" }}
+  <div class="page">
+    <article class="studio-page" data-studio>
+      <header class="studio-head">
+        <div class="player-head">
+          <h1>{{ i18n "studio" }}</h1>
+          <p class="description">{{ i18n "studioIntro" }}</p>
+        </div>
+        <p class="controls">
+          <button type="button" data-upload>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>
+            {{ i18n "studioUpload" }}
+          </button>
+          <input type="file" accept="audio/*" hidden data-file>
+        </p>
+      </header>
+
+      <p class="studio-notice" role="status" data-status></p>
+      <p class="studio-notice" data-unsupported hidden>{{ i18n "studioUnsupported" }}</p>
+
+      <div class="studio-columns" data-columns>
+        <section class="studio-card studio-list" aria-labelledby="studio-tracks-title">
+          <h2 id="studio-tracks-title" class="section-label">{{ i18n "studioTracks" }}</h2>
+          <ul class="studio-tracks" data-tracks></ul>
+          <p class="hint" data-empty>{{ i18n "studioEmpty" }}</p>
+        </section>
+
+        <section class="studio-card studio-detail" aria-labelledby="studio-detail-title" data-detail hidden>
+          <div class="studio-detail-head">
+            <h2 id="studio-detail-title" class="studio-detail-title" data-detail-title></h2>
+            <span class="hint" data-detail-meta></span>
+          </div>
+          <audio controls preload="metadata" class="studio-audio" data-audio></audio>
+          <form class="studio-form" data-form>
+            <h3 class="section-label">{{ i18n "studioDetails" }}</h3>
+            <div class="studio-field">
+              <label for="studio-title">{{ i18n "studioFieldTitle" }}</label>
+              <input type="text" id="studio-title" maxlength="120" required autocomplete="off" data-title>
+            </div>
+            <div class="studio-field">
+              <label for="studio-key">{{ i18n "studioFieldKey" }}</label>
+              <input type="text" id="studio-key" maxlength="40" autocomplete="off" aria-describedby="studio-key-hint" data-key>
+              <span class="hint" id="studio-key-hint">{{ i18n "studioKeyHint" }}</span>
+            </div>
+            <p class="controls">
+              <button type="submit">{{ i18n "studioSave" }}</button>
+              <button type="button" class="button-secondary" data-delete>{{ i18n "studioDelete" }}</button>
+            </p>
+            <p class="hint" role="status" data-form-status></p>
+          </form>
+        </section>
+      </div>
+    </article>
+  </div>
+  {{ with resources.Get "js/studio-page.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}
