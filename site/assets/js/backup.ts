@@ -55,7 +55,14 @@ function start(section: HTMLElement): void {
   backupButton.addEventListener("click", async () => {
     const now = new Date();
     const name = `singing-practice-backup-${dateOf(now)}.json`;
-    download(name, `${JSON.stringify(await createBackup(now), null, 2)}\n`, "application/json");
+    let backup: Awaited<ReturnType<typeof createBackup>>;
+    try {
+      backup = await createBackup(now);
+    } catch {
+      show(t("backupUnreadable"));
+      return;
+    }
+    download(name, `${JSON.stringify(backup, null, 2)}\n`, "application/json");
     show(t("backupDone", { name }));
   });
 

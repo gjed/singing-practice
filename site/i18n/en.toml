@@ -801,6 +801,9 @@ other = "Restore from a file"
 [backupDone]
 other = "Backup downloaded as {name}."
 
+[backupUnreadable]
+other = "The browser would not let this site read your check-in history, so no backup was made. Try again, or close the other tabs of this site first."
+
 [restoreConfirm]
 other = "Replace everything this site keeps on this device with the contents of this backup? What is stored now will be lost."
 

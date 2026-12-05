@@ -204,11 +204,16 @@ export async function migrateCheckins(storage?: Legacy, idb?: Factory): Promise<
   }
 }
 
+/** The stored records, oldest first. Rejects when IndexedDB cannot be read, so a caller that must not lose the history can tell that from none. */
+export async function readCheckins(storage?: Legacy, idb?: Factory): Promise<CheckinRecord[]> {
+  await migrateCheckins(storage, idb);
+  return (await getAll<unknown>(OBJECT_STORES.checkins, idb)).filter(isRecord);
+}
+
 /** The stored records, oldest first; none when nothing usable is stored or IndexedDB cannot be read. */
 export async function loadCheckins(storage?: Legacy, idb?: Factory): Promise<CheckinRecord[]> {
-  await migrateCheckins(storage, idb);
   try {
-    return (await getAll<unknown>(OBJECT_STORES.checkins, idb)).filter(isRecord);
+    return await readCheckins(storage, idb);
   } catch {
     return [];
   }

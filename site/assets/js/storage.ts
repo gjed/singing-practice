@@ -1,5 +1,5 @@
 import { parse, parseNote } from "@singing-practice/engine";
-import { isCheckins, loadCheckins } from "./checkin";
+import { isCheckins, readCheckins } from "./checkin";
 import { OBJECT_STORES, getAll, replaceAll } from "./db";
 import type { Factory } from "./db";
 import { isFavourites } from "./favourites";
@@ -171,14 +171,38 @@ export interface Backup {
   data: Record<string, unknown>;
 }
 
-/** Every store that holds something usable, as a backup. What is not stored, or is unusable, is left out. */
+/**
+ * The check-ins for a backup. When IndexedDB cannot be read, the list an older version left in localStorage and that could not
+ * be moved is what there is; with none, the backup is refused (the promise rejects) rather than made without a history it
+ * could not read. A browser with no IndexedDB at all has no history to lose.
+ */
+async function historyOf(storage?: Reader & Pick<Storage, "removeItem">, idb?: Factory): Promise<unknown[]> {
+  try {
+    return await readCheckins(storage, idb);
+  } catch (error) {
+    try {
+      const raw = (storage ?? localStorage).getItem(KEYS.checkins);
+      const legacy: unknown = raw === null ? undefined : JSON.parse(raw);
+      if (isCheckins(legacy) && legacy.length > 0) return legacy;
+    } catch {
+      // Nothing usable there.
+    }
+    if (idb === undefined && typeof indexedDB === "undefined") return [];
+    throw error;
+  }
+}
+
+/**
+ * Every store that holds something usable, as a backup. What is not stored, or is unusable, is left out. Rejects when the
+ * check-in history exists but cannot be read.
+ */
 export async function createBackup(now: Date = new Date(), storage?: Reader & Pick<Storage, "removeItem">, idb?: Factory): Promise<Backup> {
   const data: Record<string, unknown> = {};
   for (const store of STORES) {
     const value = readStore(store, {}, storage);
     if (value !== undefined) data[store.name] = value;
   }
-  const checkins = await loadCheckins(storage, idb);
+  const checkins = await historyOf(storage, idb);
   if (checkins.length > 0) data[CHECKINS] = checkins;
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), data };
 }

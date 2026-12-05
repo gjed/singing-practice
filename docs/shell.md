@@ -88,6 +88,11 @@ JSON, is not a backup of this site, comes from a newer version, has a name no
 store has or has a value its store refuses is refused with a message and
 nothing changes.
 
+A backup is never made without a history it could not read: if IndexedDB cannot be
+read, the backup carries the list an older version left in `localStorage`, and with
+none it is refused with a message instead of reporting success. A browser with no
+IndexedDB at all has no history, so its backup is made without one.
+
 The routines are one store, `routines`, in the backup. A backup made before
 routines existed has none, and restoring it clears the routines on the device like
 any store the file lacks.
