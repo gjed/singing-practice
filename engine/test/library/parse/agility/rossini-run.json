@@ -129,6 +129,28 @@
           "endLine": 8,
           "endColumn": 52
         }
+      },
+      {
+        "key": "direction",
+        "value": "up",
+        "keySpan": {
+          "line": 8,
+          "column": 53,
+          "endLine": 8,
+          "endColumn": 62
+        },
+        "valueSpan": {
+          "line": 8,
+          "column": 63,
+          "endLine": 8,
+          "endColumn": 65
+        },
+        "span": {
+          "line": 8,
+          "column": 53,
+          "endLine": 8,
+          "endColumn": 65
+        }
       }
     ],
     "params": [
@@ -1818,7 +1840,7 @@
           "line": 8,
           "column": 1,
           "endLine": 8,
-          "endColumn": 53
+          "endColumn": 66
         }
       },
       {
