@@ -108,6 +108,9 @@ other = "Tempo (battiti al minuto)"
 [settingStep]
 other = "Passo (semitoni tra le ripetizioni)"
 
+[settingStepShort]
+other = "Passo"
+
 [settingDirection]
 other = "Direzione"
 
@@ -890,7 +893,7 @@ other = "La lunghezza è il tempo, l'altezza è l'intonazione."
 other = "Aggiungi a una routine"
 
 [addRoutineHint]
-other = "Salva questo esercizio come voce di una routine, con il tempo, l'estensione, la direzione e le opzioni che hai ora nelle impostazioni."
+other = "Salva questo esercizio come voce di una routine, con il tempo, l'estensione, la direzione, il passo e le opzioni che hai ora nelle impostazioni."
 
 [addRoutineTarget]
 other = "Routine"

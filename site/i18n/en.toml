@@ -111,6 +111,9 @@ other = "Tempo (beats per minute)"
 [settingStep]
 other = "Step (semitones between repetitions)"
 
+[settingStepShort]
+other = "Step"
+
 [settingDirection]
 other = "Direction"
 
@@ -894,7 +897,7 @@ other = "Length is time, height is pitch."
 other = "Add to a routine"
 
 [addRoutineHint]
-other = "Saves this exercise as an item of a routine, with the tempo, range, direction and options now in the settings."
+other = "Saves this exercise as an item of a routine, with the tempo, range, direction, step and options now in the settings."
 
 [addRoutineTarget]
 other = "Routine"

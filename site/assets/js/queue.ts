@@ -53,13 +53,13 @@ export const routineQueue = (items: readonly RoutineItem[], known: ReadonlySet<s
   });
 
 /**
- * The settings to keep with an exercise added to a routine: the tempo, the start and the end, the direction and the exercise's
+ * The settings to keep with an exercise added to a routine: the tempo, the start and the end, the direction, the step and the exercise's
  * own `{param}` values, as text, for those that `shown` (what the panel plays) holds away from `base` (what the exercise
  * plays with nothing but the saved range). Anything else the panel holds, such as the count-in or Loop, is not kept.
  */
 export function settingsAway(exercise: Exercise, shown: Settings, base: Settings): SettingsLayer {
   const away: Record<string, string> = {};
-  for (const key of new Set(["start", "end", "tempo", "direction", ...exercise.params.map((param) => param.name)])) {
+  for (const key of new Set(["start", "end", "tempo", "direction", "step", ...exercise.params.map((param) => param.name)])) {
     const text = settingText(shown, key);
     if (text !== undefined && text !== settingText(base, key)) away[key] = text;
   }
