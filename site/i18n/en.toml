@@ -129,6 +129,18 @@ other = "Up–down"
 [directionDownUp]
 other = "Down–up"
 
+[settingFlip]
+other = "Flip the pattern (start on its top note)"
+
+[settingFlipShort]
+other = "Flip"
+
+[flipOff]
+other = "Off"
+
+[flipOn]
+other = "On"
+
 [settingCue]
 other = "Play the cue before each repetition"
 

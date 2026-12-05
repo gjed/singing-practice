@@ -218,6 +218,14 @@
                         {{ range seq 2 4 }}<option value="{{ . }}bar">{{ replace (i18n "countInMany") "{n}" (string .) }}</option>{{ end }}
                       </select>
                     </p>
+                    <div class="field" role="group" aria-labelledby="flip-label">
+                      <span id="flip-label" class="chip-label">{{ i18n "settingFlip" }}</span>
+                      <div class="chips" data-setting="flip">
+                        {{ range slice (slice "off" "flipOff") (slice "on" "flipOn") }}
+                        <button type="button" class="chip" data-value="{{ index . 0 }}" aria-pressed="false">{{ i18n (index . 1) }}</button>
+                        {{ end }}
+                      </div>
+                    </div>
                     <p class="field field-check">
                       <input type="checkbox" id="setting-cue" data-setting="cue">
                       <label for="setting-cue">{{ i18n "settingCue" }}</label>

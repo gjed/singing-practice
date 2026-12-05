@@ -56,6 +56,7 @@ function start(page: HTMLElement): void {
       if (key === "end") return `${t("settingTo")} ${value}`;
       if (key === "direction") return t(DIRECTIONS[value] ?? "settingDirection");
       if (key === "step") return `${t("settingStepShort")} ${value}`;
+      if (key === "flip") return `${t("settingFlipShort")}: ${t(value === "on" ? "flipOn" : "flipOff")}`;
       return `${paramLabel(strings, key)}: ${valueLabel(strings, key, value)}`;
     });
     return parts.length === 0 ? t("routineDefaultSettings") : parts.join(" · ");

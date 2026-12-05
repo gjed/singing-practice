@@ -126,6 +126,18 @@ other = "Su–giù"
 [directionDownUp]
 other = "Giù–su"
 
+[settingFlip]
+other = "Capovolgi lo schema (parti dalla nota più alta)"
+
+[settingFlipShort]
+other = "Capovolgi"
+
+[flipOff]
+other = "No"
+
+[flipOn]
+other = "Sì"
+
 [settingCue]
 other = "Suona l'accordo guida prima di ogni ripetizione"
 
