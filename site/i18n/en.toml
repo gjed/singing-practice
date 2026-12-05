@@ -1174,3 +1174,74 @@ other = "Your progress builds up from your check-ins. Play an exercise or a rout
 
 [progressEmptyLink]
 other = "Pick an exercise"
+
+# The Studio page (site/assets/js/studio-page.ts, track.ts).
+
+[studio]
+other = "Studio"
+
+[studioIntro]
+other = "Sing over your own backing tracks. They stay on this device."
+
+[studioUpload]
+other = "Upload a backing track"
+
+[studioTracks]
+other = "Tracks"
+
+[studioEmpty]
+other = "No backing tracks yet. Upload an audio file and it stays on this device: you can play it here, give it a title and a key, and delete it whenever you like."
+
+[studioPlayer]
+other = "Play {title}"
+
+[studioDetails]
+other = "Details"
+
+[studioFieldTitle]
+other = "Title"
+
+[studioFieldKey]
+other = "Key"
+
+[studioKeyHint]
+other = "Optional, for example G minor."
+
+[studioSave]
+other = "Save"
+
+[studioSaved]
+other = "Saved."
+
+[studioSaveFailed]
+other = "The change could not be saved on this device."
+
+[studioTitleRequired]
+other = "Give the track a title."
+
+[studioDelete]
+other = "Delete this track"
+
+[studioDeleteConfirm]
+other = "Delete “{title}” from this device? This cannot be undone."
+
+[studioDeleted]
+other = "“{title}” was deleted."
+
+[studioDeleteFailed]
+other = "The track could not be deleted."
+
+[studioAdded]
+other = "“{title}” was added."
+
+[studioNotAudio]
+other = "“{name}” is not an audio file this browser can play. Try an MP3, M4A, WAV or OGG file."
+
+[studioNotStored]
+other = "“{name}” could not be stored on this device. The browser may be out of space, or may not allow storage here."
+
+[studioReadFailed]
+other = "The tracks on this device could not be read."
+
+[studioUnsupported]
+other = "This browser cannot keep files on the device, so the Studio cannot store backing tracks. Try a current Firefox, Chrome, Safari or Edge, in a normal window rather than a private one."
