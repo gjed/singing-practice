@@ -10,8 +10,9 @@ stylesheet shows one of them.
 The items are in `site/data/nav.yaml`: an `id`, the `titleKey` of the label in
 `site/i18n/<lang>.toml`, a `path` under the language root (empty is the home
 page) and the `d` of a 24 by 24 stroked icon. A phase that adds a page adds an
-entry; the comments in the file hold the icons of Today, Plan and Studio. The
-items today are the Library and Progress. The sidebar also has "Create an
+entry; the comments in the file hold the icons of Today and Plan, and the order
+is the artboards': Today, Library, Plan, Progress, Studio. The items today are
+the Library, Progress and Studio. The sidebar also has "Create an
 exercise", the My range card and the language, colour mode and settings buttons,
 and ends with "made by gjed". The tab bar shows the items, Create, My range and
 Settings.
@@ -62,7 +63,49 @@ exercise is gone is shown as "A routine you deleted" or by its id.
 - **Empty state.** With no check-ins the page says that a session finished in
   the player and rated is what fills it, and links to the library.
 
-The Recordings card of the design waits for the Studio phase.
+The Recordings card of the design waits for the takes of the Studio.
+
+## Studio
+
+The Studio page (`site/content/studio.md`, `site/layouts/studio.html`,
+`site/assets/js/studio-page.ts`) keeps backing tracks on the device. The tracks
+themselves, with no DOM apart from reading a file's length, are in
+`site/assets/js/track.ts`, tested in `site/test/track.test.ts`. There is no
+recorder yet: that is the next step of the Studio phase.
+
+- **Upload.** "Upload a backing track" picks one audio file (`accept="audio/*"`).
+  The browser's own media element reads its length from its metadata, so a file
+  the page cannot play is refused with a message: a file whose type is not audio,
+  one the browser cannot decode, and one with no usable length (a stream of
+  unknown length, or more than a day).
+- **A track** is a record with the audio as a blob, its MIME type, a title (the
+  file name without its extension until it is renamed, at most 120 characters),
+  an optional key (free text such as "G minor", at most 40 characters), its length
+  in seconds and when it was added. The records are checked when they are read
+  back; one that fails the check is left out of the list.
+- **List and player.** The tracks are listed oldest first with title, key and
+  length. Choosing one loads its audio into the browser's audio controls and plays
+  it; the details beside the player rename it, set or clear its key, or delete it
+  after a confirmation. Only the title, key, length, size and date of each track
+  are held for the list: the audio is read when a track is chosen.
+- **Storage.** When the first track is added (the page has none yet) it asks
+  `navigator.storage.persist()` to keep the site's data, and says whether the
+  browser agreed. It shows the space the tracks use and, from
+  `navigator.storage.estimate()`, how much of the browser's allowance the site uses.
+  Before an upload that would take the site past 80% of that allowance it asks
+  whether to add the track anyway: the estimate is approximate and the site's other
+  data shares the allowance, so the warning comes with room to spare.
+- **Without storage.** A browser with no IndexedDB gets a message and no upload. A
+  browser without the Storage API still stores tracks, but cannot show the space or
+  warn. A browser that refuses a write (a full disk, blocked storage) says the track
+  could not be stored.
+
+The tracks are in the `tracks` object store of the same IndexedDB database as the
+check-ins, one record per track under the key IndexedDB gives it, read and written
+one at a time (`getEntries`, `get`, `update`, `remove` in `db.ts`) because a record
+holds audio. They are **not in the JSON backup**: "Back up my data" does not carry
+them and "Restore from a file" leaves them alone. A recording export will come
+later.
 
 ## Settings
 
@@ -84,8 +127,10 @@ and back up and restore. All of it stays on the device. The small things are in
 
 The check-ins, how each session felt, are in the site's IndexedDB database
 (`singing-practice`, object store `checkins`, one record per session, no limit on
-how many), because the history grows without bound. `site/assets/js/db.ts` opens
-the database and is where later features, such as recordings, add object stores.
+how many), because the history grows without bound. The Studio's backing tracks
+are in the same database, in the object store `tracks`. `site/assets/js/db.ts`
+opens the database and is where a feature adds an object store, with one more
+upgrade step so that a device with an older version keeps what it has.
 Older versions kept the check-ins in `localStorage` under
 `singing-practice.checkins`: the first page that reads the history (the player, the
 settings page) moves that list into IndexedDB and removes the key once the write
