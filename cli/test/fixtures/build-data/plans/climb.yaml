@@ -1,0 +1,16 @@
+title: Climb
+title.it: Salita
+description: A siren, a rest and the second exercise, higher each week.
+description.it: Una sirena, una pausa e il secondo esercizio, più in alto ogni settimana.
+weeks: 4
+sessionsPerWeek: 3
+session:
+  - warm-up/siren
+  - pause: 20s
+  - id: range/second
+    tempo: 60
+    scale: major
+    progress: { end: +1, tempo: +4 }
+rules:
+  advance: [easy, comfortable]
+  hold: too-hard

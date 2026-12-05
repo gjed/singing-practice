@@ -3,11 +3,11 @@ import path from "node:path";
 import { contourV2, parse, resolveSettings } from "@singing-practice/engine";
 import type { ContourV2, Exercise } from "@singing-practice/engine";
 import { isMap, isScalar, parse as parseYaml, parseDocument } from "yaml";
-import type { YAMLSeq } from "yaml";
+import type { Node, YAMLSeq } from "yaml";
 import { computeFacets, secondsAt } from "./computed.js";
 import type { ComputedFacets } from "./computed.js";
-import { exerciseId, lint, PAUSE } from "./lint.js";
-import type { Finding } from "./lint.js";
+import { exerciseId, lint, PAUSE, scalarText } from "./lint.js";
+import type { Finding, RATINGS } from "./lint.js";
 
 /** Where `vex build-data` writes, relative to the repository root. Hugo reads it as `site.Data.exercises`. */
 export const OUTPUT = "site/data/exercises.json";
@@ -77,6 +77,38 @@ export interface SiteCollection {
   seconds: number;
 }
 
+/** A check-in rating, as in `RATINGS` of site/assets/js/checkin.ts. */
+export type Rating = (typeof RATINGS)[number];
+
+/** One entry of a plan's session, in the order written. Seconds are as for a collection item: at the item's own settings, level 0. */
+export type SitePlanItem =
+  | {
+      kind: "exercise";
+      id: string;
+      /** The keys of the `{id: …, tempo: 90}` map next to `id`, as text; left out when there are none. */
+      settings?: Record<string, string>;
+      /** What one level adds to the item: `end` in semitones and `tempo` in bpm, signed. Left out when the item does not climb. */
+      progress?: { end?: number; tempo?: number };
+      seconds: number;
+    }
+  | { kind: "pause"; seconds: number };
+
+/** A library plan: a session template a singer follows for some weeks, a little harder each level. */
+export interface SitePlan {
+  /** The file name of `plans/` without its extension: `range-builder`. */
+  id: string;
+  title: string;
+  description?: string;
+  /** `translations.title.it`, `translations.description.it`. */
+  translations: Translations;
+  /** Left out for an ongoing plan. */
+  weeks?: number;
+  sessionsPerWeek: number;
+  session: SitePlanItem[];
+  /** Always lists, `hold` empty when the file has none. */
+  rules: { advance: Rating[]; hold: Rating[] };
+}
+
 /** One facet of the filter bar with its values in the order of `site/data/facets.yaml`. */
 export interface SiteFacet {
   id: (typeof FILTER_FACETS)[number];
@@ -100,6 +132,8 @@ export interface SiteData {
   exercises: SiteExercise[];
   /** The library collections by file name. */
   collections: SiteCollection[];
+  /** The library plans by file name. */
+  plans: SitePlan[];
 }
 
 export type BuildResult = { ok: true; data: SiteData; findings: Finding[] } | { ok: false; findings: Finding[] };
@@ -180,20 +214,45 @@ function loadCollection(root: string, file: string, parsed: Map<string, Exercise
   };
 }
 
+/** Reads one `plans/*.yaml`. `lint` has already checked it, so the title, the session, the rules and every id are there. */
+function loadPlan(root: string, file: string, parsed: Map<string, Exercise>): SitePlan {
+  const doc = parseDocument(readFileSync(path.join(root, `plans/${file}`), "utf8"));
+  const fields = doc.toJS() as Record<string, unknown> & { session: unknown[]; rules: { advance: Rating | Rating[]; hold?: Rating | Rating[] } };
+  const nodes = (doc.get("session") as YAMLSeq).items;
+  const session = fields.session.map((entry, at): SitePlanItem => {
+    if (typeof entry === "string") return exerciseItem(entry, {}, parsed);
+    const { id, pause, progress } = entry as Record<string, unknown>;
+    if (typeof pause === "string") return { kind: "pause", seconds: Number.parseInt(PAUSE.exec(pause)?.[1] ?? "0", 10) };
+    const item = exerciseItem(id as string, settingsOf(nodes[at], ["id", "progress"]), parsed);
+    return progress === undefined ? item : { ...item, progress: progress as { end?: number; tempo?: number } };
+  });
+  const ratings = (value: Rating | Rating[] | undefined): Rating[] => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+  return {
+    id: file.replace(/\.yaml$/, ""),
+    title: fields["title"] as string,
+    ...(isNonEmptyString(fields["description"]) ? { description: fields["description"] } : {}),
+    translations: translationsOf(fields, ["title", "description"]),
+    ...(typeof fields["weeks"] === "number" ? { weeks: fields["weeks"] } : {}),
+    sessionsPerWeek: fields["sessionsPerWeek"] as number,
+    session,
+    rules: { advance: ratings(fields.rules.advance), hold: ratings(fields.rules.hold) },
+  };
+}
+
 /**
  * The settings next to the `id` of an item, as written: YAML reads an unquoted `step: +2` as the number 2, which is not the
- * syntax of the Settings table, so each value is its source text.
+ * syntax of the Settings table, so each value is its source text. `skip` names the keys that are not settings.
  */
-function settingsOf(node: unknown): Record<string, string> {
+function settingsOf(node: unknown, skip: string[] = ["id"]): Record<string, string> {
   if (!isMap(node)) return {};
   return Object.fromEntries(
     node.items
-      .filter((pair) => !isScalar(pair.key) || pair.key.value !== "id")
-      .map((pair) => [String(isScalar(pair.key) ? pair.key.value : pair.key), isScalar(pair.value) ? (pair.value.source ?? String(pair.value.value)) : String(pair.value)]),
+      .filter((pair) => !isScalar(pair.key) || !skip.includes(String(pair.key.value)))
+      .map((pair) => [String(isScalar(pair.key) ? pair.key.value : pair.key), scalarText(pair.value as Node) ?? String(pair.value)]),
   );
 }
 
-function exerciseItem(id: string, settings: Record<string, string>, parsed: Map<string, Exercise>): SiteCollectionItem {
+function exerciseItem(id: string, settings: Record<string, string>, parsed: Map<string, Exercise>): Extract<SiteCollectionItem, { kind: "exercise" }> {
   const exercise = parsed.get(id) as Exercise;
   const seconds = Math.round(secondsAt(exercise, resolveSettings(exercise, { item: settings })));
   return { kind: "exercise", id, ...(Object.keys(settings).length === 0 ? {} : { settings }), seconds };
@@ -208,7 +267,7 @@ function siteParams(exercise: Exercise): SiteParam[] {
 }
 
 /**
- * Reads every exercise, category and collection under `root` into the site data. It lints the library first, because the
+ * Reads every exercise, category, collection and plan under `root` into the site data. It lints the library first, because the
  * page has to be built from files that pass: any lint error stops it, and warnings come back in `findings`.
  * The result depends only on the files, so two runs give the same bytes.
  */
@@ -254,7 +313,12 @@ export function buildData(root: string): BuildResult {
     .filter((name) => /\.ya?ml$/.test(name))
     .sort()
     .map((name) => loadCollection(root, name, parsed));
-  return { ok: true, data: { facets: loadFacets(root), params: loadParamLabels(root), categories, exercises, collections }, findings };
+  const plansDir = path.join(root, "plans");
+  const plans = (existsSync(plansDir) ? readdirSync(plansDir) : [])
+    .filter((name) => name.endsWith(".yaml"))
+    .sort()
+    .map((name) => loadPlan(root, name, parsed));
+  return { ok: true, data: { facets: loadFacets(root), params: loadParamLabels(root), categories, exercises, collections, plans }, findings };
 }
 
 export const serialize = (data: SiteData): string => `${JSON.stringify(data, null, 2)}\n`;

@@ -100,7 +100,7 @@ function buildDataCommand(root: string, args: string[], io: Io): number {
     return 1;
   }
   const file = writeData(root, result.data);
-  io.stderr(`wrote ${file}: ${result.data.exercises.length} exercises in ${result.data.categories.length} categories, ${result.data.collections.length} collections\n`);
+  io.stderr(`wrote ${file}: ${result.data.exercises.length} exercises in ${result.data.categories.length} categories, ${result.data.collections.length} collections, ${result.data.plans.length} plans\n`);
   return 0;
 }
 

@@ -1,0 +1,9 @@
+title: Habit
+sessionsPerWeek: 7
+session:
+  - id: warm-up/siren
+    step: +4
+    progress:
+      tempo: -2
+rules:
+  advance: comfortable
