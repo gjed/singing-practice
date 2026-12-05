@@ -172,10 +172,12 @@ function start(page: HTMLElement): void {
     const weeks = summary.weeks.length;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset["period"] === period));
 
-    summaryLine.textContent =
+    const summaryText =
       summary.sessions === 0 && period !== "all"
         ? t("progressNoSessionsWeeks", { weeks })
         : t(period === "all" ? "progressSummaryAll" : "progressSummaryWeeks", { sessions: sessionsText(summary.sessions), weeks });
+    // The same text again would be announced again by a screen reader.
+    if (summaryLine.textContent !== summaryText) summaryLine.textContent = summaryText;
 
     const movement = movementText(summary);
     movementLine.textContent = movement;
