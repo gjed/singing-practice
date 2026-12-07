@@ -85,6 +85,4 @@ locals {
       },
     ],
   )
-
-  # The managed login host.
 }
