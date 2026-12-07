@@ -1,6 +1,6 @@
 /*
  * The site's IndexedDB database, with no DOM apart from `indexedDB`. One database holds what is too big or too many
- * for localStorage: the check-in history and the Studio's backing tracks (#116), later its takes. A thing that needs a
+ * for localStorage: the check-in history and the Studio's backing tracks and takes (#116). A thing that needs a
  * place there adds its object store name to OBJECT_STORES and one step to UPGRADES; the version is the number of steps,
  * and the browser runs the steps a device has not seen when the database opens.
  *
@@ -13,16 +13,17 @@ export const DB_NAME = "singing-practice";
 
 /**
  * The object stores, by what they hold. Each one lists its records oldest first, in the order they were added. The
- * check-ins are read and written as a whole list; `tracks` holds audio blobs, so it is read and written one record at a
- * time, by the key `add` returns (`getEntries`, `get`, `update`, `remove`), never through `modify` or `replaceAll`.
+ * check-ins are read and written as a whole list; `tracks` and `takes` hold audio blobs, so they are read and written one
+ * record at a time, by the key `add` returns (`getEntries`, `get`, `update`, `remove`), never through `modify` or `replaceAll`.
  */
-export const OBJECT_STORES = { checkins: "checkins", tracks: "tracks" } as const;
+export const OBJECT_STORES = { checkins: "checkins", tracks: "tracks", takes: "takes" } as const;
 export type ObjectStore = (typeof OBJECT_STORES)[keyof typeof OBJECT_STORES];
 
 /** Step `n` takes a database at version `n` to `n + 1`. Steps are only ever added at the end. */
 const UPGRADES: readonly ((db: IDBDatabase) => void)[] = [
   (db) => void db.createObjectStore(OBJECT_STORES.checkins, { autoIncrement: true }),
   (db) => void db.createObjectStore(OBJECT_STORES.tracks, { autoIncrement: true }),
+  (db) => void db.createObjectStore(OBJECT_STORES.takes, { autoIncrement: true }),
 ];
 
 export const DB_VERSION = UPGRADES.length;
