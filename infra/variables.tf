@@ -28,3 +28,41 @@ variable "alert_emails" {
     error_message = "alert_emails must be a non-empty list of email addresses."
   }
 }
+
+variable "cognito_domain_prefix" {
+  description = "Prefix of the Cognito managed login domain, <prefix>.auth.eu-central-1.amazoncognito.com. Unique per region across all AWS accounts, so a taken prefix fails at apply. It is also the passkey relying party id: changing it after users registered passkeys makes those passkeys stop working."
+  type        = string
+  default     = "gjed-singing-practice"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", var.cognito_domain_prefix)) && !can(regex("aws|amazon|cognito", var.cognito_domain_prefix))
+    error_message = "cognito_domain_prefix must be 1 to 63 lowercase letters, numbers or hyphens, start and end with a letter or number, and not contain aws, amazon or cognito."
+  }
+}
+
+variable "ses_source_arn" {
+  description = "ARN of the Amazon SES identity that sends the user pool's emails. Null (the default) sends them with the Cognito default sender, which is capped at 50 emails a day for the whole account. Set it together with ses_from_email. The identity must be in eu-central-1, us-east-1, us-west-2 or eu-west-1, and out of the SES sandbox."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.ses_source_arn == null || can(regex("^arn:aws:ses:(eu-central-1|us-east-1|us-west-2|eu-west-1):[0-9]{12}:identity/.+$", var.ses_source_arn))
+    error_message = "ses_source_arn must be the ARN of an SES identity in eu-central-1, us-east-1, us-west-2 or eu-west-1."
+  }
+
+  validation {
+    condition     = (var.ses_source_arn == null) == (var.ses_from_email == null)
+    error_message = "ses_source_arn and ses_from_email must be set together, or both left null."
+  }
+}
+
+variable "ses_from_email" {
+  description = "From address of the user pool's emails, on the SES identity of ses_source_arn: an address or \"Name <address>\". Null (the default) keeps the Cognito default sender and its address. Set it together with ses_source_arn."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.ses_from_email == null || can(regex("^([^<>@\"]+ <[^<>@[:space:]]+@[^<>@[:space:]]+\\.[^<>@[:space:]]+>|[^<>@[:space:]]+@[^<>@[:space:]]+\\.[^<>@[:space:]]+)$", var.ses_from_email))
+    error_message = "ses_from_email must be an email address or \"Name <address>\"."
+  }
+}
