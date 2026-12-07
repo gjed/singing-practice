@@ -40,7 +40,7 @@ jobs:
           echo "$CHANGED"
 
           # The workflow itself is in both lists: changing it re-runs everything.
-          if echo "$CHANGED" | grep -qE '^(engine/|cli/|site/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(engine/|cli/|api/|site/|package\.json$|package-lock\.json$|Makefile$|\.nvmrc$|\.github/workflows/pr-check\.yml$)'; then
             echo "engine=true" >> "$GITHUB_OUTPUT"
           else
             echo "engine=false" >> "$GITHUB_OUTPUT"
@@ -72,8 +72,9 @@ jobs:
             echo "contrast=false" >> "$GITHUB_OUTPUT"
           fi
 
-          # The OpenTofu stack, the OpenTofu version it is pinned to and the Makefile that holds its infra-check recipe.
-          if echo "$CHANGED" | grep -qE '^(infra/|Makefile$|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
+          # The OpenTofu stack, the API handler its Lambda function zips, the OpenTofu version it is pinned to and the Makefile that
+          # holds its infra-check recipe.
+          if echo "$CHANGED" | grep -qE '^(infra/|api/|Makefile$|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
           else
             echo "infra=false" >> "$GITHUB_OUTPUT"
@@ -146,6 +147,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The Lambda function zips the handler, so `make infra-check` builds it first (`make api-build`).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:

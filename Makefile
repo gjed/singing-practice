@@ -3,7 +3,7 @@ HUGO ?= hugo
 HUGO_PORT ?= 1313
 TOFU ?= tofu
 
-.PHONY: all test typecheck lint contrast midi site site-serve infra-check
+.PHONY: all test typecheck lint contrast midi api-build site site-serve infra-check
 
 all: typecheck lint contrast test
 
@@ -33,10 +33,15 @@ test: node_modules
 midi: node_modules
 	$(NPM) run --silent vex -- midi
 
+# Bundle the API's Lambda handler into api/dist/index.mjs, the file infra/lambda.tf zips. Run it before every `tofu plan`
+# of infra/ (docs/infra.md): the plan fails when the file is missing, and ships an old handler when it is stale.
+api-build: node_modules
+	$(NPM) run --silent build --workspace api
+
 # Check the OpenTofu stack in infra/: format, validate without a backend, and the mock-provider tests. It needs no AWS
 # credentials and never touches the state. Needs OpenTofu (the version in .opentofu-version). Not part of `all`:
-# the release workflow runs `make all` and must not depend on tofu.
-infra-check:
+# the release workflow runs `make all` and must not depend on tofu. The tests zip the built handler, so it builds it first.
+infra-check: api-build
 	@command -v $(TOFU) >/dev/null 2>&1 || { echo "ERROR: $(TOFU) not found. Install OpenTofu $$(cat .opentofu-version) or later: https://opentofu.org/docs/intro/install/" >&2; exit 1; }
 	$(TOFU) fmt -check -recursive infra
 	$(TOFU) -chdir=infra init -backend=false -input=false
