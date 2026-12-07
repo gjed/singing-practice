@@ -9,7 +9,7 @@
   <meta name="referrer" content="same-origin">
   <link rel="icon" href="data:,">
   {{- $site := i18n "siteTitle" }}
-  <title>{{ if .IsHome }}{{ $site }}{{ else }}{{ with .Params.titleKey }}{{ i18n . }}{{ else }}{{ .Title }}{{ end }} · {{ $site }}{{ end }}</title>
+  <title>{{ if .IsHome }}{{ i18n "today" }} · {{ $site }}{{ else }}{{ with .Params.titleKey }}{{ i18n . }}{{ else }}{{ .Title }}{{ end }} · {{ $site }}{{ end }}</title>
   {{ partial "language-init.html" . }}
   {{ partial "theme-init.html" . }}
   {{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">
