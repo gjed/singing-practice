@@ -52,13 +52,16 @@ locals {
   pool_ses_source_arn = var.ses_sending_enabled ? aws_sesv2_email_identity.sender.arn : var.ses_source_arn
   pool_ses_from_email = var.ses_sending_enabled ? local.ses_from_email : var.ses_from_email
 
-  # The DNS records the maintainer adds by hand at Hetzner, whose console takes a name that ends in a dot as complete and
-  # appends the zone to one that does not. So names and targets end in a dot here, and the TXT values carry the quotes the
-  # console requires. The DKIM tokens are known after the identity is created.
+  # The DNS records the maintainer adds by hand at Hetzner. Hetzner takes a record name relative to the zone (its API says
+  # it must not end with a dot or the zone name), so ses_domain_label is ses_domain without the zone: auth for
+  # auth.pernigo.dev. The CNAME and MX targets are complete names with a trailing dot, and the TXT values carry the quotes
+  # Hetzner requires. The DKIM tokens are known after the identity is created.
+  ses_domain_label = trimsuffix(var.ses_domain, ".${var.dns_zone}")
+
   ses_dns_records = concat(
     [
       for token in aws_sesv2_email_identity.sender.dkim_signing_attributes[0].tokens : {
-        name     = "${token}._domainkey.${var.ses_domain}."
+        name     = "${token}._domainkey.${local.ses_domain_label}"
         type     = "CNAME"
         value    = "${token}.dkim.amazonses.com."
         priority = null
@@ -66,19 +69,19 @@ locals {
     ],
     [
       {
-        name     = "${local.ses_mail_from_domain}."
+        name     = "bounce.${local.ses_domain_label}"
         type     = "MX"
         value    = "feedback-smtp.${local.region}.amazonses.com."
         priority = 10
       },
       {
-        name     = "${local.ses_mail_from_domain}."
+        name     = "bounce.${local.ses_domain_label}"
         type     = "TXT"
         value    = "\"v=spf1 include:amazonses.com ~all\""
         priority = null
       },
       {
-        name     = "_dmarc.${var.ses_domain}."
+        name     = "_dmarc.${local.ses_domain_label}"
         type     = "TXT"
         value    = "\"v=DMARC1; p=none${var.ses_dmarc_report_email == null ? "" : "; rua=mailto:${var.ses_dmarc_report_email}"}\""
         priority = null

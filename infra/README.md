@@ -94,34 +94,35 @@ identity), through a map in `locals.tf`. The domain, the app client, the brandin
 
 ## Inputs
 
-| Name                     | Type           | Default                                           | Description                                                                                                                                                                                          |
-| ------------------------ | -------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aws_account_id`         | `string`       | none                                              | ID of the AWS account, 12 digits. The provider refuses any other account. Set in the committed `terraform.tfvars`.                                                                                   |
-| `state_passphrase`       | `string`       | none                                              | Passphrase for the state and plan encryption, at least 32 characters, sensitive. Set through `TF_VAR_state_passphrase`, never in a file.                                                             |
-| `alert_emails`           | `list(string)` | none                                              | Addresses that receive the budget alerts, at least one. Not in `terraform.tfvars`, because the repository is public: set `TF_VAR_alert_emails` or an ignored `infra/*.auto.tfvars`.                  |
-| `cognito_domain_prefix`  | `string`       | `gjed-singing-practice`                           | Prefix of the managed login domain, which is also the passkey relying party id. Lowercase letters, numbers and hyphens, without `aws`, `amazon` or `cognito`. Unique per region across all accounts. |
-| `cognito_callback_urls`  | `list(string)` | the site's `auth/callback/` pages and a local one | Callback URLs of the app client. HTTPS or `http://localhost` only.                                                                                                                                   |
-| `cognito_logout_urls`    | `list(string)` | the site's home pages and a local one             | Sign-out URLs of the app client. HTTPS or `http://localhost` only.                                                                                                                                   |
-| `ses_domain`             | `string`       | `auth.pernigo.dev`                                | Sending subdomain of the SES identity: a lowercase hostname with at least three labels. Changing it creates a new identity with new DKIM tokens, so the DNS records are added again.                 |
-| `ses_sending_enabled`    | `bool`         | `false`                                           | Whether the pool sends through the stack's SES identity. Set `true` only after the identity is verified and the account is out of the SES sandbox. Not with `ses_source_arn`.                        |
-| `ses_dmarc_report_email` | `string`       | `null`                                            | Address for the DMARC aggregate reports (`rua`). `null` publishes the DMARC record without reporting. Not in a committed file: the repository is public.                                             |
-| `ses_source_arn`         | `string`       | `null`                                            | ARN of an SES identity the stack does not manage. Set it together with `ses_from_email`, or leave both `null`.                                                                                       |
-| `ses_from_email`         | `string`       | `null`                                            | From address, an address or `Name <address>`. With `ses_source_arn` for an unmanaged identity; with `ses_sending_enabled` it defaults to `Singing Practice <noreply@<ses_domain>>`.                  |
+| Name                     | Type           | Default                                           | Description                                                                                                                                                                                            |
+| ------------------------ | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `aws_account_id`         | `string`       | none                                              | ID of the AWS account, 12 digits. The provider refuses any other account. Set in the committed `terraform.tfvars`.                                                                                     |
+| `state_passphrase`       | `string`       | none                                              | Passphrase for the state and plan encryption, at least 32 characters, sensitive. Set through `TF_VAR_state_passphrase`, never in a file.                                                               |
+| `alert_emails`           | `list(string)` | none                                              | Addresses that receive the budget alerts, at least one. Not in `terraform.tfvars`, because the repository is public: set `TF_VAR_alert_emails` or an ignored `infra/*.auto.tfvars`.                    |
+| `cognito_domain_prefix`  | `string`       | `gjed-singing-practice`                           | Prefix of the managed login domain, which is also the passkey relying party id. Lowercase letters, numbers and hyphens, without `aws`, `amazon` or `cognito`. Unique per region across all accounts.   |
+| `cognito_callback_urls`  | `list(string)` | the site's `auth/callback/` pages and a local one | Callback URLs of the app client. HTTPS or `http://localhost` only.                                                                                                                                     |
+| `cognito_logout_urls`    | `list(string)` | the site's home pages and a local one             | Sign-out URLs of the app client. HTTPS or `http://localhost` only.                                                                                                                                     |
+| `dns_zone`               | `string`       | `pernigo.dev`                                     | DNS zone at the DNS host that holds the records. `dns_records` gives names relative to it, and `ses_domain` must be a subdomain of it. Nothing is created in it.                                       |
+| `ses_domain`             | `string`       | `auth.pernigo.dev`                                | Sending subdomain of the SES identity: a lowercase hostname with at least three labels, under `dns_zone`. Changing it creates a new identity with new DKIM tokens, so the DNS records are added again. |
+| `ses_sending_enabled`    | `bool`         | `false`                                           | Whether the pool sends through the stack's SES identity. Set `true` only after the identity is verified and the account is out of the SES sandbox. Not with `ses_source_arn`.                          |
+| `ses_dmarc_report_email` | `string`       | `null`                                            | Address for the DMARC aggregate reports (`rua`). `null` publishes the DMARC record without reporting. Not in a committed file: the repository is public.                                               |
+| `ses_source_arn`         | `string`       | `null`                                            | ARN of an SES identity the stack does not manage. Set it together with `ses_from_email`, or leave both `null`.                                                                                         |
+| `ses_from_email`         | `string`       | `null`                                            | From address, an address or `Name <address>`. With `ses_source_arn` for an unmanaged identity; with `ses_sending_enabled` it defaults to `Singing Practice <noreply@<ses_domain>>`.                    |
 
 ## Outputs
 
 None is secret. The site and the API copy them as literals.
 
-| Name                     | Description                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `user_pool_id`           | ID of the user pool.                                                                                         |
-| `user_pool_arn`          | ARN of the user pool.                                                                                        |
-| `app_client_id`          | ID of the site's public app client.                                                                          |
-| `issuer_url`             | Token issuer, `https://cognito-idp.eu-central-1.amazonaws.com/<user pool id>`, for the API's JWT authorizer. |
-| `managed_login_base_url` | Base URL of managed login, where the site sends users to sign in.                                            |
-| `dns_records`            | The DKIM, MAIL FROM and DMARC records to add at the DNS host, with `name`, `type`, `value` and `priority`.   |
-| `ses_identity_arn`       | ARN of the SES identity.                                                                                     |
-| `ses_from_address`       | From address of the sign-in emails once they go through SES.                                                 |
+| Name                     | Description                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `user_pool_id`           | ID of the user pool.                                                                                                                |
+| `user_pool_arn`          | ARN of the user pool.                                                                                                               |
+| `app_client_id`          | ID of the site's public app client.                                                                                                 |
+| `issuer_url`             | Token issuer, `https://cognito-idp.eu-central-1.amazonaws.com/<user pool id>`, for the API's JWT authorizer.                        |
+| `managed_login_base_url` | Base URL of managed login, where the site sends users to sign in.                                                                   |
+| `dns_records`            | The DKIM, MAIL FROM and DMARC records to add at the DNS host, with `name` (relative to `dns_zone`), `type`, `value` and `priority`. |
+| `ses_identity_arn`       | ARN of the SES identity.                                                                                                            |
+| `ses_from_address`       | From address of the sign-in emails once they go through SES.                                                                        |
 
 ## Run it
 

@@ -70,14 +70,25 @@ variable "cognito_logout_urls" {
   }
 }
 
+variable "dns_zone" {
+  description = "DNS zone at the DNS host (Hetzner) that holds the records of ses_domain, the maintainer's domain. The dns_records output gives record names relative to it, as the Hetzner DNS console and API take them. Nothing is created in it."
+  type        = string
+  default     = "pernigo.dev"
+
+  validation {
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$", var.dns_zone))
+    error_message = "dns_zone must be a lowercase domain name such as example.com."
+  }
+}
+
 variable "ses_domain" {
   description = "Sending subdomain of the SES identity in ses.tf: the domain of the sign-in emails' From address, the one the DKIM, DMARC and MAIL FROM records are made for. A subdomain, not the root domain, so the root domain's mail reputation stays separate. Changing it creates a new identity with new DKIM tokens, so the DNS records have to be added again."
   type        = string
   default     = "auth.pernigo.dev"
 
   validation {
-    condition     = can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.){2,}[a-z]{2,63}$", var.ses_domain))
-    error_message = "ses_domain must be a lowercase hostname with at least three labels, a subdomain such as auth.example.com."
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.){2,}[a-z]{2,63}$", var.ses_domain)) && endswith(var.ses_domain, ".${var.dns_zone}")
+    error_message = "ses_domain must be a lowercase hostname with at least three labels, a subdomain of dns_zone such as auth.pernigo.dev."
   }
 }
 

@@ -171,23 +171,23 @@ run "dns_records_hold_dkim_mail_from_and_dmarc_records" {
   assert {
     condition = alltrue([
       for i, t in ["tok1", "tok2", "tok3"] :
-      output.dns_records[i] == { name = "${t}._domainkey.auth.pernigo.dev.", type = "CNAME", value = "${t}.dkim.amazonses.com.", priority = null }
+      output.dns_records[i] == { name = "${t}._domainkey.auth", type = "CNAME", value = "${t}.dkim.amazonses.com.", priority = null }
     ])
     error_message = "each DKIM token must become a CNAME record under _domainkey"
   }
 
   assert {
-    condition     = output.dns_records[3] == { name = "bounce.auth.pernigo.dev.", type = "MX", value = "feedback-smtp.eu-central-1.amazonses.com.", priority = 10 }
+    condition     = output.dns_records[3] == { name = "bounce.auth", type = "MX", value = "feedback-smtp.eu-central-1.amazonses.com.", priority = 10 }
     error_message = "the MAIL FROM domain needs the MX record of the identity's region, with priority 10"
   }
 
   assert {
-    condition     = output.dns_records[4] == { name = "bounce.auth.pernigo.dev.", type = "TXT", value = "\"v=spf1 include:amazonses.com ~all\"", priority = null }
+    condition     = output.dns_records[4] == { name = "bounce.auth", type = "TXT", value = "\"v=spf1 include:amazonses.com ~all\"", priority = null }
     error_message = "the MAIL FROM domain needs the SPF record, quoted"
   }
 
   assert {
-    condition     = output.dns_records[5] == { name = "_dmarc.auth.pernigo.dev.", type = "TXT", value = "\"v=DMARC1; p=none\"", priority = null }
+    condition     = output.dns_records[5] == { name = "_dmarc.auth", type = "TXT", value = "\"v=DMARC1; p=none\"", priority = null }
     error_message = "the DMARC record must be p=none without reporting by default"
   }
 }
@@ -237,6 +237,7 @@ run "custom_sending_domain_moves_every_record" {
   command = plan
 
   variables {
+    dns_zone   = "example.org"
     ses_domain = "mail.example.org"
   }
 
@@ -253,7 +254,7 @@ run "custom_sending_domain_moves_every_record" {
   }
 
   assert {
-    condition     = output.dns_records[0].name == "tok1._domainkey.mail.example.org." && output.dns_records[5].name == "_dmarc.mail.example.org." && output.ses_from_address == "Singing Practice <noreply@mail.example.org>"
+    condition     = output.dns_records[0].name == "tok1._domainkey.mail" && output.dns_records[5].name == "_dmarc.mail" && output.ses_from_address == "Singing Practice <noreply@mail.example.org>"
     error_message = "the records and the From address must follow ses_domain"
   }
 }
@@ -296,4 +297,34 @@ run "bad_dmarc_report_address_fails" {
   }
 
   expect_failures = [var.ses_dmarc_report_email]
+}
+
+run "sending_domain_outside_the_dns_zone_fails" {
+  command = plan
+
+  variables {
+    ses_domain = "auth.example.org"
+  }
+
+  expect_failures = [var.ses_domain]
+}
+
+run "record_names_are_relative_to_the_zone_with_a_deeper_sending_domain" {
+  command = plan
+
+  variables {
+    ses_domain = "mail.auth.pernigo.dev"
+  }
+
+  override_resource {
+    target = aws_sesv2_email_identity.sender
+    values = {
+      dkim_signing_attributes = { tokens = ["tok1", "tok2", "tok3"] }
+    }
+  }
+
+  assert {
+    condition     = output.dns_records[0].name == "tok1._domainkey.mail.auth" && output.dns_records[3].name == "bounce.mail.auth" && output.dns_records[5].name == "_dmarc.mail.auth"
+    error_message = "the names must be the sending domain without the zone, then the record prefix"
+  }
 }
