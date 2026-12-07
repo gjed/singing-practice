@@ -27,7 +27,8 @@ import type { TrackInfo } from "./track";
  * over the track from one clock reading with only one audible. The A and B buttons, and the A and B keys, switch which, and the
  * take that becomes audible carries on from the moment of the track the other had reached. Stopping, choosing another track,
  * recording, playing a take or the player, leaving the page and deleting one of the two all end both.
- * Nothing here throws into the page: what the browser refuses is said in words.
+ * Nothing here throws into the page: what the browser refuses is said in words. The page opens on a take given in the address as
+ * `?take=<id>` (the Progress page's Recordings card links so).
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -861,6 +862,11 @@ function start(page: HTMLElement): void {
   void (async () => {
     persisted = await navigator.storage?.persisted?.().catch(() => false);
     await refresh();
+    // `?take=<id>`, from the Progress page: its track is chosen and the take's Play button has the focus.
+    const take = takes.find((candidate) => String(candidate.id) === new URLSearchParams(location.search).get("take"));
+    if (!take) return;
+    if (tracks.some((track) => track.id === take.track)) await select(take.track, false);
+    page.querySelector<HTMLElement>(`[data-take="${take.id}"][data-action="play"]`)?.focus();
   })();
 }
 

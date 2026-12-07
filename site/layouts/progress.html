@@ -1,4 +1,4 @@
-{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises, routines and plans, in the page language, to name what was played by. */ -}}
+{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises, routines and plans, in the page language, to name what was played by. The Recordings card lists the latest takes of the Studio and stays hidden until there are some. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $exercises := dict }}
@@ -83,6 +83,14 @@
           </section>
         </div>
       </div>
+
+      <section class="progress-card progress-recordings" aria-labelledby="progress-recordings-title" data-recordings data-studio="{{ "studio/" | relLangURL }}" hidden>
+        <div class="progress-card-head">
+          <h2 id="progress-recordings-title" class="section-label">{{ i18n "progressRecordings" }}</h2>
+          <a class="band-link" href="{{ "studio/" | relLangURL }}">{{ i18n "progressRecordingsLink" }}</a>
+        </div>
+        <ul class="progress-takes" data-takes></ul>
+      </section>
     </article>
   </div>
   {{ with resources.Get "js/progress-page.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}

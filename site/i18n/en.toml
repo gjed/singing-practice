@@ -1795,3 +1795,13 @@ other = "The browser would not store the recordings. Nothing was changed."
 
 [recordingsStoragePartial]
 other = "The browser stopped storing the recordings. Added before it stopped: {added}. Import the same zip again to add the rest."
+
+
+[progressRecordings]
+other = "Recordings"
+
+[progressRecordingsLink]
+other = "Studio"
+
+[progressTakeNoTrack]
+other = "Backing track deleted"

@@ -5,6 +5,8 @@ import { t } from "./i18n";
 import { PERIODS, axisOf, minutesOf, offsetOf, playedKind, summarise } from "./progress";
 import type { Move, Period, Summary } from "./progress";
 import { loadRoutines } from "./routines";
+import { listTakes } from "./take";
+import { formatDuration, listTracks } from "./track";
 
 /*
  * The Progress page (progress/): the check-ins on the device, read once when the page opens through `loadCheckins` (which moves
@@ -12,7 +14,9 @@ import { loadRoutines } from "./routines";
  * that carry aria-pressed, so it works from the keyboard and with a screen reader. The chart is drawn from plain elements and
  * is hidden from assistive technology except for its text alternative: the label of the chart, which says how the top and the
  * bottom moved, and a table of the weeks beside it. What was played is named from the titles the page carries; a deleted routine,
- * an exercise or a plan the library no longer has gets a plain fallback. Nothing here evaluates text.
+ * an exercise or a plan the library no longer has gets a plain fallback. The Recordings card lists the latest takes of the Studio (take.ts,
+ * read without their audio), each a link that opens the Studio on that take, and stays hidden when there are none or the browser refuses
+ * IndexedDB. Nothing here evaluates text.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -24,6 +28,8 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
 const RATING_KEYS: Readonly<Record<Rating, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
 const KIND_KEYS = { exercise: "progressKindExercise", routine: "progressKindRoutine", mine: "progressKindMine", plan: "progressKindPlan", favourites: "progressKindFavourites" } as const;
 const NONE = "–";
+/** How many of the latest takes the Recordings card lists. */
+const RECORDINGS_SHOWN = 4;
 /** The width in pixels a week label needs: `30 Nov` at 13px, with room either side. */
 const LABEL_WIDTH = 56;
 
@@ -65,6 +71,8 @@ function start(page: HTMLElement): void {
   const perSession = must<HTMLElement>(page, "[data-per-session]");
   const total = must<HTMLElement>(page, "[data-total]");
   const untimed = must<HTMLElement>(page, "[data-untimed]");
+  const recordings = must<HTMLElement>(page, "[data-recordings]");
+  const takeList = must<HTMLElement>(page, "[data-takes]");
   const buttons = [...periods.querySelectorAll<HTMLButtonElement>("[data-period]")];
 
   const lang = document.documentElement.lang || undefined;
@@ -194,6 +202,32 @@ function start(page: HTMLElement): void {
     untimed.hidden = summary.sessions === 0 || summary.timed === summary.sessions;
   }
 
+  async function drawRecordings(): Promise<void> {
+    try {
+      const [takes, tracks] = await Promise.all([listTakes(), listTracks()]);
+      const titles = new Map(tracks.map((track) => [track.id, track.title]));
+      const latest = takes.sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || b.id - a.id).slice(0, RECORDINGS_SHOWN);
+      recordings.hidden = latest.length === 0;
+      takeList.replaceChildren(
+        ...latest.map((take) => {
+          const item = element("li");
+          const link = element("a", "progress-take");
+          link.href = `${recordings.dataset["studio"] ?? ""}?take=${take.id}`;
+          link.append(
+            element("b", "progress-take-name", take.name),
+            element("span", "progress-take-meta", `${titles.get(take.track) ?? t("progressTakeNoTrack")} · ${dayLong.format(new Date(take.recordedAt))}`),
+            element("span", "progress-take-length", formatDuration(take.duration)),
+          );
+          item.append(link);
+          return item;
+        }),
+      );
+    } catch {
+      recordings.hidden = true;
+    }
+  }
+
+  void drawRecordings();
   void loadCheckins().then((records) => {
     if (records.length === 0) {
       empty.hidden = false;

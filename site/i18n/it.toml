@@ -1791,3 +1791,13 @@ other = "Il browser non ha voluto conservare le registrazioni. Non è cambiato n
 
 [recordingsStoragePartial]
 other = "Il browser ha smesso di conservare le registrazioni. Aggiunto prima che si fermasse: {added}. Importa di nuovo lo stesso zip per aggiungere il resto."
+
+
+[progressRecordings]
+other = "Registrazioni"
+
+[progressRecordingsLink]
+other = "Studio"
+
+[progressTakeNoTrack]
+other = "Base eliminata"
