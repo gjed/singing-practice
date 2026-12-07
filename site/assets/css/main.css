@@ -306,6 +306,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 }
 
 .mode input:checked + span, .language a[aria-current], .ed-tab[aria-selected="true"], .lib-tab[aria-selected="true"], .period button[aria-pressed="true"] {
+  border-color: var(--ink2);
   background: var(--surface);
   font-weight: 700;
 }
@@ -416,8 +417,10 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 
 .link-button:hover { color: var(--ink); text-decoration: underline; }
 
+/* The boundary of a field is what finds it on the page, so it is ink2 (3:1 and more on the ground, a card and a panel in every
+   palette and mode), not the hairline of an outlined button, whose label finds it. */
 select, input[type="text"], input[type="search"], textarea {
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--ink2);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--ink);
@@ -476,7 +479,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   flex: 0 1 340px;
   min-height: 48px;
   padding: 0 16px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--ink2);
   border-radius: var(--radius-md);
   background: var(--surface-2);
 }
@@ -1105,7 +1108,7 @@ output { font-size: 14px; font-weight: 600; }
   align-items: stretch;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--ink2);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
@@ -1615,7 +1618,7 @@ output { font-size: 14px; font-weight: 600; }
 .plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .plan-field { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
 .plan-field label { color: var(--ink2); font-size: 14px; font-weight: 600; }
-.plan-field input { height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 15px; }
+.plan-field input { height: 44px; padding: 0 12px; border: 1px solid var(--ink2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 15px; }
 
 .plan-chart-scroll { overflow-x: auto; padding: 4px; }
 .plan-chart { display: grid; grid-template-columns: repeat(var(--weeks, 6), minmax(44px, 1fr)); gap: 14px; height: 240px; margin: 0; padding: 0; list-style: none; }
