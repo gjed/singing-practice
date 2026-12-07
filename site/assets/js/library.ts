@@ -146,7 +146,9 @@ function start(bar: HTMLElement): void {
     bar.hidden = !showsTiles || noFavourites;
     legend.hidden = !showsTiles;
     empty.hidden = !showsTiles || noFavourites || shown > 0;
-    status.textContent = t("filterCount", { shown, total: scope.length });
+    // A live region says again whatever is written to it, so a star or a toggle that leaves the count as it was must not rewrite it.
+    const count = t("filterCount", { shown, total: scope.length });
+    if (status.textContent !== count) status.textContent = count;
     for (const button of tabButtons) {
       const id = button.dataset["tab"] as TabId;
       const selected = id === tab;
