@@ -56,23 +56,23 @@ function open(idb?: Factory): Promise<IDBDatabase> {
   });
 }
 
-/** Runs `work` in one transaction on `store`, and resolves with what it handed to `finish` once the transaction has committed. */
-async function inTransaction<T>(
-  store: ObjectStore,
+/** Runs `work` in one transaction on `stores`, and resolves with what it handed to `finish` once the transaction has committed. */
+async function run<T>(
+  stores: readonly ObjectStore[],
   mode: IDBTransactionMode,
   idb: Factory | undefined,
-  work: (objects: IDBObjectStore, finish: (value: T) => void) => void,
+  work: (transaction: IDBTransaction, finish: (value: T) => void) => void,
 ): Promise<T> {
   const db = await open(idb);
   try {
     return await new Promise<T>((resolve, reject) => {
       let result: T;
-      const transaction = db.transaction(store, mode);
+      const transaction = db.transaction([...stores], mode);
       transaction.oncomplete = () => resolve(result);
       transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed"));
       transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction was aborted"));
       try {
-        work(transaction.objectStore(store), (value) => void (result = value));
+        work(transaction, (value) => void (result = value));
       } catch (error) {
         transaction.abort();
         reject(error);
@@ -82,6 +82,14 @@ async function inTransaction<T>(
     db.close();
   }
 }
+
+/** Runs `work` in one transaction on `store`, and resolves with what it handed to `finish` once the transaction has committed. */
+const inTransaction = <T>(
+  store: ObjectStore,
+  mode: IDBTransactionMode,
+  idb: Factory | undefined,
+  work: (objects: IDBObjectStore, finish: (value: T) => void) => void,
+): Promise<T> => run<T>([store], mode, idb, (transaction, finish) => work(transaction.objectStore(store), finish));
 
 /** Every record of `store`, in the order they were added. */
 export const getAll = <T>(store: ObjectStore, idb?: Factory): Promise<T[]> =>
@@ -95,6 +103,33 @@ export const add = (store: ObjectStore, value: unknown, idb?: Factory): Promise<
   inTransaction<IDBValidKey>(store, "readwrite", idb, (objects, finish) => {
     const request = objects.add(value);
     request.onsuccess = () => finish(request.result);
+  });
+
+/**
+ * Adds `parent` to its store, when there is one, and the records `children` returns for the key it was stored under (`undefined`
+ * without a parent) to `childStore`, all in one transaction: either every one of them is stored or none, so a failure part way
+ * (a full disk) leaves nothing of the group behind.
+ */
+export const addGroup = (
+  parent: { store: ObjectStore; value: unknown } | undefined,
+  childStore: ObjectStore,
+  children: (parentKey: IDBValidKey | undefined) => readonly unknown[],
+  idb?: Factory,
+): Promise<void> =>
+  run<void>(parent ? [parent.store, childStore] : [childStore], "readwrite", idb, (transaction) => {
+    const addChildren = (key: IDBValidKey | undefined): void => {
+      const objects = transaction.objectStore(childStore);
+      for (const child of children(key)) objects.add(child);
+    };
+    if (!parent) return addChildren(undefined);
+    const request = transaction.objectStore(parent.store).add(parent.value);
+    request.onsuccess = () => {
+      try {
+        addChildren(request.result);
+      } catch {
+        transaction.abort();
+      }
+    };
   });
 
 /** A record of a store with its key. */
