@@ -162,6 +162,7 @@ export async function record(context: AudioContext, stream: MediaStream, backing
     if (event.data.size > 0) chunks.push(event.data);
   };
   recorder.onstop = () => {
+    stopSource(source);
     ended = context.currentTime;
     const blob = new Blob(chunks, { type: recorder.mimeType || type || "" });
     if (blob.size === 0) rejectResult(new RecorderError("recorder"));
