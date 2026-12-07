@@ -1034,6 +1034,26 @@ other = "Non hai ancora routine tue. Apri un esercizio, impostalo e usa «Aggiun
 [routineError-stale]
 other = "Questa routine è stata modificata in un'altra scheda. L'elenco ora mostra ciò che è salvato; riprova."
 
+# The session of a plan (site/assets/js/player.ts, plan-session.ts): the player page at routines/plan/.
+
+[planSession]
+other = "La sessione di oggi"
+
+[planEmpty-none]
+other = "Non hai ancora scelto un piano."
+
+[planEmpty-history]
+other = "Questo browser non riesce a leggere i tuoi check-in, quindi il piano non sa quale sessione tocca adesso."
+
+[planEmpty-finished]
+other = "Hai finito questo piano. Dalla pagina del piano puoi sceglierne un altro o ricominciarlo."
+
+[planNothingToPlay]
+other = "Questo piano non ha esercizi da cantare."
+
+[planOpen]
+other = "Apri il piano"
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]
