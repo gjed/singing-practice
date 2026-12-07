@@ -1930,7 +1930,7 @@ other = "Una registrazione che stavi confrontando è stata eliminata, quindi il 
 other = "Registrazioni"
 
 [settingsRecordingsHint]
-other = "Le tue basi e le tue registrazioni dello Studio, in un solo zip con un indice di titoli, tonalità, date, scarti di latenza e di quale base è cantata ogni registrazione. L'importazione aggiunge quello che c'è nello zip e conserva ciò che è già su questo dispositivo: ripetuta, la seconda volta non aggiunge niente."
+other = "Le tue basi e le tue registrazioni dello Studio, in un solo zip con un indice di titoli, tonalità, date, fasi, scarti di latenza e di quale base è cantata ogni registrazione. L'importazione aggiunge quello che c'è nello zip e conserva ciò che è già su questo dispositivo: ripetuta, la seconda volta non aggiunge niente."
 
 [recordingsExport]
 other = "Esporta le registrazioni"

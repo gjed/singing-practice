@@ -1934,7 +1934,7 @@ other = "A take you were comparing was deleted, so the comparison stopped. Choos
 other = "Recordings"
 
 [settingsRecordingsHint]
-other = "Your backing tracks and takes from the Studio, in one zip with an index of titles, keys, dates, latency shifts and which take was sung over which track. Importing adds what is in a zip and keeps what is already on this device; running it twice adds nothing the second time."
+other = "Your backing tracks and takes from the Studio, in one zip with an index of titles, keys, dates, stages, latency shifts and which take was sung over which track. Importing adds what is in a zip and keeps what is already on this device; running it twice adds nothing the second time."
 
 [recordingsExport]
 other = "Export recordings"
