@@ -1,4 +1,4 @@
-import { formatNote } from "@singing-practice/engine";
+import { BUILT_IN_SETTINGS, formatNote } from "@singing-practice/engine";
 import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { loadFavourites } from "./favourites";
@@ -7,8 +7,9 @@ import { loadChoice } from "./plan-choice";
 import { planWords } from "./plan-text";
 import { sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan } from "./plan-view";
+import { initNotePickers, showNote } from "./note-picker";
 import { offsetOf } from "./progress";
-import { RANGE_CHANGED, loadRange } from "./range";
+import { RANGE_CHANGED, loadRange, saveRange } from "./range";
 import { loadRoutines, routineQuery } from "./routines";
 import { parseDay } from "./schedule";
 import { KEYS } from "./store-keys";
@@ -16,7 +17,7 @@ import { listTakes } from "./take";
 import type { TakeInfo } from "./take";
 import { listTracks } from "./track";
 import type { TrackInfo } from "./track";
-import { greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, stripLabel, stripOf, takeDay, weekOf } from "./today";
+import { DAILY_WARM_UP, greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, routineMinutes, stripLabel, stripOf, takeDay, weekOf } from "./today";
 import type { ExerciseInfo, LibraryRoutine, RangeCard } from "./today";
 import type { SitePlan } from "./schedule";
 
@@ -77,7 +78,15 @@ function start(page: HTMLElement): void {
   const items = must<HTMLElement>(page, "[data-items]");
   const startLink = must<HTMLAnchorElement>(page, "[data-start]");
   const openPlan = must<HTMLElement>(page, "[data-open-plan]");
-  const rangeFigure = must<HTMLElement>(page, "[data-range]");
+  const pick = must<HTMLElement>(page, "[data-pick]");
+  const warmUp = must<HTMLAnchorElement>(page, "[data-warm-up]");
+  const rangeTitle = must<HTMLElement>(page, "#today-range-title");
+  const rangeView = must<HTMLElement>(page, "[data-range-view]");
+  const rangeSetup = must<HTMLFormElement>(page, "[data-range-setup]");
+  const setupStart = must<HTMLInputElement>(rangeSetup, "[data-setup-start]");
+  const setupEnd = must<HTMLInputElement>(rangeSetup, "[data-setup-end]");
+  const setupError = must<HTMLElement>(rangeSetup, "[data-setup-error]");
+  const rangeStatus = must<HTMLElement>(page, "[data-range-status]");
   const rangeChart = must<HTMLElement>(page, "[data-range-chart]");
   const rangeAxis = must<HTMLElement>(page, "[data-range-axis]");
   const rangeBand = must<HTMLElement>(page, "[data-range-band]");
@@ -93,6 +102,8 @@ function start(page: HTMLElement): void {
   const takeName = must<HTMLElement>(page, "[data-take-name]");
   const takeMeta = must<HTMLElement>(page, "[data-take-meta]");
   const quickCard = must<HTMLElement>(page, "[data-quick-card]");
+  const quickTitle = must<HTMLElement>(quickCard, ".today-card-title");
+  const quickBody = must<HTMLElement>(quickCard, ".today-card-text");
   const routinesList = must<HTMLElement>(page, "[data-routines-list]");
   const playHref = page.dataset["play"] ?? "";
   const routinesBase = page.dataset["routines"] ?? "";
@@ -172,10 +183,28 @@ function start(page: HTMLElement): void {
       }),
     );
 
+    status.hidden = false;
+    pick.hidden = warmUp.hidden = true;
     startLink.hidden = !canStart;
     startLink.href = playHref;
     startLink.textContent = view.status === "due" ? t("todayStart") : t("planStartAnyway");
     openPlan.hidden = canStart;
+  }
+
+  /** With no plan chosen: Pick a plan, and the daily warm-up, which the player plays. */
+  function drawOffer(): void {
+    eyebrow.hidden = summary.hidden = false;
+    eyebrow.textContent = t("planSession");
+    sessionTitle.textContent = t("todayNoPlanTitle");
+    summary.textContent = t("todayNoPlanBody");
+    status.hidden = strip.hidden = items.hidden = startLink.hidden = openPlan.hidden = true;
+    pick.hidden = false;
+    const routine = data.routines.find((candidate) => candidate.id === DAILY_WARM_UP);
+    warmUp.hidden = routine === undefined;
+    if (routine) {
+      warmUp.href = `${routinesBase}${routine.id}/`;
+      warmUp.textContent = t("todayWarmUp", { title: routine.title, minutes: t("routineMinutes", { n: routineMinutes(routine.seconds) }) });
+    }
   }
 
   // ---- the range ----
@@ -253,9 +282,12 @@ function start(page: HTMLElement): void {
   }
 
   // ---- quick routines ----
-  function drawQuick(): void {
-    const quick = quickRoutines(data.routines, loadRoutines(), loadFavourites(), known);
+  function drawQuick(withPlan: boolean): void {
+    // With no plan the daily warm-up is offered in the session card already.
+    const quick = quickRoutines(data.routines, loadRoutines(), loadFavourites(), known, withPlan ? undefined : DAILY_WARM_UP);
     quickCard.hidden = false;
+    quickTitle.textContent = t(withPlan ? "todayQuickTitle" : "todayQuickTitleNone");
+    quickBody.textContent = t(withPlan ? "todayQuickBody" : "todayQuickBodyNone");
     routinesList.replaceChildren(
       ...quick.map((routine) => {
         const item = element("li");
@@ -271,24 +303,27 @@ function start(page: HTMLElement): void {
 
   function render(): void {
     const now = new Date();
-    const view = readable ? viewOf(data.plans, choice, checkins, now) : undefined;
-    const active = view?.kind === "active" ? view : undefined;
+    hero.hidden = false;
+    const view = viewOf(data.plans, choice, checkins, now);
+    // A plan whose progress cannot be read is not drawn: the page would offer a session it cannot place.
+    const active = readable && view.kind === "active" ? view : undefined;
     unsupported.hidden = readable;
-    drawHead(now, view);
+    drawHead(now, active);
 
-    session.hidden = active === undefined;
+    session.hidden = view.kind === "active" && !readable;
     if (active) drawSession(active);
+    else if (view.kind === "none") drawOffer();
 
     const range = loadRange();
-    rangeFigure.hidden = range === undefined;
+    rangeView.hidden = range === undefined;
+    rangeSetup.hidden = range !== undefined;
     if (range) drawRange(rangeCard(range, checkins, now));
-    hero.hidden = active === undefined && range === undefined;
 
     // A finished plan asks for no session, so there is no week to count.
     weekCard.hidden = active === undefined || active.status === "finished";
     if (active) drawWeek(active, now);
     drawTake(now);
-    drawQuick();
+    drawQuick(active !== undefined);
   }
 
   // The check-ins and the takes are in IndexedDB: read them before drawing the parts that need them.
@@ -311,6 +346,24 @@ function start(page: HTMLElement): void {
       tracks = [];
     }
   }
+
+  // ---- the range setup of a singer with no range saved: the pickers start at the player's own defaults, as My range's do ----
+  initNotePickers(rangeSetup);
+  showNote(setupStart, formatNote(BUILT_IN_SETTINGS.start));
+  showNote(setupEnd, formatNote(BUILT_IN_SETTINGS.end));
+  const setupErrors = { "invalid-start": t("rangeInvalidStart"), "invalid-end": t("rangeInvalidEnd"), "start-above-end": t("rangeStartAboveEnd"), storage: t("rangeStorage") };
+  rangeSetup.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const result = saveRange(setupStart.value, setupEnd.value);
+    if (!result.ok) {
+      setupError.textContent = setupErrors[result.error];
+      return;
+    }
+    // Saving announced the change, so the card is the band already and the nav's range card has followed; the form is gone, so the focus moves to the card.
+    setupError.textContent = "";
+    rangeStatus.textContent = t("todayRangeSaved", { low: result.range.start, high: result.range.end });
+    rangeTitle.focus();
+  });
 
   void load().then(render);
 

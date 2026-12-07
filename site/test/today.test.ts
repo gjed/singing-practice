@@ -6,7 +6,7 @@ import type { UserRoutine } from "../assets/js/routines";
 import { planPlayed } from "../assets/js/schedule";
 import type { Choice, ScheduledItem } from "../assets/js/schedule";
 import type { TakeInfo } from "../assets/js/take";
-import { greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, stripLabel, stripOf, takeDay, weekOf } from "../assets/js/today";
+import { greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, routineMinutes, stripLabel, stripOf, takeDay, weekOf } from "../assets/js/today";
 import type { LibraryRoutine } from "../assets/js/today";
 
 const strings: Record<string, string> = {
@@ -241,6 +241,12 @@ describe("quickRoutines", () => {
   it("is shorter when there is little to offer", () => {
     expect(quickRoutines([], [], [], known)).toEqual([]);
     expect(quickRoutines([], [], ["warm-up/siren"], known)).toEqual([{ kind: "favourites", exercises: 1 }]);
+  });
+});
+
+describe("routineMinutes", () => {
+  it("rounds to whole minutes and is never less than one", () => {
+    expect([600, 480, 450, 20, 0].map(routineMinutes)).toEqual([10, 8, 8, 1, 1]);
   });
 });
 

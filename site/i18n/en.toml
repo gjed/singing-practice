@@ -1177,6 +1177,36 @@ other = "Skip the plan for today and sing a quick routine instead."
 [todayBrowse]
 other = "Browse the library"
 
+[todayNoPlanTitle]
+other = "Nothing planned yet"
+
+[todayNoPlanBody]
+other = "A plan picks the session for each day you choose and makes it a little harder every week. Or just warm up."
+
+[todayWarmUp]
+other = "Warm up: {title} · {minutes}"
+
+[todaySetupBody]
+other = "Your range is the lowest and highest note you sing comfortably. Exercises start and end inside it, and the sessions of a plan are sung in it, so nothing is too low or too high."
+
+[todaySetupStepChoose]
+other = "Choose your lowest and highest comfortable note"
+
+[todaySetupStepConfirm]
+other = "Confirm it"
+
+[todaySetupHint]
+other = "Type a note such as C3 or Bb2, or use the plus and minus buttons or the arrow keys."
+
+[todayRangeSaved]
+other = "Range saved: {low} to {high}."
+
+[todayQuickTitleNone]
+other = "Sing something now"
+
+[todayQuickBodyNone]
+other = "Routines from the library, and your own, start straight away."
+
 # The Plan page (site/assets/js/plan-page.ts, plan-view.ts, plan-choice.ts).
 
 [plan]

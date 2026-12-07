@@ -54,23 +54,52 @@
           <div class="today-actions">
             <a class="today-start" href="{{ "routines/plan/" | relLangURL }}" data-start hidden>{{ i18n "todayStart" }}</a>
             <a class="band-link" href="{{ "plan/" | relLangURL }}" data-open-plan hidden>{{ i18n "todayOpenPlan" }}</a>
+            {{- /* With no plan chosen: the Plan page, and the daily warm-up, which the player plays. */}}
+            <a class="today-start" href="{{ "plan/" | relLangURL }}" data-pick hidden>{{ i18n "planPick" }}</a>
+            <a class="band-link" href="{{ "routines/" | relLangURL }}" data-warm-up hidden></a>
           </div>
         </div>
 
-        <figure class="today-range" data-range hidden>
-          <figcaption class="today-card-title">{{ i18n "todayRange" }}</figcaption>
-          <div class="today-chart" role="img" data-range-chart>
-            <div class="progress-axis" aria-hidden="true" data-range-axis></div>
-            <div class="today-track" aria-hidden="true" data-range-track>
-              <div class="today-band" data-range-band>
-                <span class="today-note today-note-high" data-range-high></span>
-                <span class="today-note today-note-low" data-range-low></span>
+        <figure class="today-range" data-range>
+          <figcaption class="today-card-title" id="today-range-title" tabindex="-1">{{ i18n "todayRange" }}</figcaption>
+          <div class="today-range-view" data-range-view hidden>
+            <div class="today-chart" role="img" data-range-chart>
+              <div class="progress-axis" aria-hidden="true" data-range-axis></div>
+              <div class="today-track" aria-hidden="true" data-range-track>
+                <div class="today-band" data-range-band>
+                  <span class="today-note today-note-high" data-range-high></span>
+                  <span class="today-note today-note-low" data-range-low></span>
+                </div>
+                <div class="today-mark" data-mark="week" hidden><span data-mark-label></span></div>
+                <div class="today-mark" data-mark="last" hidden><span data-mark-label></span></div>
               </div>
-              <div class="today-mark" data-mark="week" hidden><span data-mark-label></span></div>
-              <div class="today-mark" data-mark="last" hidden><span data-mark-label></span></div>
             </div>
+            <p class="today-range-text" data-range-text></p>
           </div>
-          <p class="today-range-text" data-range-text></p>
+          {{- /* With no range saved: the setup in place, two steps (choose the notes, confirm). Saving it turns the card into the band above and updates the nav's range card (range.ts). */}}
+          <form class="today-setup" aria-labelledby="today-range-title" data-range-setup hidden>
+            <p class="today-card-text">{{ i18n "todaySetupBody" }}</p>
+            <p class="today-card-text" id="today-range-hint">{{ i18n "todaySetupHint" }}</p>
+            <ol class="today-steps">
+              <li>
+                <b>{{ i18n "todaySetupStepChoose" }}</b>
+                <p class="field">
+                  <label for="today-range-start">{{ i18n "rangeLowest" }}</label>
+                  {{ partial "note-picker.html" (dict "id" "today-range-start" "label" (i18n "rangeLowest") "attr" "data-setup-start" "value" "" "hint" "today-range-hint") }}
+                </p>
+                <p class="field">
+                  <label for="today-range-end">{{ i18n "rangeHighest" }}</label>
+                  {{ partial "note-picker.html" (dict "id" "today-range-end" "label" (i18n "rangeHighest") "attr" "data-setup-end" "value" "" "hint" "today-range-hint") }}
+                </p>
+              </li>
+              <li>
+                <b>{{ i18n "todaySetupStepConfirm" }}</b>
+                <p class="controls"><button type="submit">{{ i18n "rangeSave" }}</button></p>
+              </li>
+            </ol>
+            <p class="today-setup-error" role="alert" data-setup-error></p>
+          </form>
+          <p class="visually-hidden" role="status" data-range-status></p>
         </figure>
       </section>
 
