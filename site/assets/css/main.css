@@ -319,7 +319,39 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   .language a[aria-current],
   .ed-tab[aria-selected="true"],
   .lib-tab[aria-selected="true"],
-  .period button[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .period button[aria-pressed="true"],
+  .plan-day[aria-pressed="true"],
+  .filter-fits[aria-pressed="true"],
+  .star[aria-pressed="true"],
+  .nav-items a[aria-current],
+  .nav-create[aria-current],
+  .nav-tool[aria-current],
+  .range-card[aria-current],
+  .tabbar a[aria-current] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+
+  .nav-items a[aria-current]::after { background: HighlightText; }
+  .tabbar a[aria-current] svg { stroke: currentColor; }
+  .star[aria-pressed="true"] svg { fill: currentColor; stroke: currentColor; }
+  .filter-fits[aria-pressed="true"] .filter-fits-box { border-color: HighlightText; background: HighlightText; }
+  .filter-fits[aria-pressed="true"] .filter-fits-box::after { color: Highlight; }
+
+  /* A bar, a band, a dot and a segment are drawn with a fill alone, which is the first thing this mode takes away. They keep
+     a fill in the system colours: the ones sung or done in the text colour, the ones to come in the grey text colour, the current
+     one in the highlight. Each also has a border, which this mode keeps. */
+  .today-segment,
+  .today-dot,
+  .today-day-dot[data-state="done"],
+  .plan-week-bar[data-state="done"] .plan-bar { background: CanvasText; forced-color-adjust: none; }
+  .today-segment-rest,
+  .today-day-dot[data-state="off"],
+  .plan-bar,
+  .progress-band { border-color: CanvasText; background: GrayText; forced-color-adjust: none; }
+  .plan-week-bar[data-state="done"] .plan-bar { border-color: CanvasText; }
+  .plan-week-bar[data-state="current"] .plan-bar,
+  .progress-band[data-current],
+  .today-band { border-color: CanvasText; background: Highlight; forced-color-adjust: none; }
+  .today-day-dot[data-state="todo"] { border-color: CanvasText; }
+  .piano-black { background: CanvasText; color: Canvas; forced-color-adjust: none; }
 }
 
 @media (max-width: 719px) {
