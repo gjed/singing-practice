@@ -75,6 +75,16 @@ const problemText = (error: unknown): string => t(PROBLEM_TEXT[error instanceof 
 
 type Phase = "idle" | "preparing" | "recording" | "saving";
 
+/**
+ * A button that is busy is marked `aria-disabled`, not `disabled`: a disabled button that has the focus gives it up to the page,
+ * and a keyboard singer who started a take with Space could not stop it with Space. The click handlers ignore a busy button.
+ */
+const setBusy = (button: HTMLElement, busy: boolean): void => {
+  if (busy) button.setAttribute("aria-disabled", "true");
+  else button.removeAttribute("aria-disabled");
+};
+const isBusy = (button: HTMLElement): boolean => button.getAttribute("aria-disabled") === "true";
+
 function start(page: HTMLElement): void {
   const upload = must<HTMLButtonElement>(page, "[data-upload]");
   const fileInput = must<HTMLInputElement>(page, "[data-file]");
@@ -141,6 +151,8 @@ function start(page: HTMLElement): void {
   let persisted: boolean | undefined;
   let asked = false;
   let phase: Phase = "idle";
+  // A file that was picked is being read and stored.
+  let reading = false;
   let context: AudioContext | undefined;
   let gain: GainNode | undefined;
   let backing: { id: number; buffer: AudioBuffer } | undefined;
@@ -382,15 +394,15 @@ function start(page: HTMLElement): void {
 
   function setPhase(next: Phase): void {
     phase = next;
-    recordButton.disabled = next === "preparing" || next === "saving";
+    setBusy(recordButton, next === "preparing" || next === "saving");
     recordButton.dataset["phase"] = next;
     recordLabel.textContent = t(next === "recording" ? "studioRecordStop" : "studioRecord");
     recState.textContent = t(next === "recording" ? "studioStateRecording" : next === "preparing" ? "studioStatePreparing" : next === "saving" ? "studioStateSaving" : "studioStateReady");
     if (next !== "recording") recTime.textContent = "";
     const locked = next !== "idle";
-    upload.disabled = locked;
-    deleteButton.disabled = locked;
-    measureButton.disabled = locked;
+    setBusy(upload, locked || reading);
+    setBusy(deleteButton, locked);
+    setBusy(measureButton, locked);
     for (const button of list.querySelectorAll<HTMLButtonElement>("button")) button.disabled = locked;
     drawTakes();
   }
@@ -872,15 +884,19 @@ function start(page: HTMLElement): void {
   orphanList.addEventListener("change", onTakeChange);
   audio.addEventListener("play", stopPlayback);
 
-  upload.addEventListener("click", () => fileInput.click());
+  upload.addEventListener("click", () => {
+    if (!isBusy(upload)) fileInput.click();
+  });
   fileInput.addEventListener("change", () => {
     const file = fileInput.files?.[0];
     fileInput.value = "";
     if (!file) return;
     say("");
-    upload.disabled = true;
+    reading = true;
+    setBusy(upload, true);
     void add(file).finally(() => {
-      upload.disabled = false;
+      reading = false;
+      setBusy(upload, phase !== "idle");
     });
   });
 
