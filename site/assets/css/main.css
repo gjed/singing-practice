@@ -1795,7 +1795,7 @@ output { font-size: 14px; font-weight: 600; }
 .studio-take-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
 .studio-take-button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; font: 600 15px/1.2 var(--font-text); }
 .studio-take-button:hover:not(:disabled) { background: var(--surface-2); }
-.studio-take-button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
+.studio-take-button[data-playing] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
 .studio-take-button:disabled { cursor: default; opacity: 0.5; }
 
 /* Comparing two takes (assets/js/studio-page.ts, compare.ts): the A and B buttons are the progress page's segmented control with
