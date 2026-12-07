@@ -50,6 +50,15 @@ other = "Solfeggio (DO MI SOL)"
 [labelLetters]
 other = "Lettere (C E G)"
 
+[labelNameDegrees]
+other = "gradi"
+
+[labelNameSolfege]
+other = "solfeggio"
+
+[labelNameLetters]
+other = "lettere"
+
 # The label mode a page opens with: degrees, solfege or letters. The chips of the player override it.
 [defaultNoteLabels]
 other = "solfege"
