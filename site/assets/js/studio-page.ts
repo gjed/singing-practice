@@ -747,12 +747,12 @@ function start(page: HTMLElement): void {
     });
     compareSides[side].addEventListener("click", () => chooseSide(side));
   }
-  // The keys work while the comparison plays, wherever the focus is, and while the focus is inside it; not in a field that reads the letter itself.
+  // The keys work only while the focus is inside the comparison (WCAG 2.1.4: a letter key that cannot be turned off must not act on the whole page), and not in a field that reads the letter itself.
   document.addEventListener("keydown", (event) => {
     const side = sideForKey(event);
     if (!compareOpen || side === undefined || event.defaultPrevented) return;
     const target = event.target instanceof Element ? event.target : undefined;
-    if (!comparing && !(target && comparePanel.contains(target))) return;
+    if (!(target && comparePanel.contains(target))) return;
     if (target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) return;
     if (target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button"].includes(target.type)) return;
     event.preventDefault();

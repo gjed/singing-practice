@@ -60,6 +60,7 @@
   <div class="page">
     <article
       data-player
+      tabindex="-1"
       style="--strip: var(--strip-{{ $headCategory }}); --tint: var(--tint-{{ $headCategory }}); --stroke: var(--stroke-{{ $headCategory }})"
       {{ if $plan }}data-plan{{ end }}
       data-samples="{{ "samples/strudel.json" | relURL }}"

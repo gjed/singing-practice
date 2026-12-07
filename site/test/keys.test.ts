@@ -1,6 +1,6 @@
 import { parse, resolveSettings } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "../assets/js/keys";
+import { isNext, isPrevious, isRestart, keyBelongsTo, nudge, shortcutAllowed } from "../assets/js/keys";
 
 const run = { tempo: 100, start: 48, end: 60 };
 
@@ -77,5 +77,28 @@ describe("keyBelongsTo", () => {
   it("takes the keys for the page anywhere else", () => {
     expect(keyBelongsTo(null, " ")).toBe(false);
     expect(keyBelongsTo({ tagName: "BODY" }, " ")).toBe(false);
+  });
+});
+
+describe("shortcutAllowed", () => {
+  it("lets a plain key through while the focus is inside the player, and none while it is elsewhere", () => {
+    for (const key of [" ", "r", "N", "ArrowUp"]) {
+      expect(shortcutAllowed({ key }, true)).toBe(true);
+      expect(shortcutAllowed({ key }, false)).toBe(false);
+    }
+  });
+
+  it("leaves a key pressed with Control, Command, Alt or Shift to the browser and the screen reader", () => {
+    expect(shortcutAllowed({ key: " ", shiftKey: true }, true)).toBe(false);
+    expect(shortcutAllowed({ key: "b", shiftKey: true }, true)).toBe(false);
+    expect(shortcutAllowed({ key: "r", ctrlKey: true }, true)).toBe(false);
+    expect(shortcutAllowed({ key: "r", metaKey: true }, true)).toBe(false);
+    expect(shortcutAllowed({ key: "ArrowLeft", altKey: true }, true)).toBe(false);
+  });
+
+  it("ignores the repeat of a held letter or Space, and keeps the repeat of a held arrow", () => {
+    expect(shortcutAllowed({ key: " ", repeat: true }, true)).toBe(false);
+    expect(shortcutAllowed({ key: "r", repeat: true }, true)).toBe(false);
+    expect(shortcutAllowed({ key: "ArrowUp", repeat: true }, true)).toBe(true);
   });
 });

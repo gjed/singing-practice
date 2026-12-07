@@ -219,7 +219,8 @@ describe("the keys", () => {
     for (const key of [" ", "Enter", "c", "ArrowLeft", "Tab", "1", "Escape"]) expect(sideForKey({ key })).toBeUndefined();
   });
 
-  it("leave a key pressed with Control, Command or Alt to the browser and the screen reader, and ignore a repeat", () => {
+  it("leave a key pressed with Control, Command, Alt or Shift to the browser and the screen reader, and ignore a repeat", () => {
+    expect(sideForKey({ key: "B", shiftKey: true })).toBeUndefined();
     expect(sideForKey({ key: "a", ctrlKey: true })).toBeUndefined();
     expect(sideForKey({ key: "a", metaKey: true })).toBeUndefined();
     expect(sideForKey({ key: "b", altKey: true })).toBeUndefined();

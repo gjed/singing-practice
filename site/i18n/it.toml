@@ -229,7 +229,7 @@ other = "Frecce su e giù: tempo, di 5 battiti al minuto alla volta."
 other = "Frecce sinistra e destra: sposta tutta l'estensione di un semitono in giù o in su."
 
 [keyScope]
-other = "Se un campo di un modulo ha il focus, i tasti agiscono su quel campo. Su un pulsante o un link, Spazio lo preme."
+other = "I tasti funzionano mentre il focus è nel lettore: fai clic su di esso o premi Tab una volta. Se un campo di un modulo ha il focus, i tasti agiscono su quel campo. Su un pulsante o un link, Spazio lo preme."
 
 [notes]
 other = "Note di questa ripetizione"
@@ -1898,7 +1898,7 @@ other = "Confronta registrazioni"
 other = "Confronta due registrazioni"
 
 [studioCompareHint]
-other = "Le due registrazioni partono insieme alla base dallo stesso istante, ciascuna con la propria compensazione della latenza, e ne ascolti una. Passa dall'una all'altra mentre suonano e l'audio prosegue dallo stesso punto. Tasti: A e B."
+other = "Le due registrazioni partono insieme alla base dallo stesso istante, ciascuna con la propria compensazione della latenza, e ne ascolti una. Passa dall'una all'altra mentre suonano e l'audio prosegue dallo stesso punto. Tasti: A e B, mentre il focus è in questa sezione."
 
 [studioCompareTakeA]
 other = "Registrazione A"

@@ -6,7 +6,7 @@ import { addCheckin, beginSung, checkin, hear, migrateCheckins, readCheckins, wi
 import type { Rating, Sung } from "./checkin";
 import { t } from "./i18n";
 import { loadFavourites } from "./favourites";
-import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "./keys";
+import { isNext, isPrevious, isRestart, keyBelongsTo, nudge, shortcutAllowed } from "./keys";
 import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import { startPitchCheck } from "./pitch-panel";
 import { loadChoice } from "./plan-choice";
@@ -940,6 +940,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
       closeCheckin();
       return;
     }
+    if (!shortcutAllowed(event, event.target instanceof Node && page.contains(event.target))) return;
     if (keyBelongsTo(event.target as Element | null, event.key)) return;
     if (event.key === " ") {
       event.preventDefault();

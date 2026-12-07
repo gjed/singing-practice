@@ -761,6 +761,9 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   }
 }
 
+/* The player takes the focus when a part of it that is no control is clicked, so its keys (keys.ts) work from there; it is not a stop of the Tab order and has no ring of its own. */
+[data-player]:focus { outline: none; }
+
 .session-bar {
   grid-area: bar;
   display: flex;

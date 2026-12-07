@@ -12,6 +12,9 @@ import type { Settings, SettingsLayer } from "@singing-practice/engine";
  *
  * They do nothing while the focus is somewhere that uses the key itself: a form field (a text box, a select
  * or a slider reads the arrows, a checkbox reads space), or a button, link or summary, which Space clicks.
+ *
+ * They are single-key shortcuts that cannot be turned off, so they act only while the focus is inside the player
+ * (WCAG 2.1.4 Character Key Shortcuts), and never with a modifier or as the repeat of a held key: `shortcutAllowed`.
  */
 
 export const TEMPO_STEP = 5;
@@ -26,6 +29,27 @@ export const isNext = (key: string): boolean => key === "n" || key === "N";
 export const isPrevious = (key: string): boolean => key === "p" || key === "P";
 const TEMPO_MIN = 20;
 const TEMPO_MAX = 300;
+
+interface PressedKey {
+  key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+  repeat?: boolean;
+}
+
+/**
+ * Whether a key press may run a shortcut of the page. Only with the focus inside the player, so a key pressed anywhere else
+ * on the page, or typed to dictate or to a screen reader that has not moved the focus, does nothing. Not with Control,
+ * Command or Alt, which belong to the browser, nor with Shift, which a screen reader uses (Shift+B is "previous button") and
+ * the browser too (Shift+Space scrolls up). A held key does not repeat a shortcut, so holding Space does not flip Play and
+ * Stop; the arrows do repeat, as a held arrow key moves the tempo or the range on.
+ */
+export function shortcutAllowed(event: PressedKey, insidePlayer: boolean): boolean {
+  if (!insidePlayer || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+  return !event.repeat || event.key.startsWith("Arrow");
+}
 
 interface Target {
   tagName?: string;
