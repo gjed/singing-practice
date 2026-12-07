@@ -278,6 +278,15 @@ function start(page: HTMLElement): void {
     if (!schedulePanel.hidden) startInput.focus();
   });
 
+  // Escape closes the schedule and gives the focus back to the button that opened it.
+  schedulePanel.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || schedulePanel.hidden) return;
+    event.preventDefault();
+    schedulePanel.hidden = true;
+    changeButton.setAttribute("aria-expanded", "false");
+    changeButton.focus();
+  });
+
   startInput.addEventListener("change", () => {
     if (choice === undefined) return;
     if (parseDay(startInput.value) === undefined) {
