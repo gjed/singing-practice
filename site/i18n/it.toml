@@ -794,6 +794,87 @@ other = "Nomi delle note"
 [settingsNoteNamesHint]
 other = "Come il lettore e l'editor chiamano le note. I pulsanti nel lettore cambiano la scelta solo per quella pagina."
 
+[pitchCheck]
+other = "Controlla l'intonazione"
+
+[pitchOn]
+other = "Attivo"
+
+[pitchOff]
+other = "Non attivo"
+
+[pitchHeadphones]
+other = "Usa le cuffie, con il filo o Bluetooth. Senza cuffie il microfono sente la nota di riferimento dall'altoparlante e il controllo non vale niente."
+
+[pitchPrivacy]
+other = "L'audio viene elaborato nel tuo browser. Non viene salvato né inviato da nessuna parte."
+
+[pitchStart]
+other = "Attiva il microfono"
+
+[pitchStarting]
+other = "In attesa del microfono…"
+
+[pitchMicOn]
+other = "Microfono attivo."
+
+[pitchIdle]
+other = "Premi Avvia, poi canta."
+
+[pitchSing]
+other = "Canta la nota"
+
+[pitchGlide]
+other = "Glissando: nessuna nota singola con cui confrontare"
+
+[pitchStateInTune]
+other = "Intonato"
+
+[pitchStateSharp]
+other = "Crescente"
+
+[pitchStateFlat]
+other = "Calante"
+
+[pitchShow]
+other = "{cents} cent · {state}"
+
+[pitchSayInTune]
+other = "Intonato"
+
+[pitchSaySharp]
+other = "Crescente di {cents} cent"
+
+[pitchSayFlat]
+other = "Calante di {cents} cent"
+
+[pitchUnsupported]
+other = "Questo browser non può usare il microfono qui, quindi il controllo dell'intonazione non è disponibile. Prova con una versione recente di Chrome, Firefox, Safari o Edge, su una pagina sicura (https). Il lettore funziona come prima."
+
+[pitchDenied]
+other = "Il microfono è bloccato per questo sito, quindi il controllo non può partire. Consentilo nelle impostazioni del browser per questo sito, poi premi di nuovo Attiva il microfono. Il lettore funziona come prima."
+
+[pitchMissing]
+other = "Non è stato trovato nessun microfono. Collegane uno o controlla che il dispositivo ne abbia uno, poi premi di nuovo Attiva il microfono."
+
+[pitchFailed]
+other = "Non è stato possibile aprire il microfono. Forse lo sta usando un'altra app. Il lettore funziona come prima."
+
+[pitchEnded]
+other = "Il microfono si è fermato. È stato scollegato? Premi Attiva il microfono per controllare di nuovo l'intonazione."
+
+[pitchReadFailed]
+other = "Il controllo non è riuscito a leggere il microfono e si è fermato. Il lettore funziona come prima."
+
+[settingsPitch]
+other = "Controllo dell'intonazione"
+
+[settingsPitchLabel]
+other = "Controlla la mia intonazione con il microfono mentre canto"
+
+[settingsPitchHint]
+other = "Nel lettore mostra quanto la tua voce è lontana dalla nota corrente, in qualsiasi ottava. Servono le cuffie, con il filo o Bluetooth: senza, il microfono sente la nota di riferimento dall'altoparlante. Non è attivo di default. Qui dici solo che lo vuoi: il browser chiede il microfono nel lettore, quando premi Attiva il microfono."
+
 [settingsRangeLink]
 other = "Cambia la mia estensione"
 

@@ -145,6 +145,27 @@
           <p class="position" data-position></p>
         </div>
         <p class="range-note" role="status" data-range-note hidden></p>
+        {{- /* The pitch check by microphone (assets/js/pitch-panel.ts): off until the singer turns it on, and the microphone is asked for only when Start the microphone is pressed. It sits last in the panel, one row of a fixed height, so nothing above it moves. The indicator is for the eyes; the live region says the state in words. */}}
+        <section class="pitch" data-pitch aria-labelledby="pitch-title" hidden>
+          <div class="pitch-row">
+            <button type="button" class="pitch-switch" role="switch" aria-checked="false" aria-describedby="pitch-headphones pitch-privacy" data-pitch-switch>
+              <span class="pitch-track" aria-hidden="true"><span class="pitch-knob"></span></span>
+              <span id="pitch-title">{{ i18n "pitchCheck" }}</span>
+              <span class="pitch-onoff" data-pitch-onoff>{{ i18n "pitchOff" }}</span>
+            </button>
+            <div class="pitch-reading" data-pitch-reading aria-hidden="true">
+              <span class="pitch-gauge"><span class="pitch-zone"></span><span class="pitch-needle" data-pitch-needle></span></span>
+              <span class="pitch-text" data-pitch-text></span>
+            </div>
+          </div>
+          <div class="pitch-notice" data-pitch-notice hidden>
+            <p class="hint" id="pitch-headphones">{{ i18n "pitchHeadphones" }}</p>
+            <p class="hint" id="pitch-privacy">{{ i18n "pitchPrivacy" }}</p>
+            <button type="button" class="band-link pitch-start" data-pitch-start>{{ i18n "pitchStart" }}</button>
+          </div>
+          <p class="hint pitch-message" role="status" data-pitch-message></p>
+          <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-pitch-live></p>
+        </section>
         {{- /* The check-in: asked once the queue has played to its end, over the practice panel so that nothing under it moves. The script shows it and moves the focus to the question. */}}
         <section class="checkin" data-checkin-panel role="group" aria-labelledby="checkin-question" hidden>
           <h3 id="checkin-question" tabindex="-1" data-checkin-question>{{ i18n "checkinQuestion" }}</h3>
