@@ -1134,7 +1134,7 @@ output { font-size: 14px; font-weight: 600; }
   justify-content: flex-start;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 45px;
   border-top: 1px solid var(--line);
 }
 
