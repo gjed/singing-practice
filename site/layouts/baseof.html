@@ -33,6 +33,10 @@
     {{ with resources.Get "js/nav.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
     {{ end }}
+    {{- /* A production build registers the service worker (layouts/home.sw.js); a development build (`hugo server`) removes one that an earlier production build left at the same address, so it never serves a stale page. See docs/shell.md#offline. */}}
+    {{ with resources.Get "js/sw-register.ts" | js.Build (dict "target" "es2022" "minify" true) | fingerprint }}
+    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" data-worker="{{ "sw.js" | relURL }}" data-scope="{{ "" | relURL }}"{{ if not hugo.IsProduction }} data-mode="remove"{{ end }} defer></script>
+    {{ end }}
     <main>
       {{ block "main" . }}{{ end }}
     </main>
