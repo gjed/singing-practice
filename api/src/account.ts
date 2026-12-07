@@ -1,0 +1,42 @@
+import { MAX_DELETE_PER_CALL } from "./limits.js";
+import { renameEntries } from "./gallery.js";
+import { PROFILE_SK, userPk } from "./table.js";
+import type { Key, Table } from "./table.js";
+import { displayNameOf } from "./validate.js";
+
+export async function readProfile(table: Table, sub: string): Promise<{ displayName: string | null }> {
+  const profile = await table.get({ pk: userPk(sub), sk: PROFILE_SK }, true);
+  return { displayName: (profile?.displayName as string | undefined) ?? null };
+}
+
+/** Sets the public display name, and shows it on the entries already published. The sign-in email address is never stored. */
+export async function writeProfile(table: Table, sub: string, rawName: unknown, now: number): Promise<{ displayName: string }> {
+  const displayName = displayNameOf(rawName);
+  await table.put({ pk: userPk(sub), sk: PROFILE_SK, displayName, updatedAt: now });
+  await renameEntries(table, sub, displayName);
+  return { displayName };
+}
+
+/**
+ * Deletes what the caller owns: every item, the profile, the counter, and every gallery entry. The entries are not in
+ * the caller's partition, so they are found through the `owner` index; the rest is the partition. Each round deletes
+ * what is there and looks again, and a round that finds nothing ends it with `done: true`. At most MAX_DELETE_PER_CALL rows
+ * go per call, so a call that is cut off, or fails halfway, is simply made again: what is already gone is not looked for,
+ * and nothing it did needs undoing. The `owner` index is read eventually consistent, so an entry published in the last
+ * instant before the call may need one more call: a caller that wants to be sure calls again until `done` and sees `deleted: 0`.
+ */
+export async function deleteAccountData(table: Table, sub: string, limit: number = MAX_DELETE_PER_CALL): Promise<{ deleted: number; done: boolean }> {
+  const pk = userPk(sub);
+  let deleted = 0;
+  while (deleted < limit) {
+    const published = await table.queryOwner(sub, { limit: 25 });
+    // Only entries that still exist count: the index can lag a delete that was just made.
+    const entries = await table.batchGet(published.items.map((item) => ({ pk: item.pk as string, sk: item.sk as string })), true);
+    const owned = await table.queryUser(pk, "", { limit: 25, consistent: true });
+    const keys: Key[] = [...entries.filter((entry) => entry.ownerSub === sub), ...owned.items].map((item) => ({ pk: item.pk as string, sk: item.sk as string }));
+    if (keys.length === 0) return { deleted, done: true };
+    await table.deleteMany(keys);
+    deleted += keys.length;
+  }
+  return { deleted, done: false };
+}

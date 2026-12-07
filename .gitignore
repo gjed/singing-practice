@@ -13,3 +13,4 @@ site/.hugo_build.lock
 *.tfstate.backup
 override.tf
 infra/*.auto.tfvars
+api/test/.tmp-scratch/

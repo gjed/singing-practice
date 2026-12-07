@@ -1,0 +1,130 @@
+import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { describe, expect, it } from "vitest";
+import { dynamoTable } from "../src/dynamo.js";
+import { ConditionFailed } from "../src/table.js";
+
+/** A client that records the commands it is given and answers from a queue: the translation to DynamoDB is what is under test. */
+function stub(...answers: (unknown | Error)[]) {
+  const sent: { name: string; input: Record<string, unknown> }[] = [];
+  const client = {
+    async send(command: { constructor: { name: string }; input: Record<string, unknown> }) {
+      sent.push({ name: command.constructor.name, input: command.input });
+      const answer = answers.shift() ?? {};
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+  } as unknown as DynamoDBDocumentClient;
+  return { table: dynamoTable(client, "t"), sent };
+}
+
+const named = (name: string, extra: object = {}) => Object.assign(new Error(name), { name, ...extra });
+
+describe("the DynamoDB table", () => {
+  it("reads the change feed from the local index, asking for whole items and a consistent read", async () => {
+    const { table, sent } = stub({ Items: [{ pk: "p" }] });
+    const page = await table.queryCursor("USER#a", 4, { limit: 11, consistent: true });
+    expect(page).toEqual({ items: [{ pk: "p" }] });
+    expect(sent[0]).toMatchObject({
+      name: "QueryCommand",
+      input: {
+        TableName: "t",
+        IndexName: "by-cursor",
+        Select: "ALL_ATTRIBUTES",
+        Limit: 11,
+        ConsistentRead: true,
+        KeyConditionExpression: "pk = :pk AND #c > :after",
+        ExpressionAttributeValues: { ":pk": "USER#a", ":after": 4 },
+      },
+    });
+  });
+
+  it("lists the gallery newest first from its index, and passes the start key on", async () => {
+    const { table, sent } = stub({ Items: [], LastEvaluatedKey: { pk: "x" } });
+    const page = await table.queryGallery({ limit: 5, startKey: { pk: "k" } });
+    expect(page.lastKey).toEqual({ pk: "x" });
+    expect(sent[0]?.input).toMatchObject({ IndexName: "gallery", ScanIndexForward: false, ExclusiveStartKey: { pk: "k" }, Limit: 5 });
+    expect(sent[0]?.input).not.toHaveProperty("ConsistentRead");
+  });
+
+  it("lists the owner's entries from the owner index", async () => {
+    const { table, sent } = stub({ Items: [] });
+    await table.queryOwner("sub", { limit: 50 });
+    expect(sent[0]?.input).toMatchObject({ IndexName: "owner", ScanIndexForward: false, ExpressionAttributeValues: { ":o": "sub" } });
+  });
+
+  it("queries a whole partition without a prefix, and a prefix with begins_with", async () => {
+    const { table, sent } = stub({ Items: [] }, { Items: [] });
+    await table.queryUser("USER#a", "", { limit: 25, consistent: true });
+    await table.queryUser("USER#a", "ITEM#", { limit: 25 });
+    expect(sent[0]?.input.KeyConditionExpression).toBe("pk = :pk");
+    expect(sent[1]?.input.KeyConditionExpression).toBe("pk = :pk AND begins_with(sk, :p)");
+  });
+
+  it("puts an entry only if absent, and turns a failed condition into ConditionFailed", async () => {
+    const { table, sent } = stub({}, named("ConditionalCheckFailedException"));
+    await table.put({ pk: "a", sk: "b" }, { ifAbsent: true });
+    expect(sent[0]?.input.ConditionExpression).toBe("attribute_not_exists(pk)");
+    await expect(table.put({ pk: "a", sk: "b" }, { ifAbsent: true })).rejects.toBeInstanceOf(ConditionFailed);
+  });
+
+  it("deletes with an owner condition, and turns a failed one into ConditionFailed", async () => {
+    const { table, sent } = stub(named("ConditionalCheckFailedException"));
+    await expect(table.delete({ pk: "GAL#a", sk: "ENTRY" }, { ifOwner: "sub" })).rejects.toBeInstanceOf(ConditionFailed);
+    expect(sent[0]?.input).toMatchObject({ ConditionExpression: "ownerSub = :o", ExpressionAttributeValues: { ":o": "sub" } });
+  });
+
+  it("commits the counter and the items in one transaction, the counter conditional on where it was", async () => {
+    const { table, sent } = stub({}, {});
+    await table.commit({ pk: "USER#a", from: 3, to: 5, addItems: 1 }, [{ pk: "USER#a", sk: "ITEM#range#_", cursor: 4 }, { pk: "USER#a", sk: "ITEM#mode#_", cursor: 5 }]);
+    await table.commit({ pk: "USER#a", from: 0, to: 1, addItems: 1 }, [{ pk: "USER#a", sk: "ITEM#range#_", cursor: 1 }]);
+    const [first, second] = sent.map((command) => command.input.TransactItems as { Update?: Record<string, unknown>; Put?: unknown }[]);
+    expect(first).toHaveLength(3);
+    expect(first?.[0]?.Update).toMatchObject({
+      Key: { pk: "USER#a", sk: "META" },
+      ConditionExpression: "#s = :from",
+      ExpressionAttributeValues: { ":to": 5, ":from": 3, ":add": 1 },
+    });
+    expect(first?.slice(1).every((write) => write.Put !== undefined)).toBe(true);
+    expect(second?.[0]?.Update).toMatchObject({ ConditionExpression: "attribute_not_exists(#s) OR #s = :from" });
+  });
+
+  it.each([
+    ["a failed condition", [{ Code: "None" }, { Code: "ConditionalCheckFailed" }]],
+    ["a conflict between transactions", [{ Code: "TransactionConflict" }]],
+  ])("turns %s of the transaction into ConditionFailed", async (_why, CancellationReasons) => {
+    const { table } = stub(named("TransactionCanceledException", { CancellationReasons }));
+    await expect(table.commit({ pk: "USER#a", from: 1, to: 2, addItems: 0 }, [])).rejects.toBeInstanceOf(ConditionFailed);
+  });
+
+  it("lets any other failure of the transaction through", async () => {
+    const { table } = stub(named("TransactionCanceledException", { CancellationReasons: [{ Code: "ProvisionedThroughputExceeded" }] }));
+    await expect(table.commit({ pk: "USER#a", from: 1, to: 2, addItems: 0 }, [])).rejects.toMatchObject({ name: "TransactionCanceledException" });
+  });
+
+  it("deletes in batches of 25 and asks again for what DynamoDB leaves unprocessed", async () => {
+    const keys = Array.from({ length: 30 }, (_, i) => ({ pk: "p", sk: `s${i}` }));
+    const leftover = { DeleteRequest: { Key: keys[0] } };
+    const { table, sent } = stub({ UnprocessedItems: { t: [leftover] } }, {}, {});
+    await table.deleteMany(keys);
+    expect(sent.map((command) => (command.input.RequestItems as { t: unknown[] }).t.length)).toEqual([25, 1, 5]);
+  });
+
+  it("fails rather than loop when keys stay unprocessed", async () => {
+    const stuck = { UnprocessedItems: { t: [{ DeleteRequest: { Key: { pk: "p", sk: "s" } } }] } };
+    const { table } = stub(stuck, stuck, stuck, stuck, stuck, stuck, stuck);
+    await expect(table.deleteMany([{ pk: "p", sk: "s" }])).rejects.toThrow("ProvisionedThroughputExceededException");
+  });
+
+  it("reads keys in groups of 100 and returns what exists", async () => {
+    const keys = Array.from({ length: 120 }, (_, i) => ({ pk: "p", sk: `s${i}` }));
+    const { table, sent } = stub({ Responses: { t: [{ sk: "a" }] } }, { Responses: { t: [{ sk: "b" }] } });
+    expect(await table.batchGet(keys, true)).toEqual([{ sk: "a" }, { sk: "b" }]);
+    expect(sent.map((command) => ((command.input.RequestItems as { t: { Keys: unknown[] } }).t.Keys.length))).toEqual([100, 20]);
+  });
+
+  it("updates a display name only on an entry that exists, and ignores one that is gone", async () => {
+    const { table, sent } = stub(named("ConditionalCheckFailedException"));
+    await table.setDisplayName({ pk: "GAL#a", sk: "ENTRY" }, "Alice");
+    expect(sent[0]?.input).toMatchObject({ ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":n": "Alice" } });
+  });
+});

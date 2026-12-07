@@ -9,6 +9,7 @@
   "workspaces": [
     "engine",
     "cli",
+    "api",
     "site"
   ],
   "scripts": {
