@@ -125,7 +125,17 @@ session of a plan (`played` is `plan/<id>`, see
 - **Empty state.** With no check-ins the page says that a session finished in
   the player and rated is what fills it, and links to the library.
 
-The Recordings card of the design waits for the takes of the Studio.
+**Recordings card.** The four latest takes of the Studio (`RECORDINGS_SHOWN`),
+newest first: each is a link showing the take's name, the title of its backing
+track ("Backing track deleted" when that track is gone), the day it was
+recorded and its length. A link opens the Studio at `studio/?take=<id>`, which
+chooses the take's track, lists the takes and puts the focus on the take's
+Play button (a take with no track is in the list of takes without one, so the
+focus goes there). The card has a link to the Studio. It sits below the other
+cards, and it is hidden when there are no takes, and when the browser refuses
+IndexedDB; the rest of the page is the same then. It is shown even when there
+are no check-ins. Only the names, dates and lengths are read (`listTakes` and
+`listTracks`), never the audio.
 
 ## Studio
 
@@ -288,19 +298,99 @@ IndexedDB database as the check-ins, one record per track or take under the key
 IndexedDB gives it, read and written one at a time (`getEntries`, `get`, `update`,
 `remove` in `db.ts`) because a record holds audio. They are **not in the JSON
 backup**: "Back up my data" does not carry them and "Restore from a file" leaves
-them alone. The round-trip latency is not in it either. A zip of recordings will
-come later.
+them alone. The round-trip latency is not in it either. They leave the device as a
+zip of recordings (see [Recordings as a zip](#recordings-as-a-zip)).
 
 The Settings texts say the same: the hint under "Back up and restore" and the
 confirmation before a restore (`settingsBackupHint` and `restoreConfirm`) name the
-backing tracks and takes as staying on the device, outside the file, and say a
-restore does not touch them.
+backing tracks and takes as staying on the device, outside the file, say a
+restore does not touch them and say they are exported separately as a zip.
+
+### Recordings as a zip
+
+The Recordings section of the settings page
+(`site/assets/js/recordings-page.ts`, next to Back up and restore) moves every
+backing track and take out of the device and back in as one zip. The zip format and
+its index have no DOM and no IndexedDB (`site/assets/js/recordings-zip.ts`, tested
+in `site/test/recordings-zip.test.ts`); reading and writing the stores is in
+`site/assets/js/recordings.ts` (tested in `site/test/recordings.test.ts`, with
+`fake-indexeddb`). The JSON backup is not involved and its format has not changed.
+
+**What the zip holds.** An audio file for every track and take, as the browser
+stored it (`tracks/t1-autumn-leaves.mp3`, `takes/k3-take-1.webm`), and an index,
+`recordings.json`, as the first entry:
+
+```json
+{
+  "format": "singing-practice-recordings",
+  "version": 1,
+  "exportedAt": "2026-12-08T09:30:00.000Z",
+  "tracks": [
+    { "id": 1, "title": "Autumn Leaves", "key": "G minor", "duration": 200.4,
+      "addedAt": "2026-12-07T10:00:00.000Z", "type": "audio/mpeg",
+      "file": "tracks/t1-autumn-leaves.mp3" }
+  ],
+  "takes": [
+    { "id": 1, "track": 1, "name": "Take 1", "recordedAt": "2026-12-07T10:00:00.000Z",
+      "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045,
+      "file": "takes/k1-take-1.webm" }
+  ]
+}
+```
+
+A take's `track` is the id of a track in the index, not the key the device gave
+it, and is `null` for a take whose track was deleted ("Takes without a track"):
+those are exported too. The `key` of a track is left out when it has none. The
+latency measured on the device (`latency.ts`) is not in the zip, because it belongs
+to the device; each take's own `shift` is. An entry name is made of an ASCII slug of
+the title (`track` or `take` when the title has no Latin letters), the id and the
+extension for the MIME type (`extensionFor`), so a title in any script gives a
+valid name and two with the same title do not meet.
+
+**The zip itself** is the plain kind: every entry stored (method 0), because audio
+is already compressed, with a CRC-32, a central directory and an end record, so
+`unzip` and any other tool read it. It is built from `Blob` parts (the headers and
+each audio blob as it is) and the CRC-32 is read in slices of a megabyte, so the
+audio is not copied into one buffer. There is no ZIP64: a zip of more than 65,535
+entries or 4 GiB is refused on export with a message. On import the end record and
+the central directory are read from the end of the file and each entry is sliced
+out of the `File`, so the whole zip is not loaded.
+
+**Export** ("Export recordings") downloads `singing-practice-recordings-<date>.zip`
+and says in the status line how many tracks and takes and how many bytes it holds.
+The button is disabled, with a line saying why, while there is nothing to export.
+
+**Import** ("Import recordings") only adds: what is on the device stays, and
+nothing is replaced or removed. The file is checked whole before the first write:
+that it is a zip this reader can read, has the index, has this format and a version
+this site knows, that every entry the index names is in the zip with the CRC-32 the
+zip records, and that every record passes the same check the Studio applies when it
+reads one (`isTrack`, `isTake`). Then the space is checked with the estimate the
+Studio uses (`navigator.storage.estimate()` and `passesThreshold`): an import that
+would take the site past 80% of the allowance is refused. Each failure has its own
+message and changes nothing. After that every track is written with its takes in
+one transaction, the track first so that its takes get the key it was given. A
+browser that refuses a write part way (a full disk) leaves the tracks stored before
+it, each with all its takes, and nothing of the one it stopped on, and the message
+says what was added.
+
+**Importing again.** A track already on the device (the same title, length and
+size) is not added again, and the takes of the zip that were over it go under the
+one that is there; a take is not added again when its track already has one with
+the same name, date, length and size. Each record on the device answers for one
+record of the zip, so two identical tracks stay two. The status line says how many
+tracks and takes were added and how many were already there. Importing a zip twice,
+or on the device it came from, adds nothing, a zip made after a new take adds just
+that take, and an import that stopped part way is finished by importing the same
+zip again. A take that had no track is imported with the highest whole number a key
+can be as its `track`, which no track ever has, so it is listed under "Takes
+without a track" again.
 
 ## Settings
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the saved range
-and back up and restore. All of it stays on the device. The small things are in
+back up and restore, and export and import of recordings. All of it stays on the device. The small things are in
 `localStorage`, where the pages read them synchronously at start:
 
 | Setting      | `localStorage` key                                                |
