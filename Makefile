@@ -1,8 +1,9 @@
 NPM ?= npm
 HUGO ?= hugo
 HUGO_PORT ?= 1313
+TOFU ?= tofu
 
-.PHONY: all test typecheck lint contrast midi site site-serve
+.PHONY: all test typecheck lint contrast midi site site-serve infra-check
 
 all: typecheck lint contrast test
 
@@ -31,6 +32,16 @@ test: node_modules
 # and voice preset, and exercises.zip. The release workflow attaches them to the GitHub release; they are not committed.
 midi: node_modules
 	$(NPM) run --silent vex -- midi
+
+# Check the OpenTofu stack in infra/: format, validate without a backend, and the mock-provider tests. It needs no AWS
+# credentials and never touches the state. Needs OpenTofu (the version in .opentofu-version). Not part of `all`:
+# the release workflow runs `make all` and must not depend on tofu.
+infra-check:
+	@command -v $(TOFU) >/dev/null 2>&1 || { echo "ERROR: $(TOFU) not found. Install OpenTofu $$(cat .opentofu-version) or later: https://opentofu.org/docs/intro/install/" >&2; exit 1; }
+	$(TOFU) fmt -check -recursive infra
+	$(TOFU) -chdir=infra init -backend=false -input=false
+	$(TOFU) -chdir=infra validate
+	$(TOFU) -chdir=infra test
 
 # Build the site into site/public. `vex build-data` lints the library and writes site/data/exercises.json
 # first; that file is generated and not committed.
