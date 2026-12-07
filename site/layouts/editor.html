@@ -50,7 +50,8 @@
           </div>
           <p class="hint">{{ i18n "gridHint" }}</p>
           <div class="ed-grids" data-grid></div>
-          <form class="ed-inspector" data-inspector aria-live="polite"></form>
+          <form class="ed-inspector" data-inspector></form>
+          <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-inspector-live></p>
         </div>
 
         <div class="ed-panel" role="tabpanel" id="ed-panel-text" aria-labelledby="ed-tab-text" data-panel="text" hidden>

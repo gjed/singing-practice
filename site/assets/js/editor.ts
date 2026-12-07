@@ -99,6 +99,7 @@ export function createEditor(page: HTMLElement): Editor {
   const unitSelect = must<HTMLSelectElement>(page, "[data-unit]");
   const gridHost = must<HTMLElement>(page, "[data-grid]");
   const inspector = must<HTMLFormElement>(page, "[data-inspector]");
+  const inspectorLive = must<HTMLElement>(page, "[data-inspector-live]");
   const textarea = must<HTMLTextAreaElement>(page, "[data-source]");
   const errorsView = must<HTMLElement>(page, "[data-errors]");
   const preview = createPreview(page);
@@ -123,7 +124,15 @@ export function createEditor(page: HTMLElement): Editor {
   let wantedUnit: 1 | 2 | 4 = 4;
   let cursor = "";
 
-  const setStatus = (text: string) => void (editStatus.textContent = text);
+  // A text that has not changed is not written again: a screen reader says a live region's text each time it is written, and a
+  // line that says the grid is off would be said at every key typed in the text.
+  const setStatus = (text: string) => {
+    if (editStatus.textContent !== text) editStatus.textContent = text;
+  };
+  /** Says in the polite region what the inspector is about now ("Note at beat 2"), once: not the form's fields, and not again while it is the same. */
+  const speak = (text: string) => {
+    if (inspectorLive.textContent !== text) inspectorLive.textContent = text;
+  };
 
   // ---- the exercise -------------------------------------------------------------------------------------
 
@@ -666,7 +675,12 @@ export function createEditor(page: HTMLElement): Editor {
 
     const remove = el("button", "link-button", t("noteRemove"));
     remove.type = "button";
-    remove.addEventListener("click", () => change((items) => removeNote(items, note.index), null));
+    remove.addEventListener("click", () => {
+      change((items) => removeNote(items, note.index), null);
+      // The button went with the note: the focus goes back to the cell it was pressed from, and the region says what happened.
+      gridHost.querySelector<HTMLElement>(`[data-key="${CSS.escape(cursor)}"]`)?.focus();
+      speak(t("noteRemoved"));
+    });
 
     set.append(accidentalField, field(t("noteSyllable"), syllable, "ed-syllable"), field(t("noteGlide"), glide, "ed-glide"), lengthField, remove);
     inspector.append(set);
@@ -702,6 +716,7 @@ export function createEditor(page: HTMLElement): Editor {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset["key"] : undefined;
     renderGrid();
     renderInspector();
+    speak(inspector.querySelector("legend")?.textContent ?? "");
     renderTabs();
     // The redraw replaces the control the singer was using; the one with the same key takes the focus.
     if (active) page.querySelector<HTMLElement>(`[data-grid] [data-key="${CSS.escape(active)}"], [data-inspector] [data-key="${CSS.escape(active)}"]`)?.focus();
