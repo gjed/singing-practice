@@ -5,6 +5,7 @@ import type { Factory } from "./db";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
+import { isCheckWanted } from "./pitch-setting";
 import { isChoice, isChoiceShape } from "./plan-choice";
 import { isRoutines } from "./routines";
 import { KEYS } from "./store-keys";
@@ -113,6 +114,8 @@ export const STORES: readonly Store[] = [
     jsonStore("plan", KEYS.plan, (value, { plans }) => isChoice(value, plans)),
     isChoiceShape,
   ),
+  // One switch: a value that is not a boolean is dropped from a backup, never a reason to refuse the file.
+  withShape(jsonStore("pitchCheck", KEYS.pitchCheck, isCheckWanted), () => true),
 ];
 
 type Reader = Pick<Storage, "getItem">;
