@@ -72,8 +72,8 @@ jobs:
             echo "contrast=false" >> "$GITHUB_OUTPUT"
           fi
 
-          # The OpenTofu stack and the OpenTofu version it is pinned to. Nothing else feeds it.
-          if echo "$CHANGED" | grep -qE '^(infra/|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
+          # The OpenTofu stack, the OpenTofu version it is pinned to and the Makefile that holds its infra-check recipe.
+          if echo "$CHANGED" | grep -qE '^(infra/|Makefile$|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
           else
             echo "infra=false" >> "$GITHUB_OUTPUT"
