@@ -624,6 +624,9 @@ other = "Più lunga"
 [noteRemove]
 other = "Togli la nota"
 
+[noteRemoved]
+other = "Nota rimossa."
+
 [chordTitle]
 other = "Accordo al battito {beat}"
 
