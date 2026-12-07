@@ -90,6 +90,7 @@ p { margin: 0; }
 }
 
 .skip-link:focus { transform: none; }
+main:focus { outline: none; }
 
 /* ── Layout and app shell ──────────────────────────────────────────────── */
 

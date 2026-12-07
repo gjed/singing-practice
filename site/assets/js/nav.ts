@@ -27,4 +27,26 @@ function start(): void {
   });
 }
 
-if (typeof document !== "undefined") start();
+/**
+ * The skip link moves the focus to <main> without following its href: a link to `#main` would replace the URL's fragment,
+ * which the library reads as its filters and the editor as a shared exercise. <main> is not focusable, so it takes a
+ * tabindex for as long as it has the focus and gives it up on leaving, which a click inside the page would otherwise do
+ * to every menu that closes when the focus goes elsewhere.
+ */
+function skip(): void {
+  const link = document.querySelector<HTMLAnchorElement>("a.skip-link");
+  const main = document.querySelector<HTMLElement>("main");
+  if (!link || !main) return;
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    main.tabIndex = -1;
+    main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
+    main.focus();
+    main.scrollIntoView();
+  });
+}
+
+if (typeof document !== "undefined") {
+  start();
+  skip();
+}
