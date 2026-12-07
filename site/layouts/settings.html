@@ -65,6 +65,26 @@
       <p class="hint" role="status" data-recordings-status></p>
     </section>
 
+    {{- /* Only when the build has the sign-in values (docs/auth.md): without them there is no Account section, and nothing else on the page changes. */}}
+    {{- with site.Params.auth }}{{ if and .loginbaseurl .clientid }}
+    <section class="pref" aria-labelledby="pref-account" data-account-section>
+      <h2 id="pref-account" class="section-label">{{ i18n "settingsAccount" }}</h2>
+      <div data-account-out>
+        <p class="hint" id="pref-account-hint">{{ i18n "accountHint" }}</p>
+        <p class="controls">
+          <button type="button" data-account-sign-in aria-describedby="pref-account-hint">{{ i18n "accountSignIn" }}</button>
+        </p>
+      </div>
+      <div data-account-in hidden>
+        <p data-account-who></p>
+        <p class="controls">
+          <button type="button" class="button-secondary" data-account-sign-out>{{ i18n "accountSignOut" }}</button>
+        </p>
+      </div>
+      <p class="hint" role="status" data-account-status></p>
+    </section>
+    {{ end }}{{ end }}
+
     <div class="pref-credit">{{ partial "made-by.html" . }}</div>
   </div>
   {{ range slice "js/settings.ts" "js/backup.ts" "js/recordings-page.ts" }}
@@ -72,4 +92,9 @@
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
   {{ end }}
   {{ end }}
+  {{- with site.Params.auth }}{{ if and .loginbaseurl .clientid }}
+  {{ with resources.Get "js/account.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+  {{ end }}{{ end }}
 {{ end }}

@@ -2167,3 +2167,41 @@ other = "Torna alla pagina in cui eri"
 
 [authCallbackBackSettings]
 other = "Torna alle Impostazioni"
+
+# La sezione Account delle impostazioni (layouts/settings.html, assets/js/account.ts). Come in en.toml.
+
+[settingsAccount]
+other = "Account"
+
+[accountHint]
+other = "Accedere è facoltativo e ciò che il sito conserva su questo dispositivo resta com'è. Nella pagina di accesso puoi usare una passkey, un codice inviato al tuo indirizzo email o una password. L'accesso resta su questo dispositivo e non fa parte del backup."
+
+[accountSignIn]
+other = "Accedi"
+
+[accountSignOut]
+other = "Esci"
+
+[accountSignedInAs]
+other = "Hai effettuato l'accesso come {email}"
+
+[accountSignedIn]
+other = "Hai effettuato l'accesso"
+
+[accountSignedOut]
+other = "Sei uscito da questo dispositivo."
+
+[accountOpening]
+other = "Apro la pagina di accesso…"
+
+[accountSigningOut]
+other = "Esco…"
+
+[accountErrorStorage]
+other = "Il browser non ha conservato ciò che serve all'accesso. Consenti al sito di memorizzare dati e riprova."
+
+[accountErrorUnsupported]
+other = "Questo browser non supporta l'accesso sicuro. Usa un browser aggiornato, su una connessione sicura."
+
+[accountErrorGeneral]
+other = "Non è stato possibile avviare l'accesso. Riprova."
