@@ -1555,5 +1555,5 @@ output { font-size: 14px; font-weight: 600; }
   .studio-take-button { flex: 1 1 auto; }
   .studio-compare-row .controls, .studio-compare-switch { flex: 1 1 100%; }
   .studio-compare-row .controls button { flex: 1 1 100%; }
-  .studio-compare-switch button { flex: 1 1 0; justify-content: center; }
+  .studio-compare-switch button { flex: 1 1 0; justify-content: center; height: auto; }
 }
