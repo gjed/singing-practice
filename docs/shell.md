@@ -4,7 +4,9 @@ Every page sits in the shell: a sidebar from 900px up and a tab bar below it.
 Both come from `site/layouts/_partials/nav.html` and are in the page before
 `<main>`, so the Tab order is the navigation and then the content. The
 stylesheet shows one of them. The first Tab stop of every page with the shell is a
-"Skip to the content" link, seen only while it has focus, that jumps to `<main>`.
+"Skip to the content" link, seen only while it has focus, that moves the focus to `<main>`
+from a script (`nav.ts`) and never follows its `#main`, since that would replace the URL's
+fragment, which is the library's filters and the editor's shared exercise.
 
 ## Items
 
@@ -51,8 +53,8 @@ both languages and in every palette and mode:
   navs and the pressed buttons are given system colours, since that mode drops a fill.
 - A message is announced once. The library's result count is written only when it changes, so
   starring a tile or pressing "Fits my range" with the same result says nothing; the saved or
-  cleared range is said by the form's status alone; the result of a restore is shown again by the
-  page that loads after the reload.
+  cleared range is said by the form's status alone; the result of a restore is written again, once the page has
+  loaded, by the page that follows the reload.
 - Escape closes a library dropdown and the plan's schedule and puts the focus back on the button
   that opened it. Clearing the range on My range moves the focus to the lowest note, since the
   Clear button turns off. Choosing a plan moves it to the plan's title.
@@ -566,8 +568,9 @@ this build does not ship is left out and the rest is restored. A file that is no
 JSON, is not a backup of this site, comes from a newer version, has a name no
 store has or has a value its store refuses is refused with a message and
 nothing changes. The reload that follows a restore would lose the "restored" message, so
-the page sets a flag in `sessionStorage` first and the page that loads shows the message and
-clears the flag.
+the page sets a flag in `sessionStorage` first and the page that loads clears the flag and writes
+the message a second after it has loaded: text already in a live region at load is shown but,
+in most screen readers, not announced.
 
 A backup is never made without a history it could not read: if IndexedDB cannot be
 read, the backup carries the list an older version left in `localStorage`, and with
