@@ -716,7 +716,10 @@ export function createEditor(page: HTMLElement): Editor {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset["key"] : undefined;
     renderGrid();
     renderInspector();
-    speak(inspector.querySelector("legend")?.textContent ?? "");
+    const about = inspector.querySelector("legend")?.textContent;
+    // With nothing selected the region is emptied, so the same note says so again when it is selected again; but "Note removed" is kept, because a click redraws after the handler that said it.
+    if (about) speak(about);
+    else if (inspectorLive.textContent !== t("noteRemoved")) speak("");
     renderTabs();
     // The redraw replaces the control the singer was using; the one with the same key takes the focus.
     if (active) page.querySelector<HTMLElement>(`[data-grid] [data-key="${CSS.escape(active)}"], [data-inspector] [data-key="${CSS.escape(active)}"]`)?.focus();
