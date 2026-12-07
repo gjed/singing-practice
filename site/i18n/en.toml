@@ -808,7 +808,7 @@ other = "On"
 other = "Off"
 
 [pitchHeadphones]
-other = "Wear headphones, wired or Bluetooth. Without them the microphone hears the reference note from the speaker and the check means nothing."
+other = "Wear headphones, wired or Bluetooth. With Bluetooth headphones use the device's built-in microphone, or wear wired ones: a Bluetooth headset's own microphone drops it to call quality and changes the delay. Without headphones the microphone hears the reference note from the speaker and the check means nothing."
 
 [pitchPrivacy]
 other = "Audio is processed in your browser. It is not stored or sent anywhere."
@@ -877,7 +877,7 @@ other = "Pitch check"
 other = "Check my pitch with the microphone while I sing"
 
 [settingsPitchHint]
-other = "Shows in the player how far your voice is from the current note, in any octave. It needs headphones, wired or Bluetooth: without them the microphone hears the reference note from the speaker. Off by default. This only says you want the check: the browser asks for the microphone in the player, when you press Start the microphone."
+other = "Shows in the player how far your voice is from the current note, in any octave. It needs headphones, wired or Bluetooth: without them the microphone hears the reference note from the speaker. With Bluetooth headphones use the device's built-in microphone, or wear wired ones, because a Bluetooth headset's own microphone drops it to call quality and changes the delay. Off by default. This only says you want the check: the browser asks for the microphone in the player, when you press Start the microphone."
 
 [settingsRangeLink]
 other = "Change my range"

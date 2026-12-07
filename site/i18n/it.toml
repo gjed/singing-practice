@@ -804,7 +804,7 @@ other = "Attivo"
 other = "Non attivo"
 
 [pitchHeadphones]
-other = "Usa le cuffie, con il filo o Bluetooth. Senza cuffie il microfono sente la nota di riferimento dall'altoparlante e il controllo non vale niente."
+other = "Usa le cuffie, con il filo o Bluetooth. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure usa cuffie con il filo: il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Senza cuffie il microfono sente la nota di riferimento dall'altoparlante e il controllo non vale niente."
 
 [pitchPrivacy]
 other = "L'audio viene elaborato nel tuo browser. Non viene salvato né inviato da nessuna parte."
@@ -873,7 +873,7 @@ other = "Controllo dell'intonazione"
 other = "Controlla la mia intonazione con il microfono mentre canto"
 
 [settingsPitchHint]
-other = "Nel lettore mostra quanto la tua voce è lontana dalla nota corrente, in qualsiasi ottava. Servono le cuffie, con il filo o Bluetooth: senza, il microfono sente la nota di riferimento dall'altoparlante. Non è attivo di default. Qui dici solo che lo vuoi: il browser chiede il microfono nel lettore, quando premi Attiva il microfono."
+other = "Nel lettore mostra quanto la tua voce è lontana dalla nota corrente, in qualsiasi ottava. Servono le cuffie, con il filo o Bluetooth: senza, il microfono sente la nota di riferimento dall'altoparlante. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure cuffie con il filo, perché il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Non è attivo di default. Qui dici solo che lo vuoi: il browser chiede il microfono nel lettore, quando premi Attiva il microfono."
 
 [settingsRangeLink]
 other = "Cambia la mia estensione"
