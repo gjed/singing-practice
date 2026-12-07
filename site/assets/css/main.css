@@ -920,7 +920,9 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 
 .pitch-switch {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%;
+  text-align: left;
   align-items: center;
   gap: 10px;
   min-height: 44px;
