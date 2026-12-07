@@ -1,0 +1,113 @@
+import { ConditionFailed, META_SK } from "../src/table.js";
+import type { Bump, Item, Key, Page, QueryOptions, Table } from "../src/table.js";
+
+const idOf = (key: Key): string => `${key.pk}\u0000${key.sk}`;
+const clone = <T>(value: T): T => structuredClone(value);
+
+type Sort = (item: Item) => string | number;
+
+/**
+ * The table in memory: the calls of src/table.ts with DynamoDB's behaviour the handlers rely on. A query returns
+ * `lastKey` whenever it stopped at its limit (as DynamoDB does, even when nothing is left); an index holds only the items
+ * that have its key attributes (sparse); the counter of `commit` is checked and moved together with the writes.
+ * Eventual consistency is not modelled, except through `lagIndexes`.
+ */
+export class FakeTable implements Table {
+  readonly rows = new Map<string, Item>();
+  /** Runs inside `commit`, before its check: a test moves the counter here as another device would. */
+  beforeCommit?: () => void;
+  commits = 0;
+  /** Global secondary index reads answer from this frozen copy of the rows when set: a lagging index. */
+  lagIndexes?: Item[];
+
+  /** Every row the table holds, for a test that asks whether anything is left. */
+  dump(): Item[] {
+    return [...this.rows.values()].map(clone);
+  }
+
+  async get(key: Key): Promise<Item | undefined> {
+    const row = this.rows.get(idOf(key));
+    return row && clone(row);
+  }
+
+  async batchGet(keys: readonly Key[]): Promise<Item[]> {
+    return keys.flatMap((key) => {
+      const row = this.rows.get(idOf(key));
+      return row ? [clone(row)] : [];
+    });
+  }
+
+  private page(candidates: Item[], sort: Sort, forward: boolean, options: QueryOptions): Page {
+    const compare = (a: Item, b: Item): number => {
+      const order = (x: unknown, y: unknown): number => (x === y ? 0 : (x as string | number) < (y as string | number) ? -1 : 1);
+      return order(sort(a), sort(b)) || order(a.pk, b.pk) || order(a.sk, b.sk);
+    };
+    const sorted = candidates.sort((a, b) => (forward ? compare(a, b) : compare(b, a)));
+    const start = options.startKey;
+    const after = start ? sorted.filter((item) => (forward ? compare(item, start) : compare(start, item)) > 0) : sorted;
+    const items = after.slice(0, options.limit).map(clone);
+    const last = items.at(-1);
+    return { items, ...(last && items.length === options.limit ? { lastKey: this.keyOf(last) } : {}) };
+  }
+
+  private keyOf(item: Item): Item {
+    const key: Item = { pk: item.pk, sk: item.sk };
+    for (const name of ["listPK", "listSK", "ownerSub", "publishedAt", "cursor"]) if (item[name] !== undefined) key[name] = item[name];
+    return key;
+  }
+
+  private index(): Item[] {
+    return this.lagIndexes ?? [...this.rows.values()];
+  }
+
+  async queryUser(pk: string, skPrefix: string, options: QueryOptions): Promise<Page> {
+    const rows = [...this.rows.values()].filter((row) => row.pk === pk && (row.sk as string).startsWith(skPrefix));
+    return this.page(rows, (row) => row.sk as string, true, options);
+  }
+
+  async queryCursor(pk: string, after: number, options: QueryOptions): Promise<Page> {
+    const rows = [...this.rows.values()].filter((row) => row.pk === pk && typeof row.cursor === "number" && row.cursor > after);
+    return this.page(rows, (row) => row.cursor as number, true, options);
+  }
+
+  async queryGallery(options: QueryOptions): Promise<Page> {
+    const rows = this.index().filter((row) => row.listPK === "GALLERY");
+    return this.page(rows, (row) => row.listSK as string, false, options);
+  }
+
+  async queryOwner(ownerSub: string, options: QueryOptions): Promise<Page> {
+    const rows = this.index().filter((row) => row.ownerSub === ownerSub);
+    return this.page(rows, (row) => row.publishedAt as string, false, options);
+  }
+
+  async put(item: Item, options?: { ifAbsent?: boolean }): Promise<void> {
+    if (options?.ifAbsent && this.rows.has(idOf(item as unknown as Key))) throw new ConditionFailed();
+    this.rows.set(idOf(item as unknown as Key), clone(item));
+  }
+
+  async delete(key: Key, options?: { ifOwner?: string }): Promise<void> {
+    const row = this.rows.get(idOf(key));
+    if (options?.ifOwner !== undefined && row?.ownerSub !== options.ifOwner) throw new ConditionFailed();
+    this.rows.delete(idOf(key));
+  }
+
+  async deleteMany(keys: readonly Key[]): Promise<void> {
+    for (const key of keys) this.rows.delete(idOf(key));
+  }
+
+  async setDisplayName(key: Key, displayName: string): Promise<void> {
+    const row = this.rows.get(idOf(key));
+    if (row) row.displayName = displayName;
+  }
+
+  async commit(bump: Bump, puts: readonly Item[]): Promise<void> {
+    this.beforeCommit?.();
+    const metaKey = { pk: bump.pk, sk: META_SK };
+    const meta = this.rows.get(idOf(metaKey));
+    const seq = meta?.seq as number | undefined;
+    if (bump.from === 0 ? seq !== undefined && seq !== 0 : seq !== bump.from) throw new ConditionFailed();
+    this.commits += 1;
+    for (const item of puts) this.rows.set(idOf(item as unknown as Key), clone(item));
+    this.rows.set(idOf(metaKey), { ...metaKey, seq: bump.to, items: ((meta?.items as number | undefined) ?? 0) + bump.addItems });
+  }
+}
