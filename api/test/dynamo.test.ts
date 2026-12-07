@@ -96,8 +96,13 @@ describe("the DynamoDB table", () => {
     await expect(table.commit({ pk: "USER#a", from: 1, to: 2, addItems: 0 }, [])).rejects.toBeInstanceOf(ConditionFailed);
   });
 
+  it.each(["ProvisionedThroughputExceeded", "ThrottlingError"])("names a transaction cancelled for capacity (%s) as the error the router answers 503 for", async (Code) => {
+    const { table } = stub(named("TransactionCanceledException", { CancellationReasons: [{ Code: "None" }, { Code }] }));
+    await expect(table.commit({ pk: "USER#a", from: 1, to: 2, addItems: 0 }, [])).rejects.toMatchObject({ name: "ProvisionedThroughputExceededException" });
+  });
+
   it("lets any other failure of the transaction through", async () => {
-    const { table } = stub(named("TransactionCanceledException", { CancellationReasons: [{ Code: "ProvisionedThroughputExceeded" }] }));
+    const { table } = stub(named("TransactionCanceledException", { CancellationReasons: [{ Code: "ValidationError" }] }));
     await expect(table.commit({ pk: "USER#a", from: 1, to: 2, addItems: 0 }, [])).rejects.toMatchObject({ name: "TransactionCanceledException" });
   });
 
@@ -112,7 +117,13 @@ describe("the DynamoDB table", () => {
   it("fails rather than loop when keys stay unprocessed", async () => {
     const stuck = { UnprocessedItems: { t: [{ DeleteRequest: { Key: { pk: "p", sk: "s" } } }] } };
     const { table } = stub(stuck, stuck, stuck, stuck, stuck, stuck, stuck);
-    await expect(table.deleteMany([{ pk: "p", sk: "s" }])).rejects.toThrow("ProvisionedThroughputExceededException");
+    await expect(table.deleteMany([{ pk: "p", sk: "s" }])).rejects.toMatchObject({ name: "ProvisionedThroughputExceededException" });
+  });
+
+  it("fails with the capacity error when keys stay unprocessed on a read", async () => {
+    const stuck = { UnprocessedKeys: { t: { Keys: [{ pk: "p", sk: "s" }] } } };
+    const { table } = stub(stuck, stuck, stuck, stuck, stuck, stuck, stuck);
+    await expect(table.batchGet([{ pk: "p", sk: "s" }])).rejects.toMatchObject({ name: "ProvisionedThroughputExceededException" });
   });
 
   it("reads keys in groups of 100 and returns what exists", async () => {
