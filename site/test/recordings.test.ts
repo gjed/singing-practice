@@ -6,7 +6,7 @@ import { NO_TRACK, exportRecordings, importRecordings } from "../assets/js/recor
 import type { Estimate } from "../assets/js/recordings";
 import { INDEX_NAME, RECORDINGS_FORMAT, RecordingsError, readZip, writeZip } from "../assets/js/recordings-zip";
 import type { Reason } from "../assets/js/recordings-zip";
-import { addTake, listTakes, loadTake, renameTake } from "../assets/js/take";
+import { addTake, listTakes, loadTake, renameTake, setStage } from "../assets/js/take";
 import type { TakeRecord } from "../assets/js/take";
 import { addTrack, editTrack, listTracks, loadAudio } from "../assets/js/track";
 import type { TrackRecord } from "../assets/js/track";
@@ -137,6 +137,53 @@ describe("export, clear, import", () => {
     expect(await listTracks(idb)).toEqual([]);
     await importRecordings(blob, roomy, idb);
     expect(await shape(idb)).toEqual(before);
+  });
+
+  it("keeps the stages, the sections and the kinds through an export, a wipe and an import", async () => {
+    const before = new IDBFactory();
+    const song = await addTrack(track("Song base"), before);
+    const backing = await addTrack(track("Backing", { addedAt: "2026-11-30T18:00:00.000Z", kind: "instrumental" }), before);
+    await addTake(take("Take 1", { track: song.id }), before);
+    await addTake(take("Take 2", { track: song.id, stage: "getting-there", section: "Verse", recordedAt: "2026-12-07T11:00:00.000Z" }), before);
+    await addTake(take("Take 3", { track: backing.id, stage: "memorised", section: "Chorus" }), before);
+    await addTake(take("Orphan", { track: 77, stage: "memorised", recordedAt: "2026-10-01T08:00:00.000Z" }), before);
+    const { blob } = await exportRecordings(NOW, before);
+
+    await replaceAll(OBJECT_STORES.tracks, [], before);
+    await replaceAll(OBJECT_STORES.takes, [], before);
+    expect(await importRecordings(blob, roomy, before)).toEqual({ tracksAdded: 2, tracksSkipped: 0, takesAdded: 4, takesSkipped: 0 });
+    const takes = await listTakes(before);
+    expect(takes.map((item) => [item.name, item.stage, item.section])).toEqual([
+      ["Take 1", "learning", undefined],
+      ["Take 2", "getting-there", "Verse"],
+      ["Take 3", "memorised", "Chorus"],
+      ["Orphan", "memorised", undefined],
+    ]);
+    expect((await listTracks(before)).map((item) => item.kind)).toEqual(["song", "instrumental"]);
+  });
+
+  it("imports a version 1 zip made before stages as songs and takes in the learning stage", async () => {
+    const index = {
+      format: RECORDINGS_FORMAT,
+      version: 1,
+      exportedAt: NOW.toISOString(),
+      tracks: [{ id: 1, title: "Old", duration: 10, addedAt: AT, type: "audio/mpeg", file: "tracks/t1.mp3" }],
+      takes: [{ id: 1, track: 1, name: "Take 1", recordedAt: AT, duration: 5, type: "audio/webm", shift: 0.01, file: "takes/k1.webm" }],
+    };
+    const zip = await writeZip([{ name: INDEX_NAME, blob: blobOf(JSON.stringify(index)) }, { name: "tracks/t1.mp3", blob: blobOf("a") }, { name: "takes/k1.webm", blob: blobOf("b") }], NOW);
+    const idb = new IDBFactory();
+    expect(await importRecordings(zip, roomy, idb)).toEqual({ tracksAdded: 1, tracksSkipped: 0, takesAdded: 1, takesSkipped: 0 });
+    expect((await listTracks(idb))[0]?.kind).toBe("song");
+    expect((await listTakes(idb))[0]).toMatchObject({ stage: "learning" });
+  });
+
+  it("does not change the stage of a take that is already there when the zip is imported again", async () => {
+    const idb = await device();
+    const { blob } = await exportRecordings(NOW, idb);
+    const [first] = await listTakes(idb);
+    await setStage(first?.id ?? 0, "memorised", idb);
+    expect(await importRecordings(blob, roomy, idb)).toEqual({ tracksAdded: 0, tracksSkipped: 2, takesAdded: 0, takesSkipped: 4 });
+    expect((await listTakes(idb)).map((item) => item.stage)).toEqual(["memorised", "learning", "learning", "learning"]);
   });
 
   it("keeps what is already on the device, and remaps the track of each take to the key it got", async () => {

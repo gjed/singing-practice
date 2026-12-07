@@ -226,6 +226,81 @@ describe("packRecordings and unpackRecordings", () => {
     expect(unpacked.tracks[0]?.takes).toHaveLength(1);
   });
 
+  describe("the stage, the section and the kind", () => {
+    it("writes the kind of every track and the stage of every take, and the section of a take that has one", async () => {
+      const tracks = keyed([track("Song base"), track("Backing", { kind: "instrumental" })]);
+      const takes = keyed([take("a", { track: 10 }), take("b", { track: 10, stage: "memorised", section: "Chorus" }), take("c", { track: 11, stage: "getting-there" })]);
+      const archive = await readZip(await packRecordings(tracks, takes, NOW));
+      const index = JSON.parse(await (await archive.open(INDEX_NAME)).text()) as { tracks: Record<string, unknown>[]; takes: Record<string, unknown>[] };
+      expect(index.tracks.map((item) => item["kind"])).toEqual(["song", "instrumental"]);
+      expect(index.takes.map((item) => item["stage"])).toEqual(["learning", "memorised", "getting-there"]);
+      expect(index.takes.map((item) => item["section"])).toEqual([undefined, "Chorus", undefined]);
+      expect(index.takes[0]).not.toHaveProperty("section");
+    });
+
+    it("gives back what it wrote, record for record, and the same bytes again from what it read", async () => {
+      const tracks = keyed([track("Song base"), track("Backing", { kind: "instrumental" })]);
+      const takes = keyed([
+        take("a", { track: 10 }),
+        take("b", { track: 10, stage: "memorised", section: "Chorus" }),
+        take("c", { track: 11, stage: "getting-there", section: "Verse 2" }),
+        take("Lost", { track: 99, stage: "memorised" }),
+      ]);
+      const zip = await packRecordings(tracks, takes, NOW);
+      const unpacked = await unpackRecordings(zip);
+      expect(unpacked.tracks.map((entry) => entry.record.kind)).toEqual([undefined, "instrumental"]);
+      expect(unpacked.tracks[0]?.takes.map((item) => [item.name, item.stage, item.section])).toEqual([
+        ["a", undefined, undefined],
+        ["b", "memorised", "Chorus"],
+      ]);
+      expect(unpacked.tracks[1]?.takes.map((item) => [item.stage, item.section])).toEqual([["getting-there", "Verse 2"]]);
+      expect(unpacked.orphans.map((item) => item.stage)).toEqual(["memorised"]);
+
+      // Exporting what was imported writes the same index.
+      const again = await packRecordings(
+        keyed(unpacked.tracks.map((entry) => entry.record)),
+        keyed([...unpacked.tracks.flatMap((entry, i) => entry.takes.map((item) => ({ ...item, track: 10 + i }))), ...unpacked.orphans.map((item) => ({ ...item, track: 99 }))]),
+        NOW,
+      );
+      const index = async (blob: Blob): Promise<string> => (await (await readZip(blob)).open(INDEX_NAME)).text();
+      expect(await index(again)).toBe(await index(zip));
+    });
+
+    it("keeps a stage written as learning out of the record, as the Studio does", async () => {
+      const unpacked = await unpackRecordings(await zipOf(goodIndex({ takes: [{ ...goodTake, stage: "learning" }] }), goodFiles));
+      expect(unpacked.tracks[0]?.takes[0]).not.toHaveProperty("stage");
+      const song = await unpackRecordings(await zipOf(goodIndex({ tracks: [{ ...goodTrack, kind: "song" }] }), goodFiles));
+      expect(song.tracks[0]?.record).not.toHaveProperty("kind");
+    });
+
+    it("reads a version 1 index with none of them as songs and takes in the learning stage", async () => {
+      expect(goodIndex().version).toBe(1);
+      const unpacked = await unpackRecordings(await zipOf(goodIndex({ version: 1 }), goodFiles));
+      const [entry] = unpacked.tracks;
+      expect(entry?.record).not.toHaveProperty("kind");
+      expect(entry?.takes[0]).not.toHaveProperty("stage");
+      expect(entry?.takes[0]).not.toHaveProperty("section");
+      expect(entry?.takes[0]).toMatchObject({ name: "Take 1", shift: 0.045 });
+    });
+
+    it("refuses a stage, a section or a kind that is not valid, as invalid", async () => {
+      const bad: Record<string, unknown>[] = [
+        { takes: [{ ...goodTake, stage: "nearly" }] },
+        { takes: [{ ...goodTake, stage: "" }] },
+        { takes: [{ ...goodTake, stage: null }] },
+        { takes: [{ ...goodTake, stage: 2 }] },
+        { takes: [{ ...goodTake, section: "" }] },
+        { takes: [{ ...goodTake, section: "x".repeat(41) }] },
+        { takes: [{ ...goodTake, section: 7 }] },
+        { tracks: [{ ...goodTrack, kind: "karaoke" }] },
+        { tracks: [{ ...goodTrack, kind: null }] },
+      ];
+      for (const over of bad) {
+        expect(await reasonOf(unpackRecordings(await zipOf(goodIndex(over), goodFiles))), JSON.stringify(over)).toMatchObject({ reason: "invalid" });
+      }
+    });
+  });
+
   describe("refuses, with its own reason", () => {
     it("a file that is not a zip", async () => {
       expect((await reasonOf(unpackRecordings(blobOf("{\"format\": 1}")))).reason).toBe("not-zip");
