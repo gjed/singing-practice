@@ -59,6 +59,59 @@ run "passkeys_are_bound_to_the_managed_login_host_and_verify_the_user" {
 
 }
 
+run "app_client_is_a_public_code_grant_client" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool_client.site.generate_secret == false
+    error_message = "the app client must have no secret"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool_client.site.allowed_oauth_flows_user_pool_client == true && toset(aws_cognito_user_pool_client.site.allowed_oauth_flows) == toset(["code"])
+    error_message = "the authorization code grant must be the only grant"
+  }
+
+  assert {
+    condition     = toset(aws_cognito_user_pool_client.site.allowed_oauth_scopes) == toset(["openid", "email", "aws.cognito.signin.user.admin"])
+    error_message = "scopes must be openid, email and aws.cognito.signin.user.admin"
+  }
+
+  assert {
+    condition     = toset(aws_cognito_user_pool_client.site.explicit_auth_flows) == toset(["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]) && toset(aws_cognito_user_pool_client.site.supported_identity_providers) == toset(["COGNITO"])
+    error_message = "the client must allow choice-based sign-in and refresh only, with no password flow and no social provider"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool_client.site.prevent_user_existence_errors == "ENABLED"
+    error_message = "user existence errors must be prevented"
+  }
+
+  assert {
+    condition     = toset(aws_cognito_user_pool_client.site.callback_urls) == toset(var.cognito_callback_urls) && toset(aws_cognito_user_pool_client.site.logout_urls) == toset(var.cognito_logout_urls)
+    error_message = "the client must allow the callback and sign-out URLs of the variables"
+  }
+}
+
+run "tokens_last_one_hour_and_thirty_days_with_rotation" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool_client.site.access_token_validity == 1 && aws_cognito_user_pool_client.site.id_token_validity == 1 && aws_cognito_user_pool_client.site.refresh_token_validity == 30
+    error_message = "access and id tokens must last 1, the refresh token 30"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool_client.site.token_validity_units[0].access_token == "hours" && aws_cognito_user_pool_client.site.token_validity_units[0].id_token == "hours" && aws_cognito_user_pool_client.site.token_validity_units[0].refresh_token == "days"
+    error_message = "access and id tokens must be in hours and the refresh token in days"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool_client.site.refresh_token_rotation[0].feature == "ENABLED" && aws_cognito_user_pool_client.site.enable_token_revocation == true
+    error_message = "refresh token rotation and token revocation must be on"
+  }
+}
+
 run "user_pool_carries_component_and_criticality_tags" {
   command = plan
 
@@ -162,6 +215,26 @@ run "uppercase_domain_prefix_fails" {
   expect_failures = [var.cognito_domain_prefix]
 }
 
+run "non_https_callback_url_fails" {
+  command = plan
+
+  variables {
+    cognito_callback_urls = ["http://example.com/auth/callback/"]
+  }
+
+  expect_failures = [var.cognito_callback_urls]
+}
+
+run "non_https_logout_url_fails" {
+  command = plan
+
+  variables {
+    cognito_logout_urls = ["http://example.com/"]
+  }
+
+  expect_failures = [var.cognito_logout_urls]
+}
+
 run "custom_domain_prefix_is_the_relying_party_id" {
   command = plan
 
@@ -174,6 +247,25 @@ run "custom_domain_prefix_is_the_relying_party_id" {
     error_message = "the relying party id must follow the domain prefix"
   }
 
+}
+
+run "custom_callback_and_logout_urls_are_used" {
+  command = plan
+
+  variables {
+    cognito_callback_urls = ["https://example.org/cb/", "http://localhost:8080/cb/"]
+    cognito_logout_urls   = ["https://example.org/"]
+  }
+
+  assert {
+    condition     = toset(aws_cognito_user_pool_client.site.callback_urls) == toset(["https://example.org/cb/", "http://localhost:8080/cb/"])
+    error_message = "the client must use the callback URLs given"
+  }
+
+  assert {
+    condition     = toset(aws_cognito_user_pool_client.site.logout_urls) == toset(["https://example.org/"])
+    error_message = "the client must use the sign-out URLs given"
+  }
 }
 
 run "issuer_is_the_cognito_idp_url_of_the_user_pool" {
