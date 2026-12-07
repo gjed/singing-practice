@@ -19,6 +19,9 @@ const OWNER = "owner";
 
 const isCode = (error: unknown, name: string): boolean => error instanceof Error && error.name === name;
 
+/** The error DynamoDB gives when capacity runs out, which the router answers as 503 (src/router.ts BUSY). */
+const outOfCapacity = (): Error => Object.assign(new Error("ProvisionedThroughputExceededException"), { name: "ProvisionedThroughputExceededException" });
+
 /** DynamoDB's BatchGet takes 100 keys and BatchWrite 25. */
 function chunks<T>(list: readonly T[], size: number): T[][] {
   const out: T[][] = [];
@@ -52,7 +55,7 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
         let pending: Record<string, unknown>[] | undefined = part;
         // Keys DynamoDB leaves unprocessed (capacity, size) are asked again, a few times.
         for (let attempt = 0; pending && pending.length > 0; attempt++) {
-          if (attempt > 4) throw new Error("ProvisionedThroughputExceededException");
+          if (attempt > 4) throw outOfCapacity();
           const result: BatchGetCommandOutput = await client.send(new BatchGetCommand({ RequestItems: { [TableName]: { Keys: pending, ConsistentRead: consistent } } }));
           found.push(...(result.Responses?.[TableName] ?? []));
           pending = result.UnprocessedKeys?.[TableName]?.Keys;
@@ -126,7 +129,7 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
       for (const part of chunks(keys, 25)) {
         let pending: { DeleteRequest: { Key: Key } }[] | undefined = part.map((Key) => ({ DeleteRequest: { Key } }));
         for (let attempt = 0; pending && pending.length > 0; attempt++) {
-          if (attempt > 4) throw new Error("ProvisionedThroughputExceededException");
+          if (attempt > 4) throw outOfCapacity();
           const result: BatchWriteCommandOutput = await client.send(new BatchWriteCommand({ RequestItems: { [TableName]: pending } }));
           pending = result.UnprocessedItems?.[TableName] as typeof pending;
         }
@@ -169,6 +172,8 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
         if (isCode(error, "TransactionCanceledException")) {
           const reasons = (error as { CancellationReasons?: { Code?: string }[] }).CancellationReasons ?? [];
           if (reasons.some((reason) => reason.Code === "ConditionalCheckFailed" || reason.Code === "TransactionConflict")) throw new ConditionFailed();
+          // The SDK does not retry a cancelled transaction: the caller is told to.
+          if (reasons.some((reason) => reason.Code === "ProvisionedThroughputExceeded" || reason.Code === "ThrottlingError")) throw outOfCapacity();
         }
         if (isCode(error, "TransactionConflictException")) throw new ConditionFailed();
         throw error;
