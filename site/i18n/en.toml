@@ -805,7 +805,7 @@ other = "Change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range, favourites, routines and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file. Restoring replaces what this device holds now, but never the backing tracks or takes."
+other = "Your language, colours, note names, range, favourites, routines, plan and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file. Restoring replaces what this device holds now, but never the backing tracks or takes."
 
 [backupButton]
 other = "Back up my data"
@@ -1057,6 +1057,200 @@ other = "This plan has no exercise to sing."
 
 [planOpen]
 other = "Open the Plan page"
+
+# The Plan page (site/assets/js/plan-page.ts, plan-view.ts, plan-choice.ts).
+
+[plan]
+other = "Plan"
+
+[planYourPlan]
+other = "Your plan"
+
+[planChangeSchedule]
+other = "Change schedule"
+
+[planStartDate]
+other = "Start date"
+
+[planStartHint]
+other = "Sessions you sing before this day do not count toward the plan."
+
+[planStartSaved]
+other = "The plan starts on {date}."
+
+[planPick]
+other = "Pick a plan"
+
+[planPickBody]
+other = "A plan gives you a session to sing on the days you choose, and makes it a little harder each week. Pick one and it starts today; you can change the days and the start date afterwards."
+
+[planNone]
+other = "The library has no plans yet."
+
+[planChoose]
+other = "Choose"
+
+[planChooseLabel]
+other = "Choose {plan}"
+
+[planSwitch]
+other = "Switch"
+
+[planSwitchLabel]
+other = "Switch to {plan}"
+
+[planAgain]
+other = "Do it again"
+
+[planAgainLabel]
+other = "Do {plan} again"
+
+[planSwitchConfirm]
+other = "Switch to {plan}? It starts today, and your sessions of {current} stay in your history."
+
+[planSwitched]
+other = "Now following {plan}. It starts today."
+
+[planSaveFailed]
+other = "The change could not be saved on this device."
+
+[planUnsupported]
+other = "This browser cannot read your check-ins, so the Plan page cannot tell where you are in the plan. Try a current Firefox, Chrome, Safari or Edge, in a normal window rather than a private one."
+
+[planOthers]
+other = "Other plans"
+
+[planDays]
+other = "Practice days"
+
+[planDaysHint]
+other = "Missed a day? The session moves to your next practice day; nothing is lost."
+
+[planNoDays]
+other = "Choose at least one practice day, or the plan cannot tell when to ask for a session."
+
+[planDaysSaved]
+other = "Practice days: {days}."
+
+[planDaysNone]
+other = "No practice days."
+
+[planOngoing]
+other = "Ongoing"
+
+[planWeeksOne]
+other = "1 week"
+
+[planWeeksMany]
+other = "{n} weeks"
+
+[planSessionsOne]
+other = "1 session"
+
+[planSessionsMany]
+other = "{n} sessions"
+
+[planFacts]
+other = "{length}, {sessions} a week"
+
+[planStarted]
+other = "{facts}, started {date}"
+
+[planStarts]
+other = "{facts}, starts {date}"
+
+[planClimb]
+other = "How the plan climbs"
+
+[planChartLabel]
+other = "Weekly climb"
+
+[planClimbHintEnd]
+other = "How many semitones higher the top note goes, week by week"
+
+[planClimbHintTempo]
+other = "How many bpm faster the tempo goes, week by week"
+
+[planRulesAdvance]
+other = "The level goes up after a week in which every session was rated {ratings}."
+
+[planRulesHold]
+other = "A session rated {ratings} does not count: you sing it again at the same level."
+
+[planFlat]
+other = "This plan does not get harder. It is the same session every time, to keep your voice warm and your practice regular."
+
+[planWeekWord]
+other = "Week"
+
+[planWeekN]
+other = "Week {n}"
+
+[planAsWritten]
+other = "the plan as written"
+
+[planCurrentWeek]
+other = "this week"
+
+[planWeekDone]
+other = "done"
+
+[planSemitoneOne]
+other = "{n} semitone"
+
+[planSemitoneMany]
+other = "{n} semitones"
+
+[planBpm]
+other = "{n} bpm"
+
+[planWeekOf]
+other = "Week {week} of {weeks}"
+
+[planWeekOngoing]
+other = "Week {week}"
+
+[planSessionN]
+other = "Session {n}"
+
+[planSessionDone]
+other = "Done"
+
+[planToCome]
+other = "Coming up"
+
+[planRest]
+other = "Rest {n} s"
+
+[planMinutes]
+other = "About {n} min"
+
+[planToday]
+other = "Today"
+
+[planStart]
+other = "Start"
+
+[planStartAnyway]
+other = "Sing it today anyway"
+
+[planStatusDue]
+other = "Today's session is ready."
+
+[planStatusRest]
+other = "Today is not one of your practice days. You can still sing the next session, and it counts."
+
+[planStatusDone]
+other = "You sang today. The next session is {day}."
+
+[planStatusDoneNoNext]
+other = "You sang today. Choose a practice day to schedule the next session."
+
+[planStatusNotStarted]
+other = "The plan starts on {date}. Nothing counts before then."
+
+[planStatusFinished]
+other = "You finished {plan}. Switch to another plan, or do it again."
 
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 

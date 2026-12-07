@@ -801,7 +801,7 @@ other = "Cambia la mia estensione"
 other = "Backup e ripristino"
 
 [settingsBackupHint]
-other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
+other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, il piano e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
 
 [backupButton]
 other = "Salva i miei dati"
@@ -1053,6 +1053,200 @@ other = "Questo piano non ha esercizi da cantare."
 
 [planOpen]
 other = "Apri il piano"
+
+# The Plan page (site/assets/js/plan-page.ts, plan-view.ts, plan-choice.ts).
+
+[plan]
+other = "Piano"
+
+[planYourPlan]
+other = "Il tuo piano"
+
+[planChangeSchedule]
+other = "Cambia calendario"
+
+[planStartDate]
+other = "Data di inizio"
+
+[planStartHint]
+other = "Le sessioni cantate prima di questo giorno non contano per il piano."
+
+[planStartSaved]
+other = "Il piano inizia il {date}."
+
+[planPick]
+other = "Scegli un piano"
+
+[planPickBody]
+other = "Un piano ti dà una sessione da cantare nei giorni che scegli e la rende un po' più impegnativa ogni settimana. Scegline uno e parte da oggi; i giorni e la data di inizio li puoi cambiare dopo."
+
+[planNone]
+other = "La libreria non ha ancora nessun piano."
+
+[planChoose]
+other = "Scegli"
+
+[planChooseLabel]
+other = "Scegli {plan}"
+
+[planSwitch]
+other = "Passa a questo"
+
+[planSwitchLabel]
+other = "Passa a {plan}"
+
+[planAgain]
+other = "Rifallo"
+
+[planAgainLabel]
+other = "Rifai {plan}"
+
+[planSwitchConfirm]
+other = "Passare a {plan}? Parte da oggi, e le sessioni di {current} restano nella tua cronologia."
+
+[planSwitched]
+other = "Ora segui {plan}. Parte da oggi."
+
+[planSaveFailed]
+other = "Non è stato possibile salvare la modifica su questo dispositivo."
+
+[planUnsupported]
+other = "Questo browser non riesce a leggere i tuoi check-in, quindi la pagina del piano non sa a che punto sei. Prova con una versione recente di Firefox, Chrome, Safari o Edge, in una finestra normale e non privata."
+
+[planOthers]
+other = "Altri piani"
+
+[planDays]
+other = "Giorni di pratica"
+
+[planDaysHint]
+other = "Hai saltato un giorno? La sessione passa al prossimo giorno di pratica: non si perde niente."
+
+[planNoDays]
+other = "Scegli almeno un giorno di pratica, altrimenti il piano non sa quando proporti una sessione."
+
+[planDaysSaved]
+other = "Giorni di pratica: {days}."
+
+[planDaysNone]
+other = "Nessun giorno di pratica."
+
+[planOngoing]
+other = "Senza scadenza"
+
+[planWeeksOne]
+other = "1 settimana"
+
+[planWeeksMany]
+other = "{n} settimane"
+
+[planSessionsOne]
+other = "1 sessione"
+
+[planSessionsMany]
+other = "{n} sessioni"
+
+[planFacts]
+other = "{length}, {sessions} a settimana"
+
+[planStarted]
+other = "{facts}, iniziato il {date}"
+
+[planStarts]
+other = "{facts}, inizia il {date}"
+
+[planClimb]
+other = "Come sale il piano"
+
+[planChartLabel]
+other = "Salita settimana per settimana"
+
+[planClimbHintEnd]
+other = "Di quanti semitoni sale la nota più alta, settimana per settimana"
+
+[planClimbHintTempo]
+other = "Di quanti bpm aumenta il tempo, settimana per settimana"
+
+[planRulesAdvance]
+other = "Il livello sale dopo una settimana in cui ogni sessione è stata valutata {ratings}."
+
+[planRulesHold]
+other = "Una sessione valutata {ratings} non conta: la ripeti allo stesso livello."
+
+[planFlat]
+other = "Questo piano non diventa più difficile: è sempre la stessa sessione, per tenere la voce calda e la pratica regolare."
+
+[planWeekWord]
+other = "Settimana"
+
+[planWeekN]
+other = "Settimana {n}"
+
+[planAsWritten]
+other = "il piano com'è scritto"
+
+[planCurrentWeek]
+other = "questa settimana"
+
+[planWeekDone]
+other = "completata"
+
+[planSemitoneOne]
+other = "{n} semitono"
+
+[planSemitoneMany]
+other = "{n} semitoni"
+
+[planBpm]
+other = "{n} bpm"
+
+[planWeekOf]
+other = "Settimana {week} di {weeks}"
+
+[planWeekOngoing]
+other = "Settimana {week}"
+
+[planSessionN]
+other = "Sessione {n}"
+
+[planSessionDone]
+other = "Fatta"
+
+[planToCome]
+other = "Più avanti"
+
+[planRest]
+other = "Pausa {n} s"
+
+[planMinutes]
+other = "Circa {n} min"
+
+[planToday]
+other = "Oggi"
+
+[planStart]
+other = "Inizia"
+
+[planStartAnyway]
+other = "Cantala oggi comunque"
+
+[planStatusDue]
+other = "La sessione di oggi ti aspetta."
+
+[planStatusRest]
+other = "Oggi non è un tuo giorno di pratica. Puoi comunque cantare la prossima sessione, e conta lo stesso."
+
+[planStatusDone]
+other = "Oggi hai cantato. La prossima sessione è {day}."
+
+[planStatusDoneNoNext]
+other = "Oggi hai cantato. Scegli un giorno di pratica per fissare la prossima sessione."
+
+[planStatusNotStarted]
+other = "Il piano inizia il {date}. Prima di allora niente conta."
+
+[planStatusFinished]
+other = "Hai finito {plan}. Passa a un altro piano oppure rifallo."
 
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
