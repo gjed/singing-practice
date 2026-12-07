@@ -1323,9 +1323,9 @@ output { font-size: 14px; font-weight: 600; }
 
 /* The gjed mark: 28px tall (the minimum is 24px), never stretched, alone with no typed wordmark, with clear space
    of a quarter of its height (7px) on every side. See brand/gjed-logo-usage.md. It is in the sidebar and on the
-   settings page. */
-.made-by { display: inline-flex; align-items: center; gap: 7px; padding: 7px 0; }
-.made-by a { display: block; padding: 0 7px; }
+   settings page. The link around it has 8px of padding all round, which is the clear space and makes it 44px. */
+.made-by { display: inline-flex; align-items: center; gap: 7px; }
+.made-by a { display: block; padding: 8px; }
 .made-by img { display: block; width: auto; height: 28px; }
 
 /* Both marks are in the page; the one for the ground is shown. The light mark is for the light themes. */
@@ -1336,6 +1336,13 @@ output { font-size: 14px; font-weight: 600; }
 
 .pref { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .pref .band-link { min-height: 44px; }
+
+/* The "← Library" link of My range and My routine is a control on its own, not a link in a sentence, so it keeps to 44px. */
+.page-nav .back { min-height: 44px; }
+
+/* The checkbox is 18px: its label stretches over the row, so the row is the target. */
+.pref .field-check { position: relative; }
+.pref .field-check label::after { content: ""; position: absolute; inset: 0; }
 
 /* A disabled Export is still shown on a phone, where the player's bar hides its disabled buttons: the line under it says why it is off. */
 .recordings-actions button:disabled { display: inline-flex; }
