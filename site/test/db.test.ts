@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DB_NAME, DB_VERSION, OBJECT_STORES, add, get, getAll, getEntries, modify, remove, replaceAll, update } from "../assets/js/db";
 import type { Factory } from "../assets/js/db";
 
-const { checkins, tracks } = OBJECT_STORES;
+const { checkins, tracks, takes } = OBJECT_STORES;
 
 /** Opens the database at `version` the way a build with fewer or more upgrade steps would, and lets `setup` fill it. */
 function openAt(idb: IDBFactory, version: number, setup: (db: IDBDatabase) => void = () => undefined): Promise<void> {
@@ -59,6 +59,28 @@ describe("the database", () => {
 
     expect(await getAll(checkins, idb)).toEqual([{ n: 1 }, { n: 2 }]);
     expect(await getAll(tracks, idb)).toEqual([]);
+    expect(await idb.databases()).toEqual([{ name: DB_NAME, version: DB_VERSION }]);
+  });
+
+  it("takes a device on version 2, with a track and check-ins, to the current version with both intact and the takes store present", async () => {
+    const idb = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const request = idb.open(DB_NAME, 2);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(checkins, { autoIncrement: true }).add({ n: 1 });
+        request.result.createObjectStore(tracks, { autoIncrement: true }).add({ title: "a" });
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+    expect(DB_VERSION).toBeGreaterThan(2);
+
+    expect(await getAll(checkins, idb)).toEqual([{ n: 1 }]);
+    expect(await getAll(tracks, idb)).toEqual([{ title: "a" }]);
+    expect(await getAll(takes, idb)).toEqual([]);
     expect(await idb.databases()).toEqual([{ name: DB_NAME, version: DB_VERSION }]);
   });
 
@@ -187,12 +209,14 @@ describe("the calls on one record", () => {
     expect(await getEntries(tracks, light, idb)).toEqual([{ key: b, value: "b" }]);
   });
 
-  it("keep the check-ins and the tracks apart", async () => {
+  it("keep the check-ins, the tracks and the takes apart", async () => {
     const idb = new IDBFactory();
     await add(checkins, { n: 1 }, idb);
     await add(tracks, { title: "a" }, idb);
+    await add(takes, { title: "t" }, idb);
     expect(await getAll(checkins, idb)).toEqual([{ n: 1 }]);
     expect(await getAll(tracks, idb)).toEqual([{ title: "a" }]);
+    expect(await getAll(takes, idb)).toEqual([{ title: "t" }]);
   });
 });
 
