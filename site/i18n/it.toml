@@ -902,6 +902,9 @@ other = "Sostituire ciò che il sito conserva su questo dispositivo con il conte
 [restoreDone]
 other = "Ripristinato. Ricarico la pagina."
 
+[restoreDoneAfter]
+other = "Ripristinato. I dati del file sono ora su questo dispositivo."
+
 [restoreTooLarge]
 other = "Il file è troppo grande per essere un backup (oltre {mb} MB). Non è cambiato nulla."
 

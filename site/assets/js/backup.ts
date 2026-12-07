@@ -13,6 +13,9 @@ import type { Context, RestoreError } from "./storage";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
+/** A sessionStorage flag, not a store: set before the reload that follows a restore, so the page that loads says the restore is done, since the message written before the reload is gone. */
+const RESTORED = "singing-practice-restored";
+
 function must<T extends Element>(parent: ParentNode, selector: string): T {
   const element = parent.querySelector<T>(selector);
   if (!element) throw new Error(`backup markup is missing ${selector}`);
@@ -52,6 +55,15 @@ function start(section: HTMLElement): void {
   });
 
   const show = (text: string): void => void (status.textContent = text);
+
+  try {
+    if (sessionStorage.getItem(RESTORED) !== null) {
+      sessionStorage.removeItem(RESTORED);
+      show(t("restoreDoneAfter"));
+    }
+  } catch {
+    // No session storage: the restore still happened, the page just cannot say so after the reload.
+  }
 
   backupButton.addEventListener("click", async () => {
     const now = new Date();
@@ -97,6 +109,11 @@ function start(section: HTMLElement): void {
       return;
     }
     show(t("restoreDone"));
+    try {
+      sessionStorage.setItem(RESTORED, "1");
+    } catch {
+      // See above.
+    }
     // The language the backup holds may not be this page's: go to the same page in it, or reload this one.
     const language = checked.data["language"];
     const link = languageLinks.find((candidate) => candidate.dataset["language"] === language);

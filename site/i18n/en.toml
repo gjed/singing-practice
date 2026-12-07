@@ -906,6 +906,9 @@ other = "Replace what this site keeps on this device with the contents of this b
 [restoreDone]
 other = "Restored. Reloading the page."
 
+[restoreDoneAfter]
+other = "Restored. Your data from the file is now on this device."
+
 [restoreTooLarge]
 other = "That file is too large to be a backup (over {mb} MB). Nothing was changed."
 
