@@ -24,3 +24,18 @@ output "managed_login_base_url" {
   description = "Base URL of managed login. The site sends users to <this>/oauth2/authorize with response_type=code, the app client id, a callback URL, a PKCE challenge and lang=it or lang=en."
   value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${local.region}.amazoncognito.com"
 }
+
+output "dns_records" {
+  description = "The DNS records that verify the SES sending subdomain and authenticate its mail, to add by hand at the DNS host of pernigo.dev (Hetzner): three DKIM CNAME records, the MAIL FROM MX and SPF records and the DMARC record. Names and targets are fully qualified with a trailing dot, TXT values are quoted, priority is set for the MX record only. Not secret. Known after the first apply."
+  value       = local.ses_dns_records
+}
+
+output "ses_identity_arn" {
+  description = "ARN of the SES domain identity. It is what ses_source_arn takes, and what the user pool sends through once the emails go through SES."
+  value       = aws_sesv2_email_identity.sender.arn
+}
+
+output "ses_from_address" {
+  description = "From address for the sign-in emails on the identity: ses_from_email, or Singing Practice <noreply@ses_domain> when that is null."
+  value       = local.ses_from_email
+}
