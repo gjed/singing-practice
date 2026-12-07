@@ -25,7 +25,7 @@ run "user_pool_is_essentials_and_protected" {
   }
 }
 
-run "sign_in_is_email_code_and_passkey" {
+run "sign_in_is_password_email_code_and_passkey" {
   command = plan
 
   assert {

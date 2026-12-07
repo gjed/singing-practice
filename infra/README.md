@@ -7,13 +7,13 @@ The OpenTofu stack of the site's AWS backend: one root module, one state. It fol
 
 ## What is in it
 
-| Resource                                  | File         | What                                                                                  |
-| ----------------------------------------- | ------------ | ------------------------------------------------------------------------------------- |
-| `aws_budgets_budget.monthly`              | `cost.tf`    | `singing-practice-monthly`, 5 USD per month, on the `Stack` tag                       |
-| `aws_cognito_user_pool.main`              | `cognito.tf` | The users: Essentials plan, email as username, email code and passkey sign-in         |
-| `aws_cognito_user_pool_domain.main`       | `cognito.tf` | Managed login (version 2) on a Cognito prefix domain, no custom domain or certificate |
-| `aws_cognito_user_pool_client.site`       | `cognito.tf` | The public app client of the site: authorization code with PKCE, no secret            |
-| `aws_cognito_managed_login_branding.site` | `cognito.tf` | The site's colours on the sign-in pages, light and dark                               |
+| Resource                                  | File         | What                                                                                    |
+| ----------------------------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| `aws_budgets_budget.monthly`              | `cost.tf`    | `singing-practice-monthly`, 5 USD per month, on the `Stack` tag                         |
+| `aws_cognito_user_pool.main`              | `cognito.tf` | The users: Essentials plan, email as username, password, email code and passkey sign-in |
+| `aws_cognito_user_pool_domain.main`       | `cognito.tf` | Managed login (version 2) on a Cognito prefix domain, no custom domain or certificate   |
+| `aws_cognito_user_pool_client.site`       | `cognito.tf` | The public app client of the site: authorization code with PKCE, no secret              |
+| `aws_cognito_managed_login_branding.site` | `cognito.tf` | The site's colours on the sign-in pages, light and dark                                 |
 
 The budget alerts at 80 percent of the limit (actual spend) and at 100 percent (forecast), by email. It sits beside the
 account-wide 10 USD `homelab-monthly` budget in homelab-aws, which stays the account guard. The `Stack` tag is an
