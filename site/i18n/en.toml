@@ -1038,6 +1038,26 @@ other = "You have no routines of your own yet. Open an exercise, set it up, and 
 [routineError-stale]
 other = "This routine was changed in another tab. The list now shows what is stored; try again."
 
+# The session of a plan (site/assets/js/player.ts, plan-session.ts): the player page at routines/plan/.
+
+[planSession]
+other = "Today's session"
+
+[planEmpty-none]
+other = "You have not chosen a plan yet."
+
+[planEmpty-history]
+other = "This browser cannot read your check-ins, so the plan cannot tell which session comes next."
+
+[planEmpty-finished]
+other = "You have finished this plan. On the Plan page you can pick another one or start it again."
+
+[planNothingToPlay]
+other = "This plan has no exercise to sing."
+
+[planOpen]
+other = "Open the Plan page"
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

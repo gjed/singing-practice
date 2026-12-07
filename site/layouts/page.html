@@ -1,10 +1,11 @@
-{{- /* The session player. It is the page of an exercise, of a library routine (one collection of site/data/exercises.json, at routines/<id>/) and of the built-in Favourites routine (routines/favourites/), made by content/_content.gotmpl. They are all one queue of items: an exercise page has one item, a routine the items of its collection with their settings and pauses, and the Favourites page none, because the starred exercises are on the device and the script reads them when the page opens. The page carries the `.vex` text of the exercises it may play in one JSON data island (`data-queue`): its own exercises, or the whole library on the Favourites page. The script parses it and nothing else. */ -}}
+{{- /* The session player. It is the page of an exercise, of a library routine (one collection of site/data/exercises.json, at routines/<id>/), of the built-in Favourites routine (routines/favourites/) and of the session of the plan the singer follows (routines/plan/), made by content/_content.gotmpl. They are all one queue of items: an exercise page has one item, a routine the items of its collection with their settings and pauses, and the Favourites page and the plan page none, because the starred exercises, and the choice of plan with the check-ins that say which session is next, are on the device and the script reads them when the page opens; the plan page carries the library's plans. The page carries the `.vex` text of the exercises it may play in one JSON data island (`data-queue`): its own exercises, or the whole library on the Favourites page. The script parses it and nothing else. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $favourites := .Params.favourites | default false }}
   {{ $mine := .Params.mine | default false }}
+  {{ $plan := .Params.plan | default false }}
   {{- /* The pages whose items are on the device: they carry the whole library. */}}
-  {{ $device := or $favourites $mine }}
+  {{ $device := or $favourites $mine $plan }}
   {{ $exercise := .Params.exercise }}
   {{ $routine := .Params.routine }}
   {{ $items := slice }}
@@ -45,21 +46,29 @@
   {{ with $firstId }}{{ $head = index $entries . }}{{ end }}
   {{- /* What a check-in says was played: the exercise id, the routine id, or `favourites`. A singer's own routine is on the device: the script reads its id. */}}
   {{ $played := "favourites" }}
-  {{ if $exercise }}{{ $played = $exercise.id }}{{ else if $routine }}{{ $played = $routine.id }}{{ else if $mine }}{{ $played = "mine" }}{{ end }}
-  {{ $pageTitle := cond $favourites (i18n "tab-favourites") (cond $mine (i18n "myRoutine") .Title) }}
+  {{ if $exercise }}{{ $played = $exercise.id }}{{ else if $routine }}{{ $played = $routine.id }}{{ else if $mine }}{{ $played = "mine" }}{{ else if $plan }}{{ $played = "plan" }}{{ end }}
+  {{ $pageTitle := cond $favourites (i18n "tab-favourites") (cond $mine (i18n "myRoutine") (cond $plan (i18n "planSession") .Title)) }}
+  {{- /* The plans the plan page may play, in the page language: the script picks the one the singer chose. */}}
+  {{ $plans := slice }}
+  {{ if $plan }}
+    {{ range hugo.Data.exercises.plans }}
+      {{ $plans = $plans | append (merge . (dict "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang)))) }}
+    {{ end }}
+  {{ end }}
   {{ $headCategory := $head.category | default (index hugo.Data.exercises.categories 0).id }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
     <article
       data-player
       style="--strip: var(--strip-{{ $headCategory }}); --tint: var(--tint-{{ $headCategory }}); --stroke: var(--stroke-{{ $headCategory }})"
+      {{ if $plan }}data-plan{{ end }}
       data-samples="{{ "samples/strudel.json" | relURL }}"
       data-runtime="{{ $runtime.RelPermalink }}"
     >
-      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites "mine" $mine "played" $played | jsonify | safeJS }}</script>
+      <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites "mine" $mine "plan" $plan "plans" $plans "played" $played | jsonify | safeJS }}</script>
       {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from the items of the queue (assets/js/session.ts), one segment each; an exercise page has one. */}}
       <header class="session-bar">
-        <a class="end-session" href="{{ "" | relLangURL }}" data-end-session>
+        <a class="end-session" href="{{ cond $plan ("plan/" | relLangURL) ("" | relLangURL) }}" data-end-session>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
           {{ i18n "endSession" }}
         </a>
@@ -82,6 +91,12 @@
       <section class="practice queue-empty" data-queue-empty hidden>
         <p>{{ i18n "noFavouritesRoutine" }}</p>
         <p><a class="band-link" href="{{ "" | relLangURL }}">{{ i18n "browseLibrary" }}</a></p>
+      </section>
+      {{ else if $plan }}
+      {{- /* No plan chosen, a plan that is finished or check-ins that cannot be read: the script says which, and the link goes to the Plan page. */}}
+      <section class="practice queue-empty" data-queue-empty hidden>
+        <p data-empty-text></p>
+        <p><a class="band-link" data-empty-link href="{{ "plan/" | relLangURL }}"></a></p>
       </section>
       {{ else if $mine }}
       {{- /* A routine that is not on the device, or has nothing the library still has: the script says which, and where to go. */}}

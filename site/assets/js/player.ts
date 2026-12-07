@@ -2,15 +2,18 @@ import { createPlayer, expand, formatNote, hasRepetition, parse, toStrudelCode }
 import type { Event, Exercise, GlideEvent, NoteEvent, Player, Settings, SettingsLayer } from "@singing-practice/engine";
 import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import type { LabelMode } from "./labels";
-import { addCheckin, beginSung, checkin, hear, migrateCheckins, withTempo } from "./checkin";
+import { addCheckin, beginSung, checkin, hear, migrateCheckins, readCheckins, withTempo } from "./checkin";
 import type { Rating, Sung } from "./checkin";
 import { t } from "./i18n";
 import { loadFavourites } from "./favourites";
 import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "./keys";
 import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
+import { loadChoice } from "./plan-choice";
+import { planSession } from "./plan-session";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
+import type { SitePlan } from "./schedule";
 import { loadRoutines, playedOf, routineOf, routineQuery } from "./routines";
 import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
@@ -30,7 +33,10 @@ import { screenWake } from "./wake-lock";
  * shows, expand, then play through the engine's Strudel adapter. An exercise page is a queue of one exercise; a routine
  * page is the items of a library collection; the Favourites routine is the starred exercises, and a singer's own routine
  * (`routines/mine/?mine=<id>`) the items of that routine, both read from the device when the page opens (queue.ts,
- * routines.ts). Only `.vex` is ever read, and only through the parser.
+ * routines.ts). The session of the plan the singer follows (`routines/plan/`) is the items of the library plan that the scheduler
+ * says are next, with the level's offsets applied on the saved range (plan-session.ts); the page carries the library's plans and the
+ * script reads the choice from the device and the check-ins from IndexedDB before it starts, and its check-in says `plan/<id>`.
+ * Only `.vex` is ever read, and only through the parser.
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
  * except for the tempo, which goes live through the player's `setTempo` from the next notes, without a restart.
@@ -103,6 +109,41 @@ interface QueueData {
   played: string;
   /** The page of a singer's own routine, `routines/mine/?mine=<id>`. */
   mine: boolean;
+  /** The page of the session of the plan the singer follows, `routines/plan/`; it has no items either. */
+  plan?: boolean;
+  /** The library's plans, with their titles in the page language. Only the plan page carries them. */
+  plans?: SitePlan[];
+}
+
+/** Why the plan page has no session to play. */
+type PlanEmpty = "none" | "history" | "finished";
+
+/** What the plan page found when it opened: the session, or why there is none. */
+type PlanLoad = { items: QueueItem[]; played: string; title: string } | { empty: PlanEmpty };
+
+/**
+ * The session of the plan the singer chose, read from the device: the choice from localStorage, the check-ins from IndexedDB, the
+ * saved range from localStorage. A browser that cannot read the check-ins has no way to tell which session is next, so it
+ * gets no session rather than the first one again.
+ */
+async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
+  const data = JSON.parse(must<HTMLElement>(page, "[data-queue]").textContent ?? "{}") as QueueData;
+  const choice = loadChoice();
+  const plan = choice === undefined ? undefined : data.plans?.find((candidate) => candidate.id === choice.plan);
+  if (choice === undefined || plan === undefined) return { empty: "none" };
+  let checkins: Awaited<ReturnType<typeof readCheckins>>;
+  try {
+    checkins = await readCheckins();
+  } catch {
+    return { empty: "history" };
+  }
+  const exercises = new Map<string, Exercise>();
+  for (const [id, entry] of Object.entries(data.exercises)) {
+    const result = parse(entry.source);
+    if (result.ok) exercises.set(id, result.exercise);
+  }
+  const session = planSession(plan, choice, checkins, new Date(), exercises, savedRange());
+  return session.schedule.finished ? { empty: "finished" } : { items: session.items, played: session.played, title: plan.title };
 }
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -111,7 +152,7 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
   return element;
 }
 
-function start(page: HTMLElement): void {
+function start(page: HTMLElement, planned?: PlanLoad): void {
   const text = (name: string) => page.dataset[name] ?? "";
   const playButton = must<HTMLButtonElement>(page, "[data-play]");
   const stopButton = must<HTMLButtonElement>(page, "[data-stop]");
@@ -165,8 +206,15 @@ function start(page: HTMLElement): void {
   const known = new Set(Object.keys(data.exercises));
   const own = data.mine ? routineOf(location.search, loadRoutines()) : undefined;
   // What a check-in names as played: on a singer's own routine, `mine/<its id>`, so it is never taken for a library routine.
-  const played = own ? playedOf(own.id) : data.played;
-  const queue = data.favourites ? favouritesQueue(loadFavourites(), known) : data.mine ? routineQueue(own?.items ?? [], known) : data.items;
+  const session = planned !== undefined && "items" in planned ? planned : undefined;
+  const played = session?.played ?? (own ? playedOf(own.id) : data.played);
+  const queue = session
+    ? session.items
+    : data.favourites
+      ? favouritesQueue(loadFavourites(), known)
+      : data.mine
+        ? routineQueue(own?.items ?? [], known)
+        : data.items;
   const items = queue.filter((item) => {
     if (item.kind === "pause") return true;
     const result = parse(data.exercises[item.id]?.source ?? "");
@@ -178,7 +226,13 @@ function start(page: HTMLElement): void {
       // Nothing starred, or no routine to play: the page says so, with the way on.
       for (const view of [practiceView, dock, stripView, timeLeftView, starButton]) view.hidden = true;
       emptyView.hidden = false;
-      if (data.mine) {
+      if (data.plan) {
+        const text = must<HTMLElement>(emptyView, "[data-empty-text]");
+        const link = must<HTMLAnchorElement>(emptyView, "[data-empty-link]");
+        const reason = planned !== undefined && "empty" in planned ? planned.empty : undefined;
+        text.textContent = t(reason === undefined ? "planNothingToPlay" : `planEmpty-${reason}`);
+        link.textContent = t("planOpen");
+      } else if (data.mine) {
         const text = must<HTMLElement>(emptyView, "[data-empty-text]");
         const link = must<HTMLAnchorElement>(emptyView, "[data-empty-link]");
         text.textContent = own ? t("routineNothingToPlay") : t("routineNotFound");
@@ -191,6 +245,7 @@ function start(page: HTMLElement): void {
     }
     return;
   }
+  if (session) document.title = `${session.title} · ${document.title.split(" · ").pop() ?? ""}`;
   if (own) {
     document.title = `${own.title} · ${document.title.split(" · ").pop() ?? ""}`;
     const edit = page.querySelector<HTMLElement>("[data-edit-routine]");
@@ -914,4 +969,7 @@ function start(page: HTMLElement): void {
 }
 
 const page = document.querySelector<HTMLElement>("[data-player]");
-if (page) start(page);
+if (page) {
+  if (page.hasAttribute("data-plan")) void loadPlan(page).then((planned) => start(page, planned));
+  else start(page);
+}
