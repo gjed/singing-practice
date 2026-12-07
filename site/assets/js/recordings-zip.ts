@@ -1,8 +1,8 @@
 import type { Entry } from "./db";
 import { slugOf } from "./files";
-import { extensionFor, isTake } from "./take";
+import { canonical, extensionFor, isTake, stageOf } from "./take";
 import type { TakeRecord } from "./take";
-import { isTrack } from "./track";
+import { canonicalTrack, isTrack, kindOf } from "./track";
 import type { TrackRecord } from "./track";
 
 /*
@@ -10,12 +10,17 @@ import type { TrackRecord } from "./track";
  * (take.ts) as audio files plus one JSON index, `recordings.json`, written first:
  *
  *   { "format": "singing-practice-recordings", "version": 1, "exportedAt": "2026-12-07T10:00:00.000Z",
- *     "tracks": [{ "id": 1, "title": "Autumn Leaves", "key": "G minor", "duration": 200.4, "addedAt": "…", "type": "audio/mpeg", "file": "tracks/t1-autumn-leaves.mp3" }],
- *     "takes":  [{ "id": 1, "track": 1, "name": "Take 1", "recordedAt": "…", "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045, "file": "takes/k1-take-1.webm" }] }
+ *     "tracks": [{ "id": 1, "title": "Autumn Leaves", "key": "G minor", "kind": "song", "duration": 200.4, "addedAt": "…", "type": "audio/mpeg", "file": "tracks/t1-autumn-leaves.mp3" }],
+ *     "takes":  [{ "id": 1, "track": 1, "name": "Take 1", "recordedAt": "…", "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045, "stage": "learning", "section": "Chorus", "file": "takes/k1-take-1.webm" }] }
  *
  * The ids are the index's own: a take's `track` is the id of a track of the index, or `null` for a take whose track was deleted.
  * The keys the device gave them are not carried, since another device gives its own. The latency measured on the device is not in it
  * (latency.ts); each take's own shift is.
+ *
+ * `kind` of a track and `stage` of a take are always written, and `section` of a take when it has one. They were added to version 1
+ * without a new version: a zip with none of them (the first ones written) is read as `song` and `learning`, which is what a record
+ * without them means on the device, and an index with one that is not in the lists is `invalid`. A reader of this version that meets
+ * a field it does not know leaves it out, so an older build imports a newer zip without the stages rather than refusing it.
  *
  * The archive is the plain, stored (method 0) kind: audio is already compressed, so deflate would cost time and gain nothing. A
  * writer builds it from Blob parts and reads each audio blob only in slices (for its CRC-32), so no copy of the audio is held; a
@@ -282,14 +287,14 @@ export async function packRecordings(tracks: readonly Entry<TrackRecord>[], take
 
   for (const [i, { value }] of tracks.entries()) {
     const file = `tracks/t${i + 1}-${slugOf(value.title, "track")}.${extensionFor(value.type)}`;
-    const { blob, ...fields } = value;
-    index.tracks.push({ id: i + 1, ...fields, file });
+    const { blob, kind: _kind, ...fields } = value;
+    index.tracks.push({ id: i + 1, ...fields, kind: kindOf(value), file });
     items.push({ name: file, blob });
   }
   for (const [i, { value }] of takes.entries()) {
     const file = `takes/k${i + 1}-${slugOf(value.name, "take")}.${extensionFor(value.type)}`;
-    const { blob, track, ...fields } = value;
-    index.takes.push({ id: i + 1, track: ids.get(track) ?? null, ...fields, file });
+    const { blob, track, stage: _stage, section, ...fields } = value;
+    index.takes.push({ id: i + 1, track: ids.get(track) ?? null, ...fields, stage: stageOf(value), ...(section === undefined ? {} : { section }), file });
     items.push({ name: file, blob });
   }
 
@@ -355,9 +360,10 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
       duration: item["duration"],
       addedAt: item["addedAt"],
       ...(Object.hasOwn(item, "key") ? { key: item["key"] } : {}),
+      ...(Object.hasOwn(item, "kind") ? { kind: item["kind"] } : {}),
     };
     if (!isTrack(candidate)) throw new RecordingsError("invalid", label);
-    const entry = { record: candidate, takes: [] };
+    const entry = { record: canonicalTrack(candidate), takes: [] };
     byId.set(id, entry);
     unpacked.tracks.push(entry);
   }
@@ -380,9 +386,11 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
       recordedAt: item["recordedAt"],
       duration: item["duration"],
       shift: item["shift"],
+      ...(Object.hasOwn(item, "stage") ? { stage: item["stage"] } : {}),
+      ...(Object.hasOwn(item, "section") ? { section: item["section"] } : {}),
     };
     if (!isTake(candidate)) throw new RecordingsError("invalid", label);
-    (track === null ? unpacked.orphans : (byId.get(track as number) as Unpacked["tracks"][number]).takes).push(candidate);
+    (track === null ? unpacked.orphans : (byId.get(track as number) as Unpacked["tracks"][number]).takes).push(canonical(candidate));
   }
 
   for (const name of files) if (!(await zip.verify(name))) throw new RecordingsError("crc", name);
