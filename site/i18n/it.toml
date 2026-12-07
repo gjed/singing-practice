@@ -1173,6 +1173,36 @@ other = "Salta il piano per oggi e canta una routine veloce."
 [todayBrowse]
 other = "Sfoglia la libreria"
 
+[todayNoPlanTitle]
+other = "Ancora niente in programma"
+
+[todayNoPlanBody]
+other = "Un piano sceglie la sessione per ogni giorno che indichi e la rende un po' più impegnativa ogni settimana. Oppure riscaldati e basta."
+
+[todayWarmUp]
+other = "Riscaldati: {title} · {minutes}"
+
+[todaySetupBody]
+other = "La tua estensione è la nota più grave e la più acuta che canti con comodità. Gli esercizi partono e finiscono dentro questi limiti, e le sessioni di un piano si cantano al loro interno, così niente è troppo basso o troppo alto."
+
+[todaySetupStepChoose]
+other = "Scegli la tua nota più grave e la più acuta comode"
+
+[todaySetupStepConfirm]
+other = "Confermala"
+
+[todaySetupHint]
+other = "Scrivi una nota come C3 o Bb2, oppure usa i pulsanti più e meno o le frecce."
+
+[todayRangeSaved]
+other = "Estensione salvata: da {low} a {high}."
+
+[todayQuickTitleNone]
+other = "Canta subito qualcosa"
+
+[todayQuickBodyNone]
+other = "Le routine della libreria e le tue partono subito."
+
 # The Plan page (site/assets/js/plan-page.ts, plan-view.ts, plan-choice.ts).
 
 [plan]

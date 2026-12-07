@@ -156,6 +156,12 @@ export type QuickRoutine =
 /** How many routines Today lists. */
 export const QUICK = 3;
 
+/** The library routine Today offers to a singer who follows no plan (`collections/daily-warm-up.yaml`). */
+export const DAILY_WARM_UP = "daily-warm-up";
+
+/** The length of a library routine in whole minutes, at least one. */
+export const routineMinutes = (seconds: number): number => Math.max(1, Math.round(seconds / 60));
+
 /**
  * A few ways to sing without the plan: the Favourites routine when something is starred, the newest of the singer's own routines, then
  * the library's routines in their order, up to QUICK. `known` is the exercises the library has: a favourite it no longer has is not
@@ -174,7 +180,7 @@ export function quickRoutines(
   const own = mine[mine.length - 1];
   if (own !== undefined && exerciseCount(own) > 0) picked.push({ kind: "mine", id: own.id, title: own.title, exercises: exerciseCount(own) });
   for (const routine of library) {
-    if (routine.id !== skip) picked.push({ kind: "library", id: routine.id, title: routine.title, minutes: Math.max(1, Math.round(routine.seconds / 60)) });
+    if (routine.id !== skip) picked.push({ kind: "library", id: routine.id, title: routine.title, minutes: routineMinutes(routine.seconds) });
   }
   return picked.slice(0, QUICK);
 }

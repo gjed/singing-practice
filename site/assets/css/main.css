@@ -1371,7 +1371,7 @@ output { font-size: 14px; font-weight: 600; }
 .today-start::before { content: "▸" / ""; }
 .today-start:hover { color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--ink); }
 
-.today-range { display: flex; flex: 1 1 220px; flex-direction: column; gap: 12px; min-width: 0; margin: 0; }
+.today-range { display: flex; flex: 1 1 260px; flex-direction: column; gap: 12px; min-width: 0; margin: 0; }
 .today-card-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0; }
 .today-chart { display: flex; gap: 14px; height: 300px; padding: 24px 0; }
 .today-chart .progress-axis { margin-bottom: 0; }
@@ -1386,6 +1386,16 @@ output { font-size: 14px; font-weight: 600; }
 .today-mark[data-side="above"] span { bottom: 3px; }
 .today-mark[data-side="below"] span { top: 3px; }
 .today-range-text, .today-card-text { color: var(--ink2); font-size: 14px; }
+
+/* The range setup of a singer with no range saved: two numbered steps, the notes and the confirmation. */
+.today-setup { display: flex; flex-direction: column; gap: 14px; }
+.today-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.today-steps > li { display: flex; flex-direction: column; gap: 8px; counter-increment: step; }
+.today-steps > li > b::before { content: counter(step) ". " / ""; }
+.today-steps p { margin: 0; }
+.today-setup .controls { margin: 0; }
+.today-setup-error { padding: 10px 14px; border: 1px solid var(--accent-strong); border-radius: var(--radius-md); font-size: 14px; }
+.today-setup-error:empty { display: none; }
 
 .today-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; gap: 20px; }
 .today-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 22px 24px; border-radius: var(--radius-lg); background: var(--surface); }
