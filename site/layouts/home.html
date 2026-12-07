@@ -1,7 +1,102 @@
-{{- /* A placeholder while the library moves to library/; the Today page replaces it. */ -}}
+{{- /* The Today page, the home page (assets/js/today-page.ts): today's session from the plan the singer follows with its strip, item list and Start, the saved range with this week's and last week's top note, the week's practice days, the last recording and a few quick routines. What the singer chose, the check-ins, the range, the takes and the routines are on the device (localStorage, IndexedDB), so everything personal is drawn in the browser. The page carries only the library's plans, routines and the titles and categories of its exercises, in the page language, as the Plan page does. Start goes to routines/plan/, the player's page for the session of the plan. */ -}}
 {{ define "main" }}
+  {{ $lang := site.Language.Lang }}
+  {{ $plans := slice }}
+  {{ range hugo.Data.exercises.plans }}
+    {{ $plans = $plans | append (merge . (dict
+      "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))
+      "description" (partial "localise.html" (dict "item" . "field" "description" "lang" $lang) | default "")
+    )) }}
+  {{ end }}
+  {{ $exercises := dict }}
+  {{ range hugo.Data.exercises.exercises }}
+    {{ $exercises = merge $exercises (dict .id (dict "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang)) "category" .category)) }}
+  {{ end }}
+  {{ $routines := slice }}
+  {{ range hugo.Data.exercises.collections }}
+    {{ $routines = $routines | append (dict "id" .id "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang)) "exercises" .exercises "seconds" .seconds) }}
+  {{ end }}
   <div class="page">
-    <h1>{{ i18n "siteTitle" }}</h1>
-    <p><a class="band-link" href="{{ "library/" | relLangURL }}">{{ i18n "library" }}</a></p>
+    <article
+      class="today-page"
+      data-today
+      data-play="{{ "routines/plan/" | relLangURL }}"
+      data-plan="{{ "plan/" | relLangURL }}"
+      data-studio="{{ "studio/" | relLangURL }}"
+      data-routines="{{ "routines/" | relLangURL }}"
+    >
+      <script type="application/json" data-today-data>{{ dict "plans" $plans "exercises" $exercises "routines" $routines | jsonify | safeJS }}</script>
+
+      <header class="today-head">
+        <div class="today-title">
+          <p class="today-date" data-date></p>
+          <h1 data-greeting>{{ i18n "today" }}</h1>
+        </div>
+        <a class="today-plan-link" href="{{ "plan/" | relLangURL }}" data-plan-link hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19 L10 13 L14 16 L20 7M15 7h5v5"></path></svg>
+          <span data-plan-link-text></span>
+        </a>
+      </header>
+
+      <noscript><p class="today-notice">{{ i18n "todayNoscript" }} <a href="{{ "library/" | relLangURL }}">{{ i18n "library" }}</a></p></noscript>
+      <p class="today-notice" data-unsupported hidden>{{ i18n "planUnsupported" }}</p>
+
+      <section class="today-hero" aria-labelledby="today-session-title" data-hero hidden>
+        <div class="today-session" data-session>
+          <div class="today-session-head">
+            <p class="today-eyebrow" data-eyebrow></p>
+            <h2 id="today-session-title" data-session-title></h2>
+            <p class="today-summary" data-summary></p>
+          </div>
+          <p class="today-status" data-status></p>
+          <div class="today-strip" role="img" data-strip></div>
+          <ol class="today-items" data-items></ol>
+          <div class="today-actions">
+            <a class="today-start" href="{{ "routines/plan/" | relLangURL }}" data-start hidden>{{ i18n "todayStart" }}</a>
+            <a class="band-link" href="{{ "plan/" | relLangURL }}" data-open-plan hidden>{{ i18n "todayOpenPlan" }}</a>
+          </div>
+        </div>
+
+        <figure class="today-range" data-range hidden>
+          <figcaption class="today-card-title">{{ i18n "todayRange" }}</figcaption>
+          <div class="today-chart" role="img" data-range-chart>
+            <div class="progress-axis" aria-hidden="true" data-range-axis></div>
+            <div class="today-track" aria-hidden="true" data-range-track>
+              <div class="today-band" data-range-band>
+                <span class="today-note today-note-high" data-range-high></span>
+                <span class="today-note today-note-low" data-range-low></span>
+              </div>
+              <div class="today-mark" data-mark="week" hidden><span data-mark-label></span></div>
+              <div class="today-mark" data-mark="last" hidden><span data-mark-label></span></div>
+            </div>
+          </div>
+          <p class="today-range-text" data-range-text></p>
+        </figure>
+      </section>
+
+      <div class="today-cards">
+        <section class="today-card" aria-labelledby="today-week-title" data-week-card hidden>
+          <h2 id="today-week-title" class="today-card-title">{{ i18n "todayWeek" }}</h2>
+          <ol class="today-days" data-days></ol>
+          <p class="today-card-text" data-week-text></p>
+        </section>
+
+        <section class="today-card" aria-labelledby="today-take-title" data-take-card hidden>
+          <h2 id="today-take-title" class="today-card-title">{{ i18n "todayLastRecording" }}</h2>
+          <p class="today-take"><b data-take-name></b> <span data-take-meta></span></p>
+          <a class="today-card-link" href="{{ "studio/" | relLangURL }}">{{ i18n "todayOpenStudio" }}</a>
+        </section>
+
+        <section class="today-card today-quick" aria-labelledby="today-quick-title" data-quick-card hidden>
+          <h2 id="today-quick-title" class="today-card-title">{{ i18n "todayQuickTitle" }}</h2>
+          <p class="today-card-text">{{ i18n "todayQuickBody" }}</p>
+          <ul class="today-routines" data-routines-list></ul>
+          <a class="today-routine today-browse" href="{{ "library/" | relLangURL }}">{{ i18n "todayBrowse" }}</a>
+        </section>
+      </div>
+    </article>
   </div>
+  {{ with resources.Get "js/today-page.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
 {{ end }}

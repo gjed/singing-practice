@@ -68,7 +68,7 @@
       <script type="application/json" data-queue>{{ dict "items" $items "exercises" $entries "favourites" $favourites "mine" $mine "plan" $plan "plans" $plans "played" $played | jsonify | safeJS }}</script>
       {{- /* The focus layout: no app shell, a top bar with End session and the session strip, the practice panel, and the settings. The strip is drawn from the items of the queue (assets/js/session.ts), one segment each; an exercise page has one. */}}
       <header class="session-bar">
-        <a class="end-session" href="{{ cond $plan ("plan/" | relLangURL) ("library/" | relLangURL) }}" data-end-session>
+        <a class="end-session" href="{{ cond $plan ("plan/" | relLangURL) ("library/" | relLangURL) }}" data-home="{{ "" | relLangURL }}" data-end-session>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
           {{ i18n "endSession" }}
         </a>

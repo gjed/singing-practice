@@ -196,7 +196,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   const checkinSkip = must<HTMLButtonElement>(page, "[data-checkin-skip]");
   const ratingButtons = [...checkinPanel.querySelectorAll<HTMLButtonElement>("[data-rating]")];
 
-  endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin);
+  endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin, endLink.dataset["home"]);
 
   // The queue: the page's items, or on the Favourites page the starred exercises the library has, in starred order, or on a
   // singer's own routine page the items of the routine `?mine=` names, without the exercises the library no longer has. An

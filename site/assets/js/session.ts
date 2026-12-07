@@ -98,24 +98,25 @@ export const LIBRARY_KEY = "singing-practice:library-address";
 const withoutSlash = (path: string): string => path.replace(/\/+$/, "");
 
 /**
- * Where End session goes: the library, as the visitor left it when they came from it. The referrer carries the
- * library's query (its tab) but never a hash, so the filters come from `remembered`, the address the library last
- * wrote, and are used only when that address is the very page the visitor came from. Anything else is the library's
- * plain address.
+ * Where End session goes: the page the visitor came from when that is Today, `home`, and otherwise `fallback`, the library (or the
+ * Plan page, for the session of a plan), as the visitor left it when they came from it. The referrer carries the library's query
+ * (its tab) but never a hash, so the filters come from `remembered`, the address the library last wrote, and are used only when that
+ * address is the very page the visitor came from. Anything else is the plain `fallback`.
  */
-export function endSessionHref(library: string, referrer: string, remembered: string | null, origin: string): string {
-  const parse = (address: string): URL | undefined => {
+export function endSessionHref(fallback: string, referrer: string, remembered: string | null, origin: string, home?: string): string {
+  const parse = (address: string, page: string): URL | undefined => {
     try {
       const url = new URL(address, origin);
-      return url.origin === origin && withoutSlash(url.pathname) === withoutSlash(library) ? url : undefined;
+      return url.origin === origin && withoutSlash(url.pathname) === withoutSlash(page) ? url : undefined;
     } catch {
       return undefined;
     }
   };
-  const came = referrer === "" ? undefined : parse(referrer);
-  if (!came) return library;
-  const last = remembered === null ? undefined : parse(remembered);
-  return `${library}${came.search}${last && last.search === came.search ? last.hash : ""}`;
+  if (home !== undefined && referrer !== "" && parse(referrer, home)) return home;
+  const came = referrer === "" ? undefined : parse(referrer, fallback);
+  if (!came) return fallback;
+  const last = remembered === null ? undefined : parse(remembered, fallback);
+  return `${fallback}${came.search}${last && last.search === came.search ? last.hash : ""}`;
 }
 
 /** Keeps the library's address for the session while the visitor leaves it for an exercise. */

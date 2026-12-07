@@ -1058,6 +1058,125 @@ other = "This plan has no exercise to sing."
 [planOpen]
 other = "Open the Plan page"
 
+# The Today page, the home page (site/assets/js/today-page.ts, today.ts).
+
+[today]
+other = "Today"
+
+[todayNoscript]
+other = "Today reads your plan and your range from this device, so it needs JavaScript. The library works without it."
+
+[todayGreetingMorning]
+other = "Good morning"
+
+[todayGreetingAfternoon]
+other = "Good afternoon"
+
+[todayGreetingEvening]
+other = "Good evening"
+
+[todayPlanLink]
+other = "{plan} · week {week} of {weeks}"
+
+[todayPlanLinkOngoing]
+other = "{plan} · week {week}"
+
+[todayPlanLinkFinished]
+other = "{plan} · finished"
+
+[todayPlanLinkNotStarted]
+other = "{plan} · starts {date}"
+
+[todayNextSession]
+other = "Next session"
+
+[todaySummary]
+other = "{exercises} · {minutes}"
+
+[todayStart]
+other = "Start session"
+
+[todayOpenPlan]
+other = "Open the plan"
+
+[todayStripLabel]
+other = "Session plan: {items}"
+
+[todayRange]
+other = "Your range"
+
+[todayRangeLabel]
+other = "Your range runs from {low} to {high}. {text}"
+
+[todayRangeThisWeek]
+other = "this week {note}"
+
+[todayRangeLastWeek]
+other = "last week {note}"
+
+[todayRangeUp]
+other = "This week's top note is {note}, up from {last} last week."
+
+[todayRangeSame]
+other = "This week's top note is {note}, the same as last week."
+
+[todayRangeDown]
+other = "This week's top note is {note}, down from {last} last week."
+
+[todayRangeNow]
+other = "This week's top note is {note}."
+
+[todayRangeLast]
+other = "Your top note last week was {note}. Sing a session this week to see it move."
+
+[todayRangeNone]
+other = "Rate a session Easy or Comfortable and your top note will show here."
+
+[todayWeek]
+other = "This week"
+
+[todayWeekDone]
+other = "Sessions done: {done} of {total}."
+
+[todayWeekCompletes]
+other = "Today completes the week."
+
+[todayWeekNone]
+other = "No session is asked for this week."
+
+[todayDay]
+other = "{day}: {state}"
+
+[todayDayToday]
+other = "{day}, today: {state}"
+
+[todayStateDone]
+other = "session sung"
+
+[todayStateTodo]
+other = "session to sing"
+
+[todayStateMissed]
+other = "session missed"
+
+[todayStateOff]
+other = "day off"
+
+[todayLastRecording]
+other = "Last recording"
+
+[todayOpenStudio]
+other = "Open in Studio"
+
+[todayQuickTitle]
+other = "Short on time?"
+
+[todayQuickBody]
+other = "Skip the plan for today and sing a quick routine instead."
+
+[todayBrowse]
+other = "Browse the library"
+
 # The Plan page (site/assets/js/plan-page.ts, plan-view.ts, plan-choice.ts).
 
 [plan]

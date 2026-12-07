@@ -1054,6 +1054,125 @@ other = "Questo piano non ha esercizi da cantare."
 [planOpen]
 other = "Apri il piano"
 
+# The Today page, the home page (site/assets/js/today-page.ts, today.ts).
+
+[today]
+other = "Oggi"
+
+[todayNoscript]
+other = "Oggi legge dal dispositivo il tuo piano e la tua estensione, quindi ha bisogno di JavaScript. La libreria funziona anche senza."
+
+[todayGreetingMorning]
+other = "Buongiorno"
+
+[todayGreetingAfternoon]
+other = "Buon pomeriggio"
+
+[todayGreetingEvening]
+other = "Buonasera"
+
+[todayPlanLink]
+other = "{plan} · settimana {week} di {weeks}"
+
+[todayPlanLinkOngoing]
+other = "{plan} · settimana {week}"
+
+[todayPlanLinkFinished]
+other = "{plan} · concluso"
+
+[todayPlanLinkNotStarted]
+other = "{plan} · inizia il {date}"
+
+[todayNextSession]
+other = "Prossima sessione"
+
+[todaySummary]
+other = "{exercises} · {minutes}"
+
+[todayStart]
+other = "Inizia la sessione"
+
+[todayOpenPlan]
+other = "Apri il piano"
+
+[todayStripLabel]
+other = "La sessione: {items}"
+
+[todayRange]
+other = "La tua estensione"
+
+[todayRangeLabel]
+other = "La tua estensione va da {low} a {high}. {text}"
+
+[todayRangeThisWeek]
+other = "questa settimana {note}"
+
+[todayRangeLastWeek]
+other = "settimana scorsa {note}"
+
+[todayRangeUp]
+other = "La tua nota più alta di questa settimana è {note}, più su di {last} della settimana scorsa."
+
+[todayRangeSame]
+other = "La tua nota più alta di questa settimana è {note}, come la settimana scorsa."
+
+[todayRangeDown]
+other = "La tua nota più alta di questa settimana è {note}, più giù di {last} della settimana scorsa."
+
+[todayRangeNow]
+other = "La tua nota più alta di questa settimana è {note}."
+
+[todayRangeLast]
+other = "La settimana scorsa la tua nota più alta era {note}. Canta una sessione questa settimana per vederla muoversi."
+
+[todayRangeNone]
+other = "Valuta una sessione Facile o Comoda e qui comparirà la tua nota più alta."
+
+[todayWeek]
+other = "Questa settimana"
+
+[todayWeekDone]
+other = "Sessioni svolte: {done} su {total}."
+
+[todayWeekCompletes]
+other = "Oggi completi la settimana."
+
+[todayWeekNone]
+other = "Questa settimana non è prevista nessuna sessione."
+
+[todayDay]
+other = "{day}: {state}"
+
+[todayDayToday]
+other = "{day}, oggi: {state}"
+
+[todayStateDone]
+other = "sessione cantata"
+
+[todayStateTodo]
+other = "sessione da cantare"
+
+[todayStateMissed]
+other = "sessione saltata"
+
+[todayStateOff]
+other = "giorno di riposo"
+
+[todayLastRecording]
+other = "Ultima registrazione"
+
+[todayOpenStudio]
+other = "Apri nello Studio"
+
+[todayQuickTitle]
+other = "Hai poco tempo?"
+
+[todayQuickBody]
+other = "Salta il piano per oggi e canta una routine veloce."
+
+[todayBrowse]
+other = "Sfoglia la libreria"
+
 # The Plan page (site/assets/js/plan-page.ts, plan-view.ts, plan-choice.ts).
 
 [plan]

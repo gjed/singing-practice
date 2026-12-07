@@ -163,4 +163,35 @@ describe("endSessionHref", () => {
   it("ignores text that is not an address", () => {
     expect(endSessionHref(library, "not a url", "http://[", origin)).toBe(library);
   });
+
+  describe("from Today", () => {
+    const home = "/singing-practice/en/";
+    const libraryPage = "/singing-practice/en/library/";
+    const plan = "/singing-practice/en/plan/";
+
+    it("returns to Today when the visitor came from it", () => {
+      expect(endSessionHref(libraryPage, "https://example.org/singing-practice/en/", null, origin, home)).toBe(home);
+      expect(endSessionHref(plan, "https://example.org/singing-practice/en/", null, origin, home)).toBe(home);
+    });
+
+    it("returns to Today at the root of the default language", () => {
+      expect(endSessionHref("/singing-practice/library/", "https://example.org/singing-practice/", null, origin, "/singing-practice/")).toBe("/singing-practice/");
+    });
+
+    it("still returns to the library, with its tab and filters, when the visitor came from it", () => {
+      expect(endSessionHref(libraryPage, "https://example.org/singing-practice/en/library/?tab=favourites", "/singing-practice/en/library/?tab=favourites#focus=range", origin, home)).toBe(
+        `${libraryPage}?tab=favourites#focus=range`,
+      );
+    });
+
+    it("returns to the Plan page when the visitor came from it, and to the fallback from anywhere else", () => {
+      expect(endSessionHref(plan, "https://example.org/singing-practice/en/plan/", null, origin, home)).toBe(plan);
+      expect(endSessionHref(libraryPage, "https://example.org/singing-practice/en/progress/", null, origin, home)).toBe(libraryPage);
+      expect(endSessionHref(libraryPage, "", null, origin, home)).toBe(libraryPage);
+    });
+
+    it("does not take another site's home page for Today", () => {
+      expect(endSessionHref(libraryPage, "https://elsewhere.org/singing-practice/en/", null, origin, home)).toBe(libraryPage);
+    });
+  });
 });
