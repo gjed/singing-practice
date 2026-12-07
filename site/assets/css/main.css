@@ -232,7 +232,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   border-top: 1px solid var(--line);
 }
 
-.tabbar ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 4px 8px; list-style: none; }
+.tabbar ul { display: grid; grid-auto-flow: column; grid-auto-columns: auto; margin: 0; padding: 4px 8px; list-style: none; }
 
 .tabbar a {
   display: flex;
@@ -247,11 +247,18 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   text-decoration: none;
 }
 
-.tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Seven items on a phone: a little less padding and type, to give the labels what room there is. The Italian "Impostazioni" is still cut. */
+.tabbar a { padding: 0 2px; }
+.tabbar span { white-space: nowrap; }
+/* Seven items on a phone: a little less padding and type, to give the labels what room there is. The columns are as wide as their labels
+   and share what is left, so no label is cut, even the Italian "Impostazioni" at 320px. From 380px up every item is at least 44px wide,
+   as the seven Italian labels still fit; below that an item is as wide as its label. */
 @media (max-width: 479px) {
   .tabbar ul { padding-inline: 2px; }
   .tabbar a { font-size: 11px; }
+}
+
+@media (min-width: 380px) and (max-width: 899px) {
+  .tabbar a { min-width: 44px; }
 }
 .tabbar a[aria-current] { color: var(--ink); font-weight: 700; }
 .tabbar a[aria-current] svg { stroke: var(--accent-strong); }
@@ -662,6 +669,13 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   .search { flex-basis: 100%; }
   .lib-tabs { align-self: stretch; }
   .lib-tab { flex: 1 1 0; justify-content: center; gap: 6px; padding: 0 8px; }
+}
+
+/* Four tabs and their counts do not fit side by side below about 420px, where "Made by me" would wrap to three lines and push its count off the end: the count goes under the name and the name may wrap. */
+@media (max-width: 419px) {
+  .lib-tabs { gap: 2px; }
+  .lib-tab { flex-direction: column; gap: 0; padding: 2px; font-size: 13px; line-height: 1.2; text-align: center; }
+  .lib-tab-count { font-size: 12px; }
 }
 
 /* On a phone a dropdown's panel opens across the whole filter bar, under the row of buttons, so it never runs off the edge. */
