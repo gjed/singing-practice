@@ -8,14 +8,15 @@ export const slugOf = (title: string, fallback = "exercise"): string =>
     .slice(0, 60)
     .replace(/^-+|-+$/g, "") || fallback;
 
-/** Hands `text` to the browser as a download called `name`. */
-export function download(name: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+/** Hands `content` to the browser as a download called `name`. */
+export function download(name: string, content: BlobPart, type: string): void {
+  const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url));
+  // Long enough for a large file: a zip of recordings can be hundreds of megabytes.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
