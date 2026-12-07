@@ -234,6 +234,9 @@ other = "I tasti funzionano mentre il focus è nel lettore: fai clic su di esso 
 [notes]
 other = "Note di questa ripetizione"
 
+[glideNote]
+other = "Scivolo da {from} a {to}"
+
 [nowSinging]
 other = "Stai cantando"
 

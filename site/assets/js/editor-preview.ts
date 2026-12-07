@@ -8,6 +8,7 @@ import { withRange } from "./share";
 import type { Panel } from "./panel";
 import { guideHeights, patternGeometry, placeRepetition, positionText } from "./pattern";
 import { guideLine, noteItem, showProgress } from "./pattern-view";
+import { contourOf, contourText } from "./contour-words";
 
 /*
  * The editor's live preview: the pattern of the exercise as it stands, the settings that run it and Play. It is
@@ -67,7 +68,9 @@ export function createPreview(page: HTMLElement): Preview {
     const events = expand(ex, settings);
     const scale = scaleOf(settings);
     const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
-    return { exercise: ex, settings, events, roots: rootsOf(events), scale, sung, geometry: patternGeometry(sung) };
+    // As written, for the words that say how the view is sung (contour-words.ts).
+    const written = expand(ex, settings, { written: true }).filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
+    return { exercise: ex, settings, events, roots: rootsOf(events), scale, sung, written, geometry: patternGeometry(sung) };
   };
   type Plan = ReturnType<typeof planOf>;
 
@@ -89,6 +92,7 @@ export function createPreview(page: HTMLElement): Preview {
     if (!plan || plan.sung.length === 0) {
       staffView.replaceChildren(notesView);
       notesView.replaceChildren();
+      notesView.setAttribute("aria-label", t("notes"));
       staffView.classList.remove("has-cue");
       return;
     }
@@ -100,12 +104,14 @@ export function createPreview(page: HTMLElement): Preview {
 
     const decoration: HTMLElement[] = guideHeights(geometry).map(guideLine);
     const items = placed.map((note) => {
-      const item = noteItem(note, root === undefined ? "" : eventLabel(note.event, root, scale, mode));
+      const item = noteItem(note, root === undefined ? "" : eventLabel(note.event, root, scale, mode), (from, to) => t("glideNote", { from, to }));
       if (note.event === current) item.setAttribute("aria-current", "true");
       chips.set(note.event, item);
       return item;
     });
     notesView.replaceChildren(...items);
+    const sungNow = plan.written.filter((event) => event.repetition === repetition);
+    notesView.setAttribute("aria-label", sungNow.length === 0 ? t("notes") : `${t("notes")}: ${contourText(contourOf(sungNow, plan.exercise.facets.technique, plan.settings.params["articulation"]), t)}`);
     showProgress(chips, current);
 
     if (hasCue && plan.exercise.cue) {

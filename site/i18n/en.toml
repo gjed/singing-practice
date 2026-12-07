@@ -237,6 +237,9 @@ other = "The keys work while the focus is in the player: click it or press Tab o
 [notes]
 other = "Notes of this repetition"
 
+[glideNote]
+other = "Glide from {from} to {to}"
+
 [nowSinging]
 other = "Now singing"
 

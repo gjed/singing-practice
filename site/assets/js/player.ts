@@ -20,6 +20,7 @@ import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
 import { guideLine, noteItem, showProgress } from "./pattern-view";
+import { contourOf, contourText } from "./contour-words";
 import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
 import { startAddToRoutine } from "./add-to-routine";
@@ -288,7 +289,9 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     const events = expand(exercise, settings);
     const scale = scaleOf(settings);
     const sung = events.filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
-    return { settings, events, roots: rootsOf(events), scale, sung, geometry: patternGeometry(sung), beats: runBeats(events) };
+    // As written, for the words that say how the view is sung (contour-words.ts): the staccato cut would hide a note's length.
+    const written = expand(exercise, settings, { written: true }).filter((e): e is NoteEvent | GlideEvent => e.kind === "note" || e.kind === "glide");
+    return { settings, events, roots: rootsOf(events), scale, sung, written, geometry: patternGeometry(sung), beats: runBeats(events) };
   };
   type Plan = ReturnType<typeof planOf>;
 
@@ -475,12 +478,15 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
 
     const decoration: HTMLElement[] = guideHeights(geometry).map(guideLine);
     const items = placed.map((note) => {
-      const item = noteItem(note, root === undefined ? "" : eventLabel(note.event, root, scale, mode));
+      const item = noteItem(note, root === undefined ? "" : eventLabel(note.event, root, scale, mode), (from, to) => t("glideNote", { from, to }));
       if (note.event === current) item.setAttribute("aria-current", "true");
       chips.set(note.event, item);
       return item;
     });
     notesView.replaceChildren(...items);
+    // The list is the picture in words: how it is sung and the shape of the melody, as the tile of the library says it.
+    const sungNow = shown.written.filter((event) => event.repetition === repetition);
+    notesView.setAttribute("aria-label", sungNow.length === 0 ? t("notes") : `${t("notes")}: ${contourText(contourOf(sungNow, exercise.facets.technique, shown.settings.params["articulation"]), t)}`);
     showProgress(chips, current);
 
     cueBox = undefined;

@@ -37,9 +37,10 @@ export const guideLine = (y: number): HTMLElement => create("span", "guide", { y
 
 /**
  * The element of one placed note. `label` is what `eventLabel` says of it; a glide's two names, joined by an arrow,
- * go to its two blocks.
+ * go to its two blocks. With `glideName`, a glide is read as that one phrase ("Glide from C to G") and its blocks are hidden
+ * from assistive technology.
  */
-export function noteItem({ left, width, y, toY }: PlacedNote, label: string): HTMLLIElement {
+export function noteItem({ left, width, y, toY }: PlacedNote, label: string, glideName?: (from: string, to: string) => string): HTMLLIElement {
   const vars = { x: left, w: width, y: Math.min(y, toY ?? y), dy: Math.abs((toY ?? y) - y) };
   if (toY === undefined) {
     const item = create("li", "note", vars);
@@ -49,5 +50,12 @@ export function noteItem({ left, width, y, toY }: PlacedNote, label: string): HT
   const [from = "", to = ""] = label.split("→");
   const item = create("li", `note note-glide ${toY < y ? "note-up" : "note-down"}`, vars);
   item.append(block("block block-from", from), block("block block-to", to));
+  if (glideName) {
+    // The two blocks are a picture of one slide: a screen reader gets it as one phrase, not as two unrelated names.
+    for (const part of item.children) part.setAttribute("aria-hidden", "true");
+    const spoken = create("span", "visually-hidden");
+    spoken.textContent = glideName(from, to);
+    item.append(spoken);
+  }
   return item;
 }
