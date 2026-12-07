@@ -1142,9 +1142,11 @@ output { font-size: 14px; font-weight: 600; }
 .field-check label { display: flex; flex: 1; align-items: center; align-self: stretch; color: var(--ink); font-size: 15px; }
 
 /* The 44px target of the rest of the settings: the chips, the link beside the title, the slider and the folds. */
-.practice .chip, .settings .chip, .ed-settings .chip { min-height: 44px; }
+.practice .chip, .settings .chip, .ed-settings .chip { min-width: 44px; min-height: 44px; justify-content: center; }
+/* A pressed chip is also drawn with a thicker edge, so the state is not told by the fill and the weight alone. */
+.practice .chip[aria-pressed="true"], .settings .chip[aria-pressed="true"], .ed-settings .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent-strong); }
 .legend-row .link-button { min-height: 44px; padding: 0 4px; }
-.field-tempo input[type="range"] { min-height: 44px; }
+.field-tempo input[type="range"] { height: 44px; min-height: 44px; }
 
 /* The edge of a field is what shows where it is, so it has the 3:1 of WCAG 1.4.11 against its card: ink2, not the hairline. */
 :is(.settings, .ed-settings) :is(select, input[type="text"], textarea):not([aria-invalid="true"]),
