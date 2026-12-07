@@ -1356,6 +1356,17 @@ output { font-size: 14px; font-weight: 600; }
 .progress-session-rating { font-size: 15px; text-align: right; }
 .progress-session-top { text-align: right; }
 
+/* The Recordings card: a column of links, one per take, each at least 44px tall. In a column of cards the card takes the height of its takes, not the width basis of a card in a row. */
+.progress-recordings { flex: none; }
+.progress-takes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.progress-take { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; min-height: 44px; padding: 14px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.progress-take:hover { background: var(--surface-2); }
+.progress-take-name { grid-row: 1; grid-column: 1; font-weight: 600; overflow-wrap: anywhere; }
+.progress-take:hover .progress-take-name { text-decoration: underline; }
+.progress-take-meta, .progress-take-length { color: var(--ink2); font-size: 14px; }
+.progress-take-meta { grid-row: 2; grid-column: 1; overflow-wrap: anywhere; }
+.progress-take-length { grid-row: 1; grid-column: 2; text-align: right; }
+
 .progress-figures { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; }
 .progress-figures dt { color: var(--ink2); font-size: 14px; }
 .progress-figures dd { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
