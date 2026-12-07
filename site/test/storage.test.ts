@@ -52,6 +52,8 @@ const CHECKIN: CheckinRecord = {
   items: [{ id: "warm-up/siren", tempo: 100, start: "C3", end: "C4", direction: "up", lowest: "C3", highest: "G4" }],
 };
 
+const CHOICE = { plan: "range-builder", start: "2026-03-02", days: [1, 3, 5, 0] };
+
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
 /** A device with every store set, the check-ins in its IndexedDB. */
@@ -76,6 +78,7 @@ const full = () => {
   saveMyExercise(FIFTHS, new Date("2026-03-02T10:00:00Z"), storage, () => "two");
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
   storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
+  storage.setItem(KEYS.plan, JSON.stringify(CHOICE));
   return storage;
 };
 
@@ -101,7 +104,7 @@ describe("the keys", () => {
 
   it("are in a module with no imports, which the pages that run everywhere use instead of storage.ts", () => {
     expect(readFileSync(join(site, "assets/js/store-keys.ts"), "utf8")).not.toMatch(/^import /m);
-    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin", "routines"]) {
+    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin", "routines", "plan-choice"]) {
       expect(readFileSync(join(site, `assets/js/${name}.ts`), "utf8"), name).not.toMatch(/from "\.\/storage"/);
     }
   });
@@ -135,6 +138,8 @@ describe("the validators", () => {
     expect(accepts("checkins", [CHECKIN])).toBe(true);
     expect(accepts("routines", [])).toBe(true);
     expect(accepts("routines", [{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] }])).toBe(true);
+    expect(accepts("plan", CHOICE)).toBe(true);
+    expect(accepts("plan", { plan: "daily-warm-up-habit", start: "2024-02-29", days: [] })).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -159,6 +164,21 @@ describe("the validators", () => {
     expect(accepts("checkins", [{ ...CHECKIN, items: [] }])).toBe(false);
     expect(accepts("routines", {})).toBe(false);
     expect(accepts("routines", [{ id: "r1", title: "", items: [] }])).toBe(false);
+    expect(accepts("plan", [])).toBe(false);
+    expect(accepts("plan", { ...CHOICE, plan: "Range Builder" })).toBe(false);
+    expect(accepts("plan", { ...CHOICE, start: "2026-02-30" })).toBe(false);
+    expect(accepts("plan", { ...CHOICE, start: "2026-3-2" })).toBe(false);
+    expect(accepts("plan", { ...CHOICE, days: [1, 1] })).toBe(false);
+    expect(accepts("plan", { ...CHOICE, days: [7] })).toBe(false);
+    expect(accepts("plan", { ...CHOICE, days: "1,3" })).toBe(false);
+    expect(accepts("plan", { plan: "range-builder", start: "2026-03-02" })).toBe(false);
+    expect(accepts("plan", { ...CHOICE, extra: 1 })).toBe(false);
+  });
+
+  it("check a plan against the library's, when the page says which", () => {
+    expect(accepts("plan", CHOICE, { plans: ["range-builder", "agility-starter"] })).toBe(true);
+    expect(accepts("plan", CHOICE, { plans: ["agility-starter"] })).toBe(false);
+    expect(accepts("plan", CHOICE, { plans: [] })).toBe(false);
   });
 
   it("check a language and a palette against the ones the build ships, when the page says which", () => {
@@ -366,6 +386,23 @@ describe("a backup", () => {
     expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.favourites]: JSON.stringify(["warm-up/siren"]) });
   });
 
+  it("restores a backup made before plans existed, with no plan choice", async () => {
+    const target = memory({ [KEYS.plan]: JSON.stringify(CHOICE) });
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", routines: [] } });
+    expect((await restoreBackup(file, { plans: ["range-builder"] }, target, new IDBFactory())).ok).toBe(true);
+    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.routines]: "[]" });
+  });
+
+  it("carries the plan choice and restores it", async () => {
+    const source = await device();
+    const backup = await createBackup(new Date(), source.storage, source.idb);
+    expect(backup.data["plan"]).toEqual(CHOICE);
+    const target = memory();
+    const result = await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory());
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(target.map.get(KEYS.plan) as string)).toEqual(CHOICE);
+  });
+
   it("replaces what is stored: a store the file lacks is cleared, the check-ins too", async () => {
     const { storage: target, idb } = await device();
     target.setItem(KEYS.range, JSON.stringify({ start: "C3", end: "C4" }));
@@ -446,6 +483,20 @@ describe("a restore", () => {
     const result = await restoreBackup(file({}, data), { palettes: ["default"], languages: ["en", "it"] }, storage, new IDBFactory());
     expect(result).toEqual({ ok: true, data: { mode: "dark", noteLabels: "solfege" } });
     expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.noteLabels]: "solfege" });
+  });
+
+  it("drops a plan choice for a plan the library no longer has, or a start that is not a day, and restores the rest", async () => {
+    for (const choice of [{ ...CHOICE, plan: "gone-plan" }, { ...CHOICE, start: "2026-02-30" }]) {
+      const storage = memory({ ...before, [KEYS.plan]: JSON.stringify(CHOICE) });
+      const result = await restoreBackup(file({}, { mode: "dark", plan: choice }), { plans: ["range-builder"] }, storage, new IDBFactory());
+      expect(result).toEqual({ ok: true, data: { mode: "dark" } });
+      expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
+    }
+  });
+
+  it("refuses a plan choice that is malformed", async () => {
+    await refused(file({}, { mode: "dark", plan: { ...CHOICE, days: [9] } }), "invalid", "plan", { plans: ["range-builder"] });
+    await refused(file({}, { plan: "range-builder" }), "invalid", "plan");
   });
 
   it("puts back what was stored when the browser refuses a write part way, in localStorage and in IndexedDB", async () => {
