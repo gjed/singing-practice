@@ -111,7 +111,9 @@ other devices learn of the delete, and a later change with a higher `updatedAt` 
 
 **The cursor.** Each change that wins gets the account's next cursor, a whole number that only grows, in the order the
 writes happened. A reader that has seen cursor N has seen every change up to N: nothing is skipped, even when two devices
-write at the same time. `GET /items?since=N` returns the changes after N. A device keeps the highest `cursor` it was given.
+write at the same time. `GET /items?since=N` returns the changes after N. A device keeps the `cursor` the last page gave it,
+which trails the newest change by up to 25 (see `GET /items`), so a device sees the same newest changes again on its next
+call and applies them again, which is harmless.
 
 ### `GET /items`
 
@@ -127,14 +129,18 @@ curl -H "Authorization: Bearer $TOKEN" "$API/items?since=41&limit=2"
     { "kind": "favourites", "id": "_", "updatedAt": 1796644800000, "deleted": false, "cursor": 42, "value": ["range/major-arpeggio"] },
     { "kind": "myExercises", "id": "x1", "updatedAt": 1796644801000, "deleted": true, "cursor": 43 }
   ],
-  "cursor": 43,
+  "cursor": 41,
   "more": false
 }
 ```
 
-`cursor` is the one to ask from next: the last item's, or `since` when there is none. `more` is true when there may be
-more after this page, and a page can then come back empty: ask again from `cursor` until `more` is false. The read is
-strongly consistent, so a change a device wrote is in the next read of any device.
+`cursor` is the one to ask from next. While `more` is true it is the last item's. On the last page (`more` false) it trails
+the last item by 25, the most a batch holds, and never goes below `since`; it is `since` when there is no item. The reason
+is that DynamoDB can show a query some of the items of a transaction that is committing and not the others, so the newest
+batch may be seen in part, and the next call must ask for it again. The device applies each change by last change wins, so a
+change that comes twice does nothing the second time. `more` is true when there may be more after this page, and a page can
+then come back empty: ask again from `cursor` until `more` is false. The read is strongly consistent, so a change a device
+wrote is in the next read of any device.
 
 ### `PUT /items/{kind}/{id}`
 

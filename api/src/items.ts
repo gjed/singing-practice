@@ -124,9 +124,18 @@ export async function applyChanges(table: Table, sub: string, changes: readonly 
   throw new HttpError(409, "conflict", "another change of this account got in first: try again");
 }
 
-/** The caller's changes after `since`, oldest first, with the cursor to ask from next. */
+/**
+ * The caller's changes after `since`, oldest first, with the cursor to ask from next.
+ *
+ * A batch writes its items in one transaction, and a query is read-committed against a transaction: one that runs while a
+ * batch commits can return some of its items and not the others. A reader that stored the cursor of the item it saw would
+ * never get the ones it missed. So the cursor of the last page (`more` false) trails the newest item by the most one
+ * transaction can hold, and the reader sees the tail again on its next call. A change seen twice is harmless: last change wins.
+ */
 export async function listChanges(table: Table, sub: string, since: number, limit: number): Promise<{ items: SyncedItem[]; cursor: number; more: boolean }> {
   const page = await table.queryCursor(userPk(sub), since, { limit: limit + 1, consistent: true });
   const items = page.items.slice(0, limit).map(syncedItemOf);
-  return { items, cursor: items.at(-1)?.cursor ?? since, more: page.items.length > limit || page.lastKey !== undefined };
+  const more = page.items.length > limit || page.lastKey !== undefined;
+  const last = items.at(-1)?.cursor;
+  return { items, cursor: last === undefined ? since : more ? last : Math.max(since, last - MAX_BATCH_ITEMS), more };
 }
