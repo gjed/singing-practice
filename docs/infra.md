@@ -51,14 +51,16 @@ checkout, in the shell you will run OpenTofu from, then change to this repositor
 
 ## Run it
 
-From the root of this repository, in the same shell:
+From the root of this repository, in the same shell. Build the API handler first: the plan zips it into the Lambda
+function, and fails when `api/dist/index.mjs` is missing ([The API](#the-api) below).
 
 ```sh
+make api-build
 tofu -chdir=infra init
 tofu -chdir=infra plan -out=infra.tfplan
 ```
 
-Read the plan. Then apply that plan and plan again:
+Read the plan. Then apply that plan and plan again, without building in between:
 
 ```sh
 tofu -chdir=infra apply infra.tfplan
@@ -76,9 +78,11 @@ will not arrive.
 make infra-check
 ```
 
-It runs `tofu fmt -check`, `init -backend=false`, `validate` and `test` with a mock provider. Use the OpenTofu version in
-`.opentofu-version` or a later 1.x. Run it before every PR that touches `infra/`. `make all` does not run it, so the
-release workflow does not need OpenTofu.
+It builds the API handler (`make api-build`, which needs Node and the npm dependencies, like the rest of the repository),
+then runs `tofu fmt -check`, `init -backend=false`, `validate` and `test` with a mock provider. The handler is built because
+the tests zip it, as a plan does, so a clean checkout needs no build output of its own. Use the OpenTofu version in
+`.opentofu-version` or a later 1.x. Run it before every PR that touches `infra/` or `api/`. `make all` does not run it, so
+the release workflow does not need OpenTofu.
 
 ## Updating the provider lock file
 
@@ -103,7 +107,8 @@ tofu -chdir=infra output
   `<managed_login_base_url>/oauth2/authorize?response_type=code&client_id=<app_client_id>&redirect_uri=<callback>`
   with a PKCE challenge, the scopes `openid email aws.cognito.signin.user.admin` and a `lang` (below).
 - `issuer_url` and `app_client_id`: the JWT authorizer of the API ([#30](https://github.com/gjed/singing-practice/issues/30)).
-  The tokens' `iss` is `issuer_url`, and the id token's `aud` is the client id.
+  The tokens' `iss` is `issuer_url`, and the id token's `aud` (the access token's `client_id`) is the client id. Nothing is
+  copied for it: the authorizer is in this stack and reads the pool and the client directly ([The API](#the-api)).
 - `user_pool_id` and `user_pool_arn`: later infrastructure that needs the pool, for example the permission that lets an
   API function delete a user.
 
@@ -114,6 +119,64 @@ the variables in the same pull request, because Cognito rejects any URL that is 
 
 The scope `aws.cognito.signin.user.admin` is what lets a signed-in user call the user pool API with their own access
 token, which is how they delete their own account ([#33](https://github.com/gjed/singing-practice/issues/33)).
+
+## The API
+
+The apply also creates the API of the site ([docs/api.md](api.md)): an HTTP API with a Cognito JWT authorizer, one Lambda
+function behind it, one DynamoDB table, and their log groups and role. They are in the same stack and state as the user
+pool, so nothing is copied between them. The code is in `api/`; `infra/lambda.tf` zips one built file of it.
+
+### Build, then plan
+
+The Lambda function is the zip of `api/dist/index.mjs`, which is not committed. Run the steps in this order, from the root of
+the repository, in the shell with the credentials ("Credentials" above):
+
+1. `make api-build` bundles the handler into `api/dist/index.mjs`. Do it again after any change under `api/` or to the parser
+   in `engine/`: a plan with a stale file deploys the stale handler, and one with no file fails with
+   `could not archive missing file`.
+1. `tofu -chdir=infra init`, then `tofu -chdir=infra plan -out=infra.tfplan`. The first plan after this change must show
+   **23 to add, 0 to change, 0 to destroy**: the table, the two log groups, the role and its policy, the function, the HTTP
+   API, its authorizer, integration, 12 routes and stage, and the permission that lets the API invoke the function. A plan
+   that changes or destroys the user pool, its domain or its client is wrong: stop.
+1. `tofu -chdir=infra apply infra.tfplan`, without running `make api-build` between the plan and the apply: the zip is read
+   again at apply.
+1. `tofu -chdir=infra plan` again. It must show no changes.
+
+The operator of the apply needs the rights to create these: IAM roles (`iam:CreateRole`, `iam:PutRolePolicy`,
+`iam:PassRole`), Lambda, API Gateway, DynamoDB, and the log groups. The API Gateway stage also adds a resource policy to its
+access log group, which needs `logs:PutResourcePolicy`. The state role of homelab-aws covers none of these: they come from the
+operator's own session.
+
+### Copy `api_url` to the site
+
+```sh
+tofu -chdir=infra output api_url
+```
+
+The output is the base URL, `https://<id>.execute-api.eu-central-1.amazonaws.com`, with no stage and no trailing slash. It is not
+a secret. Copy it as a literal into `baseUrl` under `[params.api]` in `site/hugo.toml`, which is a build-time Hugo parameter,
+empty until the stack is applied ([docs/auth.md](auth.md)), in the same way as `managed_login_base_url` and `app_client_id`.
+The site then sends the access token to it ([docs/api.md](api.md)). The CORS origins of the API are the variables
+`api_site_origin` (`https://gjed.github.io`) and `api_local_origin` (`http://localhost:1313`): change them in the same pull
+request if the site moves to another host.
+
+### Cost and limits
+
+The API is built to stay inside the 5 USD budget of `cost.tf`:
+
+- DynamoDB is `PROVISIONED` at 25 read and 25 write units in total across the table and its two global indexes, which is the
+  free tier of the whole account (with no end date). If the account already uses some of that allowance in other tables, this
+  table goes over it and is billed by the hour: check the account first. A test asserts the total.
+- Lambda is far below its free allowance. The logs are a few MB a month, kept `api_log_retention_days` (14) days, and carry
+  no IP address, token or user id.
+- An HTTP API request costs about 1.1 USD per million after the free allowance. The throttle is the ceiling: `api_throttle_rate`
+  (2 a second) and `api_throttle_burst` (5) on every route, and 1 and 2 on the four heavy ones. Each route is throttled on its
+  own, so the most the API can bill is the sum of the routes, about 20 requests a second; sustained for a month that is well
+  over 5 USD. It would take a flood to get there, and the budget alerts at 80 percent of the limit long before the month
+  ends. Lower the two variables, or remove the stage, if it happens.
+- Point-in-time recovery is on, with 35 days of history: it costs about 0.2 USD a GB a month, so cents for this table. To
+  restore, use the console or `aws dynamodb restore-table-to-point-in-time` into a new table, and copy what is needed.
+  The table has deletion protection: switch it off in the console before a destroy.
 
 ## Sign-in methods
 

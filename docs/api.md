@@ -1,0 +1,326 @@
+# API
+
+The HTTP API behind sign-in: synced items for [#31](https://github.com/gjed/singing-practice/issues/31), the community
+gallery for [#32](https://github.com/gjed/singing-practice/issues/32) and delete my data for
+[#33](https://github.com/gjed/singing-practice/issues/33). The code is in `api/`, the infrastructure in
+[infra/](../infra/README.md), and how to build and deploy it is in [docs/infra.md](infra.md).
+
+Examples use `$API` for the base URL (the `api_url` output, with no trailing slash) and `$TOKEN` for an access token.
+
+## Auth
+
+Every route needs a Cognito token except the two public gallery reads, `GET /gallery` and `GET /gallery/{id}`. Send the
+**access token** of the site's app client:
+
+```http
+Authorization: Bearer <access token>
+```
+
+An HTTP API JWT authorizer checks the signature, the expiry, `iss` (the user pool) and the audience. The audience is the
+site's app client: the id token carries it as `aud`, the access token as `client_id`, and the authorizer accepts either. Send
+the access token, because it holds no email address, and the site holds it already (`aws.cognito.signin.user.admin`, for
+the call that deletes the Cognito user; [docs/auth.md](auth.md) says the same). A missing, expired or wrong token is answered by the gateway with `401` and the
+body `{"message":"Unauthorized"}`, not by the format below.
+
+The owner of everything a call reads or writes is the token's `sub`. No route takes an owner from the path, the query or
+the body, so a call cannot name another account's data; the tests in `api/test` check it.
+A gallery entry or item that is not the caller's is answered as `404`, as one that does not exist.
+
+The gateway allows browser calls from the site (`https://gjed.github.io`) and the local Hugo server
+(`http://localhost:1313`) only, with the headers `Authorization` and `Content-Type`.
+
+## Format
+
+Bodies and answers are JSON, UTF-8. A request body is at most 512 KiB. Times are milliseconds since the epoch (`updatedAt`)
+or ISO 8601 UTC (`publishedAt`).
+
+An error is one shape, with a machine-readable `code`:
+
+```json
+{ "error": { "code": "bad_request", "message": "since must be a whole number from 0 to 9007199254740991" } }
+```
+
+| Status | `code`             | When                                                                                          |
+| ------ | ------------------ | --------------------------------------------------------------------------------------------- |
+| 400    | `bad_request`      | A malformed body, parameter, kind, id, time or cursor, or a display name that is not allowed. |
+| 401    | `unauthorized`     | No token (the gateway answers `{"message":"Unauthorized"}` before the handler is reached).    |
+| 404    | `not_found`        | No such entry, or it is not yours, or it is hidden and you are not its owner.                 |
+| 409    | `conflict`         | Another write of the same account kept getting in first (5 tries). Try again.                 |
+| 413    | `too_large`        | The body, a value or a `.vex` text is over its limit.                                         |
+| 422    | `invalid_vex`      | The `.vex` text has errors. `details` lists them, see below.                                  |
+| 422    | `profile_required` | Publishing needs a display name first.                                                        |
+| 422    | `limit_reached`    | The account has the most items or published exercises it may keep.                            |
+| 429    | none               | Throttled by the gateway: `{"message":"Too Many Requests"}`. Wait and try again.              |
+| 503    | `unavailable`      | The table is out of capacity. Has `Retry-After: 2`. Try again shortly.                        |
+| 500    | `internal`         | Anything else. The message says nothing about the cause.                                      |
+
+A `.vex` text that does not parse is `422`, with the parser's errors in `details`, each with a line and a column (1-based,
+as `vex lint` reports them) and at most 20 of them:
+
+```json
+{
+  "error": {
+    "code": "invalid_vex",
+    "message": "the .vex text has errors",
+    "details": [{ "code": "unexpected-character", "line": 2, "column": 9, "message": "unexpected \"@\"" }]
+  }
+}
+```
+
+A `429` or a `503` is not a failure of the request: the site retries after a wait.
+
+## Limits
+
+| What                                         | Limit                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| Request body                                 | 512 KiB                                                                  |
+| One item's `value`, as JSON                  | 96 KiB                                                                   |
+| `.vex` text of a `myExercises` item          | 64 KiB (the site's `MAX_TEXT`), and it must parse                        |
+| Items in one batch                           | 25                                                                       |
+| Items one account keeps (tombstones counted) | 5000                                                                     |
+| `.vex` text of a published exercise          | 16 KiB, and it must parse                                                |
+| Exercises one account keeps published        | 50                                                                       |
+| Display name                                 | 2 to 32 characters                                                       |
+| A page of changes                            | 1 to 100, default 50                                                     |
+| A page of the gallery                        | 1 to 50, default 20                                                      |
+| Request rate                                 | 2 a second a route, burst 5; 1 and 2 on the heavy ones (set in `infra/`) |
+
+The heavy routes, held to 1 a second, are `POST /items/batch`, `PUT /profile`, `POST /gallery` and `DELETE /me`. The rate is
+for the route as a whole, not per user: the gateway cannot tell callers apart, and many users share it.
+
+## Items: sync
+
+An item is one value of the site, named `(kind, id)`, for the account. The `kind` is one of `language`, `mode`, `palette`,
+`noteLabels`, `range`, `myExercises`, `favourites`, `routines`, `plan`, `pitchCheck` and `checkins`: the stores of
+`site/assets/js/storage.ts` and the check-ins of the site's IndexedDB. An `id` is 1 to 64 letters, numbers, hyphens or
+underscores. How the site cuts a store into items (one item per saved exercise, one item for a setting, with an id such as
+`_`) is the site's choice, in [#31](https://github.com/gjed/singing-practice/issues/31).
+
+The `value` is any JSON except `null`. **Only `myExercises` values are checked beyond their size and being JSON**: one
+must be an object with the `.vex` in its `text`, and that text is parsed. The validators of the other kinds live in the
+site, and a value this API cannot judge is not made up here. The `title`, `savedAt` and the rest of a `myExercises` value
+are stored as sent.
+
+**Last change wins.** Each change carries the client's `updatedAt`. It wins when it is above the stored item's `updatedAt`,
+and loses when it is equal or below: a retry of the same change is not applied twice. A change that loses is not an
+error, it answers `"applied": false` with what the server holds, and the client adopts that. A client clock more than a day
+ahead of the server is refused (`400`), because its change would win every conflict afterwards.
+
+**Deleting is a change.** `DELETE` leaves a tombstone (`"deleted": true`, no value) with its own `updatedAt` and cursor, so
+other devices learn of the delete, and a later change with a higher `updatedAt` brings the item back. Tombstones are kept.
+
+**The cursor.** Each change that wins gets the account's next cursor, a whole number that only grows, in the order the
+writes happened. A reader that has seen cursor N has seen every change up to N: nothing is skipped, even when two devices
+write at the same time. `GET /items?since=N` returns the changes after N. A device keeps the highest `cursor` it was given.
+
+### `GET /items`
+
+The changes after a cursor, oldest first. Query: `since` (default 0, the whole account), `limit` (1 to 100, default 50).
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" "$API/items?since=41&limit=2"
+```
+
+```json
+{
+  "items": [
+    { "kind": "favourites", "id": "_", "updatedAt": 1796644800000, "deleted": false, "cursor": 42, "value": ["range/major-arpeggio"] },
+    { "kind": "myExercises", "id": "x1", "updatedAt": 1796644801000, "deleted": true, "cursor": 43 }
+  ],
+  "cursor": 43,
+  "more": false
+}
+```
+
+`cursor` is the one to ask from next: the last item's, or `since` when there is none. `more` is true when there may be
+more after this page, and a page can then come back empty: ask again from `cursor` until `more` is false. The read is
+strongly consistent, so a change a device wrote is in the next read of any device.
+
+### `PUT /items/{kind}/{id}`
+
+Stores one value. Body: `{ "value": <JSON>, "updatedAt": <ms> }`.
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"value":{"low":"C3","high":"G4"},"updatedAt":1796644800000}' "$API/items/range/_"
+```
+
+```json
+{ "kind": "range", "id": "_", "applied": true, "updatedAt": 1796644800000, "deleted": false, "cursor": 44, "latest": 44 }
+```
+
+The fields are the server's item after the call, whether the change `applied`, and the account's `latest` cursor. A `myExercises`
+value whose `.vex` does not parse is `422 invalid_vex`.
+
+### `DELETE /items/{kind}/{id}`
+
+Deletes one item, leaving a tombstone. Query: `updatedAt` (required, ms), because a delete is a change like another.
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $TOKEN" "$API/items/myExercises/x1?updatedAt=1796644801000"
+```
+
+The answer is as for `PUT`, with `"deleted": true`. Deleting an item the account never stored records a tombstone too.
+
+### `POST /items/batch`
+
+Up to 25 changes in one call, for the first sign-in (the device's data, in the backup format's stores, cut into items) and for
+catching up. Body: `{ "items": [ { "kind", "id", "updatedAt", "value" } or { "kind", "id", "updatedAt", "deleted": true } ] }`.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"items":[{"kind":"mode","id":"_","value":"dark","updatedAt":1796644800000},{"kind":"routines","id":"r1","updatedAt":1796644800000,"deleted":true}]}' \
+  "$API/items/batch"
+```
+
+```json
+{
+  "results": [
+    { "kind": "mode", "id": "_", "applied": true, "updatedAt": 1796644800000, "deleted": false, "cursor": 45 },
+    { "kind": "routines", "id": "r1", "applied": true, "updatedAt": 1796644800000, "deleted": true, "cursor": 46 }
+  ],
+  "latest": 46
+}
+```
+
+Every item is checked first and one bad item refuses the whole batch, with nothing stored. Each item is then decided by last
+change wins, and the winners are written together in one transaction with consecutive cursors. An item that appears twice
+in a batch is refused. A first sign-in with more than 25 items sends several batches, then pulls with `GET /items?since=0`
+to receive what the server held.
+
+## Profile
+
+The public display name, the only thing about the account that other people see. The sign-in email address is never stored
+by this API and never returned.
+
+### `GET /profile`
+
+```json
+{ "displayName": "Alice Rossi" }
+```
+
+`displayName` is `null` until one is set.
+
+### `PUT /profile`
+
+Body: `{ "displayName": "Alice Rossi" }`. The name is normalised (Unicode NFC) and trimmed, 2 to 32 characters: letters,
+combining marks and numbers, with single spaces, dots, underscores, apostrophes or hyphens between words, and starting with a
+letter or a number. No `@`, so an address is never a name. The answer is `{ "displayName": "Alice Rossi" }`. The new name
+is shown on every entry the account already published.
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"displayName":"Alice Rossi"}' "$API/profile"
+```
+
+Names are not unique. This API does not look for names that imitate another's.
+
+## Gallery
+
+An entry is a published `.vex` exercise. Its `status` is `visible` or `hidden`. A hidden entry is in no list and cannot be
+read by anyone but its owner, who sees it flagged `hidden` in `GET /gallery/mine`. This lane sets nothing hidden;
+[#32](https://github.com/gjed/singing-practice/issues/32) does (a hidden entry has no `listPK`, so the public index does not
+hold it), so that lane needs no table change.
+
+The id of an entry is a hash of its owner and its text. Publishing the same text again finds the entry, so a retry does not
+duplicate it, and a hidden entry is not shown again by publishing it again.
+
+### `GET /gallery` (public)
+
+The visible entries, newest first. No token. Query: `limit` (1 to 50, default 20), `cursor` (from the last page).
+
+```sh
+curl "$API/gallery?limit=2"
+```
+
+```json
+{
+  "entries": [
+    {
+      "id": "Zr3mK0p2VbQw9xYhL4tNcA",
+      "displayName": "Alice Rossi",
+      "title": "Scale up",
+      "text": "{title: Scale up}\n{defaults: start=C3 end=G4 tempo=100 step=+1 direction=up}\n[I] 1 2 3 4 5\n",
+      "publishedAt": "2026-12-07T12:00:00.000Z"
+    }
+  ],
+  "cursor": "eyJwayI6IkdBTCNacjNtSzBwMlZiUXc5eFloTDR0TmNBIiwic2siOiJFTlRSWSJ9"
+}
+```
+
+An entry shows the display name, the title, the `.vex` text and the publish time, and the id to read it by. Nothing that
+identifies the account. `cursor` is opaque: pass it back as it came. It is present when there may be more, and the page after
+it can be empty. The answer may be cached by the browser for 30 seconds.
+
+### `GET /gallery/{id}` (public)
+
+One visible entry: `{ "entry": { "id", "displayName", "title", "text", "publishedAt" } }`. `404` for an unknown, a malformed
+or a hidden id.
+
+### `POST /gallery`
+
+Publishes `.vex` under the caller's display name. Body: `{ "text": "<.vex>" }`.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"text":"{title: Scale up}\n[I] 1 2 3 4 5\n"}' "$API/gallery"
+```
+
+Answers `201` with `{ "entry": { "id", "displayName", "title", "text", "publishedAt", "status": "visible" } }`, or `200` and the
+entry that exists when the same text is already published. `422 profile_required` without a display name, `422 invalid_vex`
+for text with errors (with `details`), `413` over 16 KiB, `422 limit_reached` at 50 published.
+
+### `GET /gallery/mine`
+
+The caller's entries, newest first, hidden ones included and flagged: `{ "entries": [ { ..., "status": "hidden" } ] }`. This is
+the only read that returns a hidden entry. The list is read from an index that lags the table by a moment, so an entry just
+published may be missing for an instant: use the answer of `POST /gallery`.
+
+### `DELETE /gallery/{id}`
+
+Unpublishes the caller's own entry: `204` with no body. `404` for an entry that is not the caller's, one that does not exist and
+one already deleted, so nothing says whether another account's entry is there.
+
+## Delete my data
+
+### `DELETE /me`
+
+Deletes every item (tombstones included), the profile and every gallery entry of the caller, hidden ones too. It does **not**
+delete the Cognito user: the site does that afterwards, with the user's own access token and the scope
+`aws.cognito.signin.user.admin` ([#33](https://github.com/gjed/singing-practice/issues/33)).
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $TOKEN" "$API/me"
+```
+
+```json
+{ "deleted": 200, "done": false }
+```
+
+A call removes at most 200 rows. `done: false` means it stopped there: call again, until `done` is `true`. It is safe to
+repeat, and safe to retry after any failure halfway (a `503`, a closed tab): what is deleted stays deleted and nothing is
+looked for twice, so no call needs undoing. The last call answers `{ "deleted": 0, "done": true }` when there was nothing left.
+
+The gallery entries are not stored with the account's other data, and are found through the index by owner. That index lags
+the table by a moment: an entry published in the instant before the call can be missed by it, and a call made after finds
+it. The site calls until `done`, deletes the Cognito user, and treats a call that follows as the check.
+
+The token stays valid until it expires (an hour), and the gateway cannot know the Cognito user is gone: a client that wrote
+after the delete would store data again for an account that no longer exists. The site stops writing before it calls this.
+
+## Where the data is kept
+
+One DynamoDB table, key `pk` + `sk`. Everything an account owns shares the partition `USER#<sub>`: its counter (`META`), its
+profile (`PROFILE`) and its items (`ITEM#<kind>#<id>`). A gallery entry is its own partition, `GAL#<id>`, so that anyone can
+read it by id. The table's indexes serve the access patterns, which are the reason for the layout:
+
+| Access pattern                      | How                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| An account's changes since a cursor | Local index `by-cursor`: the partition, sorted by cursor, a strongly consistent read |
+| One entry by id                     | `GetItem` on `GAL#<id>`                                                              |
+| Published entries, newest first     | Global index `gallery` (listPK, listSK), present only while an entry is visible      |
+| An account's own entries            | Global index `owner` (ownerSub, publishedAt)                                         |
+| Everything one account owns         | Its partition (consistent), plus the `owner` index for the gallery entries           |
+
+The code that reads and writes it is `api/src/table.ts` (the layout, as an interface) and `api/src/dynamo.ts`.
+The capacity, the indexes' sparseness and the cost are explained in `infra/dynamodb.tf`.
