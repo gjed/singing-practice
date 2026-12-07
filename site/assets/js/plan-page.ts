@@ -2,8 +2,9 @@ import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
 import { WEEK, choose, loadChoice, saveChoice, withDay, withStart } from "./plan-choice";
+import { signed, planWords } from "./plan-text";
 import { newRunStart, sessionMinutes, viewOf } from "./plan-view";
-import type { ActivePlan, ChartWeek, PlanView, SessionRow } from "./plan-view";
+import type { ActivePlan, PlanView, SessionRow } from "./plan-view";
 import { parseDay } from "./schedule";
 import type { Choice, SitePlan, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
@@ -47,8 +48,6 @@ const hasIndexedDB = (): boolean => {
   }
 };
 
-const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
-
 function start(page: HTMLElement): void {
   const data = JSON.parse(must<HTMLElement>(page, "[data-plan-data]").textContent ?? "{}") as PlanData;
   const eyebrow = must<HTMLElement>(page, "[data-eyebrow]");
@@ -80,33 +79,13 @@ function start(page: HTMLElement): void {
   const playHref = page.dataset["play"] ?? "";
 
   const lang = document.documentElement.lang || undefined;
-  const dayShort = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
-  const dayWithYear = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
-  const dayLong = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" });
   const list = new Intl.ListFormat(lang, { style: "long", type: "disjunction" });
-
-  /** A day as the singer reads it: `16 November`, with the year when it is not this year's. */
-  const dayText = (day: string, format = dayShort): string => {
-    const date = parseDay(day);
-    if (date === undefined) return day;
-    return format === dayShort && date.getFullYear() !== new Date().getFullYear() ? dayWithYear.format(date) : format.format(date);
-  };
+  const { dayText, factsText, climbText, whenText, statusText } = planWords(t, lang);
   const titleOf = (id: string): string => data.exercises[id] ?? id;
 
   const ratingKeys: Readonly<Record<string, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
   const ratingText = (ratings: readonly string[]): string => list.format(ratings.map((rating) => t(ratingKeys[rating] ?? rating).toLowerCase()));
 
-  const weeksText = (plan: SitePlan): string => (plan.weeks === undefined ? t("planOngoing") : t(plan.weeks === 1 ? "planWeeksOne" : "planWeeksMany", { n: plan.weeks }));
-  const sessionsText = (n: number): string => t(n === 1 ? "planSessionsOne" : "planSessionsMany", { n });
-  const factsText = (plan: SitePlan): string => t("planFacts", { length: weeksText(plan), sessions: sessionsText(plan.sessionsPerWeek) });
-
-  /** What a week adds to the main exercise: `+2 semitones, +8 bpm`, or nothing for a week that is the plan as written. */
-  function climbText(week: Pick<ChartWeek, "end" | "tempo">): string {
-    const parts: string[] = [];
-    if (week.end !== 0) parts.push(t(Math.abs(week.end) === 1 ? "planSemitoneOne" : "planSemitoneMany", { n: signed(week.end) }));
-    if (week.tempo !== 0) parts.push(t("planBpm", { n: signed(week.tempo) }));
-    return parts.join(", ");
-  }
 
   const notify = (text: string): void => void (notice.textContent = text);
 
@@ -210,12 +189,6 @@ function start(page: HTMLElement): void {
     rules.textContent = parts.join(" ");
   }
 
-  /** When the next session is, for the row that stands for it. */
-  function whenText(view: ActivePlan): string {
-    if (view.status === "due") return t("planToday");
-    return view.schedule.next === null ? "" : dayText(view.schedule.next, dayLong);
-  }
-
   function sessionRow(view: ActivePlan, row: SessionRow): HTMLElement {
     const item = element("li", "plan-session");
     item.dataset["state"] = row.state;
@@ -250,21 +223,6 @@ function start(page: HTMLElement): void {
     }
     item.append(head, middle, side);
     return item;
-  }
-
-  function statusText(view: ActivePlan): string {
-    switch (view.status) {
-      case "finished":
-        return t("planStatusFinished", { plan: view.plan.title });
-      case "not-started":
-        return t("planStatusNotStarted", { date: dayText(view.choice.start) });
-      case "due":
-        return t("planStatusDue");
-      case "rest":
-        return t("planStatusRest");
-      default:
-        return view.schedule.next === null ? t("planStatusDoneNoNext") : t("planStatusDone", { day: dayText(view.schedule.next, dayLong) });
-    }
   }
 
   function drawActive(view: ActivePlan): void {

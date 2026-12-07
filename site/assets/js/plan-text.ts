@@ -1,0 +1,68 @@
+import type { ActivePlan } from "./plan-view";
+import { parseDay } from "./schedule";
+import type { Offsets, SitePlan } from "./schedule";
+
+/*
+ * The words of a plan, with no DOM: how the Plan page (plan-page.ts) and the Today page (today-page.ts) say how long a plan is,
+ * what a week adds to an exercise, which day a session is on and where today stands. They share one set of strings and one
+ * wording, so the two pages never disagree. The strings come from a translator (i18n.ts `translator`), the days are formatted with
+ * `Intl` in the page language, and `now` is only read for the year, so a day of another year is written with its year.
+ */
+
+/** What i18n.ts `t` is: the string of a key with its `{placeholders}` filled in. */
+export type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
+
+/** `+2` for 2, `-1` for -1 and `0` for 0. */
+export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+
+export function planWords(t: Translate, lang?: string, now: () => Date = () => new Date()) {
+  const short = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
+  const withYear = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
+  const long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" });
+
+  /** A day as the singer reads it: `16 November`, with the year when it is not this year's, or `Monday 16 November` with `weekday`. A text that is no day comes back as it is. */
+  const dayText = (day: string, weekday = false): string => {
+    const date = parseDay(day);
+    if (date === undefined) return day;
+    if (weekday) return long.format(date);
+    return date.getFullYear() !== now().getFullYear() ? withYear.format(date) : short.format(date);
+  };
+
+  const weeksText = (plan: Pick<SitePlan, "weeks">): string =>
+    plan.weeks === undefined ? t("planOngoing") : t(plan.weeks === 1 ? "planWeeksOne" : "planWeeksMany", { n: plan.weeks });
+  const sessionsText = (n: number): string => t(n === 1 ? "planSessionsOne" : "planSessionsMany", { n });
+  /** `6 weeks · 4 sessions a week`. */
+  const factsText = (plan: Pick<SitePlan, "weeks" | "sessionsPerWeek">): string => t("planFacts", { length: weeksText(plan), sessions: sessionsText(plan.sessionsPerWeek) });
+
+  /** What a level adds to an exercise: `+2 semitones, +8 bpm`, or nothing for the plan as written. */
+  function climbText(offsets: Offsets): string {
+    const parts: string[] = [];
+    if (offsets.end !== 0) parts.push(t(Math.abs(offsets.end) === 1 ? "planSemitoneOne" : "planSemitoneMany", { n: signed(offsets.end) }));
+    if (offsets.tempo !== 0) parts.push(t("planBpm", { n: signed(offsets.tempo) }));
+    return parts.join(", ");
+  }
+
+  /** When the next session is, for the one that stands for it: `Today`, or the day of the next practice day. */
+  function whenText(view: ActivePlan): string {
+    if (view.status === "due") return t("planToday");
+    return view.schedule.next === null ? "" : dayText(view.schedule.next, true);
+  }
+
+  /** The sentence that says where today stands in the plan. */
+  function statusText(view: ActivePlan): string {
+    switch (view.status) {
+      case "finished":
+        return t("planStatusFinished", { plan: view.plan.title });
+      case "not-started":
+        return t("planStatusNotStarted", { date: dayText(view.choice.start) });
+      case "due":
+        return t("planStatusDue");
+      case "rest":
+        return t("planStatusRest");
+      default:
+        return view.schedule.next === null ? t("planStatusDoneNoNext") : t("planStatusDone", { day: dayText(view.schedule.next, true) });
+    }
+  }
+
+  return { dayText, weeksText, sessionsText, factsText, climbText, whenText, statusText };
+}
