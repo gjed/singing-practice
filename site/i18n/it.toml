@@ -761,6 +761,9 @@ other = "Aprire questo file e sostituire l'esercizio che stai modificando? Le tu
 [navMain]
 other = "Principale"
 
+[skipToContent]
+other = "Vai al contenuto"
+
 [navCreate]
 other = "Crea un esercizio"
 
