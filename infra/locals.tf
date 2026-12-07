@@ -35,6 +35,37 @@ locals {
     Criticality = "standard"
   }
 
+  # The API's data and its code. "storage" and "compute" are conventions components. "standard" and not "critical" for the
+  # table, although it holds the only server copy of what users sync: a critical resource needs backup or versioning and
+  # alerting, and this stack has no alarm yet. The table has point-in-time recovery and deletion protection (dynamodb.tf).
+  tags_storage = {
+    Component   = "storage"
+    Criticality = "standard"
+  }
+
+  tags_compute = {
+    Component   = "compute"
+    Criticality = "standard"
+  }
+
+  # The API Gateway front door: "edge" is the conventions component for what the internet reaches first.
+  tags_edge = {
+    Component   = "edge"
+    Criticality = "standard"
+  }
+
+  # Logs are rebuilt by running the API, and expire on their own.
+  tags_logs = {
+    Component   = "monitoring"
+    Criticality = "disposable"
+  }
+
+  # The issuer of the tokens of the user pool: the "iss" claim, which the API's JWT authorizer checks.
+  cognito_issuer = "https://cognito-idp.${local.region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
+
+  # The browser origins the API's CORS allows. The local one is dropped when its variable is null.
+  api_cors_origins = compact([var.api_site_origin, var.api_local_origin])
+
   # The managed login host. The user pool needs it as the passkey relying party id before the domain resource exists
   # (the domain needs the pool), so it is built here and not read from the domain.
   cognito_domain_host = "${var.cognito_domain_prefix}.auth.${local.region}.amazoncognito.com"
