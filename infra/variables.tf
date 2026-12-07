@@ -82,7 +82,7 @@ variable "dns_zone" {
 }
 
 variable "ses_domain" {
-  description = "Sending subdomain of the SES identity in ses.tf: the domain of the sign-in emails' From address, the one the DKIM, DMARC and MAIL FROM records are made for. A subdomain, not the root domain, so the root domain's mail reputation stays separate. Changing it creates a new identity with new DKIM tokens, so the DNS records have to be added again."
+  description = "Sending subdomain of the SES identity in ses.tf: the domain of the sign-in emails' From address, the one the DKIM, DMARC and MAIL FROM records are made for. A subdomain, not the root domain, so the root domain's mail reputation stays separate. Changing it replaces the identity, with new DKIM tokens: turn ses_sending_enabled off and apply first, then add the DNS records again."
   type        = string
   default     = "auth.pernigo.dev"
 
