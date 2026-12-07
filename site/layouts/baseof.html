@@ -26,6 +26,7 @@
   {{ if $shell }}<a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>{{ partial "nav.html" . }}{{ end }}
   <div class="sheet">
     {{ partial "strings.html" . }}
+    {{ partial "auth-config.html" . }}
     {{- /* Deferred, so it can set the controls on the settings page too; the inline script in theme-init.html has already set the theme before the first paint, so only the state of the controls follows it. */}}
     {{ with resources.Get "js/theme.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>

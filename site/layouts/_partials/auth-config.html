@@ -1,0 +1,7 @@
+{{- /* The sign-in values the build was given (`[params.auth]` in hugo.toml, docs/auth.md), for assets/js/auth.ts: written into every page, and only when both are set, so a site built without them is the page it was before. The callback and sign-out URLs are paths here; the script adds the origin of the page, so `hugo server` works at whichever address it is opened. Both are in the language of the page, and are the URLs infra/variables.tf lists (cognito_callback_urls, cognito_logout_urls). */ -}}
+{{- with site.Params.auth -}}
+  {{- if and .loginbaseurl .clientid -}}
+    {{- $config := dict "loginBaseUrl" .loginbaseurl "clientId" .clientid "lang" site.Language.Lang "callbackPath" ("auth/callback/" | relLangURL) "homePath" ("" | relLangURL) "basePath" ("" | relURL) -}}
+<script type="application/json" id="auth-config">{{ $config | jsonify | safeJS }}</script>
+  {{- end -}}
+{{- end -}}

@@ -1,0 +1,16 @@
+{{ define "main" }}
+  <div class="page">
+    <header class="player-head">
+      <h1>{{ i18n "authCallbackTitle" }}</h1>
+    </header>
+
+    <section class="pref" aria-labelledby="auth-callback-heading" data-auth-callback data-settings="{{ "settings/" | relLangURL }}">
+      <h2 id="auth-callback-heading" class="section-label">{{ i18n "authCallbackHeading" }}</h2>
+      <p class="hint" role="status" data-auth-status>{{ i18n "authCallbackWorking" }}</p>
+      <p><a class="band-link" href="{{ "settings/" | relLangURL }}" data-auth-back hidden>{{ i18n "authCallbackBackSettings" }}</a></p>
+    </section>
+  </div>
+  {{ with resources.Get "js/auth-callback.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}
