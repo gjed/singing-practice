@@ -138,7 +138,7 @@ locals {
   branding_settings = {
     categories = {
       global = {
-        colorSchemeMode = "AUTO"
+        colorSchemeMode = "DYNAMIC"
       }
     }
 
