@@ -67,6 +67,14 @@ resource "aws_cognito_user_pool" "main" {
   }
 }
 
+# The managed login (version 2, the one with branding and passkeys) on a Cognito prefix domain. No custom domain, so
+# no certificate. The domain exists before the branding and the client's sign-in pages.
+resource "aws_cognito_user_pool_domain" "main" {
+  domain                = var.cognito_domain_prefix
+  user_pool_id          = aws_cognito_user_pool.main.id
+  managed_login_version = 2
+}
+
 # The app client of the single-page site. A public client: it has no secret, because code running in a browser cannot
 # keep one. The authorization code grant with PKCE is the only flow; there is no implicit grant.
 resource "aws_cognito_user_pool_client" "site" {
@@ -108,4 +116,71 @@ resource "aws_cognito_user_pool_client" "site" {
     feature                    = "ENABLED"
     retry_grace_period_seconds = 10
   }
+}
+
+# Managed login branding for the site's client: the colours of the site (the Tangerine palette of
+# site/data/themes.yaml, light and dark) and nothing else. Cognito cannot change the text of the pages, only localise it
+# (docs/infra.md), and there is no logo or other image here: the project has none made for this, and an image is not
+# guessed. Unlisted settings keep Cognito's defaults. Colours are rrggbbaa.
+locals {
+  branding_settings = {
+    categories = {
+      global = {
+        colorSchemeMode = "AUTO"
+      }
+    }
+
+    components = {
+      pageBackground = {
+        image     = { enabled = false }
+        lightMode = { color = "f2f3f6ff" }
+        darkMode  = { color = "101115ff" }
+      }
+
+      form = {
+        lightMode = { backgroundColor = "ffffffff", borderColor = "c9ccd3ff" }
+        darkMode  = { backgroundColor = "1a1c20ff", borderColor = "3d4046ff" }
+      }
+
+      pageText = {
+        lightMode = { bodyColor = "1e212aff", descriptionColor = "595d68ff", headingColor = "1e212aff" }
+        darkMode  = { bodyColor = "edeef2ff", descriptionColor = "abaeb6ff", headingColor = "edeef2ff" }
+      }
+
+      primaryButton = {
+        lightMode = {
+          defaults = { backgroundColor = "ec9d53ff", textColor = "1e212aff" }
+          hover    = { backgroundColor = "ec9d53ff", textColor = "1e212aff" }
+          active   = { backgroundColor = "ec9d53ff", textColor = "1e212aff" }
+        }
+        darkMode = {
+          defaults = { backgroundColor = "eea563ff", textColor = "1e212aff" }
+          hover    = { backgroundColor = "eea563ff", textColor = "1e212aff" }
+          active   = { backgroundColor = "eea563ff", textColor = "1e212aff" }
+        }
+      }
+    }
+
+    componentClasses = {
+      link = {
+        lightMode = {
+          defaults = { textColor = "995600ff" }
+          hover    = { textColor = "1e212aff" }
+        }
+        darkMode = {
+          defaults = { textColor = "f5b57cff" }
+          hover    = { textColor = "edeef2ff" }
+        }
+      }
+    }
+  }
+}
+
+resource "aws_cognito_managed_login_branding" "site" {
+  user_pool_id = aws_cognito_user_pool.main.id
+  client_id    = aws_cognito_user_pool_client.site.id
+  settings     = jsonencode(local.branding_settings)
+
+  # The branding needs the domain to serve managed login version 2.
+  depends_on = [aws_cognito_user_pool_domain.main]
 }

@@ -59,6 +59,44 @@ run "passkeys_are_bound_to_the_managed_login_host_and_verify_the_user" {
 
 }
 
+run "relying_party_id_is_the_host_of_the_user_pool_domain" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool.main.web_authn_configuration[0].relying_party_id == "${aws_cognito_user_pool_domain.main.domain}.auth.eu-central-1.amazoncognito.com"
+    error_message = "the relying party id must be the host of the user pool domain"
+  }
+}
+
+run "managed_login_v2_on_a_prefix_domain" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool_domain.main.managed_login_version == 2
+    error_message = "the domain must serve managed login version 2"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool_domain.main.domain == "gjed-singing-practice" && aws_cognito_user_pool_domain.main.certificate_arn == null
+    error_message = "the domain must be the default prefix, with no certificate"
+  }
+
+  assert {
+    condition     = aws_cognito_managed_login_branding.site.client_id == aws_cognito_user_pool_client.site.id && aws_cognito_managed_login_branding.site.use_cognito_provided_values != true
+    error_message = "the branding must be custom and belong to the site client"
+  }
+
+  assert {
+    condition     = jsondecode(aws_cognito_managed_login_branding.site.settings).components.primaryButton.lightMode.defaults.backgroundColor == "ec9d53ff"
+    error_message = "the primary button must use the accent colour of the site"
+  }
+
+  assert {
+    condition     = length(aws_cognito_managed_login_branding.site.asset) == 0
+    error_message = "the branding must carry no image"
+  }
+}
+
 run "app_client_is_a_public_code_grant_client" {
   command = plan
 
@@ -274,5 +312,14 @@ run "issuer_is_the_cognito_idp_url_of_the_user_pool" {
   assert {
     condition     = output.issuer_url == "https://cognito-idp.eu-central-1.amazonaws.com/${aws_cognito_user_pool.main.id}"
     error_message = "the issuer must be the cognito-idp URL of the user pool"
+  }
+}
+
+run "managed_login_base_url_is_the_prefix_domain" {
+  command = plan
+
+  assert {
+    condition     = output.managed_login_base_url == "https://gjed-singing-practice.auth.eu-central-1.amazoncognito.com"
+    error_message = "the managed login base URL must be the prefix domain"
   }
 }
