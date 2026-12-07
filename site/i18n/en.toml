@@ -2130,3 +2130,45 @@ other = "Latest takes"
 
 [progressSongLatest]
 other = "latest: {stage}"
+
+# Sign-in with the Cognito user pool: the callback page (layouts/auth-callback.html, assets/js/auth-callback.ts). The sign-in is shown
+# only when the build has the sign-in values (docs/auth.md).
+
+[authCallbackTitle]
+other = "Signing in"
+
+[authCallbackHeading]
+other = "Sign-in"
+
+[authCallbackWorking]
+other = "Finishing the sign-in…"
+
+[authCallbackDone]
+other = "Signed in. Going back…"
+
+[authCallbackDenied]
+other = "The sign-in was cancelled. You are not signed in."
+
+[authCallbackRefused]
+other = "The sign-in did not work ({code}). You are not signed in."
+
+[authCallbackState]
+other = "This sign-in was not started in this tab, or its link has expired. You are not signed in. Start again from Settings."
+
+[authCallbackExchange]
+other = "The sign-in code was refused. A code works once, for a few minutes. You are not signed in. Start again from Settings."
+
+[authCallbackNetwork]
+other = "The sign-in service could not be reached. Check the connection and start again from Settings. You are not signed in."
+
+[authCallbackStorage]
+other = "The browser would not keep the sign-in on this device. Allow this site to store data and start again. You are not signed in."
+
+[authCallbackUnconfigured]
+other = "Sign-in is not available on this site."
+
+[authCallbackBack]
+other = "Back to the page you were on"
+
+[authCallbackBackSettings]
+other = "Back to Settings"

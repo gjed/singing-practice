@@ -29,6 +29,17 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
   locale = "en"
   weight = 2
 
+# Sign-in with the Cognito user pool (docs/auth.md). Both are empty until the stack of infra/ is applied; while they
+# are, the site has no sign-in at all. Copy them from `tofu -chdir=infra output`: `loginBaseUrl` is managed_login_base_url
+# and `clientId` is app_client_id. Neither is secret, so they are committed here and the release build reads them from this file.
+[params.auth]
+  loginBaseUrl = ""
+  clientId = ""
+
+# The base URL of the API, for the pages that call it. Nothing reads it yet.
+[params.api]
+  baseUrl = ""
+
 [minify.tdewolff.html]
   keepQuotes = true
   keepWhitespace = true

@@ -2126,3 +2126,44 @@ other = "Ultime registrazioni"
 
 [progressSongLatest]
 other = "ultima: {stage}"
+
+# L'accesso con lo user pool Cognito: la pagina di ritorno. Come in en.toml.
+
+[authCallbackTitle]
+other = "Accesso in corso"
+
+[authCallbackHeading]
+other = "Accesso"
+
+[authCallbackWorking]
+other = "Completo l'accesso…"
+
+[authCallbackDone]
+other = "Accesso effettuato. Torno indietro…"
+
+[authCallbackDenied]
+other = "L'accesso è stato annullato. Non hai effettuato l'accesso."
+
+[authCallbackRefused]
+other = "L'accesso non è andato a buon fine ({code}). Non hai effettuato l'accesso."
+
+[authCallbackState]
+other = "Questo accesso non è stato avviato in questa scheda, oppure il suo link è scaduto. Non hai effettuato l'accesso. Ricomincia dalle Impostazioni."
+
+[authCallbackExchange]
+other = "Il codice di accesso è stato rifiutato. Un codice vale una volta sola, per pochi minuti. Non hai effettuato l'accesso. Ricomincia dalle Impostazioni."
+
+[authCallbackNetwork]
+other = "Il servizio di accesso non è raggiungibile. Controlla la connessione e ricomincia dalle Impostazioni. Non hai effettuato l'accesso."
+
+[authCallbackStorage]
+other = "Il browser non ha conservato l'accesso su questo dispositivo. Consenti al sito di memorizzare dati e ricomincia. Non hai effettuato l'accesso."
+
+[authCallbackUnconfigured]
+other = "L'accesso non è disponibile su questo sito."
+
+[authCallbackBack]
+other = "Torna alla pagina in cui eri"
+
+[authCallbackBackSettings]
+other = "Torna alle Impostazioni"
