@@ -160,28 +160,129 @@ sign-in. If a custom domain (for example `auth.<your domain>`) is added later, m
 party id, and every passkey registered on the prefix host stops working, so users register again. Changing
 `cognito_domain_prefix` does the same. Settle the domain before the site has users, or accept that they re-register.
 
-## Switching the emails to SES
+## Sending sign-in emails from pernigo.dev
 
 By default Cognito sends the pool's emails, from its own address, with a cap of 50 emails a day for the whole account in
-the region (the quota resets at 09:00 UTC), and a user sees Cognito's address as the sender. Cognito's documentation
-also says that sending the one-time code of the email sign-in needs Amazon SES. So until SES is set, sign-up (with its
-verification code), password sign-in and passkeys are what to expect to work, and the email-code sign-in is expected not to.
+the region (the quota resets at 09:00 UTC), and a user sees Cognito's address as the sender. Cognito's documentation also
+says that sending the one-time code of the email sign-in needs Amazon SES. So until the emails go through SES, sign-up
+(with its verification code), password sign-in and passkeys are what to expect to work, and the email-code sign-in is
+expected not to.
 
-This stack creates no SES resource and names no sender domain. The SES identity follows in
-[#206](https://github.com/gjed/singing-practice/issues/206): the email-code sign-in becomes effective once that identity
-exists and the two variables are set. The switch for the pool is one pair of variables:
+The stack creates an SES identity for `auth.pernigo.dev` (the variable `ses_domain`) with Easy DKIM and the MAIL FROM
+domain `bounce.auth.pernigo.dev`, in eu-central-1: Cognito accepts an SES identity in the pool's own Region, and Cognito
+recommends it. It needs no sending authorization policy, because that is only for the default sender with a custom From
+address and for identities in another Region: with `DEVELOPER` sending Cognito uses a service-linked role that it
+creates itself.
 
-1. Create and verify the SES identity, in eu-central-1, us-east-1, us-west-2 or eu-west-1, and move the account out of the
-   SES sandbox. The first apply that sets `DEVELOPER` sending makes Cognito create a service-linked role, so the
-   operator needs `iam:CreateServiceLinkedRole` for it.
+The stack creates **no DNS records**. The DNS of `pernigo.dev` is at Hetzner, the stack has no Hetzner provider and no
+Hetzner token, and records that change once do not earn a provider and a credential. The apply outputs the exact records
+and you add them by hand, once. Moving them into the stack later is possible: Hetzner's DNS zones are managed by the
+`hcloud_zone_rrset` resource of the `hetznercloud/hcloud` provider, which needs a Hetzner Cloud API token. That is not
+part of this change.
 
-1. Set both variables, for example in an ignored `infra/*.auto.tfvars` or `TF_VAR_...`:
+The pool does not switch to SES by itself. A pool pointed at an identity that is not verified cannot send its sign-up
+emails, so the flag `ses_sending_enabled` is `false` by default. The first apply creates the identity and leaves the pool
+on the Cognito default sender. You set the flag after SES verified the identity. If you set it too early, the plan fails
+with a message saying that the identity is not verified.
 
-   ```hcl
-   ses_source_arn = "arn:aws:ses:eu-central-1:<account id>:identity/<identity>"
-   ses_from_email = "Singing Practice <no-reply@<the sender domain>>"
+Follow the steps in this order.
+
+1. **Apply with the flag off.** Plan, and read it: it adds `aws_sesv2_email_identity.sender` and
+   `aws_sesv2_email_identity_mail_from_attributes.sender`, and changes nothing else (the user pool stays as it is).
+   Apply that plan and plan again: it must show no changes.
+
+1. **Read the DNS records.**
+
+   ```sh
+   tofu -chdir=infra output dns_records
    ```
 
-   One without the other fails the plan. Both set moves the pool to `DEVELOPER` sending.
+   There are six records: three CNAME records for DKIM (their names carry SES's random tokens, so they differ per
+   identity), an MX and a TXT (SPF) record for the MAIL FROM domain, and a TXT record for DMARC. Names and targets end in
+   a dot, TXT values are in quotes, and the MX record has a priority. None is secret.
 
-1. Plan, read it (only the user pool changes), apply, plan again.
+   | Type  | Name                                   | Value                                         |
+   | ----- | -------------------------------------- | --------------------------------------------- |
+   | CNAME | `<token>._domainkey.auth.pernigo.dev.` | `<token>.dkim.amazonses.com.` (three of them) |
+   | MX    | `bounce.auth.pernigo.dev.`             | `feedback-smtp.eu-central-1.amazonses.com.`   |
+   | TXT   | `bounce.auth.pernigo.dev.`             | `"v=spf1 include:amazonses.com ~all"`         |
+   | TXT   | `_dmarc.auth.pernigo.dev.`             | `"v=DMARC1; p=none"`                          |
+
+   The MX record has priority 10.
+
+1. **Add them at Hetzner.** In the [Hetzner Console](https://console.hetzner.com), open the project that holds the zone,
+   choose DNS in the left menu, open the zone `pernigo.dev`, choose the record type and fill the form. The fields are
+   Type, Name, Value and TTL (the MX form also asks for a priority). Copy name and value from the output exactly:
+
+   - A name that ends in a dot is used as it is. One without a dot gets the zone appended
+     (`www` becomes `www.pernigo.dev`), which is why the output has the dots.
+   - A CNAME and an MX value end in a dot for the same reason.
+   - A TXT value is entered in quotes.
+   - TTL: 3600 seconds. Hetzner accepts 60 seconds at least. A low value only matters while you are still correcting
+     a record.
+
+   The zone must be delegated to Hetzner's name servers, or the records have no effect (Hetzner deletes a zone that is
+   not delegated after 28 days). Do not put any other record on `bounce.auth.pernigo.dev`: SES needs exactly one MX
+   record there, and a CNAME cannot share a name with another record.
+
+1. **Wait until SES verifies the identity.** DNS changes at Hetzner are visible within minutes, and SES checks for the
+   records itself. In the SES console of eu-central-1, open Configuration, then Identities, then `auth.pernigo.dev`:
+   the status must be Verified, and DKIM Successful. From the shell, with the session credentials of "Credentials":
+
+   ```sh
+   aws sesv2 get-email-identity --region eu-central-1 --email-identity auth.pernigo.dev \
+     --query '{sending: VerifiedForSendingStatus, dkim: DkimAttributes.Status, mailFrom: MailFromAttributes.MailFromDomainStatus}'
+   ```
+
+   `sending` must be `true` and `dkim` `SUCCESS`. SES keeps looking for the DNS records for up to 72 hours. `mailFrom`
+   may stay `PENDING` longer: the sign-in emails go out meanwhile, with SES's own MAIL FROM domain (the stack's
+   `behavior_on_mx_failure` is `USE_DEFAULT_VALUE`, so a missing MX record never rejects an email), and DMARC passes on
+   DKIM alone.
+
+1. **Request SES production access.** A new account starts in the SES sandbox, for each Region on its own. In the
+   sandbox SES sends only to verified addresses and domains, at most 200 messages a day and one a second, so most
+   sign-ups would fail. Production access is a form, not an OpenTofu resource. In the SES console of eu-central-1,
+   choose Account dashboard, then View Get set up page, then Request production access. The form asks for:
+
+   - Mail type: Transactional (one-to-one messages triggered by a user action).
+   - Website URL: the site, `https://gjed.github.io/singing-practice/`.
+   - Additional contacts: up to four addresses that receive messages about the account.
+   - Preferred contact language: English or Japanese.
+   - An acknowledgement that you only send to people who asked for it and handle bounces and complaints.
+
+   AWS answers within 96 hours, and may ask for more information. Do not go on until the account shows production
+   access.
+
+1. **Set the flag, apply.** Put `ses_sending_enabled = true` in an ignored `infra/*.auto.tfvars`, or export
+   `TF_VAR_ses_sending_enabled=true`. Plan, and read it: only the user pool changes, in `email_configuration`, which
+   moves to `DEVELOPER` sending from `Singing Practice <noreply@auth.pernigo.dev>`. The first time, Cognito creates a
+   service-linked role, so the operator needs `iam:CreateServiceLinkedRole`. Apply, then plan again: no changes.
+
+1. **Check a real sign-up.** Sign up through managed login (the site's sign-in page, or
+   `managed_login_base_url` with the authorize URL) with an address you can read that is not verified in SES, which
+   also proves that the account is out of the sandbox. Check that the message arrives, that the sender is
+   `Singing Practice <noreply@auth.pernigo.dev>`, and that it is not in the spam folder. In the message source, the
+   authentication results must show DKIM, SPF and DMARC passing.
+
+Until production access is granted, **leave the flag off for public use**: with it on, a sign-up from an address that
+is not verified in SES fails to get its code. While the flag is off, the default sender's cap of 50 emails a day for the
+whole account applies, and the email-code sign-in does not work.
+
+An SES identity that the stack does not manage still works: leave the flag off and set `ses_source_arn` and
+`ses_from_email` together (the plan fails if only one is set, or if the flag is on as well). The identity must be in
+eu-central-1, us-east-1, us-west-2 or eu-west-1, and the account out of the sandbox.
+
+### Why it is built like this
+
+- **A sending subdomain, not `pernigo.dev`.** The mail of the root domain keeps its own reputation, and a problem with
+  sign-in mail (a burst of sign-ups to bad addresses, a spam complaint) cannot lower it. No mailbox exists on the
+  subdomain, and replies to `noreply@` go nowhere.
+- **A custom MAIL FROM domain.** DMARC passes through the aligned DKIM signature alone, so it is not required. It costs two
+  extra records, and it gives an aligned SPF as a second way to pass DMARC and keeps bounces on the domain. If the MX
+  record is missing, SES falls back to its own MAIL FROM domain and the mail still goes out.
+- **DMARC `p=none`.** The record exists, so that receivers see a policy, and asks for nothing yet. The subdomain carries
+  only these emails, so `quarantine` or `reject` would be safe, after reports have shown that only SES sends from it:
+  set `ses_dmarc_report_email`, apply (the output then carries `rua`), edit the TXT record at Hetzner, read the
+  aggregate reports for a while, then change `p=none` to `p=quarantine` at Hetzner (the output keeps showing `p=none`).
+- **The records are outputs and not resources**, because of the DNS host (above).
+- **A new `ses_domain` is a new identity**, with new DKIM tokens. Add the records again, and delete the old ones.
