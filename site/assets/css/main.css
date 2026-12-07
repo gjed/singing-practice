@@ -731,7 +731,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .back {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: 44px;
   color: var(--ink2);
   font-size: 14px;
   font-weight: 600;
@@ -1131,11 +1131,17 @@ output { font-size: 14px; font-weight: 600; }
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 
-.field-check label { color: var(--ink); font-size: 15px; }
+/* The label is the target of its checkbox, so it fills the 44px row. */
+.field-check label { display: flex; flex: 1; align-items: center; align-self: stretch; color: var(--ink); font-size: 15px; }
+
+/* The 44px target of the rest of the settings: the chips, the link beside the title, the slider and the folds. */
+.practice .chip, .settings .chip, .ed-settings .chip { min-height: 44px; }
+.legend-row .link-button { min-height: 44px; padding: 0 4px; }
+.field-tempo input[type="range"] { min-height: 44px; }
+
 .params { display: grid; gap: 12px; }
 
 /* The note picker is a spinbutton input between two step buttons, drawn as one control. */
@@ -1227,7 +1233,7 @@ output { font-size: 14px; font-weight: 600; }
 .piano-white:focus-visible { outline-offset: -4px; }
 .piano-black:focus-visible { outline: 2px solid var(--surface); outline-offset: -3px; }
 .more { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); }
-.more summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.more summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; }
 .more-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .settings-links { font-size: 14px; }
 
@@ -1237,7 +1243,7 @@ output { font-size: 14px; font-weight: 600; }
 .add-routine .hint:empty { display: none; }
 .add-routine .back, .edit-routine .back { min-height: 44px; }
 .fold { padding-top: 12px; border-top: 1px solid var(--line); }
-.fold summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.fold summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; }
 .fold ul { margin: 8px 0; padding-left: 18px; font-size: 14px; }
 .fold p { color: var(--ink2); font-size: 14px; line-height: 1.45; }
 
