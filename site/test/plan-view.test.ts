@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinRecord, Rating } from "../assets/js/checkin";
-import { chartOf, sessionMinutes, viewOf, weekRows } from "../assets/js/plan-view";
+import { chartOf, newRunStart, sessionMinutes, viewOf, weekRows } from "../assets/js/plan-view";
 import type { ActivePlan, NoPlan } from "../assets/js/plan-view";
 import { planPlayed, schedule } from "../assets/js/schedule";
 import type { Choice, SitePlan, Weekday } from "../assets/js/schedule";
@@ -182,7 +182,7 @@ describe("a finished plan", () => {
 
 describe("the chart", () => {
   it("has a bar a week, the tallest at the highest level and none shorter than the floor", () => {
-    const chart = chartOf(schedule(climbing, choice(), [], local(12, 7)));
+    const chart = chartOf(schedule(climbing, choice(), [], local(12, 7)), climbing);
     expect(chart.map((week) => week.week)).toEqual([1, 2, 3]);
     expect(chart.map((week) => [week.end, week.tempo])).toEqual([
       [0, 0],
@@ -195,14 +195,45 @@ describe("the chart", () => {
   });
 
   it("is empty for a plan whose sessions do not get harder", () => {
-    expect(chartOf(schedule(habit, { plan: habit.id, start: "2026-12-07", days: [1] }, [], local(12, 7)))).toEqual([]);
+    expect(chartOf(schedule(habit, { plan: habit.id, start: "2026-12-07", days: [1] }, [], local(12, 7)), habit)).toEqual([]);
   });
 
   it("marks the current week of an ongoing plan that climbs, and has no future weeks", () => {
     const { weeks, ...ongoing } = climbing;
     expect(weeks).toBe(3);
-    const chart = chartOf(schedule(ongoing, choice(), [sung(7), sung(9)], local(12, 11)));
+    const chart = chartOf(schedule(ongoing, choice(), [sung(7), sung(9)], local(12, 11)), ongoing);
     expect(chart.map((week) => week.state)).toEqual(["done", "current"]);
+  });
+
+  it("draws the first week of an ongoing plan that climbs, at level 0, instead of calling it flat", () => {
+    const { weeks, ...ongoing } = climbing;
+    expect(weeks).toBe(3);
+    const chart = chartOf(schedule(ongoing, choice(), [], local(12, 7)), ongoing);
+    expect(chart).toHaveLength(1);
+    expect(chart[0]).toMatchObject({ week: 1, level: 0, state: "current" });
+    expect(chart[0]?.height).toBeGreaterThan(0);
+  });
+});
+
+describe("newRunStart", () => {
+  it("is today when the plan was not sung today", () => {
+    expect(newRunStart("range-builder", [], local(12, 7))).toBe("2026-12-07");
+    expect(newRunStart("range-builder", [sung(4)], local(12, 7))).toBe("2026-12-07");
+  });
+
+  it("is tomorrow when a session of the plan was sung today, so it is not the first session of the new run", () => {
+    expect(newRunStart("range-builder", [sung(7)], local(12, 7, 20))).toBe("2026-12-08");
+    expect(newRunStart("range-builder", [sung(1)], local(12, 1))).toBe("2026-12-02");
+  });
+
+  it("is today when only another plan was sung today, and counts the singer's own day, not the UTC one", () => {
+    expect(newRunStart("agility-starter", [sung(7)], local(12, 7, 20))).toBe("2026-12-07");
+    expect(newRunStart("range-builder", [{ ...sung(7), at: local(12, 7, 0).toISOString() }], local(12, 7, 23))).toBe("2026-12-08");
+  });
+
+  it("makes the session just sung count for nothing in the new run", () => {
+    const start = newRunStart("range-builder", [sung(7)], local(12, 7, 20));
+    expect(schedule(climbing, choice([1, 2, 3, 4, 5, 6, 0], start), [sung(7)], local(12, 8, 9))).toMatchObject({ sessionsDone: 0, doneToday: false, due: true });
   });
 });
 

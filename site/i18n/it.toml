@@ -1078,7 +1078,7 @@ other = "Il piano inizia il {date}."
 other = "Scegli un piano"
 
 [planPickBody]
-other = "Un piano ti dà una sessione da cantare nei giorni che scegli e la rende un po' più impegnativa ogni settimana. Scegline uno e parte da oggi; i giorni e la data di inizio li puoi cambiare dopo."
+other = "Un piano ti dà una sessione da cantare nei giorni che scegli e la rende un po' più impegnativa ogni settimana. Scegline uno per iniziare; i giorni e la data di inizio li puoi cambiare dopo."
 
 [planNone]
 other = "La libreria non ha ancora nessun piano."
@@ -1102,10 +1102,10 @@ other = "Rifallo"
 other = "Rifai {plan}"
 
 [planSwitchConfirm]
-other = "Passare a {plan}? Parte da oggi, e le sessioni di {current} restano nella tua cronologia."
+other = "Passare a {plan}? Le sessioni di {current} restano nella tua cronologia."
 
 [planSwitched]
-other = "Ora segui {plan}. Parte da oggi."
+other = "Ora segui {plan}."
 
 [planSaveFailed]
 other = "Non è stato possibile salvare la modifica su questo dispositivo."

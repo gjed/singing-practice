@@ -58,7 +58,8 @@ language.
   come are grey. The bars are hidden from assistive technology; the list has a
   label and each week a sentence ("Week 2: +1 semitone, +4 bpm (this week)"). A
   line under it says which ratings move the level up and which repeat a session. A
-  plan whose sessions never get harder has no chart and says so.
+  plan none of whose items has a `progress` never gets harder, so it has no chart
+  and says so.
 - **The week.** One row for each session of the current week: those done, the next
   one with its items, its length and what the level adds, and those to come.
   Start is on the next session's row and plays it in the player at
@@ -74,9 +75,11 @@ language.
 - **Change schedule** opens a start date field. Sessions from before that day do
   not count toward the plan.
 - **Other plans.** A button to switch to each plan. It asks first and starts the new
-  plan today, so a plan's sessions count from there; the check-ins of the old plan
-  stay in the history, and the Progress page still shows them. A finished plan
-  offers every plan, itself included, to do again.
+  plan today, or tomorrow when a session of that plan was already sung today, so a
+  plan's sessions count from there and the session just sung is never the first of
+  the new run; the check-ins of the old plan stay in the history, and the Progress
+  page still shows them. A finished plan
+  offers every plan to switch to, and its own as "Do it again".
 - **A browser that cannot read the check-ins** (no IndexedDB, or a private window
   that refuses it) gets a message and nothing else, because the page could not tell
   which session is next.

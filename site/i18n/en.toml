@@ -1082,7 +1082,7 @@ other = "The plan starts on {date}."
 other = "Pick a plan"
 
 [planPickBody]
-other = "A plan gives you a session to sing on the days you choose, and makes it a little harder each week. Pick one and it starts today; you can change the days and the start date afterwards."
+other = "A plan gives you a session to sing on the days you choose, and makes it a little harder each week. Pick one to start it; you can change the days and the start date afterwards."
 
 [planNone]
 other = "The library has no plans yet."
@@ -1106,10 +1106,10 @@ other = "Do it again"
 other = "Do {plan} again"
 
 [planSwitchConfirm]
-other = "Switch to {plan}? It starts today, and your sessions of {current} stay in your history."
+other = "Switch to {plan}? Your sessions of {current} stay in your history."
 
 [planSwitched]
-other = "Now following {plan}. It starts today."
+other = "Now following {plan}."
 
 [planSaveFailed]
 other = "The change could not be saved on this device."
