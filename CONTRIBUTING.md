@@ -34,7 +34,11 @@ other way round (see `docs/languages.md`).
 colours and every accent palette, light and dark, at the WCAG ratios. Text needs
 4.5:1: `ink` and `ink2` on the ground and the surfaces, `accent-ink` (always
 dark ink, never white) on the accent fill, and `accent-strong` on the ground,
-the surfaces and the tint, because it also colours links. A category's `stroke`
+the surfaces and the tint, because it also colours links. `ink` and `ink2` also
+need 4.5:1 on `line`, the track of a segmented control, and `ink2` on the accent
+tint, where a chip puts its count. `ink2` is the border of a text field and of the
+selected segment, so its 4.5:1 as text on the ground, the surfaces and the track
+covers the 3:1 a boundary needs. A category's `stroke`
 needs 3:1 on its `tint`. The pairs are one table in `cli/contrast.ts`, so a new
 palette needs no code change. A finding is `file:line:column: message` at the
 token to change. A category folder under `exercises/` also needs its colours

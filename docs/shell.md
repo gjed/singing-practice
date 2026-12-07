@@ -3,7 +3,8 @@
 Every page sits in the shell: a sidebar from 900px up and a tab bar below it.
 Both come from `site/layouts/_partials/nav.html` and are in the page before
 `<main>`, so the Tab order is the navigation and then the content. The
-stylesheet shows one of them.
+stylesheet shows one of them. The first Tab stop of every page with the shell is a
+"Skip to the content" link, seen only while it has focus, that jumps to `<main>`.
 
 ## Items
 
@@ -14,9 +15,9 @@ page adds an entry; the order is the artboards': Today, Library, Plan, Progress,
 Studio, and those are the items. The sidebar also has "Create an
 exercise", the My range card and the language, colour mode and settings buttons,
 and ends with "made by gjed". The tab bar shows the items, Create and Settings: seven
-in all. The English labels fit at 360px; the Italian "Impostazioni" is cut with an
-ellipsis at 360px and 390px. The bar has no My range item, because an eighth item cut
-more labels. On a phone the page is reached from the range card on Today, from the
+in all. The columns are as wide as their labels and share what is left, so no label is
+cut, not even the Italian "Impostazioni" at 320px; from 380px up every item is at least
+44px wide. The bar has no My range item, because an eighth item cut more labels. On a phone the page is reached from the range card on Today, from the
 library's intro band and from the Settings page; while the singer is on My range no
 tab is marked current, as the page is outside the bar.
 
@@ -32,6 +33,31 @@ A page with `shell: false` in its front matter has neither the sidebar nor the
 tab bar, and the body has no `has-shell` class. The footer stays, because it
 carries the piano credit. The session player uses this for its focus mode: every
 exercise page sets it (`site/content/_content.gotmpl`).
+
+## Focus, announcements and targets
+
+The pages where a singer browses follow the same rules, checked at 390px and 1280px, in
+both languages and in every palette and mode:
+
+- Every control is at least 44px by 44px, measured at 390px. The exceptions are a link inside
+  a sentence, a tile's title link (its `::after` stretches over the whole tile, so the tile is the
+  target), the black keys of the My range piano (30px wide, laid over the white keys; every note
+  can also be set in the note pickers below) and the tab bar's items under 380px.
+- The boundary of a text field is `ink2`, and so is the border of the selected segment of a
+  segmented control (the library tabs, the period switch, language and colour mode), so a field and
+  the selected segment reach 3:1 and the state is not the fill alone. A bar of the plan's climb,
+  the band of the range and a day ring have the same kind of border.
+- Under `forced-colors` the fills of the bars, bands, dots and segments, the current item of both
+  navs and the pressed buttons are given system colours, since that mode drops a fill.
+- A message is announced once. The library's result count is written only when it changes, so
+  starring a tile or pressing "Fits my range" with the same result says nothing; the saved or
+  cleared range is said by the form's status alone; the result of a restore is shown again by the
+  page that loads after the reload.
+- Escape closes a library dropdown and the plan's schedule and puts the focus back on the button
+  that opened it. Clearing the range on My range moves the focus to the lowest note, since the
+  Clear button turns off. Choosing a plan moves it to the plan's title.
+- The tab bar is fixed over the bottom of the page, so a page with the shell leaves room for it
+  when the browser scrolls a focused control into view.
 
 ## Plan
 
@@ -539,7 +565,9 @@ restores a file without check-ins, and refuses one that has them. A language or 
 this build does not ship is left out and the rest is restored. A file that is not
 JSON, is not a backup of this site, comes from a newer version, has a name no
 store has or has a value its store refuses is refused with a message and
-nothing changes.
+nothing changes. The reload that follows a restore would lose the "restored" message, so
+the page sets a flag in `sessionStorage` first and the page that loads shows the message and
+clears the flag.
 
 A backup is never made without a history it could not read: if IndexedDB cannot be
 read, the backup carries the list an older version left in `localStorage`, and with
