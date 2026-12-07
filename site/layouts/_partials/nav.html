@@ -1,6 +1,6 @@
-{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is the library); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". The Create item, the range card and the settings button belong to pages the shell always has. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
+{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". The Create item, the range card and the settings button belong to pages the shell always has. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
 {{- $current := .Params.nav -}}
-{{- if .IsHome }}{{ $current = "library" }}{{ end -}}
+{{- if .IsHome }}{{ $current = "today" }}{{ end -}}
 {{- $marked := dict -}}
 {{- with $current }}{{ $marked = dict . (cond $.Params.navDeep "true" "page") }}{{ end -}}
 {{- $other := "" -}}

@@ -1,16 +1,15 @@
 # The items of the sidebar and the tab bar, in order (layouts/_partials/nav.html). A phase that adds a page adds an
-# entry here and nothing else: the artboards' Today takes its icon from the commented lines below. The order is the
-# artboards': Today, Library, Plan, Progress, Studio.
+# entry here and nothing else. The order is the artboards': Today, Library, Plan, Progress, Studio.
 #
 #   id       what a page names in its `nav` front matter to mark this item as its own
 #   titleKey the key of the label in site/i18n/<lang>.toml
-#   path     the page under the language root; empty is the home page
+#   path     the page under the language root; empty is the home page, which is Today
 #   icon     the `d` of one 24 x 24 stroked path
 #
-# - id: today
-#   titleKey: today
-#   path: ""
-#   icon: M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z
+- id: today
+  titleKey: today
+  path: ""
+  icon: M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z
 - id: library
   titleKey: library
   path: library/
