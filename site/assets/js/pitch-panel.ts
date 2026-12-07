@@ -175,8 +175,9 @@ export function startPitchCheck(root: HTMLElement): PitchCheck {
       paint(target === "glide" ? t("pitchGlide") : target === undefined ? "\u2014" : t("pitchSing"), target === undefined ? "none" : "quiet");
       return;
     }
-    const state = tuneState(following.cents, TOLERANCE_CENTS);
+    // The state is worked out from the whole cents shown, so a number the page calls in tune is never labelled sharp or flat.
     const whole = Math.round(following.cents);
+    const state = tuneState(whole, TOLERANCE_CENTS);
     paint(t("pitchShow", { cents: signed(following.cents), state: t(STATE_KEY[state]) }), state, (Math.max(-SCALE_CENTS, Math.min(SCALE_CENTS, following.cents)) + SCALE_CENTS) / (2 * SCALE_CENTS));
     if (shouldAnnounce(announced, state, at)) {
       announced = { state, at };
