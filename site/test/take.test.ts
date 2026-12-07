@@ -1,9 +1,14 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
-import { OBJECT_STORES, add, get } from "../assets/js/db";
+import { DB_NAME, OBJECT_STORES, add, get } from "../assets/js/db";
 import { MAX_SHIFT } from "../assets/js/latency";
 import {
+  DEFAULT_STAGE,
+  MAX_SECTION,
+  STAGES,
   addTake,
+  canonical,
+  cleanSection,
   countByTrack,
   deleteTake,
   deleteTakesOf,
@@ -16,6 +21,9 @@ import {
   nextName,
   pickRecorderType,
   renameTake,
+  setSection,
+  setStage,
+  stageOf,
 } from "../assets/js/take";
 import type { TakeRecord } from "../assets/js/take";
 import { MAX_DURATION, MAX_TITLE } from "../assets/js/track";
@@ -38,6 +46,37 @@ describe("isTake", () => {
     expect(isTake(record({ shift: 0 }))).toBe(true);
     expect(isTake(record({ type: "" }))).toBe(true);
     expect(isTake(record({ shift: MAX_SHIFT, duration: MAX_DURATION }))).toBe(true);
+  });
+
+  it("accepts a stage and a section, and a record with neither", () => {
+    for (const stage of STAGES) expect(isTake(record({ stage })), stage).toBe(true);
+    expect(isTake(record({ section: "Chorus" }))).toBe(true);
+    expect(isTake(record({ stage: "memorised", section: "x".repeat(MAX_SECTION) }))).toBe(true);
+    expect(isTake(record())).toBe(true);
+  });
+
+  it("refuses a stage that is not in the list and a section that is empty, too long or not text", () => {
+    for (const over of [
+      { stage: "nearly" },
+      { stage: "" },
+      { stage: "Learning" },
+      { stage: 1 },
+      { stage: null },
+      { stage: undefined },
+      { section: "" },
+      { section: "x".repeat(MAX_SECTION + 1) },
+      { section: 3 },
+      { section: null },
+    ]) {
+      expect(isTake({ ...record(), ...over }), JSON.stringify(over)).toBe(false);
+    }
+  });
+
+  it("stays strict about every other field, with the new ones present", () => {
+    expect(isTake({ ...record({ stage: "memorised" }), extra: 1 })).toBe(false);
+    expect(isTake({ ...record({ section: "Verse" }), kind: "song" })).toBe(false);
+    const { shift: _shift, ...lacking } = record({ stage: "memorised", section: "Verse" });
+    expect(isTake(lacking)).toBe(false);
   });
 
   it("refuses what is not a record or has no audio", () => {
@@ -87,12 +126,43 @@ describe("newTake", () => {
     expect(made?.blob.size).toBe(5);
   });
 
+  it("is in the learning stage, which no field says, and carries the section it is given, tidied", () => {
+    const now = new Date(AT);
+    const plain = newTake(audio, { track: 1, name: "a", duration: 1, shift: 0 }, now);
+    expect(plain).not.toHaveProperty("stage");
+    expect(plain).not.toHaveProperty("section");
+    expect(plain && stageOf(plain)).toBe(DEFAULT_STAGE);
+    expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, section: "  Verse   2 " }, now)).toMatchObject({ section: "Verse 2" });
+    expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, section: "   " }, now)).not.toHaveProperty("section");
+  });
+
   it("refuses a take with no audio, no name, no length or a shift that is not a latency", () => {
     const now = new Date(AT);
     expect(newTake({ blob: new Blob([]), type: "audio/mp4" }, { track: 1, name: "a", duration: 1, shift: 0 }, now)).toBeUndefined();
     expect(newTake(audio, { track: 1, name: "  ", duration: 1, shift: 0 }, now)).toBeUndefined();
     expect(newTake(audio, { track: 1, name: "a", duration: 0, shift: 0 }, now)).toBeUndefined();
     expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 5 }, now)).toBeUndefined();
+  });
+});
+
+describe("stages", () => {
+  it("are a fixed list in the order a singer goes through them, and a take with none is learning", () => {
+    expect(STAGES).toEqual(["learning", "getting-there", "memorised"]);
+    expect(DEFAULT_STAGE).toBe("learning");
+    expect(stageOf({})).toBe("learning");
+    expect(stageOf({ stage: "memorised" })).toBe("memorised");
+  });
+
+  it("are stored without the field for learning", () => {
+    expect(canonical(record({ stage: "learning" }))).not.toHaveProperty("stage");
+    expect(canonical(record({ stage: "getting-there" }))).toHaveProperty("stage", "getting-there");
+    expect(canonical(record())).not.toHaveProperty("stage");
+  });
+
+  it("tidy a section, cut a long one, and read nothing as none", () => {
+    expect(cleanSection("  Pre   chorus ")).toBe("Pre chorus");
+    expect(cleanSection("   ")).toBeUndefined();
+    expect(cleanSection("s".repeat(100))).toHaveLength(MAX_SECTION);
   });
 });
 
@@ -155,8 +225,8 @@ describe("the takes on the device", () => {
     const second = await addTake(record({ name: "Take 2", track: 2, shift: 0.1 }), idb);
     expect(first.id).not.toEqual(second.id);
     expect(await listTakes(idb)).toEqual([
-      { id: first.id, track: 1, name: "Take 1", recordedAt: AT, duration: 62.4, shift: 0.045, size: 5, type: "audio/webm;codecs=opus" },
-      { id: second.id, track: 2, name: "Take 2", recordedAt: AT, duration: 62.4, shift: 0.1, size: 5, type: "audio/webm;codecs=opus" },
+      { id: first.id, track: 1, name: "Take 1", recordedAt: AT, duration: 62.4, shift: 0.045, stage: "learning", size: 5, type: "audio/webm;codecs=opus" },
+      { id: second.id, track: 2, name: "Take 2", recordedAt: AT, duration: 62.4, shift: 0.1, stage: "learning", size: 5, type: "audio/webm;codecs=opus" },
     ]);
     expect(Object.keys((await listTakes(idb))[0] ?? {})).not.toContain("blob");
     expect(await listTakes(new IDBFactory())).toEqual([]);
@@ -220,6 +290,78 @@ describe("the takes on the device", () => {
     expect(await deleteTakesOf(1, idb)).toBe(0);
   });
 
+  it("read a take of the old shape, with no stage, as learning, and keep it as it was stored", async () => {
+    // A device that has the takes of #178 and nothing newer: version 3 of the database, with the three stores and no step to run.
+    const idb = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const open = idb.open(DB_NAME, 3);
+      open.onupgradeneeded = () => {
+        for (const store of [OBJECT_STORES.checkins, OBJECT_STORES.tracks, OBJECT_STORES.takes]) open.result.createObjectStore(store, { autoIncrement: true });
+      };
+      open.onsuccess = () => {
+        const put = open.result.transaction(OBJECT_STORES.takes, "readwrite");
+        put.objectStore(OBJECT_STORES.takes).add(record({ name: "Old take" }));
+        put.oncomplete = () => {
+          open.result.close();
+          resolve();
+        };
+        put.onerror = () => reject(put.error);
+      };
+      open.onerror = () => reject(open.error);
+    });
+    const [old] = await listTakes(idb);
+    expect(old).toMatchObject({ name: "Old take", stage: "learning" });
+    expect(old).not.toHaveProperty("section");
+    expect(await loadTake(old?.id ?? 0, idb).then((loaded) => loaded?.blob.text())).toBe("voice");
+    expect(Object.keys((await get<Record<string, unknown>>(OBJECT_STORES.takes, old?.id ?? 0, idb)) ?? {})).not.toContain("stage");
+  });
+
+  it("change the stage of one take and keep its audio, name and the others", async () => {
+    const idb = new IDBFactory();
+    const a = await addTake(record({ name: "a", section: "Verse" }), idb);
+    const b = await addTake(record({ name: "b" }), idb);
+    expect(await setStage(a.id, "memorised", idb)).toBe(true);
+    expect((await listTakes(idb)).map((take) => take.stage)).toEqual(["memorised", "learning"]);
+    expect((await listTakes(idb))[0]).toMatchObject({ name: "a", section: "Verse", shift: 0.045 });
+    expect(await loadTake(a.id, idb).then((loaded) => loaded?.blob.text())).toBe("voice");
+    expect(isTake(await get(OBJECT_STORES.takes, a.id, idb))).toBe(true);
+
+    expect(await setStage(a.id, "learning", idb)).toBe(true);
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.takes, a.id, idb)).not.toHaveProperty("stage");
+    expect((await listTakes(idb))[0]?.stage).toBe("learning");
+    expect((await listTakes(idb))[1]).toMatchObject({ id: b.id, stage: "learning" });
+  });
+
+  it("refuse a stage that is not in the list, and do not bring back a take that was deleted meanwhile", async () => {
+    const idb = new IDBFactory();
+    const a = await addTake(record(), idb);
+    expect(await setStage(a.id, "nearly" as never, idb)).toBe(false);
+    expect((await listTakes(idb))[0]?.stage).toBe("learning");
+    await deleteTake(a.id, idb);
+    expect(await setStage(a.id, "memorised", idb)).toBe(false);
+    expect(await setSection(a.id, "Verse", idb)).toBe(false);
+    expect(await listTakes(idb)).toEqual([]);
+  });
+
+  it("set, tidy and take off a section, keeping the stage", async () => {
+    const idb = new IDBFactory();
+    const a = await addTake(record({ stage: "getting-there" }), idb);
+    expect(await setSection(a.id, "  Pre   chorus ", idb)).toBe(true);
+    expect((await listTakes(idb))[0]).toMatchObject({ section: "Pre chorus", stage: "getting-there" });
+    expect(await setSection(a.id, "  ", idb)).toBe(true);
+    const [after] = await listTakes(idb);
+    expect(after).not.toHaveProperty("section");
+    expect(after?.stage).toBe("getting-there");
+    expect(isTake(await get(OBJECT_STORES.takes, a.id, idb))).toBe(true);
+  });
+
+  it("keep the stage and the section when a take is renamed", async () => {
+    const idb = new IDBFactory();
+    const a = await addTake(record({ stage: "memorised", section: "Chorus" }), idb);
+    expect(await renameTake(a.id, "Final", idb)).toBe(true);
+    expect((await listTakes(idb))[0]).toMatchObject({ name: "Final", stage: "memorised", section: "Chorus" });
+  });
+
   it("reject, and never throw, in a browser that refuses IndexedDB", async () => {
     const refusing = {
       open: () => {
@@ -230,6 +372,8 @@ describe("the takes on the device", () => {
     await expect(addTake(record(), refusing)).rejects.toBeInstanceOf(Error);
     await expect(loadTake(1, refusing)).rejects.toBeInstanceOf(Error);
     await expect(renameTake(1, "a", refusing)).rejects.toBeInstanceOf(Error);
+    await expect(setStage(1, "memorised", refusing)).rejects.toBeInstanceOf(Error);
+    await expect(setSection(1, "Verse", refusing)).rejects.toBeInstanceOf(Error);
     await expect(deleteTake(1, refusing)).rejects.toBeInstanceOf(Error);
     await expect(deleteTakesOf(1, refusing)).rejects.toBeInstanceOf(Error);
   });

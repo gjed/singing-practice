@@ -251,7 +251,7 @@ describe("routineMinutes", () => {
 });
 
 describe("the last recording", () => {
-  const take = (id: number, recordedAt: string): TakeInfo => ({ id, track: 1, name: `Take ${id}`, recordedAt, duration: 10, shift: 0, size: 100, type: "audio/webm" });
+  const take = (id: number, recordedAt: string): TakeInfo => ({ id, track: 1, name: `Take ${id}`, recordedAt, duration: 10, shift: 0, stage: "learning", size: 100, type: "audio/webm" });
 
   it("is the newest take, whatever the order of the list", () => {
     const takes = [take(2, "2026-12-05T10:00:00.000Z"), take(3, "2026-12-06T10:00:00.000Z"), take(1, "2026-12-01T10:00:00.000Z")];

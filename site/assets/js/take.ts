@@ -9,7 +9,7 @@ import { MAX_DURATION, MAX_TITLE, cleanTitle } from "./track";
  * Takes are not in the JSON backup (storage.ts), like the tracks (track.ts).
  *
  *   { "blob": Blob, "type": "audio/webm;codecs=opus", "track": 3, "name": "Take 1", "recordedAt": "2026-12-07T10:00:00.000Z",
- *     "duration": 62.4, "shift": 0.045 }
+ *     "duration": 62.4, "shift": 0.045, "stage": "memorised", "section": "Chorus" }
  *
  * `type` is the MIME type the recorder produced (Chrome records WebM/Opus, Safari MP4/AAC), kept so the take is decoded and
  * exported as what it is. `track` is the key of the track the take was sung over; the key is never reused, so a take whose track
@@ -17,9 +17,30 @@ import { MAX_DURATION, MAX_TITLE, cleanTitle } from "./track";
  * recorder's clock because a streamed WebM carries no length. `shift` is the round-trip latency in seconds the take was recorded
  * with (latency.ts): playback skips that much of the start of the take, and a later measurement does not change it.
  *
+ * `stage` says how well the singer knows the song at that take, one of STAGES (the song study of the Studio, study.ts), and `section`
+ * is an optional free label such as "Verse" or "Chorus". Both are left out of the record when they are the default: no `stage` is
+ * `learning`, no `section` is none, so a take recorded before the stage existed, and a take nobody has changed, are the same shape
+ * as the takes of the older versions and no upgrade of the stored records is needed. A record that does carry them passes `isTake`
+ * all the same, with `learning` written out too.
+ *
  * Nothing here throws into the page: every call that touches IndexedDB rejects when the browser will not open or write it, and the
  * page treats that as "not stored".
  */
+
+/** The stages of a take, in the order a singer goes through them. A fixed list: it is not edited by the singer. */
+export const STAGES = ["learning", "getting-there", "memorised"] as const;
+export type Stage = (typeof STAGES)[number];
+
+/** The stage a take is recorded in, and the one a record with no `stage` has. */
+export const DEFAULT_STAGE: Stage = "learning";
+
+export const isStage = (value: unknown): value is Stage => typeof value === "string" && (STAGES as readonly string[]).includes(value);
+
+/** The longest a section label can be, in characters. Longer text is cut. */
+export const MAX_SECTION = 40;
+
+/** A section label as typed: spaces tidied and cut to MAX_SECTION. `undefined` when nothing is left, which is no section. */
+export const cleanSection = (text: string): string | undefined => text.replace(/\s+/g, " ").trim().slice(0, MAX_SECTION).trim() || undefined;
 
 export interface TakeRecord {
   blob: Blob;
@@ -29,6 +50,9 @@ export interface TakeRecord {
   recordedAt: string;
   duration: number;
   shift: number;
+  /** Left out for `learning`. */
+  stage?: Stage;
+  section?: string;
 }
 
 /** What the page lists of a take: everything but the audio, which is read only when the take is played or exported. */
@@ -39,6 +63,9 @@ export interface TakeInfo {
   recordedAt: string;
   duration: number;
   shift: number;
+  /** The stage the take is in, `learning` for a record that has none. */
+  stage: Stage;
+  section?: string;
   /** The size of the audio in bytes. */
   size: number;
   type: string;
@@ -47,13 +74,17 @@ export interface TakeInfo {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const FIELDS = ["blob", "type", "track", "name", "recordedAt", "duration", "shift"];
+const OPTIONAL = ["stage", "section"];
 
-/** Whether `value` is a stored take: a blob with the fields above and nothing else. */
+/** Whether `value` is a stored take: a blob with the fields above, `stage` and `section` when it has them, and nothing else. */
 export function isTake(value: unknown): value is TakeRecord {
   if (!isObject(value) || typeof Blob === "undefined" || !(value["blob"] instanceof Blob)) return false;
-  if (Object.keys(value).length !== FIELDS.length || !FIELDS.every((field) => Object.hasOwn(value, field))) return false;
-  const { blob, type, track, name, recordedAt, duration, shift } = value;
+  const optional = OPTIONAL.filter((field) => Object.hasOwn(value, field));
+  if (Object.keys(value).length !== FIELDS.length + optional.length || !FIELDS.every((field) => Object.hasOwn(value, field))) return false;
+  const { blob, type, track, name, recordedAt, duration, shift, stage, section } = value;
   return (
+    (!optional.includes("stage") || isStage(stage)) &&
+    (!optional.includes("section") || (typeof section === "string" && section.length > 0 && section.length <= MAX_SECTION)) &&
     (blob as Blob).size > 0 &&
     typeof type === "string" &&
     typeof track === "number" &&
@@ -76,8 +107,12 @@ export function isTake(value: unknown): value is TakeRecord {
   );
 }
 
-/** The record of a take of `duration` seconds finished at `now`, or `undefined` when it has no audio, no usable length or shift, or a name that is empty once tidied. */
-export function newTake(audio: { blob: Blob; type: string }, over: { track: number; name: string; duration: number; shift: number }, now: Date): TakeRecord | undefined {
+/**
+ * The record of a take of `duration` seconds finished at `now`, or `undefined` when it has no audio, no usable length or shift, or a name
+ * that is empty once tidied. It is in the `learning` stage, which no field says; `section` is the label to give it, when there is one.
+ */
+export function newTake(audio: { blob: Blob; type: string }, over: { track: number; name: string; duration: number; shift: number; section?: string }, now: Date): TakeRecord | undefined {
+  const section = cleanSection(over.section ?? "");
   const record: TakeRecord = {
     blob: audio.blob,
     type: audio.type,
@@ -86,6 +121,7 @@ export function newTake(audio: { blob: Blob; type: string }, over: { track: numb
     recordedAt: now.toISOString(),
     duration: over.duration,
     shift: over.shift,
+    ...(section === undefined ? {} : { section }),
   };
   return isTake(record) ? record : undefined;
 }
@@ -139,10 +175,19 @@ export function countByTrack(takes: readonly Pick<TakeInfo, "track">[]): Map<num
   return counts;
 }
 
+/** The stage of a take: its own, or `learning` when the record has none. */
+export const stageOf = (take: { stage?: Stage }): Stage => take.stage ?? DEFAULT_STAGE;
+
+/** `record` as it is stored: `stage` only when it is not `learning`. */
+export function canonical(record: TakeRecord): TakeRecord {
+  const { stage, ...rest } = record;
+  return stage === undefined || stage === DEFAULT_STAGE ? rest : { ...rest, stage };
+}
+
 const light = (value: unknown): Omit<TakeInfo, "id"> | undefined => {
   if (!isTake(value)) return undefined;
-  const { blob, type, track, name, recordedAt, duration, shift } = value;
-  return { track, name, recordedAt, duration, shift, size: blob.size, type };
+  const { blob, type, track, name, recordedAt, duration, shift, section } = value;
+  return { track, name, recordedAt, duration, shift, stage: stageOf(value), ...(section === undefined ? {} : { section }), size: blob.size, type };
 };
 
 /** The takes on the device, oldest first, without their audio. A record that is not a take is left out. */
@@ -170,6 +215,25 @@ export async function renameTake(id: number, name: string, idb?: Factory): Promi
   const next = cleanTitle(name);
   if (next === "") return false;
   return update<unknown>(OBJECT_STORES.takes, id, (current) => (isTake(current) ? { ...current, name: next } : undefined), idb);
+}
+
+/** Sets the stage of take `id`. Resolves with whether the take was changed, which it is not when it has been deleted meanwhile. */
+export const setStage = (id: number, stage: Stage, idb?: Factory): Promise<boolean> =>
+  update<unknown>(OBJECT_STORES.takes, id, (current) => (isTake(current) && isStage(stage) ? canonical({ ...current, stage }) : undefined), idb);
+
+/** Sets the section label of take `id`, tidied; one that is empty once tidied takes the label off. Resolves with whether the take was changed. */
+export async function setSection(id: number, section: string, idb?: Factory): Promise<boolean> {
+  const next = cleanSection(section);
+  return update<unknown>(
+    OBJECT_STORES.takes,
+    id,
+    (current) => {
+      if (!isTake(current)) return undefined;
+      const { section: _old, ...rest } = current;
+      return next === undefined ? rest : { ...rest, section: next };
+    },
+    idb,
+  );
 }
 
 /** Deletes take `id`. */
