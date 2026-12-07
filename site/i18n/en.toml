@@ -778,7 +778,7 @@ other = "Create"
 other = "Set your range"
 
 [languageSwitchTo]
-other = "Language: {{ .Current }}. Switch to {{ .Other }}"
+other = "{{ .Code }}. Language: {{ .Current }}. Switch to {{ .Other }}"
 
 [modeToDark]
 other = "Colour mode: light. Switch to dark"
@@ -1336,7 +1336,7 @@ other = "Switch to {plan}"
 other = "Do it again"
 
 [planAgainLabel]
-other = "Do {plan} again"
+other = "Do it again: {plan}"
 
 [planSwitchConfirm]
 other = "Switch to {plan}? Your sessions of {current} stay in your history."

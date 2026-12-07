@@ -774,7 +774,7 @@ other = "Crea"
 other = "Imposta la tua estensione"
 
 [languageSwitchTo]
-other = "Lingua: {{ .Current }}. Passa a {{ .Other }}"
+other = "{{ .Code }}. Lingua: {{ .Current }}. Passa a {{ .Other }}"
 
 [modeToDark]
 other = "Modalità colore: chiaro. Passa a scuro"
@@ -1326,13 +1326,13 @@ other = "Scegli {plan}"
 other = "Passa a questo"
 
 [planSwitchLabel]
-other = "Passa a {plan}"
+other = "Passa a questo piano: {plan}"
 
 [planAgain]
 other = "Rifallo"
 
 [planAgainLabel]
-other = "Rifai {plan}"
+other = "Rifallo: {plan}"
 
 [planSwitchConfirm]
 other = "Passare a {plan}? Le sessioni di {current} restano nella tua cronologia."
