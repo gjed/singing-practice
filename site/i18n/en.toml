@@ -886,7 +886,7 @@ other = "Change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range, favourites, routines, plan and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
+other = "Your language, colours, note names, range, favourites, routines, plan, pitch-check choice and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
 
 [backupButton]
 other = "Back up my data"
