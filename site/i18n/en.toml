@@ -1659,3 +1659,44 @@ other = "Takes on this device: {size}."
 
 [studioTakeNameRequired]
 other = "Give the take a name."
+
+# Comparing two takes A/B (site/assets/js/studio-page.ts, compare.ts).
+
+[studioCompare]
+other = "Compare takes"
+
+[studioCompareHeading]
+other = "Compare two takes"
+
+[studioCompareHint]
+other = "Both takes play over the track from the same moment, each with its own latency shift, and you hear one of them. Switch between them while they play and the sound carries on from the same point. Keys: A and B."
+
+[studioCompareTakeA]
+other = "Take A"
+
+[studioCompareTakeB]
+other = "Take B"
+
+[studioComparePlay]
+other = "Play A and B"
+
+[studioCompareSwitch]
+other = "Take you hear"
+
+[studioCompareSide]
+other = "{side}: {name}"
+
+[studioComparePlaying]
+other = "Playing take {side}: {name}"
+
+[studioCompareStopped]
+other = "Stopped."
+
+[studioCompareUnplayable]
+other = "Take {side} (“{name}”) could not be played: the browser could not read its audio."
+
+[studioCompareBackingFailed]
+other = "The backing track could not be read for playing. It may be too long for this device to hold in memory."
+
+[studioCompareGone]
+other = "A take you were comparing was deleted, so the comparison stopped. Choose two takes again."
