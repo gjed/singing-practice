@@ -374,10 +374,14 @@ browser that refuses a write part way (a full disk) leaves the tracks stored bef
 it, each with all its takes, and nothing of the one it stopped on, and the message
 says what was added.
 
-**Importing again.** A track already on the device (the same title, length and
+**Importing again.** A track already on the device (the same date added, length and
 size) is not added again, and the takes of the zip that were over it go under the
 one that is there; a take is not added again when its track already has one with
-the same name, date, length and size. Each record on the device answers for one
+the same date recorded, length and size. These are the fields the Studio never
+edits, so a track or take the singer renamed on the device still matches and is
+not brought back as a second copy; the title, key and names on the device win over
+the zip's. Two separate uploads of the same file differ in the date added, so they
+stay two. Each record on the device answers for one
 record of the zip, so two identical tracks stay two. The status line says how many
 tracks and takes were added and how many were already there. Importing a zip twice,
 or on the device it came from, adds nothing, a zip made after a new take adds just
@@ -389,7 +393,7 @@ without a track" again.
 ## Settings
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
-language, the accent and the colour mode, plus the note names, the saved range
+language, the accent and the colour mode, plus the note names, the saved range,
 back up and restore, and export and import of recordings. All of it stays on the device. The small things are in
 `localStorage`, where the pages read them synchronously at start:
 
