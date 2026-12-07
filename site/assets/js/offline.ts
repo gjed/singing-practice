@@ -238,7 +238,8 @@ export async function navigation(request: Request, env: Env): Promise<Response> 
   const fresh = env
     .fetch(request, { cache: "no-cache" })
     .then(async (response) => {
-      if (storable(response)) await cache.put(key, response.clone());
+      // A copy that cannot be saved (the origin's storage is full) must not cost the singer the page the server just sent.
+      if (storable(response)) await cache.put(key, response.clone()).catch(() => undefined);
       return response;
     })
     .then((response) => (response.status >= 500 && saved ? undefined : response));

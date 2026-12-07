@@ -271,6 +271,22 @@ describe("navigation", () => {
     expect(network.calls[0]?.init?.cache).toBe("no-cache");
   });
 
+  it("still serves the network page when the copy cannot be saved", async () => {
+    const caches = fakeCaches();
+    const full: CacheStore = {
+      ...caches.store,
+      open: async (name) => ({
+        ...(await caches.store.open(name)),
+        put: async () => {
+          throw new DOMException("full", "QuotaExceededError");
+        },
+      }),
+    };
+    const e = env({ caches: full, fetch: fakeNetwork({ [library]: "new" }).fetcher });
+    expect(await (await navigation(request(`${SCOPE}library/`), e.env)).text()).toBe("new");
+    await Promise.all(e.kept);
+  });
+
   it("saves the page under one key whatever the query", async () => {
     const caches = fakeCaches();
     const mine = at(`${SCOPE}routines/mine/`);
