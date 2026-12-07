@@ -9,16 +9,17 @@ stylesheet shows one of them.
 
 The items are in `site/data/nav.yaml`: an `id`, the `titleKey` of the label in
 `site/i18n/<lang>.toml`, a `path` under the language root (empty is the home
-page) and the `d` of a 24 by 24 stroked icon. A phase that adds a page adds an
-entry; the comments in the file hold the icon of Today, and the order
-is the artboards': Today, Library, Plan, Progress, Studio. The items today are
-the Library, Plan, Progress and Studio. The sidebar also has "Create an
+page, which is Today) and the `d` of a 24 by 24 stroked icon. A phase that adds a
+page adds an entry; the order is the artboards': Today, Library, Plan, Progress,
+Studio, and those are the items. The sidebar also has "Create an
 exercise", the My range card and the language, colour mode and settings buttons,
 and ends with "made by gjed". The tab bar shows the items, Create, My range and
 Settings.
 
 A page names its own item in its `nav` front matter, and the item gets
-`aria-current="page"`. A page below an item, such as an exercise below the
+`aria-current="page"`; the home page is Today and `nav.html` marks that item there.
+The brand link and the Today item point at the root, so the root always means Today
+and never the library. A page below an item, such as an exercise below the
 library, sets `navDeep: true` too and the item gets `aria-current="true"`.
 
 ## Opting out
@@ -345,6 +346,82 @@ it parsed to and the time), exports the text as `<title-slug>.vex` and imports a
 `.vex` file. An imported file is only parsed, like any other editor text: one
 with errors is refused with the parser's line and column and the editor keeps
 what it had.
+
+## Today
+
+The home page (`site/layouts/home.html`, `site/assets/js/today-page.ts`) says what to
+sing now and where the singer stands. It reads the plan choice, the saved range,
+the routines and the favourites from `localStorage` and the check-ins, takes and
+tracks from IndexedDB when it opens, and again when another tab changes them or
+the browser brings the page back from its back/forward cache, so a session just
+sung is counted. The page carries only the library's plans, routines and the titles
+and categories of its exercises, in the page language, as the Plan page does. The
+plan's own logic is the Plan page's, not a second copy: `viewOf` decides the status
+and whether Start is offered, and the words are `site/assets/js/plan-text.ts`, shared
+with `plan-page.ts`. What only Today needs is in `site/assets/js/today.ts`, tested in
+`site/test/today.test.ts`.
+
+- **Header.** The date and a greeting by the hour in the page language (morning from
+  5, afternoon from noon, evening from 18 and through the night), and a link to the
+  Plan page that names the plan and its week ("Range builder · week 2 of 6"), shown
+  when a plan is followed.
+- **Today's session.** The plan's title, its exercises and length, the sentence the
+  Plan page uses for where today stands, the strip and the items, and Start. The strip is
+  one segment for each item, as wide as its seconds and in the colour of the exercise's
+  category (`--strip-<category>`); a rest is neutral, and an exercise the library no
+  longer has is neutral with its id as its name. It is one image whose text alternative
+  names each item and its length. The list says each item's name, what the level does
+  to it (the item's tempo moved by the level, or what the level adds to the top note and
+  the tempo) and its minutes; the range is the singer's saved one, which the player
+  applies, so it is not repeated. Start goes to `routines/plan/`, as on the Plan page,
+  and plays the session at the levelled settings (see
+  [player.md](player.md#playing-a-plan-session)); on a day off it is "Sing it today
+  anyway", and when a session was sung today, the plan has not started or it is
+  finished there is no Start and the card links to the Plan page. Check-ins the
+  browser cannot read leave the card out and say so, as the Plan page does.
+- **Your range.** The saved range as a vertical band on an axis (the Progress page's
+  `axisOf` and `offsetOf`), with this week's top note as a solid line and last week's as
+  a dashed one. A top note is the highest note of the sessions rated Easy or Comfortable
+  in that week, the top of the Progress page's band for it: weeks run Monday to Sunday,
+  and a strained note is never called the top. The chart has a text alternative that
+  says the range and how the top note moved, and the same sentence is under it.
+- **This week.** Monday to Sunday of the calendar week, one dot for each day: filled
+  when a session of the plan counted that day, ringed for a practice day still to
+  sing, dashed for a practice day that passed with none, grey for a day off, and the
+  current day in bold with a ring. Each day is also named in text. "Sessions done: 3 of
+  4" counts the days sung against the practice days of the week from the start of the
+  plan on (or the sessions sung, if more), and says when today's session is the one that
+  completes the week. This is the week as the singer lives it, not the plan's own week
+  (a run of sessions, see [player.md](player.md#plans)). A finished plan asks for
+  nothing, so the card is left out.
+- **Last recording.** The newest take: the title of its track (or the take's name when
+  the track is gone), the take's name and the day, as a link to the Studio. There is no
+  play button, because playing a take needs the recorder's Web Audio code and the
+  Studio has it. With no takes the card is not drawn.
+- **Quick routines.** Up to three ways to sing without the plan, in this order: the
+  Favourites routine when something is starred, the newest of the singer's own
+  routines, then the library's routines in their order. Each links to its routine page.
+  A link to the library is always under them.
+
+### Nothing yet
+
+Today never shows a hole:
+
+- **No plan chosen** (or one the library no longer has): the session card offers
+  "Pick a plan", a link to the Plan page, and the library's daily warm-up
+  (`collections/daily-warm-up.yaml`), which opens in the player. The week card is
+  left out, since there is nothing to count, and the quick routines leave the daily
+  warm-up out because it is offered above.
+- **No range saved:** the range card is a setup in place, in two steps: choose the
+  lowest and the highest comfortable note, then confirm. It uses the note picker of
+  My range (`note-picker.ts`, `range.ts`), works by keyboard and says what the range is
+  for. Saving it turns the card into the band and updates the nav's range card with no
+  reload, because `saveRange` announces the change (`RANGE_CHANGED`); the focus moves to
+  the card and a status says the range was saved.
+- **No history:** with a plan and no check-ins the week card shows an empty week and the
+  range card shows the saved range with a sentence that says how to get a top note.
+- **A visitor with nothing at all** is offered a range, a plan, the warm-up and the
+  library.
 
 ## Library
 
