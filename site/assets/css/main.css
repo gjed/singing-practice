@@ -256,8 +256,10 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .tabbar a[aria-current] { color: var(--ink); font-weight: 700; }
 .tabbar a[aria-current] svg { stroke: var(--accent-strong); }
 
+/* The tab bar is fixed over the bottom of the screen: the browser scrolls a focused control clear of it, not under it. */
 @media (max-width: 899px) {
   body.has-shell { padding-bottom: var(--tabbar); }
+  html:has(body.has-shell) { scroll-padding-bottom: calc(var(--tabbar) + 16px); }
 }
 
 /* The language links, the accent select and the Light / Dark / System radios of the settings page. The radios are
