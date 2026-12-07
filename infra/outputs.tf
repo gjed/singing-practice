@@ -26,7 +26,7 @@ output "managed_login_base_url" {
 }
 
 output "dns_records" {
-  description = "The DNS records that verify the SES sending subdomain and authenticate its mail, to add by hand at the DNS host of pernigo.dev (Hetzner): three DKIM CNAME records, the MAIL FROM MX and SPF records and the DMARC record. Names and targets are fully qualified with a trailing dot, TXT values are quoted, priority is set for the MX record only. Not secret. Known after the first apply."
+  description = "The DNS records that verify the SES sending subdomain and authenticate its mail, to add by hand at the DNS host of pernigo.dev (Hetzner): three DKIM CNAME records, the MAIL FROM MX and SPF records and the DMARC record. Names are relative to dns_zone (bounce.auth for bounce.auth.pernigo.dev), the CNAME and MX values are complete names with a trailing dot, TXT values are quoted, priority is set for the MX record only. Not secret. Known after the first apply."
   value       = local.ses_dns_records
 }
 

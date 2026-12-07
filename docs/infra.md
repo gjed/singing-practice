@@ -198,15 +198,16 @@ Follow the steps in this order.
    ```
 
    There are six records: three CNAME records for DKIM (their names carry SES's random tokens, so they differ per
-   identity), an MX and a TXT (SPF) record for the MAIL FROM domain, and a TXT record for DMARC. Names and targets end in
-   a dot, TXT values are in quotes, and the MX record has a priority. None is secret.
+   identity), an MX and a TXT (SPF) record for the MAIL FROM domain, and a TXT record for DMARC. Names are relative to
+   the zone (`dns_zone`, `pernigo.dev`), the CNAME and MX values end in a dot, TXT values are in quotes, and the MX record
+   has a priority. None is secret.
 
-   | Type  | Name                                   | Value                                         |
-   | ----- | -------------------------------------- | --------------------------------------------- |
-   | CNAME | `<token>._domainkey.auth.pernigo.dev.` | `<token>.dkim.amazonses.com.` (three of them) |
-   | MX    | `bounce.auth.pernigo.dev.`             | `feedback-smtp.eu-central-1.amazonses.com.`   |
-   | TXT   | `bounce.auth.pernigo.dev.`             | `"v=spf1 include:amazonses.com ~all"`         |
-   | TXT   | `_dmarc.auth.pernigo.dev.`             | `"v=DMARC1; p=none"`                          |
+   | Type  | Name                      | Value                                         |
+   | ----- | ------------------------- | --------------------------------------------- |
+   | CNAME | `<token>._domainkey.auth` | `<token>.dkim.amazonses.com.` (three of them) |
+   | MX    | `bounce.auth`             | `feedback-smtp.eu-central-1.amazonses.com.`   |
+   | TXT   | `bounce.auth`             | `"v=spf1 include:amazonses.com ~all"`         |
+   | TXT   | `_dmarc.auth`             | `"v=DMARC1; p=none"`                          |
 
    The MX record has priority 10.
 
@@ -214,9 +215,9 @@ Follow the steps in this order.
    choose DNS in the left menu, open the zone `pernigo.dev`, choose the record type and fill the form. The fields are
    Type, Name, Value and TTL (the MX form also asks for a priority). Copy name and value from the output exactly:
 
-   - A name that ends in a dot is used as it is. One without a dot gets the zone appended
-     (`www` becomes `www.pernigo.dev`), which is why the output has the dots.
-   - A CNAME and an MX value end in a dot for the same reason.
+   - A name is relative to the zone: `bounce.auth` is `bounce.auth.pernigo.dev`. Enter it as printed, without the zone and
+     without a trailing dot.
+   - A CNAME and an MX value are complete names, and end in a dot, as printed.
    - A TXT value is entered in quotes.
    - TTL: 3600 seconds. Hetzner accepts 60 seconds at least. A low value only matters while you are still correcting
      a record.
