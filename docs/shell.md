@@ -130,16 +130,20 @@ session of a plan (`played` is `plan/<id>`, see
 - **Empty state.** With no check-ins the page says that a session finished in
   the player and rated is what fills it, and links to the library.
 
-**Recordings card.** The four latest takes of the Studio (`RECORDINGS_SHOWN`),
+**Recordings card.** Under "Songs", each backing track of the Studio that has
+takes, the one with the newest take first: its title, how many takes it has, the
+time recorded (the sum of the take lengths) and the stage of its newest take
+(`songSummaries` in `site/assets/js/study.ts`; see [Studying a song](#studying-a-song)).
+Under "Latest takes", the four latest takes of the Studio (`RECORDINGS_SHOWN`),
 newest first: each is a link showing the take's name, the title of its backing
 track ("Backing track deleted" when that track is gone), the day it was
-recorded and its length. A link opens the Studio at `studio/?take=<id>`, which
+recorded, its stage in words and its length. A link opens the Studio at `studio/?take=<id>`, which
 chooses the take's track, lists the takes and puts the focus on the take's
 Play button (a take with no track is in the list of takes without one, so the
 focus goes there). The card has a link to the Studio. It sits below the other
 cards, and it is hidden when there are no takes, and when the browser refuses
 IndexedDB; the rest of the page is the same then. It is shown even when there
-are no check-ins. Only the names, dates and lengths are read (`listTakes` and
+are no check-ins. Only the names, dates, stages and lengths are read (`listTakes` and
 `listTracks`), never the audio.
 
 ## Studio
@@ -256,6 +260,66 @@ keep them (Cancel). Kept takes are listed apart under "Takes without a track" an
 play on their own, since a track's key is never reused and so they can never end up
 under another track. They can be renamed, exported and deleted like the others.
 
+### Studying a song
+
+A backing track is a song to study as the Studio is built: it has a title, a key,
+one audio file and its takes, and nothing was added as a separate "song" record.
+What a song needs lives on the two records that exist (`track.ts`, `take.ts`):
+
+- **Stage of a take.** A take has a stage from a fixed list in code, `learning`,
+  `getting-there` and `memorised` (`STAGES`), shown as "Learning", "Getting there"
+  and "Memorised" ("Lo sto imparando", "Ci sono quasi", "A memoria"). They are
+  first-person words for how well the singer knows the song at that take, in the
+  order a singer goes through them. A take is `learning` when it is recorded,
+  without the singer choosing it; the **stage select** in the take's row changes
+  it afterwards. The select has a text label ("Stage of Take 2"), is 44 px high,
+  works with the keyboard like any select, and each change is announced in a
+  polite live region ("“Take 2” is now Memorised."). The list is not editable by
+  the singer.
+- **Section of a take.** An optional free label such as "Verse" or "Chorus", at
+  most 40 characters, tidied like a title (spaces squeezed, cut). The **Section**
+  button of a take asks for it in a prompt; leaving it empty removes it. It is shown
+  in the take's line and in the timeline.
+- **Kind of a track.** The details form has "This track is": "A song base" (the
+  default) or "An instrumental". The base is meant to be a voiceless instrumental,
+  but the singer loads what they like and **nothing is checked**: the choice only
+  changes the wording ("Takes of “X”" or "Takes over the instrumental “X”", "Your
+  progress on" or "over", and the label in the track's heading). The stages work the
+  same for both.
+- **Record again.** A take's **Record again** button records a new take over the
+  same track, the same as Record, with the take's section carried over to the new
+  one (the stage is not: a new take is `learning`). The old take is **kept**: a take
+  is a record of the learning, and the timeline and the counts need the old ones. A
+  singer who wants one gone deletes it, with its confirmation. A take without a
+  track has no such button.
+- **Stored without upgrade.** `stage`, `section` (take) and `kind` (track) are
+  left out of the record when they are the default (no `stage` is `learning`, no
+  `kind` is `song`, no `section` is none) and are read as the default, so the
+  records stored before they existed pass `isTake` and `isTrack` as they are and the
+  database stays at the same version: no step was added to `UPGRADES`, because a step
+  that rewrites records would rewrite their audio too, and a device or tab on an older
+  version keeps reading the takes nobody has changed. A record that does carry a field
+  is checked: a stage not in the list, a section that is empty or longer than 40
+  characters and a kind that is not `song` or `instrumental` fail the check and are
+  left out of the list, as any other bad record is. The exact-fields check of both
+  validators is as strict as before.
+
+**Progress on the song.** Under the takes of the chosen track, a card shows the
+count of takes and the time recorded for each of the three stages (a stage with no
+takes says so), and the takes by date, oldest first, each with a mark, its stage in
+words, its date, name and section. The mark is an empty circle for Learning, a
+half-filled one for Getting there and a filled one for Memorised, in the accent of the
+palette, so the stage is never told by colour alone. The figures come from
+`site/assets/js/study.ts`, which has no DOM or IndexedDB (`timeline`, `stageTotals`,
+`study` and `songSummaries`, tested in `site/test/study.test.ts`) and works on the
+takes as they are listed, so changing a take's stage moves it on the timeline and
+between the counts, and deleting a take takes it out of all of them. **The time is the
+length of the takes the singer recorded, as each take records it: time recorded, not
+time practised.** Progress is what the singer says and what the app counts: nothing
+listens to the audio, there is no melody for the song and no score. A take whose
+track was deleted keeps its stage, section and the select and is listed under "Takes
+without a track" as before; it is in no song's figures.
+
 ### Comparing two takes
 
 A track with two or more takes shows a "Compare takes" button above its takes (a
@@ -332,14 +396,14 @@ stored it (`tracks/t1-autumn-leaves.mp3`, `takes/k3-take-1.webm`), and an index,
   "version": 1,
   "exportedAt": "2026-12-08T09:30:00.000Z",
   "tracks": [
-    { "id": 1, "title": "Autumn Leaves", "key": "G minor", "duration": 200.4,
-      "addedAt": "2026-12-07T10:00:00.000Z", "type": "audio/mpeg",
+    { "id": 1, "title": "Autumn Leaves", "key": "G minor", "kind": "song",
+      "duration": 200.4, "addedAt": "2026-12-07T10:00:00.000Z", "type": "audio/mpeg",
       "file": "tracks/t1-autumn-leaves.mp3" }
   ],
   "takes": [
     { "id": 1, "track": 1, "name": "Take 1", "recordedAt": "2026-12-07T10:00:00.000Z",
       "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045,
-      "file": "takes/k1-take-1.webm" }
+      "stage": "learning", "section": "Chorus", "file": "takes/k1-take-1.webm" }
   ]
 }
 ```
@@ -348,7 +412,22 @@ A take's `track` is the id of a track in the index, not the key the device gave
 it, and is `null` for a take whose track was deleted ("Takes without a track"):
 those are exported too. The `key` of a track is left out when it has none. The
 latency measured on the device (`latency.ts`) is not in the zip, because it belongs
-to the device; each take's own `shift` is. An entry name is made of an ASCII slug of
+to the device; each take's own `shift` is.
+
+**Stages in the zip.** Every track carries its `kind` and every take its `stage`
+(`learning`, `getting-there` or `memorised`), and a take carries its `section` when it
+has one. They were added **without a new `version`**: a field that is added with a
+default is read by this reader when it is missing, so a version 1 zip made before
+stages (no `kind`, no `stage`) imports as songs and takes in the `learning` stage,
+and nothing it says is refused. Bumping the version would have made every older build
+refuse a zip it could read except for the stages; an older build instead imports a
+newer zip and leaves the stages out. An index with a stage that is not in the list, a
+section that is empty or too long or a kind that is not `song` or `instrumental` is
+refused with the reason `invalid`, naming the record, and nothing is stored. An import
+writes the records the way the Studio does (no `stage` for `learning`, no `kind` for
+`song`), and a zip exported and imported by the same build gives back the same stages,
+sections and kinds. A take already on the device is not changed by an import: its own
+stage stays, as its name does. An entry name is made of an ASCII slug of
 the title (`track` or `take` when the title has no Latin letters), the id and the
 extension for the MIME type (`extensionFor`), so a title in any script gives a
 valid name and two with the same title do not meet.
