@@ -143,6 +143,19 @@ describe("DELETE /me", () => {
     expect(first.deleted).toBe(5);
   });
 
+  it("pages past index rows that are already deleted, so entries after the first page are not left behind", async () => {
+    const api = setup();
+    await populate(api, ALICE, "Alice", 5, 30);
+    expect(api.table.dump().filter((row) => row.ownerSub === ALICE)).toHaveLength(30);
+    // The index shows what the table had when the call began, and keeps showing it while the call deletes.
+    api.table.lagIndexes = api.table.dump();
+    let result = await deleteAccountData(api.table, ALICE);
+    for (let calls = 1; !result.done && calls < 5; calls++) result = await deleteAccountData(api.table, ALICE);
+    expect(result.done).toBe(true);
+    expect(owned(api, ALICE)).toEqual([]);
+    expect(api.table.dump().filter((row) => String(row.pk).startsWith("GAL#"))).toEqual([]);
+  });
+
   it("answers the caller's own data as gone afterwards, on every route", async () => {
     const api = setup();
     await populate(api, ALICE, "Alice", 2, 1);

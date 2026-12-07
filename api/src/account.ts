@@ -1,7 +1,7 @@
 import { MAX_DELETE_PER_CALL } from "./limits.js";
 import { renameEntries } from "./gallery.js";
 import { PROFILE_SK, userPk } from "./table.js";
-import type { Key, Table } from "./table.js";
+import type { Item, Key, Table } from "./table.js";
 import { displayNameOf } from "./validate.js";
 
 export async function readProfile(table: Table, sub: string): Promise<{ displayName: string | null }> {
@@ -24,14 +24,21 @@ export async function writeProfile(table: Table, sub: string, rawName: unknown, 
  * go per call, so a call that is cut off, or fails halfway, is simply made again: what is already gone is not looked for,
  * and nothing it did needs undoing. The `owner` index is read eventually consistent, so an entry published in the last
  * instant before the call may need one more call: a caller that wants to be sure calls again until `done` and sees `deleted: 0`.
+ * Rows the index still lists after they were deleted are paged past, however many there are.
  */
 export async function deleteAccountData(table: Table, sub: string, limit: number = MAX_DELETE_PER_CALL): Promise<{ deleted: number; done: boolean }> {
   const pk = userPk(sub);
   let deleted = 0;
   while (deleted < limit) {
-    const published = await table.queryOwner(sub, { limit: 25 });
-    // Only entries that still exist count: the index can lag a delete that was just made.
-    const entries = await table.batchGet(published.items.map((item) => ({ pk: item.pk as string, sk: item.sk as string })), true);
+    // Only entries that still exist count, and the index can lag the deletes just made, so its first rows can all be gone.
+    // Page on past them: a call that stopped at stale rows would say done with entries left.
+    let entries: Item[] = [];
+    let startKey: Item | undefined;
+    do {
+      const published = await table.queryOwner(sub, { limit: 25, ...(startKey ? { startKey } : {}) });
+      entries = await table.batchGet(published.items.map((item) => ({ pk: item.pk as string, sk: item.sk as string })), true);
+      startKey = published.lastKey;
+    } while (entries.length === 0 && startKey);
     const owned = await table.queryUser(pk, "", { limit: 25, consistent: true });
     const keys: Key[] = [...entries.filter((entry) => entry.ownerSub === sub), ...owned.items].map((item) => ({ pk: item.pk as string, sk: item.sk as string }));
     if (keys.length === 0) return { deleted, done: true };
