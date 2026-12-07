@@ -140,3 +140,63 @@ variable "ses_from_email" {
     error_message = "ses_from_email must be an email address or \"Name <address>\"."
   }
 }
+
+variable "api_site_origin" {
+  description = "Origin of the site, the one browser origin the API's CORS allows besides api_local_origin: https://<host>, no path. Change it if the site moves to another host, for example a custom domain."
+  type        = string
+  default     = "https://gjed.github.io"
+
+  validation {
+    condition     = can(regex("^https://[^/[:space:]*]+$", var.api_site_origin))
+    error_message = "api_site_origin must be an HTTPS origin (https://<host>) without a path or a wildcard."
+  }
+}
+
+variable "api_local_origin" {
+  description = "Origin of the local Hugo server, also allowed by the API's CORS: http://localhost or http://localhost:<port>. Null removes it, for an API that only the published site may call."
+  type        = string
+  default     = "http://localhost:1313"
+
+  validation {
+    condition     = var.api_local_origin == null || can(regex("^http://localhost(:[0-9]{1,5})?$", var.api_local_origin))
+    error_message = "api_local_origin must be http://localhost or http://localhost:<port>, or null."
+  }
+}
+
+variable "api_throttle_rate" {
+  description = "Requests a second the API accepts on each route, sustained. Above it API Gateway answers 429. A request that gets through costs about 1.1 USD per million (HTTP API, eu-central-1) once the free allowance is used, so this bounds the bill: 2 a second on one route for a whole month is about 5.8 USD. The routes that write much or cost much (the heavy ones in apigateway.tf) are held to 1 a second whatever this is."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.api_throttle_rate >= 1 && var.api_throttle_rate <= 20 && floor(var.api_throttle_rate) == var.api_throttle_rate
+    error_message = "api_throttle_rate must be a whole number from 1 to 20."
+  }
+}
+
+variable "api_throttle_burst" {
+  description = "Requests a route accepts at once, above its sustained rate, before API Gateway answers 429. At least api_throttle_rate."
+  type        = number
+  default     = 5
+
+  validation {
+    condition     = var.api_throttle_burst >= 1 && var.api_throttle_burst <= 100 && floor(var.api_throttle_burst) == var.api_throttle_burst
+    error_message = "api_throttle_burst must be a whole number from 1 to 100."
+  }
+
+  validation {
+    condition     = var.api_throttle_burst >= var.api_throttle_rate
+    error_message = "api_throttle_burst must be at least api_throttle_rate."
+  }
+}
+
+variable "api_log_retention_days" {
+  description = "Days the API's logs are kept: the access log of the gateway and the log of the function. Neither holds an address, an IP, a token or a user id. One of the values CloudWatch Logs allows."
+  type        = number
+  default     = 14
+
+  validation {
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.api_log_retention_days)
+    error_message = "api_log_retention_days must be a retention period CloudWatch Logs supports: 1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288 or 3653."
+  }
+}

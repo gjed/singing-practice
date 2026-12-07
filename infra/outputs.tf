@@ -16,8 +16,8 @@ output "app_client_id" {
 }
 
 output "issuer_url" {
-  description = "Issuer of the tokens, https://cognito-idp.eu-central-1.amazonaws.com/<user pool id>. The JWT authorizer of the API (issue #30) checks the iss claim against it, and the site finds the signing keys under it."
-  value       = "https://cognito-idp.${local.region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
+  description = "Issuer of the tokens, https://cognito-idp.eu-central-1.amazonaws.com/<user pool id>. The JWT authorizer of the API (apigateway.tf) checks the iss claim against it, and the site finds the signing keys under it."
+  value       = local.cognito_issuer
 }
 
 output "managed_login_base_url" {
@@ -38,4 +38,14 @@ output "ses_identity_arn" {
 output "ses_from_address" {
   description = "From address the user pool uses for its emails once ses_sending_enabled is true: ses_from_email, or Singing Practice <noreply@ses_domain> when that is null."
   value       = local.ses_from_email
+}
+
+output "api_url" {
+  description = "Base URL of the API, https://<id>.execute-api.eu-central-1.amazonaws.com, with no stage and no trailing slash. Not a secret. The site reads it as a build-time value (docs/infra.md); routes are appended to it, for example <api_url>/gallery."
+  value       = aws_apigatewayv2_api.main.api_endpoint
+}
+
+output "table_name" {
+  description = "Name of the DynamoDB table of the API. Not a secret. For the operator: restoring from point-in-time recovery, or reading the table in the console."
+  value       = aws_dynamodb_table.main.name
 }
