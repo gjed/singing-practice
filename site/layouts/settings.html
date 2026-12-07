@@ -33,7 +33,8 @@
       <p><a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "settingsRangeLink" }}</a></p>
     </section>
 
-    <section class="pref" aria-labelledby="pref-backup" data-backup-section>
+    {{- $plans := slice }}{{ range hugo.Data.exercises.plans }}{{ $plans = $plans | append .id }}{{ end }}
+    <section class="pref" aria-labelledby="pref-backup" data-backup-section data-plans="{{ delimit $plans " " }}">
       <h2 id="pref-backup" class="section-label">{{ i18n "settingsBackup" }}</h2>
       <p class="hint">{{ i18n "settingsBackupHint" }}</p>
       <p class="controls">

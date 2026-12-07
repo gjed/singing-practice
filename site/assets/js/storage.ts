@@ -5,6 +5,7 @@ import type { Factory } from "./db";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
+import { isChoice, isChoiceShape } from "./plan-choice";
 import { isRoutines } from "./routines";
 import { KEYS } from "./store-keys";
 
@@ -33,10 +34,11 @@ export type { MyExercise };
  * cannot import anything and keeps its keys as text; storage.test.ts checks that they match.
  */
 
-/** What a value can be checked against that only the page knows: the languages and palettes this build ships. */
+/** What a value can be checked against that only the page knows: the languages and palettes this build ships, and the ids of the library's plans. */
 export interface Context {
   languages?: readonly string[];
   palettes?: readonly string[];
+  plans?: readonly string[];
 }
 
 export interface Store {
@@ -48,6 +50,12 @@ export interface Store {
   parse(raw: string): unknown;
   /** Whether `value` is one this store can hold. */
   check(value: unknown, context: Context): boolean;
+  /**
+   * Whether `value` is at least well formed. A restore refuses a file whose value is not, and drops one that is well formed but
+   * that `check` refuses for what it names (a plan the library no longer has, a day that is not on the calendar). Left out, a
+   * value is well formed when `check` passes it with no context.
+   */
+  shape?(value: unknown): boolean;
   /** The text to store for a value that `check` passed. */
   stringify(value: unknown): string;
 }
@@ -69,6 +77,8 @@ const jsonStore = (name: string, key: string, check: Store["check"]): Store => (
   check,
   stringify: (value) => JSON.stringify(value),
 });
+
+const withShape = (store: Store, shape: NonNullable<Store["shape"]>): Store => ({ ...store, shape });
 
 const oneOf = (...values: string[]): Store["check"] => (value) => typeof value === "string" && values.includes(value);
 
@@ -99,6 +109,10 @@ export const STORES: readonly Store[] = [
   jsonStore("myExercises", KEYS.myExercises, isMyExercises),
   jsonStore("favourites", KEYS.favourites, isFavourites),
   jsonStore("routines", KEYS.routines, isRoutines),
+  withShape(
+    jsonStore("plan", KEYS.plan, (value, { plans }) => isChoice(value, plans)),
+    isChoiceShape,
+  ),
 ];
 
 type Reader = Pick<Storage, "getItem">;
@@ -223,7 +237,7 @@ export type RestoreError =
 
 export type Restore = { ok: true; data: Record<string, unknown> } | { ok: false; error: RestoreError; name?: string };
 
-/** Reads backup text and checks all of it. Nothing is written: a file that is not good in every part is refused whole, except for a language or palette this build does not ship, which is left out. */
+/** Reads backup text and checks all of it. Nothing is written: a file that is not good in every part is refused whole, except for a language, a palette or a plan this build does not ship, or a plan start that is not a day, which is left out. */
 export function checkBackup(text: string, context: Context = {}): Restore {
   let file: unknown;
   try {
@@ -238,18 +252,18 @@ export function checkBackup(text: string, context: Context = {}): Restore {
   if (version > BACKUP_VERSION) return { ok: false, error: "newer" };
   const data = file["data"];
   if (!isObject(data) || typeof file["exportedAt"] !== "string") return { ok: false, error: "malformed" };
-  const checks = [...STORES, { name: CHECKINS, check: isCheckins }];
+  const checks: Pick<Store, "name" | "check" | "shape">[] = [...STORES, { name: CHECKINS, check: isCheckins }];
   for (const name of Object.keys(data)) {
     if (!checks.some((store) => store.name === name)) return { ok: false, error: "unknown-key", name };
   }
-  // A value that is well formed and that only this build's languages or palettes refuse has gone stale, as an unknown
+  // A value that is well formed and that only this build's languages, palettes or plans refuse has gone stale, as an unknown
   // stored one does: it is dropped and the rest is restored. A value that is malformed refuses the file.
   const kept: Record<string, unknown> = {};
   for (const store of checks) {
     if (!Object.hasOwn(data, store.name)) continue;
     const value = data[store.name];
     if (store.check(value, context)) kept[store.name] = value;
-    else if (!store.check(value, {})) return { ok: false, error: "invalid", name: store.name };
+    else if (!(store.shape ? store.shape(value) : store.check(value, {}))) return { ok: false, error: "invalid", name: store.name };
   }
   return { ok: true, data: kept };
 }

@@ -9,4 +9,5 @@ export const KEYS = {
   favourites: "singing-practice.favourites",
   checkins: "singing-practice.checkins",
   routines: "singing-practice.routines",
+  plan: "singing-practice.plan",
 } as const;

@@ -48,6 +48,7 @@ function start(section: HTMLElement): void {
   const context = (): Context => ({
     languages: languageLinks.map((link) => link.dataset["language"] ?? ""),
     palettes: (document.body.dataset["palettes"] ?? "").split(" ").filter(Boolean),
+    plans: (section.dataset["plans"] ?? "").split(" ").filter(Boolean),
   });
 
   const show = (text: string): void => void (status.textContent = text);
