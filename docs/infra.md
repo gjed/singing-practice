@@ -89,3 +89,81 @@ version, refresh it for every platform in use:
 tofu -chdir=infra init -backend=false -upgrade
 tofu -chdir=infra providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_amd64 -platform=darwin_arm64
 ```
+
+## After the apply: the sign-in values
+
+The apply creates the user pool, its managed login domain, the site's app client and the branding. None of the outputs is
+secret. Read them and copy them as literals to the places that need them, since no stack reads another's state:
+
+```sh
+tofu -chdir=infra output
+```
+
+- `managed_login_base_url`, `app_client_id` and the callback URL the site uses: the site, which builds the authorize URL
+  `<managed_login_base_url>/oauth2/authorize?response_type=code&client_id=<app_client_id>&redirect_uri=<callback>`
+  with a PKCE challenge, the scopes `openid email aws.cognito.signin.user.admin` and a `lang` (below).
+- `issuer_url` and `app_client_id`: the JWT authorizer of the API ([#30](https://github.com/gjed/singing-practice/issues/30)).
+  The tokens' `iss` is `issuer_url`, and the id token's `aud` is the client id.
+- `user_pool_id` and `user_pool_arn`: later infrastructure that needs the pool, for example the permission that lets an
+  API function delete a user.
+
+The callback and sign-out URLs of the app client are the variables `cognito_callback_urls` and `cognito_logout_urls`.
+Their defaults are the pages the site is expected to have (`auth/callback/` in Italian at the root and in English under
+`/en/`, and the home pages for sign-out), plus the local Hugo server. The site owns those pages: if it moves them, change
+the variables in the same pull request, because Cognito rejects any URL that is not listed exactly.
+
+The scope `aws.cognito.signin.user.admin` is what lets a signed-in user call the user pool API with their own access
+token, which is how they delete their own account ([#33](https://github.com/gjed/singing-practice/issues/33)).
+
+## Sign-in languages
+
+Managed login is English unless the request names a language. The site must add `lang=it` or `lang=en` to the authorize
+URL, according to the page the user comes from (the Italian site is at the root, the English one under `/en/`). Cognito
+then stores the choice in a cookie, so later pages use it without the parameter, until a request names another language.
+The sign-in, sign-up and passkey pages are translated by Cognito. Cognito offers no way to change that text, only to pick
+its language, and the branding in this stack sets colours only.
+
+What stays English:
+
+- The wording of the managed login pages that Cognito owns, if the site forgets `lang`.
+- The email that carries the sign-in code. Its template is the MFA one, which the API rejects when MFA is off and when
+  the default sender is used, so it keeps Cognito's default text.
+- The page title and any text outside Cognito's templates: there is no site name on the pages, because there is no
+  logo and the text cannot be changed.
+
+The sign-up verification email is the one email the stack words itself. A user pool has one template per message, and
+Cognito does not pass the language chosen on the page to it, so the subject and the body hold Italian and English
+together.
+
+## Passkeys and the domain
+
+The passkey relying party id is the managed login host, `<prefix>.auth.eu-central-1.amazoncognito.com`, and user
+verification is required. A passkey is bound to that host: it works nowhere else, and registering it needs a first
+sign-in. If a custom domain (for example `auth.<your domain>`) is added later, managed login must use it as the relying
+party id, and every passkey registered on the prefix host stops working, so users register again. Changing
+`cognito_domain_prefix` does the same. Settle the domain before the site has users, or accept that they re-register.
+
+## Switching the emails to SES
+
+By default Cognito sends the pool's emails, from its own address, with a cap of 50 emails a day for the whole account in
+the region (the quota resets at 09:00 UTC), and a user sees Cognito's address as the sender. Cognito's documentation
+also says that sending the one-time code of the email sign-in needs Amazon SES. So until SES is set, sign-up (with its
+verification code) and passkey sign-in are what to expect to work, and the email-code sign-in is expected not to.
+
+This stack creates no SES resource and names no sender domain. The SES identity follows in
+[#206](https://github.com/gjed/singing-practice/issues/206). The switch for the pool is one pair of variables:
+
+1. Create and verify the SES identity, in eu-central-1, us-east-1, us-west-2 or eu-west-1, and move the account out of the
+   SES sandbox. The first apply that sets `DEVELOPER` sending makes Cognito create a service-linked role, so the
+   operator needs `iam:CreateServiceLinkedRole` for it.
+
+1. Set both variables, for example in an ignored `infra/*.auto.tfvars` or `TF_VAR_...`:
+
+   ```hcl
+   ses_source_arn = "arn:aws:ses:eu-central-1:<account id>:identity/<identity>"
+   ses_from_email = "Singing Practice <no-reply@<the sender domain>>"
+   ```
+
+   One without the other fails the plan. Both set moves the pool to `DEVELOPER` sending.
+
+1. Plan, read it (only the user pool changes), apply, plan again.
