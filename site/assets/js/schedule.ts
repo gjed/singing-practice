@@ -131,8 +131,8 @@ export function addDays(day: string, count: number): string {
 
 const weekdayOf = (day: string): number => (parseDay(day) as Date).getDay();
 
-/** The sessions that count toward the plan, oldest first: its check-ins from the start day on, the first of each local day. */
-function sessionsOf(played: string, start: string, checkins: readonly CheckinRecord[]): { day: string; rating: Rating }[] {
+/** The sessions that count toward the plan, oldest first: its check-ins from the start day on, the first of each local day. The Today page's week reads the days from it. */
+export function sessionsOf(played: string, start: string, checkins: readonly CheckinRecord[]): { day: string; rating: Rating }[] {
   const first = new Map<string, Rating>();
   checkins
     .filter((record) => record.played === played)
