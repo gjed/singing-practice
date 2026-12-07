@@ -543,7 +543,7 @@ function start(page: HTMLElement): void {
       button.dataset["action"] = action;
       button.disabled = phase !== "idle";
       button.setAttribute("aria-label", t("studioTakeAction", { action: t(key), name: take.name }));
-      if (action === "play") button.setAttribute("aria-pressed", String(playing?.id === take.id));
+      if (action === "play") button.toggleAttribute("data-playing", playing?.id === take.id);
       actions.append(button);
     }
     item.append(info, stage, actions);
