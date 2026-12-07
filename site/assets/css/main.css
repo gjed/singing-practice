@@ -463,7 +463,7 @@ select, input[type="text"], input[type="search"] { height: 44px; padding: 0 12px
 textarea { padding: 10px 12px; }
 
 :is(input, textarea)[aria-invalid="true"], .note-picker:has([aria-invalid="true"]) { border: 2px solid var(--ink); }
-input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
+input[type="range"], input[type="checkbox"] { accent-color: var(--accent-strong); }
 input[type="range"] { width: 100%; }
 input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 
