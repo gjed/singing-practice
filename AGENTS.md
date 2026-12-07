@@ -17,7 +17,7 @@ exists on `main` before assuming a path or a command is there.
 ## Target layout
 
 From the plan ("Repository layout and data model"). Directories other than
-`exercises/`, `collections/`, `plans/`, `design/`, `brand/` and `plan/` do not exist yet.
+`exercises/`, `collections/`, `plans/`, `design/`, `brand/`, `plan/` and `infra/` do not exist yet.
 
 ```text
 exercises/
@@ -33,7 +33,8 @@ engine/                      TypeScript package, no DOM dependencies
 collections/                 library collections, one YAML file each
 plans/                       library plans, one YAML file each (docs/plan-format.md)
 api/                         Lambda handlers (TypeScript, reuse engine/)
-infra/                       OpenTofu: Cognito, API Gateway, Lambda, DynamoDB, SES, Budgets
+infra/                       OpenTofu stack, a cost budget today; Cognito, API Gateway, Lambda, DynamoDB, SES to
+                             come (docs/infra.md). The OpenTofu version is in .opentofu-version
 cli/vex.ts                   lint, build-data, new
 site/                        Hugo site: layouts, i18n, data, assets
 skills/
@@ -41,7 +42,7 @@ skills/
   atomic-conventional-commits/SKILL.md
 .github/workflows/           pr-check.yml, release.yml
 .github/ISSUE_TEMPLATE/      01-exercise-fix.yml, 02-new-exercise.yml
-Makefile  package.json  .releaserc.json  .renovaterc.json  AGENTS.md  CONTRIBUTING.md
+Makefile  package.json  .opentofu-version  .releaserc.json  .renovaterc.json  AGENTS.md  CONTRIBUTING.md
 ```
 
 The file path minus extension is the exercise id (`range/major-arpeggio`),
@@ -62,6 +63,12 @@ Raw Strudel is JavaScript and gets evaluated. It is **never** accepted from
 share links or imported files: those carry only `.vex`, which the parser turns
 into data. Do not add a code path that evaluates user-supplied Strudel. If raw
 Strudel blocks are ever allowed, it is only in library files reviewed by PR.
+
+## OpenTofu
+
+The stack in `infra/` is checked with `make infra-check`, which needs no AWS credentials. Never run `tofu apply`.
+Never run `tofu init` or `tofu plan` against the real backend. Stop after `make infra-check` passes: the maintainer
+plans and applies from the workstation with MFA (`docs/infra.md`).
 
 ## Commit and PR conventions
 

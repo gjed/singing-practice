@@ -9,6 +9,7 @@
 | `exercises/`                        | Four sample `.vex` files with facets, in the repo layout                                                                                                                   |
 | `collections/`                      | The library collections: Daily warm-up, Choir warm-up and Range builder                                                                                                    |
 | `plans/`                            | The library plans: Range builder, Agility starter and Daily warm-up habit                                                                                                  |
+| `infra/`                            | The OpenTofu stack of the AWS backend, run by the maintainer: see [docs/infra.md](docs/infra.md)                                                                           |
 
 ## Design direction
 

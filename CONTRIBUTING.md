@@ -44,6 +44,13 @@ palette needs no code change. A finding is `file:line:column: message` at the
 token to change. A category folder under `exercises/` also needs its colours
 under `categories:` in `themes.yaml`, and the check fails without them.
 
+## Checking the infrastructure
+
+`make infra-check` checks the OpenTofu stack in `infra/`: format, validation without a backend, and the tests with a
+mock provider. It needs [OpenTofu](https://opentofu.org/docs/intro/install/) (the version in `.opentofu-version`
+or later) but no AWS credentials, and it is not part of `make all`. Run it before a PR that changes `infra/`; the PR check
+runs it too. Planning and applying are the maintainer's, from the workstation: see [docs/infra.md](docs/infra.md).
+
 ## Building and previewing the site
 
 `make site` builds the Hugo site into `site/public`. `make site-serve` serves it at
