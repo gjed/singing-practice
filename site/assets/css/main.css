@@ -74,6 +74,23 @@ p { margin: 0; }
   white-space: nowrap;
 }
 
+/* The first stop of a page with the shell: it jumps past the sidebar or the tab bar to <main> and is only seen while it has focus. */
+.skip-link {
+  position: absolute;
+  z-index: 40;
+  top: 8px;
+  left: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus { transform: none; }
+
 /* ── Layout and app shell ──────────────────────────────────────────────── */
 
 .sheet { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px var(--gutter) 40px; }

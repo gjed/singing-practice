@@ -22,8 +22,8 @@
   {{ end }}
 </head>
 <body{{ if $shell }} class="has-shell"{{ end }} data-palettes="{{ delimit $palettes " " }}" data-default-palette="{{ hugo.Data.themes.default }}">
-  {{- /* The shell is the sidebar and the tab bar. A page opts out with `shell: false` in its front matter, as the session player's focus mode will; the nav comes before the page so the Tab order is the nav, then the content. */}}
-  {{ if $shell }}{{ partial "nav.html" . }}{{ end }}
+  {{- /* The shell is the sidebar and the tab bar. A page opts out with `shell: false` in its front matter, as the session player's focus mode will; the nav comes before the page so the Tab order is the nav, then the content. The skip link is the first stop and goes past the repeated nav to <main>. */}}
+  {{ if $shell }}<a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>{{ partial "nav.html" . }}{{ end }}
   <div class="sheet">
     {{ partial "strings.html" . }}
     {{- /* Deferred, so it can set the controls on the settings page too; the inline script in theme-init.html has already set the theme before the first paint, so only the state of the controls follows it. */}}
@@ -37,7 +37,7 @@
     {{ with resources.Get "js/sw-register.ts" | js.Build (dict "target" "es2022" "minify" true) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" data-worker="{{ "sw.js" | relURL }}" data-scope="{{ "" | relURL }}"{{ if not hugo.IsProduction }} data-mode="remove"{{ end }} defer></script>
     {{ end }}
-    <main>
+    <main id="main">
       {{ block "main" . }}{{ end }}
     </main>
     {{ partial "footer.html" . }}

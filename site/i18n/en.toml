@@ -765,6 +765,9 @@ other = "Open this file and replace the exercise you are editing? Your changes w
 [navMain]
 other = "Main"
 
+[skipToContent]
+other = "Skip to the content"
+
 [navCreate]
 other = "Create an exercise"
 
