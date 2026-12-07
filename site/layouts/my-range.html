@@ -11,7 +11,8 @@
         <h1>{{ i18n "myRange" }}</h1>
         <p class="description">{{ i18n "rangeIntro" }}</p>
       </header>
-      <p class="status" data-range-current role="status"></p>
+      {{- /* Not a live region: the form's status below says what a save or a clear did, and two regions would say it twice. */}}
+      <p class="status" data-range-current></p>
 
       <section class="piano" aria-labelledby="piano-heading">
         <h2 id="piano-heading" class="section-label">{{ i18n "pianoKeys" }}</h2>

@@ -81,6 +81,8 @@ function start(page: HTMLElement): void {
     defaults();
     status.textContent = t("rangeCleared");
     show();
+    // The Clear button turns off with nothing left to clear, so the focus it had goes to the first field.
+    low.focus();
   });
 
   let player: Promise<Player> | undefined;
