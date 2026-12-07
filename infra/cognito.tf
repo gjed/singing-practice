@@ -1,6 +1,7 @@
 # Sign-in for the site: one Cognito user pool, a managed login domain and one public app client for the single-page
-# site. Anyone can sign up (the community gallery needs it). The sign-in methods are an email one-time code and
-# passkeys, no password: see the comments on sign_in_policy for what Cognito forces on that.
+# site. Anyone can sign up (the community gallery needs it). The sign-in methods are a passkey, an email one-time code
+# and a password. Password sign-in is allowed on purpose, which reverses the "email code and passkeys only" answer of
+# issue #40 (it is also what Cognito forces: a pool cannot drop PASSWORD). No social identity providers.
 #
 # Cost: the Essentials plan includes the first 10,000 monthly active users a month for free, per account. A user is
 # active in a month when they sign up, sign in or change their account in it. Above that it is 0.015 USD per user, and
@@ -27,13 +28,22 @@ resource "aws_cognito_user_pool" "main" {
     attributes_require_verification_before_update = ["email"]
   }
 
-  # MFA stays off: passkeys with user verification and the email code are the whole sign-in, and the MFA message
-  # templates cannot be set with MFA off.
+  # MFA stays off: Cognito does not allow required MFA together with the email code, and optional MFA would stop
+  # users who set it up from signing in with a passkey or code. Passwords keep Cognito's default policy.
   mfa_configuration = "OFF"
 
-  # Cognito does not let a pool drop PASSWORD from the first factors (the console says "the Password option is always
-  # available"; the CloudFormation and CDK tooling fail without it). It is listed because it has to be. Nothing in
-  # this stack offers it: the app client below allows no password flow.
+  # A forgotten password is reset by a code sent to the verified email address.
+  account_recovery_setting {
+    recovery_mechanism {
+      name     = "verified_email"
+      priority = 1
+    }
+  }
+
+  # Password sign-in is allowed, next to the email code and the passkey (Cognito could not drop it anyway: the console
+  # says "the Password option is always available"). Which method a user sees first is not configurable: the preferred
+  # factor (PREFERRED_CHALLENGE) is a parameter of the sign-in API calls, and neither this resource, the app client
+  # nor the managed login branding has a setting for it.
   sign_in_policy {
     allowed_first_auth_factors = ["PASSWORD", "EMAIL_OTP", "WEB_AUTHN"]
   }
@@ -93,7 +103,9 @@ resource "aws_cognito_user_pool_client" "site" {
   callback_urls = var.cognito_callback_urls
   logout_urls   = var.cognito_logout_urls
 
-  # Managed login's choice-based sign-in uses ALLOW_USER_AUTH. Refresh keeps the user signed in. No password flow.
+  # Managed login's choice-based sign-in is ALLOW_USER_AUTH, and it carries the password, email-code and passkey choices
+  # that sign_in_policy allows. Refresh keeps the user signed in. The direct password flows (ALLOW_USER_PASSWORD_AUTH,
+  # ALLOW_USER_SRP_AUTH) are for apps that build their own sign-in form and send the password themselves: not needed.
   explicit_auth_flows = ["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
 
   # A sign-in with a wrong email answers the same as one with a right email and no account.

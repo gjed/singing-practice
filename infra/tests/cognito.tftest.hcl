@@ -30,7 +30,7 @@ run "sign_in_is_email_code_and_passkey" {
 
   assert {
     condition     = toset(aws_cognito_user_pool.main.sign_in_policy[0].allowed_first_auth_factors) == toset(["PASSWORD", "EMAIL_OTP", "WEB_AUTHN"])
-    error_message = "first factors must be the email code and the passkey, plus the PASSWORD that Cognito cannot drop"
+    error_message = "first factors must be the password, the email code and the passkey"
   }
 
   assert {
@@ -41,6 +41,15 @@ run "sign_in_is_email_code_and_passkey" {
   assert {
     condition     = aws_cognito_user_pool.main.username_configuration[0].case_sensitive == false
     error_message = "usernames must be case-insensitive"
+  }
+}
+
+run "forgotten_passwords_are_reset_by_email" {
+  command = plan
+
+  assert {
+    condition     = length(aws_cognito_user_pool.main.account_recovery_setting[0].recovery_mechanism) == 1 && one(aws_cognito_user_pool.main.account_recovery_setting[0].recovery_mechanism).name == "verified_email"
+    error_message = "account recovery must be by the verified email address only"
   }
 }
 
@@ -117,7 +126,7 @@ run "app_client_is_a_public_code_grant_client" {
 
   assert {
     condition     = toset(aws_cognito_user_pool_client.site.explicit_auth_flows) == toset(["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]) && toset(aws_cognito_user_pool_client.site.supported_identity_providers) == toset(["COGNITO"])
-    error_message = "the client must allow choice-based sign-in and refresh only, with no password flow and no social provider"
+    error_message = "the client must allow choice-based sign-in and refresh only, with no direct password flow and no social provider"
   }
 
   assert {
