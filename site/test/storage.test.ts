@@ -7,6 +7,7 @@ import { addCheckin, isCheckins, loadCheckins } from "../assets/js/checkin";
 import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
 import { slugOf } from "../assets/js/files";
 import { LABELS_KEY } from "../assets/js/labels";
+import { loadCheckWanted } from "../assets/js/pitch-setting";
 import { SAVED_RANGE_KEY } from "../assets/js/layers";
 import { STORAGE_KEY } from "../assets/js/language";
 import {
@@ -79,6 +80,7 @@ const full = () => {
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
   storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
   storage.setItem(KEYS.plan, JSON.stringify(CHOICE));
+  storage.setItem(KEYS.pitchCheck, "true");
   return storage;
 };
 
@@ -104,7 +106,7 @@ describe("the keys", () => {
 
   it("are in a module with no imports, which the pages that run everywhere use instead of storage.ts", () => {
     expect(readFileSync(join(site, "assets/js/store-keys.ts"), "utf8")).not.toMatch(/^import /m);
-    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin", "routines", "plan-choice"]) {
+    for (const name of ["theme", "language", "labels", "layers", "range", "nav", "library", "settings", "my-exercises", "favourites", "star", "checkin", "routines", "plan-choice", "pitch-setting"]) {
       expect(readFileSync(join(site, `assets/js/${name}.ts`), "utf8"), name).not.toMatch(/from "\.\/storage"/);
     }
   });
@@ -138,6 +140,8 @@ describe("the validators", () => {
     expect(accepts("checkins", [CHECKIN])).toBe(true);
     expect(accepts("routines", [])).toBe(true);
     expect(accepts("routines", [{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] }])).toBe(true);
+    expect(accepts("pitchCheck", true)).toBe(true);
+    expect(accepts("pitchCheck", false)).toBe(true);
     expect(accepts("plan", CHOICE)).toBe(true);
     expect(accepts("plan", { plan: "daily-warm-up-habit", start: "2024-02-29", days: [] })).toBe(true);
   });
@@ -164,6 +168,10 @@ describe("the validators", () => {
     expect(accepts("checkins", [{ ...CHECKIN, items: [] }])).toBe(false);
     expect(accepts("routines", {})).toBe(false);
     expect(accepts("routines", [{ id: "r1", title: "", items: [] }])).toBe(false);
+    expect(accepts("pitchCheck", "true")).toBe(false);
+    expect(accepts("pitchCheck", 1)).toBe(false);
+    expect(accepts("pitchCheck", null)).toBe(false);
+    expect(accepts("pitchCheck", { wanted: true })).toBe(false);
     expect(accepts("plan", [])).toBe(false);
     expect(accepts("plan", { ...CHOICE, plan: "Range Builder" })).toBe(false);
     expect(accepts("plan", { ...CHOICE, start: "2026-02-30" })).toBe(false);
@@ -393,6 +401,25 @@ describe("a backup", () => {
     expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.routines]: "[]" });
   });
 
+  it("restores a backup made before the pitch check existed, with the check off", async () => {
+    const target = memory({ [KEYS.pitchCheck]: "true" });
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", plan: CHOICE } });
+    expect((await restoreBackup(file, { plans: ["range-builder"] }, target, new IDBFactory())).ok).toBe(true);
+    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.plan]: JSON.stringify(CHOICE) });
+    expect(loadCheckWanted(target)).toBe(false);
+  });
+
+  it("carries the pitch check choice and restores it", async () => {
+    const source = await device();
+    const backup = await createBackup(new Date(), source.storage, source.idb);
+    expect(backup.data["pitchCheck"]).toBe(true);
+    const target = memory();
+    expect((await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory())).ok).toBe(true);
+    expect(loadCheckWanted(target)).toBe(true);
+    source.storage.setItem(KEYS.pitchCheck, "false");
+    expect((await createBackup(new Date(), source.storage, source.idb)).data["pitchCheck"]).toBe(false);
+  });
+
   it("carries the plan choice and restores it", async () => {
     const source = await device();
     const backup = await createBackup(new Date(), source.storage, source.idb);
@@ -489,6 +516,15 @@ describe("a restore", () => {
     for (const choice of [{ ...CHOICE, plan: "gone-plan" }, { ...CHOICE, start: "2026-02-30" }]) {
       const storage = memory({ ...before, [KEYS.plan]: JSON.stringify(CHOICE) });
       const result = await restoreBackup(file({}, { mode: "dark", plan: choice }), { plans: ["range-builder"] }, storage, new IDBFactory());
+      expect(result).toEqual({ ok: true, data: { mode: "dark" } });
+      expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
+    }
+  });
+
+  it("drops a pitch check value that is not a boolean and restores the rest, as the file is still good", async () => {
+    for (const value of ["yes", 1, null, { wanted: true }, []]) {
+      const storage = memory({ ...before, [KEYS.pitchCheck]: "true" });
+      const result = await restoreBackup(file({}, { mode: "dark", pitchCheck: value }), {}, storage, new IDBFactory());
       expect(result).toEqual({ ok: true, data: { mode: "dark" } });
       expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
     }

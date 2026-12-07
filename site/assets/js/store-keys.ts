@@ -10,4 +10,5 @@ export const KEYS = {
   checkins: "singing-practice.checkins",
   routines: "singing-practice.routines",
   plan: "singing-practice.plan",
+  pitchCheck: "singing-practice.pitchCheck",
 } as const;
