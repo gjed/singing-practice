@@ -1,4 +1,4 @@
-{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises, routines and plans, in the page language, to name what was played by. The Recordings card lists the latest takes of the Studio and stays hidden until there are some. */ -}}
+{{- /* The Progress page, at progress/ (assets/js/progress-page.ts): the period switch, the range chart with one band per week, the recent sessions and the time sung, all computed in the browser from the check-ins on the device. The page carries only the titles of the library's exercises, routines and plans, in the page language, to name what was played by. The Recordings card sums up each song of the Studio that has takes and lists the latest takes, and stays hidden until there are some. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $exercises := dict }}
@@ -89,6 +89,9 @@
           <h2 id="progress-recordings-title" class="section-label">{{ i18n "progressRecordings" }}</h2>
           <a class="band-link" href="{{ "studio/" | relLangURL }}">{{ i18n "progressRecordingsLink" }}</a>
         </div>
+        <h3 class="progress-sub" data-songs-heading hidden>{{ i18n "progressSongs" }}</h3>
+        <ul class="progress-songs" data-songs hidden></ul>
+        <h3 class="progress-sub">{{ i18n "progressLatestTakes" }}</h3>
         <ul class="progress-takes" data-takes></ul>
       </section>
     </article>

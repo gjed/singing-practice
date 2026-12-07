@@ -1539,6 +1539,9 @@ output { font-size: 14px; font-weight: 600; }
 .progress-take-meta, .progress-take-length { color: var(--ink2); font-size: 14px; }
 .progress-take-meta { grid-row: 2; grid-column: 1; overflow-wrap: anywhere; }
 .progress-take-length { grid-row: 1; grid-column: 2; text-align: right; }
+.progress-sub { margin: 8px 0 0; font-size: 15px; font-weight: 700; }
+.progress-songs { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.progress-song { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
 
 .progress-figures { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; }
 .progress-figures dt { color: var(--ink2); font-size: 14px; }

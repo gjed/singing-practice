@@ -2096,3 +2096,12 @@ other = "Registrazioni per data, dalla più vecchia"
 
 [studioRecordedTime]
 other = "{time} in totale"
+
+[progressSongs]
+other = "Brani"
+
+[progressLatestTakes]
+other = "Ultime registrazioni"
+
+[progressSongLatest]
+other = "ultima: {stage}"

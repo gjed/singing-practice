@@ -5,6 +5,7 @@ import { t } from "./i18n";
 import { PERIODS, axisOf, minutesOf, offsetOf, playedKind, summarise } from "./progress";
 import type { Move, Period, Summary } from "./progress";
 import { loadRoutines } from "./routines";
+import { STAGE_KEYS, songSummaries } from "./study";
 import { listTakes } from "./take";
 import { formatDuration, listTracks } from "./track";
 
@@ -14,8 +15,9 @@ import { formatDuration, listTracks } from "./track";
  * that carry aria-pressed, so it works from the keyboard and with a screen reader. The chart is drawn from plain elements and
  * is hidden from assistive technology except for its text alternative: the label of the chart, which says how the top and the
  * bottom moved, and a table of the weeks beside it. What was played is named from the titles the page carries; a deleted routine,
- * an exercise or a plan the library no longer has gets a plain fallback. The Recordings card lists the latest takes of the Studio (take.ts,
- * read without their audio), each a link that opens the Studio on that take, and stays hidden when there are none or the browser refuses
+ * an exercise or a plan the library no longer has gets a plain fallback. The Recordings card sums up each song of the Studio that has takes
+ * (study.ts: its takes, the time recorded and the stage of the newest take) and lists the latest takes (take.ts, read without their audio),
+ * each a link that opens the Studio on that take with its stage in words, and stays hidden when there are none or the browser refuses
  * IndexedDB. Nothing here evaluates text.
  */
 
@@ -73,6 +75,8 @@ function start(page: HTMLElement): void {
   const untimed = must<HTMLElement>(page, "[data-untimed]");
   const recordings = must<HTMLElement>(page, "[data-recordings]");
   const takeList = must<HTMLElement>(page, "[data-takes]");
+  const songList = must<HTMLElement>(page, "[data-songs]");
+  const songsHeading = must<HTMLElement>(page, "[data-songs-heading]");
   const buttons = [...periods.querySelectorAll<HTMLButtonElement>("[data-period]")];
 
   const lang = document.documentElement.lang || undefined;
@@ -208,6 +212,18 @@ function start(page: HTMLElement): void {
       const titles = new Map(tracks.map((track) => [track.id, track.title]));
       const latest = takes.sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || b.id - a.id).slice(0, RECORDINGS_SHOWN);
       recordings.hidden = latest.length === 0;
+      const songs = songSummaries(tracks, takes);
+      songsHeading.hidden = songList.hidden = songs.length === 0;
+      songList.replaceChildren(
+        ...songs.map((song) => {
+          const item = element("li", "progress-song");
+          item.append(
+            element("b", "progress-take-name", song.title),
+            element("span", "progress-take-meta", `${t(song.takes === 1 ? "studioTakeCountOne" : "studioTakeCountMany", { n: song.takes })} · ${t("studioRecordedTime", { time: formatDuration(song.seconds) })} · ${t("progressSongLatest", { stage: t(STAGE_KEYS[song.latest]) })}`),
+          );
+          return item;
+        }),
+      );
       takeList.replaceChildren(
         ...latest.map((take) => {
           const item = element("li");
@@ -215,7 +231,7 @@ function start(page: HTMLElement): void {
           link.href = `${recordings.dataset["studio"] ?? ""}?take=${take.id}`;
           link.append(
             element("b", "progress-take-name", take.name),
-            element("span", "progress-take-meta", `${titles.get(take.track) ?? t("progressTakeNoTrack")} · ${dayLong.format(new Date(take.recordedAt))}`),
+            element("span", "progress-take-meta", `${titles.get(take.track) ?? t("progressTakeNoTrack")} · ${dayLong.format(new Date(take.recordedAt))} · ${t(STAGE_KEYS[take.stage])}`),
             element("span", "progress-take-length", formatDuration(take.duration)),
           );
           item.append(link);
