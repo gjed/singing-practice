@@ -1,4 +1,4 @@
-{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts). The page carries no data: the list, the player and the storage figures are drawn in the browser from what the device holds. */ -}}
+{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts), and the takes the singer recorded over them (assets/js/take.ts, recorder.ts). The page carries no data: the lists, the player, the recorder and the storage figures are drawn in the browser from what the device holds. */ -}}
 {{ define "main" }}
   <div class="page">
     <article class="studio-page" data-studio>
@@ -32,6 +32,32 @@
             <span class="hint" data-detail-meta></span>
           </div>
           <audio controls preload="metadata" class="studio-audio" data-audio></audio>
+
+          <div class="studio-recorder" data-recorder>
+            <h3 class="section-label">{{ i18n "studioRecordHeading" }}</h3>
+            <p class="hint">{{ i18n "studioHeadphones" }}</p>
+            <div class="studio-rec-row">
+              <button type="button" class="studio-rec" data-record>
+                <span class="studio-rec-mark" aria-hidden="true"></span>
+                <span data-record-label>{{ i18n "studioRecord" }}</span>
+              </button>
+              <p class="studio-rec-state"><b data-rec-state>{{ i18n "studioStateReady" }}</b> <span class="hint" data-rec-time></span></p>
+              <div class="studio-field studio-volume">
+                <label for="studio-volume">{{ i18n "studioVolume" }}</label>
+                <input type="range" id="studio-volume" min="0" max="100" value="70" data-volume>
+              </div>
+            </div>
+            <p class="studio-notice" role="alert" data-rec-message></p>
+            <p class="visually-hidden" role="status" aria-live="polite" data-rec-live></p>
+            <p class="hint" data-latency></p>
+            <p class="controls"><button type="button" class="button-secondary" data-measure></button></p>
+          </div>
+
+          <div class="studio-takes" data-takes-block>
+            <h3 class="section-label" data-takes-title></h3>
+            <ul class="studio-take-list" data-take-list></ul>
+            <p class="hint" data-takes-empty>{{ i18n "studioTakesEmpty" }}</p>
+          </div>
           <form class="studio-form" data-form>
             <h3 class="section-label">{{ i18n "studioDetails" }}</h3>
             <div class="studio-field">
@@ -52,9 +78,16 @@
         </section>
       </div>
 
+      <section class="studio-card" aria-labelledby="studio-orphans-title" data-orphans hidden>
+        <h2 id="studio-orphans-title" class="section-label">{{ i18n "studioOrphans" }}</h2>
+        <p class="hint">{{ i18n "studioOrphansHint" }}</p>
+        <ul class="studio-take-list" data-orphan-list></ul>
+      </section>
+
       <section class="studio-card" aria-labelledby="studio-storage-title" data-storage>
         <h2 id="studio-storage-title" class="section-label">{{ i18n "studioStorage" }}</h2>
         <p data-space-tracks></p>
+        <p data-space-takes></p>
         <p class="hint" data-space-quota></p>
         <p class="hint" data-persist></p>
       </section>

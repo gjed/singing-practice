@@ -1180,7 +1180,7 @@ other = "Scegli un esercizio"
 other = "Studio"
 
 [studioIntro]
-other = "Canta sulle tue basi musicali. Restano su questo dispositivo."
+other = "Canta sulle tue basi musicali e conserva ogni registrazione. Restano su questo dispositivo."
 
 [studioUpload]
 other = "Carica una base musicale"
@@ -1258,16 +1258,186 @@ other = "Questo browser concede al sito {quota} in tutto; ne sono in uso {usage}
 other = "Questo browser non dice quanto spazio può usare il sito, perciò lo Studio non può avvisarti prima che finisca."
 
 [studioPersistYes]
-other = "Il browser ha accettato di conservare le tue basi finché non le elimini."
+other = "Il browser ha accettato di conservare le tue basi e registrazioni finché non le elimini."
 
 [studioPersistNo]
-other = "Se il dispositivo resta a corto di spazio, il browser potrebbe cancellare le tue basi. Quando aggiungi la prima, gli chiediamo di non farlo."
+other = "Se il dispositivo resta a corto di spazio, il browser potrebbe cancellare le tue basi e registrazioni. Quando aggiungi la prima, gli chiediamo di non farlo."
 
 [studioPersistDenied]
-other = "Il browser non ha accettato di conservare le tue basi, quindi potrebbe cancellarle se il dispositivo resta a corto di spazio. Tieni da parte i file originali."
+other = "Il browser non ha accettato di conservare le tue basi e registrazioni, quindi potrebbe cancellarle se il dispositivo resta a corto di spazio. Tieni da parte i file originali ed esporta le registrazioni che vuoi tenere."
 
 [studioPersistUnavailable]
-other = "Questo browser non può garantire di conservare le tue basi: tieni da parte i file originali."
+other = "Questo browser non può garantire di conservare le tue basi e registrazioni: tieni da parte i file originali ed esporta le registrazioni che vuoi tenere."
 
 [studioQuotaWarn]
 other = "Aggiungere «{name}» farebbe superare al sito la soglia di avviso ({percent}%) dello spazio concesso dal browser: sarebbero in uso {usage} su {quota}. Aggiungerla comunque?"
+
+# Recording takes over a backing track (site/assets/js/studio-page.ts, take.ts, recorder.ts, latency.ts).
+
+[studioTakeCountNone]
+other = "nessuna registrazione"
+
+[studioTakeCountOne]
+other = "1 registrazione"
+
+[studioTakeCountMany]
+other = "{n} registrazioni"
+
+[studioRecordHeading]
+other = "Registra"
+
+[studioRecord]
+other = "Registra"
+
+[studioRecordStop]
+other = "Ferma"
+
+[studioHeadphones]
+other = "Usa le cuffie, così la base non finisce nella tua registrazione. Il microfono viene richiesto solo quando premi Registra."
+
+[studioVolume]
+other = "Volume della base"
+
+[studioStateReady]
+other = "Pronto"
+
+[studioStatePreparing]
+other = "Preparazione…"
+
+[studioStateRecording]
+other = "Registrazione in corso"
+
+[studioStateSaving]
+other = "Salvataggio…"
+
+[studioRecordingStarted]
+other = "Registrazione avviata."
+
+[studioRecordingStopped]
+other = "Registrazione fermata. Salvata come «{name}»."
+
+[studioMicUnsupported]
+other = "Questo browser non può registrare qui. Prova con una versione recente di Chrome, Firefox, Safari o Edge, su una pagina sicura (https)."
+
+[studioMicDenied]
+other = "Il microfono è bloccato per questo sito, quindi non è stato registrato nulla. Consentilo nelle impostazioni del browser per questo sito, poi premi di nuovo Registra."
+
+[studioMicMissing]
+other = "Non è stato trovato nessun microfono. Collegane uno o controlla che il dispositivo ne abbia uno, poi riprova."
+
+[studioMicFailed]
+other = "Non è stato possibile aprire il microfono. Forse lo sta usando un'altra app."
+
+[studioRecorderFailed]
+other = "La registrazione non è riuscita e non è stato salvato nulla. Riprova."
+
+[studioBackingFailed]
+other = "Non è stato possibile leggere la base per registrare. Forse è troppo lunga perché il dispositivo la tenga in memoria."
+
+[studioTakeNotStored]
+other = "Non è stato possibile salvare «{name}» su questo dispositivo. Forse il browser ha finito lo spazio o qui non permette di salvare file."
+
+[studioTakeQuotaWarn]
+other = "Salvare «{name}» farebbe superare al sito la soglia di avviso ({percent}%) dello spazio concesso dal browser: sarebbero in uso {usage} su {quota}. Salvarla comunque? Se annulli, la registrazione viene scartata."
+
+[studioLatency]
+other = "Latenza di questo dispositivo: {ms} ms, misurata {date}. Ogni registrazione viene spostata della latenza con cui è stata fatta, così resta a tempo con la base."
+
+[studioLatencyNone]
+other = "Latenza non ancora misurata. Viene misurata la prima volta che registri e rimane su questo dispositivo."
+
+[studioMeasure]
+other = "Misura di nuovo"
+
+[studioMeasureFirst]
+other = "Misura ora"
+
+[studioMeasured]
+other = "Latenza misurata: {ms} ms. Le nuove registrazioni la useranno."
+
+[studioLatencyNotKept]
+other = "La latenza è stata misurata ({ms} ms), ma il browser non l'ha voluta conservare: verrà misurata di nuovo la prossima volta."
+
+[studioTakes]
+other = "Registrazioni"
+
+[studioTakesOf]
+other = "Registrazioni su «{title}»"
+
+[studioTakesEmpty]
+other = "Ancora nessuna registrazione. Premi Registra e canta su questa base."
+
+[studioOrphans]
+other = "Registrazioni senza base"
+
+[studioOrphansHint]
+other = "La base su cui sono state cantate è stata eliminata. Le registrazioni sono conservate e si ascoltano anche da sole."
+
+[studioTakeName]
+other = "Registrazione {n}"
+
+[studioTakeAction]
+other = "{action}: {name}"
+
+[studioTakePlay]
+other = "Ascolta"
+
+[studioTakeStop]
+other = "Ferma"
+
+[studioTakeRename]
+other = "Rinomina"
+
+[studioTakeExport]
+other = "Esporta"
+
+[studioTakeDelete]
+other = "Elimina"
+
+[studioTakeRenamePrompt]
+other = "Nuovo nome per «{name}»:"
+
+[studioTakeRenamed]
+other = "Rinominata in «{name}»."
+
+[studioTakeRenameFailed]
+other = "Non è stato possibile rinominare la registrazione."
+
+[studioTakeDeleteConfirm]
+other = "Eliminare «{name}» da questo dispositivo? L'operazione non si può annullare."
+
+[studioTakeDeleted]
+other = "«{name}» è stata eliminata."
+
+[studioTakeDeleteFailed]
+other = "Non è stato possibile eliminare la registrazione."
+
+[studioTakeExported]
+other = "«{name}» viene salvata come {file}."
+
+[studioTakeExportFailed]
+other = "Non è stato possibile esportare la registrazione."
+
+[studioTakeUnplayable]
+other = "Non è stato possibile riprodurre questa registrazione: il browser non riesce a leggerne l'audio."
+
+[studioTakesReadFailed]
+other = "Non è stato possibile leggere le registrazioni presenti su questo dispositivo."
+
+[studioPlayUnsupported]
+other = "Questo browser non può riprodurre le registrazioni sopra una base."
+
+[studioDeleteTakesConfirm]
+other = "«{title}» ha {count}. Eliminare anche quelle? OK le elimina insieme alla base. Annulla le conserva: restano nell'elenco come registrazioni senza base e si ascoltano da sole."
+
+[studioDeletedWithTakes]
+other = "«{title}» e le sue registrazioni sono state eliminate."
+
+[studioDeletedKeepTakes]
+other = "«{title}» è stata eliminata. Le sue registrazioni sono state conservate."
+
+[studioSpaceTakes]
+other = "Registrazioni su questo dispositivo: {size}."
+
+[studioTakeNameRequired]
+other = "Dai un nome alla registrazione."
