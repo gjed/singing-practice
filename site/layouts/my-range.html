@@ -1,7 +1,7 @@
 {{ define "main" }}
   {{ $runtime := resources.Get "js/runtime.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
-    <p class="page-nav"><a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a></p>
+    <p class="page-nav"><a class="back" href="{{ "library/" | relLangURL }}">← {{ i18n "library" }}</a></p>
     <article
       data-my-range
       data-samples="{{ "samples/strudel.json" | relURL }}"

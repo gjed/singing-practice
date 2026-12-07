@@ -7,7 +7,7 @@
   {{ range hugo.Data.exercises.exercises }}{{ $library = merge $library (dict .id .source) }}{{ end }}
   <div class="page">
     <p class="page-nav">
-      <a class="back" href="{{ "" | relLangURL }}">← {{ i18n "library" }}</a>
+      <a class="back" href="{{ "library/" | relLangURL }}">← {{ i18n "library" }}</a>
       <a class="back" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
     </p>
     <article

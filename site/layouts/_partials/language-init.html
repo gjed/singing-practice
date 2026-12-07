@@ -1,7 +1,12 @@
-{{- /* Built and inlined, so it runs before first paint and a redirect never shows the wrong language. The rules are in assets/js/language-init.ts and docs/languages.md. */ -}}
+{{- /* Built and inlined, so it runs before first paint and a redirect never shows the wrong language. The rules are in assets/js/language-init.ts and docs/languages.md. The home pages also carry the library's address in each language, because a link to the library from before it had a page of its own is a link to the root, and the script forwards it (assets/js/old-link.ts). */ -}}
 {{- $pages := dict -}}
-{{- range .AllTranslations }}{{ $pages = merge $pages (dict .Language.Lang .RelPermalink) }}{{ end -}}
-{{- $params := dict "pages" $pages "page" site.Language.Lang "fallback" (index hugo.Sites 0).Language.Lang "home" .IsHome -}}
+{{- $libraries := dict -}}
+{{- range .AllTranslations }}
+  {{- $lang := .Language.Lang -}}
+  {{- $pages = merge $pages (dict $lang .RelPermalink) -}}
+  {{- if $.IsHome }}{{ with .Site.GetPage "library" }}{{ $libraries = merge $libraries (dict $lang .RelPermalink) }}{{ end }}{{ end -}}
+{{- end -}}
+{{- $params := dict "pages" $pages "libraries" $libraries "page" site.Language.Lang "fallback" (index hugo.Sites 0).Language.Lang "home" .IsHome -}}
 {{- with resources.Get "js/language-init.ts" | js.Build (dict "target" "es2022" "format" "iife" "minify" true "params" $params) -}}
 <script>{{ .Content | safeJS }}</script>
 {{- end -}}

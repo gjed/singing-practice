@@ -55,6 +55,11 @@ sees the site as its referrer. The one case left is opening a bare root address
 from outside the site, such as a pasted link, which follows the stored or the
 browser language: that is what a visit to the root means.
 
+The same script sends a link from before the library had a page of its own (the
+root with `?tab=` in the query or a filter such as `#focus=warm-up` in the hash)
+on to `library/`, in the language the rules above give, in one move (see
+[shell.md](shell.md#library)).
+
 ## UI strings
 
 Every string is in `site/i18n/en.toml` and `site/i18n/it.toml`, as

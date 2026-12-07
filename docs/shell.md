@@ -485,7 +485,27 @@ it parsed to and the time), exports the text as `<title-slug>.vex` and imports a
 with errors is refused with the parser's line and column and the editor keeps
 what it had.
 
-## Library tabs
+## Library
+
+The library is its own page, at `library/` (`site/content/library.md`,
+`site/layouts/library.html`, `site/assets/js/library.ts`): the intro band, the tabs,
+the filters, the legend and the tiles of every exercise. It was the home page until
+the home page became Today, so a link every page used to have to "the library"
+(the back links of the editor, My range and the routine page, the links of the
+Progress and player empty states, End session) points at `library/`, and the root
+means Today. The Library item of the nav is marked on this page.
+
+A bookmark or a shared link from before that, to the root with a tab in the query
+(`/?tab=routines`) or filters in the hash (`/#focus=warm-up`), still opens the
+library with them: the script in the page head that picks the language
+(`site/assets/js/language-init.ts`) sends such a visit on to `library/` of the same
+language, keeping the query and the hash, before the page is drawn
+(`site/assets/js/old-link.ts`, tested in `site/test/old-link.test.ts`). A bare
+root, or one whose hash is no filter, stays where it is. There is no server, so
+this is script and not a redirect: with scripts off, an old link shows the home
+page.
+
+### Library tabs
 
 The library has four tabs under the intro: Exercises, Routines, Favourites and
 Made by me. The tab is in the query of the address (`?tab=routines`,

@@ -453,7 +453,7 @@ other = "Active filters"
 [removeFilter]
 other = "Remove filter {name}"
 
-# The library's tabs (site/layouts/home.html, site/assets/js/library.ts).
+# The library's tabs (site/layouts/library.html, site/assets/js/library.ts).
 
 [libraryViews]
 other = "What to show"
