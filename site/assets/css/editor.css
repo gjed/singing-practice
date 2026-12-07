@@ -25,6 +25,8 @@
 .ed-preview { grid-area: preview; }
 .ed-settings { grid-area: settings; align-self: start; }
 .ed-settings form { display: flex; flex-direction: column; gap: 8px; }
+/* The settings column is 264 px wide: two note pickers side by side would leave their text field 36 px wide, so each takes the row. */
+.ed-settings .field-half { grid-column: 1 / -1; }
 .ed-play { display: flex; flex-wrap: wrap; gap: 12px; }
 .ed-tabs { align-self: flex-start; }
 .ed-tabs .ed-tab { min-height: 44px; }
