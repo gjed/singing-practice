@@ -59,7 +59,8 @@ function start(section: HTMLElement): void {
   try {
     if (sessionStorage.getItem(RESTORED) !== null) {
       sessionStorage.removeItem(RESTORED);
-      show(t("restoreDoneAfter"));
+      // A live region that already holds text when the page loads is shown but, in most screen readers, not announced: the text is written once the page has settled and the region is registered.
+      window.setTimeout(() => show(t("restoreDoneAfter")), 1000);
     }
   } catch {
     // No session storage: the restore still happened, the page just cannot say so after the reload.
