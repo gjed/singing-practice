@@ -54,6 +54,10 @@ The footer shows the release version when the `HUGO_RELEASE_VERSION` environment
 variable is set, for example `HUGO_RELEASE_VERSION=v1.2.0 make site`. It is unset
 locally, so a local build shows no version. The release workflow sets it.
 
+A production build (`make site`) registers a service worker that saves the site for offline use; `make site-serve`
+does not, and clears one an earlier build left behind. It is described in
+[docs/shell.md](docs/shell.md#offline), with how to clear it in the browser.
+
 ## Where exercises live
 
 Each exercise is one `.vex` file in a category folder:

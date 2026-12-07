@@ -631,3 +631,72 @@ tab before. Without JavaScript the page is the Exercises tab alone.
   then writes over that entry, and over the one just saved on later saves, so
   editing does not add a copy; opening a file or a share link starts afresh.
   The filters do not apply: a saved exercise has no facets.
+
+## Offline
+
+A service worker saves the site on the device, so after one visit online every
+page works with the network off: Today, the Library, the player with its piano
+samples, Plan, Progress, Studio, My range, the editor and Settings, in Italian
+and in English. Recordings, check-ins, the range and the settings are in
+IndexedDB and `localStorage`, which never needed the network.
+
+The worker is `/sw.js` at the site root (`/singing-practice/sw.js` on Pages),
+and its scope is the site root, so it never sees anything outside the site. Its
+code is `site/assets/js/sw.ts`, with the decisions in `offline.ts` (no DOM, tested
+with a fake `caches` and `fetch`). Hugo builds it from `site/layouts/home.sw.js`,
+only for the Italian home page, so there is one worker for both languages.
+`sw-register.ts` registers it once a page has loaded, on a production build
+(`make site`) and only when the browser has service workers; a failure to
+register never reaches the page.
+
+### What is saved
+
+- **At install**, the worker fetches every page of the site in both languages,
+  then the scripts, stylesheets, font and images those pages name (it reads the
+  fingerprinted addresses from the pages, so a layout needs no list), and the
+  piano samples that `samples/strudel.json` names. If any one fails, the new
+  release does not install and the singer keeps the last whole one. It is a few
+  MiB, mostly the samples.
+- **A page** is fetched from the network first, so an online singer always has
+  the newest release, and saved again each time. When the network fails, answers
+  with a server error or takes more than four seconds, the saved copy is shown.
+  A page that is neither reachable nor saved shows the Today page of its language.
+  The query and the hash are not part of a page's address when it is saved, so
+  `routines/mine/?mine=<id>` is the one saved page.
+- **A script, stylesheet, font or sample** comes from the saved copy first. The
+  fingerprinted ones have a new address whenever they change, and a release has
+  a cache of its own, so a saved copy is never stale.
+- Only same-origin `GET` requests under the scope are handled; anything else,
+  a range request and the worker itself included, goes to the network untouched.
+  A response that is not a plain success, or came through a redirect, is never
+  saved.
+
+A page added to `site/content/` or to `site/layouts/` needs no change: Hugo
+puts it in the install list, so it works offline after the first visit. The
+exception is a page in a sub-folder of `site/content/` that Hugo does not list
+(`build: list: never`): it is saved when it is first visited online instead. The
+pages of the root of `site/content/` are found by their files.
+
+### New releases
+
+The cache is named `singing-practice:<version>`. The version is
+`HUGO_RELEASE_VERSION`, which the release workflow sets, so every release
+installs a new cache; a local build has no release version and uses the time of
+the build instead, so a rebuild never meets the cache of the one before. The new
+worker takes over at once (`skipWaiting` and `clients.claim`) and deletes the
+caches of the other versions, and it never touches a cache that is not the
+site's, since other sites on the same address share the origin. A tab that is
+already open keeps the page it has; the next page it opens comes from the new
+release. There is no banner and no prompt.
+
+### While developing
+
+`make site-serve` (`hugo server`) is a development build: it does not register
+the worker, and the pages it serves remove one that an earlier production build
+left at the same address, with its caches. To look at the worker, build with
+`make site` and serve `site/public` under the base path, for example
+`HUGO_BASEURL=http://localhost:1433/singing-practice/ make site`, then serve a
+copy of `site/public` named `singing-practice` on port 1433. To start over in the
+browser, open the Application panel and use **Unregister** under Service
+Workers and **Clear storage**. A service worker needs a secure context, which
+`localhost` is.
