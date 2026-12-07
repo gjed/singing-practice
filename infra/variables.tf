@@ -40,6 +40,36 @@ variable "cognito_domain_prefix" {
   }
 }
 
+variable "cognito_callback_urls" {
+  description = "Allowed callback URLs of the app client, where Cognito sends the user with the authorization code. Each must be HTTPS, or http://localhost for local development. The callback pages belong to the site, so change these if it moves them."
+  type        = list(string)
+  default = [
+    "https://gjed.github.io/singing-practice/auth/callback/",
+    "https://gjed.github.io/singing-practice/en/auth/callback/",
+    "http://localhost:1313/singing-practice/auth/callback/",
+  ]
+
+  validation {
+    condition     = length(var.cognito_callback_urls) > 0 && alltrue([for u in var.cognito_callback_urls : can(regex("^(https://[^/[:space:]#*]+|http://localhost(:[0-9]+)?)(/[^[:space:]#*]*)?$", u))])
+    error_message = "cognito_callback_urls must be a non-empty list of HTTPS or http://localhost URLs, without a fragment or a wildcard."
+  }
+}
+
+variable "cognito_logout_urls" {
+  description = "Allowed sign-out URLs of the app client, where Cognito sends the user after sign-out. Each must be HTTPS, or http://localhost for local development."
+  type        = list(string)
+  default = [
+    "https://gjed.github.io/singing-practice/",
+    "https://gjed.github.io/singing-practice/en/",
+    "http://localhost:1313/singing-practice/",
+  ]
+
+  validation {
+    condition     = length(var.cognito_logout_urls) > 0 && alltrue([for u in var.cognito_logout_urls : can(regex("^(https://[^/[:space:]#*]+|http://localhost(:[0-9]+)?)(/[^[:space:]#*]*)?$", u))])
+    error_message = "cognito_logout_urls must be a non-empty list of HTTPS or http://localhost URLs, without a fragment or a wildcard."
+  }
+}
+
 variable "ses_source_arn" {
   description = "ARN of the Amazon SES identity that sends the user pool's emails. Null (the default) sends them with the Cognito default sender, which is capped at 50 emails a day for the whole account. Set it together with ses_from_email. The identity must be in eu-central-1, us-east-1, us-west-2 or eu-west-1, and out of the SES sandbox."
   type        = string

@@ -66,3 +66,46 @@ resource "aws_cognito_user_pool" "main" {
     email_message        = "Il tuo codice di verifica per Singing Practice / Your Singing Practice verification code: {####}"
   }
 }
+
+# The app client of the single-page site. A public client: it has no secret, because code running in a browser cannot
+# keep one. The authorization code grant with PKCE is the only flow; there is no implicit grant.
+resource "aws_cognito_user_pool_client" "site" {
+  name         = "singing-practice-site"
+  user_pool_id = aws_cognito_user_pool.main.id
+
+  generate_secret                      = false
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  supported_identity_providers         = ["COGNITO"]
+
+  # aws.cognito.signin.user.admin lets a signed-in user call the user pool API with their own access token, which is
+  # how they delete their own account (issue #33). openid and email give the id token and the address.
+  allowed_oauth_scopes = ["openid", "email", "aws.cognito.signin.user.admin"]
+
+  callback_urls = var.cognito_callback_urls
+  logout_urls   = var.cognito_logout_urls
+
+  # Managed login's choice-based sign-in uses ALLOW_USER_AUTH. Refresh keeps the user signed in. No password flow.
+  explicit_auth_flows = ["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+
+  # A sign-in with a wrong email answers the same as one with a right email and no account.
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
+
+  access_token_validity  = 1
+  id_token_validity      = 1
+  refresh_token_validity = 30
+
+  token_validity_units {
+    access_token  = "hours"
+    id_token      = "hours"
+    refresh_token = "days"
+  }
+
+  # Each refresh returns a new refresh token and retires the old one. The short grace period keeps two tabs that
+  # refresh at the same moment from signing the user out.
+  refresh_token_rotation {
+    feature                    = "ENABLED"
+    retry_grace_period_seconds = 10
+  }
+}
