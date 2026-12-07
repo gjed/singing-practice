@@ -2100,3 +2100,12 @@ other = "Takes by date, oldest first"
 
 [studioRecordedTime]
 other = "{time} recorded"
+
+[progressSongs]
+other = "Songs"
+
+[progressLatestTakes]
+other = "Latest takes"
+
+[progressSongLatest]
+other = "latest: {stage}"
