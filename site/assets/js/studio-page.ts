@@ -854,7 +854,7 @@ function start(page: HTMLElement): void {
     if (!button || !take || phase !== "idle") return;
     const action = button.dataset["action"] as TakeAction;
     if (action === "play") void playTake(take);
-    else if (action === "redo") void startRecording(take.section);
+    else if (action === "redo") void startRecording(take.section).then(() => recordButton.focus());
     else if (action === "rename") void renameOne(take);
     else if (action === "section") void sectionOne(take);
     else if (action === "export") void exportTake(take);
