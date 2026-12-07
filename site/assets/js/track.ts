@@ -129,6 +129,16 @@ export function formatSize(bytes: number, lang?: string): string {
 export const passesThreshold = (usage: number | undefined, quota: number | undefined, adding: number): boolean =>
   usage !== undefined && quota !== undefined && quota > 0 && usage + adding > quota * QUOTA_WARNING;
 
+/** What the browser says about the space the site uses and may use, or nothing for a browser without the Storage API. */
+export async function estimateStorage(): Promise<{ usage?: number; quota?: number }> {
+  try {
+    const { usage, quota } = (await navigator.storage?.estimate?.()) ?? {};
+    return { ...(typeof usage === "number" ? { usage } : {}), ...(typeof quota === "number" ? { quota } : {}) };
+  } catch {
+    return {};
+  }
+}
+
 const light = (value: unknown): Omit<TrackInfo, "id"> | undefined => {
   if (!isTrack(value)) return undefined;
   const { blob, type, title, key, duration, addedAt } = value;
