@@ -81,6 +81,12 @@ variable "ses_domain" {
   }
 }
 
+variable "ses_sending_enabled" {
+  description = "Whether the user pool sends its emails through the SES identity of ses.tf (DEVELOPER sending) instead of the Cognito default sender. Keep false for the first apply, which creates the identity: a pool pointed at an identity that is not verified yet cannot send its sign-up emails. Set true after the DNS records are added and the identity is verified, and the account is out of the SES sandbox. The plan fails while the identity is not verified. Do not combine with ses_source_arn."
+  type        = bool
+  default     = false
+}
+
 variable "ses_dmarc_report_email" {
   description = "Address that receives the DMARC aggregate reports of ses_domain, added to the DMARC record as rua. Null (the default) publishes the record without reporting. Not in terraform.tfvars, because this repository is public: set TF_VAR_ses_dmarc_report_email or an ignored infra/*.auto.tfvars."
   type        = string
@@ -93,7 +99,7 @@ variable "ses_dmarc_report_email" {
 }
 
 variable "ses_source_arn" {
-  description = "ARN of the Amazon SES identity that sends the user pool's emails. Null (the default) sends them with the Cognito default sender, which is capped at 50 emails a day for the whole account. Set it together with ses_from_email. The identity must be in eu-central-1, us-east-1, us-west-2 or eu-west-1, and out of the SES sandbox."
+  description = "ARN of an Amazon SES identity that the stack does not manage, to send the user pool's emails. Null (the default) sends them with the Cognito default sender, which is capped at 50 emails a day for the whole account, or with the identity of ses.tf when ses_sending_enabled is true. Set it together with ses_from_email. The identity must be in eu-central-1, us-east-1, us-west-2 or eu-west-1, and out of the SES sandbox."
   type        = string
   default     = null
 
@@ -103,13 +109,18 @@ variable "ses_source_arn" {
   }
 
   validation {
-    condition     = (var.ses_source_arn == null) == (var.ses_from_email == null)
+    condition     = var.ses_sending_enabled || (var.ses_source_arn == null) == (var.ses_from_email == null)
     error_message = "ses_source_arn and ses_from_email must be set together, or both left null."
+  }
+
+  validation {
+    condition     = !var.ses_sending_enabled || var.ses_source_arn == null
+    error_message = "ses_source_arn is for an identity the stack does not manage: leave it null when ses_sending_enabled is true."
   }
 }
 
 variable "ses_from_email" {
-  description = "From address of the user pool's emails, on the SES identity of ses_source_arn: an address or \"Name <address>\". Null (the default) keeps the Cognito default sender and its address. Set it together with ses_source_arn."
+  description = "From address of the user pool's emails, on the SES identity of ses_source_arn: an address or \"Name <address>\". Null (the default) keeps the Cognito default sender and its address, or with ses_sending_enabled uses Singing Practice <noreply@ses_domain>. Set it together with ses_source_arn."
   type        = string
   default     = null
 
