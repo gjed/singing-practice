@@ -2172,3 +2172,41 @@ other = "Back to the page you were on"
 
 [authCallbackBackSettings]
 other = "Back to Settings"
+
+# The Account section of the settings page (layouts/settings.html, assets/js/account.ts), shown only when the build has the sign-in values.
+
+[settingsAccount]
+other = "Account"
+
+[accountHint]
+other = "Signing in is optional, and what this site keeps on this device stays as it is. On the sign-in page you can use a passkey, a code sent to your email address or a password. The sign-in stays on this device and is not part of the backup."
+
+[accountSignIn]
+other = "Sign in"
+
+[accountSignOut]
+other = "Sign out"
+
+[accountSignedInAs]
+other = "Signed in as {email}"
+
+[accountSignedIn]
+other = "Signed in"
+
+[accountSignedOut]
+other = "You are signed out on this device."
+
+[accountOpening]
+other = "Opening the sign-in page…"
+
+[accountSigningOut]
+other = "Signing out…"
+
+[accountErrorStorage]
+other = "The browser would not keep what the sign-in needs. Allow this site to store data and try again."
+
+[accountErrorUnsupported]
+other = "This browser cannot do the secure sign-in. Use a current browser, on a secure connection."
+
+[accountErrorGeneral]
+other = "The sign-in could not start. Try again."
