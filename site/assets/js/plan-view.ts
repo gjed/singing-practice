@@ -1,5 +1,5 @@
 import type { CheckinRecord } from "./checkin";
-import { dayOf, schedule } from "./schedule";
+import { addDays, dayOf, planPlayed, schedule } from "./schedule";
 import type { ClimbWeek, Choice, Schedule, SitePlan, WeekState } from "./schedule";
 
 /*
@@ -15,6 +15,8 @@ import type { ClimbWeek, Choice, Schedule, SitePlan, WeekState } from "./schedul
  *     (schedule.ts), so Start is offered, labelled as a session on a day off.
  *   - `done`: a session was sung today. A second one would not count, and the next one is not for today, so nothing is offered.
  *   - `finished`: the plan's last week is done.
+ *   A plan whose sessions never get harder (no item has a `progress`) has no chart; one that does has a bar for every week, the
+ *   first included, at level 0.
  *   The week's sessions are one row each, those that counted, the next one and those still to come; the climb is the chart.
  */
 
@@ -60,6 +62,17 @@ export interface NoPlan {
 
 export type PlanView = NoPlan | ActivePlan;
 
+/**
+ * The first day of a new run of plan `id` begun on `now`: today, or tomorrow when a session of that plan was already sung today.
+ * The scheduler counts every check-in of a plan from the start day on (schedule.ts), so a run begun today would take the session
+ * just sung, of the run that ended or of an earlier choice of the same plan, as its first.
+ */
+export function newRunStart(id: string, checkins: readonly CheckinRecord[], now: Date): string {
+  const today = dayOf(now);
+  const sungToday = checkins.some((record) => record.played === planPlayed(id) && dayOf(new Date(record.at)) === today);
+  return sungToday ? addDays(today, 1) : today;
+}
+
 /** The shortest a bar is drawn, as a part of the tallest, so that level 0 still has one. */
 const FLOOR = 0.2;
 
@@ -73,8 +86,8 @@ export function weekRows(next: Schedule): SessionRow[] {
 }
 
 /** The climb to draw: every week with how tall its bar is, or nothing when no week differs from the plan as written. */
-export function chartOf(next: Schedule): ChartWeek[] {
-  if (next.climb.every((week) => week.end === 0 && week.tempo === 0)) return [];
+export function chartOf(next: Schedule, plan: Pick<SitePlan, "session">): ChartWeek[] {
+  if (!plan.session.some((item) => item.kind === "exercise" && item.progress !== undefined)) return [];
   const top = Math.max(1, ...next.climb.map((week) => week.level));
   return next.climb.map((week) => ({ ...week, height: FLOOR + (1 - FLOOR) * (week.level / top) }));
 }
@@ -102,7 +115,7 @@ export function viewOf(plans: readonly SitePlan[], choice: Choice | undefined, c
     today: dayOf(now),
     noDays: choice.days.length === 0,
     week: weekRows(next),
-    chart: chartOf(next),
+    chart: chartOf(next, plan),
     others: plans.filter((candidate) => candidate.id !== plan.id || next.finished),
   };
 }

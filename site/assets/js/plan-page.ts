@@ -2,9 +2,9 @@ import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
 import { WEEK, choose, loadChoice, saveChoice, withDay, withStart } from "./plan-choice";
-import { sessionMinutes, viewOf } from "./plan-view";
+import { newRunStart, sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan, ChartWeek, PlanView, SessionRow } from "./plan-view";
-import { dayOf, parseDay } from "./schedule";
+import { parseDay } from "./schedule";
 import type { Choice, SitePlan, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
@@ -15,7 +15,8 @@ import { KEYS } from "./store-keys";
  * technology, the bars being only for the eyes; the current week is marked by an outline, weight and `aria-current`, as well as
  * by colour. Start is a link to the player's page for the session (routines/plan/), which reads the choice itself. The practice
  * days are toggle buttons that save at once; the start day is a date field in "Change schedule". Switching to another plan asks
- * first and starts the new one today, because the check-ins of a plan count from its start day on. A browser that cannot read
+ * first and starts the new one today, or tomorrow when that plan was already sung today, because the check-ins of a plan count from
+ * its start day on and the run that just ended must not become the first session of the new one. A browser that cannot read
  * the check-ins gets a message and nothing else. Nothing here evaluates text.
  */
 
@@ -150,7 +151,7 @@ function start(page: HTMLElement): void {
   /** A plan picked from the list: asks first when it would replace one the singer is following. */
   function pick(plan: SitePlan, replaces?: SitePlan): void {
     if (replaces !== undefined && !window.confirm(t("planSwitchConfirm", { plan: plan.title, current: replaces.title }))) return;
-    apply(choose(plan, dayOf(new Date()), choice), () => {
+    apply(choose(plan, newRunStart(plan.id, checkins, new Date()), choice), () => {
       title.focus();
       notify(t("planSwitched", { plan: plan.title }));
     });
@@ -284,10 +285,11 @@ function start(page: HTMLElement): void {
     sessions.replaceChildren(...view.week.map((row) => sessionRow(view, row)));
 
     const finished = view.schedule.finished;
+    const again = (plan: SitePlan): boolean => finished && plan.id === view.plan.id;
     othersSection.hidden = view.others.length === 0;
     others.replaceChildren(
       ...view.others.map((plan) =>
-        planCard(plan, t(finished ? "planAgain" : "planSwitch"), t(finished ? "planAgainLabel" : "planSwitchLabel", { plan: plan.title }), () => pick(plan, finished ? undefined : view.plan), "row"),
+        planCard(plan, t(again(plan) ? "planAgain" : "planSwitch"), t(again(plan) ? "planAgainLabel" : "planSwitchLabel", { plan: plan.title }), () => pick(plan, finished ? undefined : view.plan), "row"),
       ),
     );
   }
