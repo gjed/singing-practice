@@ -130,6 +130,44 @@ describe("decide", () => {
   });
 });
 
+describe("a sign-in", () => {
+  const e = { config, origin: ORIGIN };
+  const POOL = "https://pool.auth.eu-central-1.amazoncognito.com";
+
+  it("is never handled by the worker: the way back with a code, a state or an error, and the user pool's own requests", () => {
+    for (const path of [
+      `${SCOPE}auth/callback/?code=abc&state=xyz`,
+      `${SCOPE}en/auth/callback/?code=abc&state=xyz`,
+      `${SCOPE}auth/callback/?state=xyz`,
+      `${SCOPE}auth/callback/?error=access_denied&error_description=x`,
+      `${SCOPE}library/?tab=plans&code=1`,
+    ]) {
+      expect(decide(request(path), e), path).toBe("pass");
+      expect(respond(request(path), env({ caches: fakeCaches().store, fetch: fakeNetwork({}).fetcher }).env), path).toBeUndefined();
+    }
+    for (const { url, method } of [
+      { url: `${POOL}/oauth2/token`, method: "POST" },
+      { url: `${POOL}/oauth2/revoke`, method: "POST" },
+      { url: `${POOL}/logout?client_id=c&logout_uri=x`, method: "GET" },
+      { url: `${POOL}/oauth2/authorize?response_type=code&state=s`, method: "GET" },
+    ]) {
+      expect(decide({ ...request(SCOPE, { method }), url }, e), url).toBe("pass");
+    }
+  });
+
+  it("saves nothing and answers nothing from a saved page when the callback is visited, and still handles the page without the query", async () => {
+    const caches = fakeCaches({ [cacheName(config.version)]: { [at(`${SCOPE}auth/callback/`)]: "saved callback" } });
+    const network = fakeNetwork({});
+    const { env: e2, kept } = env({ caches: caches.store, fetch: network.fetcher });
+    expect(respond(request(`${SCOPE}auth/callback/?code=abc&state=xyz`), e2)).toBeUndefined();
+    await Promise.all(kept);
+    expect(network.calls).toEqual([]);
+    expect(caches.keysOf(cacheName(config.version))).toEqual([at(`${SCOPE}auth/callback/`)]);
+    expect(await caches.bodyOf(cacheName(config.version), at(`${SCOPE}auth/callback/`))).toBe("saved callback");
+    expect(decide(request(`${SCOPE}auth/callback/`), e)).toBe("navigation");
+  });
+});
+
 describe("pageKey", () => {
   it("drops the query and the hash, and gives a page its trailing slash", () => {
     expect(pageKey(new URL(at(`${SCOPE}routines/mine/?mine=3#x`)))).toBe(at(`${SCOPE}routines/mine/`));

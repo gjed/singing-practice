@@ -12,6 +12,8 @@ export const NETWORK_WAIT_MS = 4000;
 
 const CONCURRENT_FETCHES = 8;
 
+const SIGN_IN_PARAMS = ["code", "state", "error"];
+
 export const cacheName = (version: string) => `${CACHE_PREFIX}${version}`;
 
 /** Written into the worker by the Hugo build (layouts/home.sw.js). Paths include the base path of the deployment. */
@@ -60,7 +62,7 @@ export type RequestFacts = Pick<Request, "method" | "url" | "mode" | "headers" |
 /**
  * A request is handled only when it is a same-origin GET under the worker's scope. Navigations go network first;
  * everything else the pages load (scripts, stylesheets, fonts, the samples) goes cache first. A range request is left
- * to the network, since a saved whole file cannot answer it.
+ * to the network, since a saved whole file cannot answer it, and so is any address that carries a sign-in's `code`, `state` or `error`.
  */
 export function decide(request: RequestFacts, env: Pick<Env, "config" | "origin">): Handling {
   if (request.method !== "GET") return "pass";
@@ -74,6 +76,9 @@ export function decide(request: RequestFacts, env: Pick<Env, "config" | "origin"
   }
   if (url.origin !== env.origin || !url.pathname.startsWith(env.config.scope)) return "pass";
   if (url.pathname === env.config.worker) return "pass";
+  // The way back from a sign-in is `?code=…&state=…` (or `?error=…`): one-time values that are never answered from a saved page and never saved.
+  // The token, revoke and logout requests go to the user pool's own origin, which the origin check above already leaves to the network.
+  if (SIGN_IN_PARAMS.some((name) => url.searchParams.has(name))) return "pass";
   return request.mode === "navigate" ? "navigation" : "asset";
 }
 
