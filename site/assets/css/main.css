@@ -1365,6 +1365,106 @@ output { font-size: 14px; font-weight: 600; }
   .progress-head .period button { flex: 1 1 0; justify-content: center; }
 }
 
+/* ── Plan page ─────────────────────────────────────────────────────────── */
+
+/* The plan the singer follows (assets/js/plan-page.ts): its weekly climb (one bar a week: the weeks done in ink, the current week in
+   the accent with an outline, the weeks to come in grey, so a week reads without colour alone), the current week's sessions with
+   Start, the practice days, and the plans to switch to. */
+.plan-page, .plan-body { display: flex; flex-direction: column; gap: 28px; }
+.plan-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.plan-head .player-head .description { font-size: 15px; }
+.plan-head .controls { margin: 0; }
+.plan-eyebrow { color: var(--ink2); font-size: 15px; }
+.plan-notice { margin: 0; padding: 14px var(--card-pad); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
+.plan-notice:empty { display: none; }
+.plan-status { margin: 0; padding: 16px var(--card-pad); border-radius: var(--radius-lg); background: var(--accent-tint); font-weight: 600; }
+
+.plan-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: var(--card-pad); border-radius: var(--radius-xl); background: var(--surface); }
+.plan-card p { margin: 0; }
+.plan-card .section-label { font-size: 20px; font-weight: 700; }
+.plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.plan-field { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
+.plan-field label { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.plan-field input { height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 15px; }
+
+.plan-chart-scroll { overflow-x: auto; padding: 4px; }
+.plan-chart { display: grid; grid-template-columns: repeat(var(--weeks, 6), minmax(44px, 1fr)); gap: 14px; height: 240px; margin: 0; padding: 0; list-style: none; }
+.plan-week-bar { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-width: 0; }
+.plan-bar-top { font-size: 18px; font-weight: 700; }
+.plan-bar-track { display: flex; align-items: flex-end; min-height: 0; }
+.plan-bar { display: block; width: 100%; border-radius: var(--radius-md); background: var(--line-strong); }
+.plan-week-bar[data-state="done"] .plan-bar { background: var(--ink); }
+.plan-week-bar[data-state="current"] .plan-bar { background: var(--accent); outline: 2px solid var(--ink); outline-offset: 3px; }
+.plan-bar-label { display: flex; flex-direction: column; color: var(--ink2); font-size: 13px; line-height: 1.3; }
+.plan-bar-week { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+.plan-week-bar[data-state="current"] .plan-bar-week { font-weight: 700; }
+.plan-rules { padding: 16px 18px; border-radius: var(--radius-md); background: var(--surface-2); font-size: 15px; }
+
+.plan-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--gutter); }
+.plan-week { flex: 999 1 460px; gap: 4px; }
+.plan-week .section-label { margin-bottom: 8px; }
+.plan-aside { display: flex; flex: 1 1 280px; flex-direction: column; gap: var(--gutter); min-width: 0; }
+.plan-aside .section-label { font-size: 18px; }
+
+.plan-sessions { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.plan-session { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding: 16px 0; border-top: 1px solid var(--line); }
+.plan-session-head { display: flex; flex-direction: column; }
+.plan-session-when, .plan-session-meta { color: var(--ink2); font-size: 14px; }
+.plan-session-meta { display: block; }
+.plan-session[data-state="done"] .plan-session-n { color: var(--ink2); font-weight: 600; }
+.plan-session-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.plan-items { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.plan-item { padding: 4px 12px; border-radius: var(--radius-pill); background: var(--surface-2); font-size: 14px; }
+.plan-item-rest { color: var(--ink2); }
+.plan-session-side { justify-self: end; }
+.plan-session-done { display: inline-flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 15px; }
+.plan-check { color: var(--accent-strong); font-weight: 700; }
+.plan-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6ch;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 15px/1.2 var(--font-text);
+  text-align: center;
+  text-decoration: none;
+}
+.plan-start::before { content: "▸" / ""; }
+.plan-start:hover { color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--ink); }
+
+.plan-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+.plan-day { min-height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; color: var(--ink); cursor: pointer; font: 600 15px/1 var(--font-text); }
+.plan-day:hover { background: var(--surface-2); }
+.plan-day[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
+
+.plan-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gutter); }
+.plan-pick { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--surface-2); }
+.plan-pick .band-link { align-self: flex-start; }
+.plan-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plan-pick-facts, .plan-pick-description { color: var(--ink2); font-size: 14px; }
+.plan-pick-description { margin-top: 6px; }
+.plan-other { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.plan-switch { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; font: 600 14px/1.2 var(--font-text); }
+.plan-switch:hover { background: var(--surface-2); }
+
+@media (max-width: 719px) {
+  .plan-page, .plan-body { gap: 20px; }
+  .plan-chart { height: 200px; gap: 8px; }
+  .plan-bar-top { font-size: 16px; }
+  .plan-week-word { display: none; }
+  .plan-aside .plan-card { padding: 16px; }
+  .plan-days { gap: 2px; }
+  .plan-session { grid-template-columns: minmax(0, 1fr); }
+  .plan-session-side { justify-self: start; }
+  .plan-head .controls { flex: 1 1 100%; }
+  .plan-head .controls button { flex: 1 1 100%; }
+}
+
 /* ── Studio page ───────────────────────────────────────────────────────── */
 
 /* The backing tracks (assets/js/studio-page.ts): a list of tracks, the selected one with the browser's own audio controls and

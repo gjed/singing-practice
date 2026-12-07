@@ -1,0 +1,91 @@
+{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): the library plan the singer follows, its weekly climb, the sessions of the current week with Start, the practice days and the other plans to switch to; with no plan chosen, the library's plans to pick from. The choice is on the device (localStorage) and so are the check-ins that say how far the plan has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans and the titles of their exercises, in the page language. Start goes to routines/plan/, the player's page for the session of the plan. */ -}}
+{{ define "main" }}
+  {{ $lang := site.Language.Lang }}
+  {{ $plans := slice }}
+  {{ range hugo.Data.exercises.plans }}
+    {{ $plans = $plans | append (merge . (dict
+      "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))
+      "description" (partial "localise.html" (dict "item" . "field" "description" "lang" $lang) | default "")
+    )) }}
+  {{ end }}
+  {{ $exercises := dict }}
+  {{ range hugo.Data.exercises.exercises }}
+    {{ $exercises = merge $exercises (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+  {{ end }}
+  <div class="page">
+    <article class="plan-page" data-plan-page data-play="{{ "routines/plan/" | relLangURL }}">
+      <script type="application/json" data-plan-data>{{ dict "plans" $plans "exercises" $exercises | jsonify | safeJS }}</script>
+
+      <header class="plan-head">
+        <div class="player-head">
+          <p class="plan-eyebrow" data-eyebrow>{{ i18n "planYourPlan" }}</p>
+          <h1 tabindex="-1" data-title>{{ i18n "plan" }}</h1>
+          <p class="description" data-facts></p>
+        </div>
+        <p class="controls" data-head-controls hidden>
+          <button type="button" class="button-secondary" aria-expanded="false" aria-controls="plan-schedule" data-change>{{ i18n "planChangeSchedule" }}</button>
+        </p>
+      </header>
+
+      <p class="plan-notice" role="status" data-notice></p>
+      <p class="plan-notice" data-unsupported hidden>{{ i18n "planUnsupported" }}</p>
+
+      <section class="plan-card plan-schedule" id="plan-schedule" aria-labelledby="plan-schedule-title" data-schedule hidden>
+        <h2 id="plan-schedule-title" class="section-label">{{ i18n "planChangeSchedule" }}</h2>
+        <div class="plan-field">
+          <label for="plan-start">{{ i18n "planStartDate" }}</label>
+          <input type="date" id="plan-start" aria-describedby="plan-start-hint" data-start>
+          <span class="hint" id="plan-start-hint">{{ i18n "planStartHint" }}</span>
+        </div>
+      </section>
+
+      <section class="plan-card plan-empty" aria-labelledby="plan-pick-title" data-empty hidden>
+        <h2 id="plan-pick-title" class="section-label">{{ i18n "planPick" }}</h2>
+        <p>{{ i18n "planPickBody" }}</p>
+        <ul class="plan-list plan-cards" data-pick-list></ul>
+        <p class="hint" data-no-plans hidden>{{ i18n "planNone" }}</p>
+      </section>
+
+      <div class="plan-body" data-body hidden>
+        <p class="plan-status" data-plan-status></p>
+
+        <section class="plan-card" aria-labelledby="plan-climb-title" data-climb>
+          <div class="plan-card-head">
+            <h2 id="plan-climb-title" class="section-label">{{ i18n "planClimb" }}</h2>
+            <p class="hint" data-climb-hint></p>
+          </div>
+          <div class="plan-chart-scroll">
+            <ol class="plan-chart" aria-label="{{ i18n "planChartLabel" }}" data-chart></ol>
+          </div>
+          <p class="plan-rules" data-rules></p>
+        </section>
+        <section class="plan-card" data-flat hidden>
+          <p>{{ i18n "planFlat" }}</p>
+        </section>
+
+        <div class="plan-columns">
+          <section class="plan-card plan-week" aria-labelledby="plan-week-title" data-week-section>
+            <h2 id="plan-week-title" class="section-label" data-week-title></h2>
+            <ol class="plan-sessions" data-sessions></ol>
+          </section>
+
+          <aside class="plan-aside">
+            <section class="plan-card" aria-labelledby="plan-days-title">
+              <h2 id="plan-days-title" class="section-label">{{ i18n "planDays" }}</h2>
+              <div class="plan-days" role="group" aria-labelledby="plan-days-title" data-days></div>
+              <p class="hint">{{ i18n "planDaysHint" }}</p>
+              <p class="hint plan-nodays" data-no-days hidden>{{ i18n "planNoDays" }}</p>
+            </section>
+            <section class="plan-card" aria-labelledby="plan-others-title" data-others-section>
+              <h2 id="plan-others-title" class="section-label">{{ i18n "planOthers" }}</h2>
+              <ul class="plan-list" data-others></ul>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </article>
+  </div>
+  {{ with resources.Get "js/plan-page.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+{{ end }}
