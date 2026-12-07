@@ -8,6 +8,7 @@ import { t } from "./i18n";
 import { loadFavourites } from "./favourites";
 import { isNext, isPrevious, isRestart, keyBelongsTo, nudge } from "./keys";
 import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
+import { startPitchCheck } from "./pitch-panel";
 import { loadChoice } from "./plan-choice";
 import { planSession } from "./plan-session";
 import type { RangeNotice } from "./layers";
@@ -82,6 +83,10 @@ import { screenWake } from "./wake-lock";
  * it and stores nothing, and an answer is stored with the session and said in the polite live region. Only a queue that
  * played to its end asks: Stop, Loop, an End session pressed on the way out and a range that leaves no repetition do not,
  * and neither does a session in which no note sounded. Pressing Play, Next or Previous while it is open dismisses it.
+ *
+ * The pitch check. A switch at the foot of the practice panel turns on a check of the voice by microphone (pitch-panel.ts); the
+ * player only tells it which note sounds (`heard`), whether a run plays (`running`) and when the queue has played to its end
+ * (`finish`, which lets the microphone go). The microphone is never asked for here or by the switch, only by its own Start button.
  *
  * Strudel is a separate bundle (runtime.ts) that is imported on the first click, so a page that is only read
  * never fetches it or the piano samples.
@@ -195,6 +200,8 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   const checkinQuestion = must<HTMLElement>(page, "[data-checkin-question]");
   const checkinSkip = must<HTMLButtonElement>(page, "[data-checkin-skip]");
   const ratingButtons = [...checkinPanel.querySelectorAll<HTMLButtonElement>("[data-rating]")];
+  // The check of the pitch by microphone: off until the singer turns it on, and the microphone is asked for only when they press its Start button.
+  const pitchSection = must<HTMLElement>(page, "[data-pitch]");
 
   endLink.href = endSessionHref(endLink.getAttribute("href") ?? "", document.referrer, rememberedLibrary(), location.origin, endLink.dataset["home"]);
 
@@ -569,6 +576,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   let asked: { at: Date; sung: Sung[]; seconds: number } | undefined;
 
   const awake = screenWake();
+  const pitch = startPitchCheck(pitchSection);
   const loopNow = () => loopOf({ ...pageLayers.url, ...panel.layer() });
 
   /** The status line, and the mark on Restart, for the run and the panel as they are now. */
@@ -590,6 +598,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     ticker = undefined;
     clearRest();
     awake.off();
+    pitch.running(false);
     if (runStart !== undefined) {
       sungMs += performance.now() - runStart;
       runStart = undefined;
@@ -604,7 +613,10 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     showStatus();
     show(0);
     updateNav();
-    if (completed) askCheckin();
+    if (completed) {
+      pitch.finish();
+      askCheckin();
+    }
   }
 
   /** Asks how the session felt, if the queue that has just played to its end sang anything. The tally starts again either way. */
@@ -742,6 +754,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     const created = createPlayer(runtime);
     created.onEvent((event) => {
       anchor = { beat: event.time, at: performance.now() };
+      pitch.heard(event, (started ?? shown.settings).tempo);
       if ((event.kind === "note" || event.kind === "glide") && runStart === undefined) runStart = performance.now();
       const tally = sung.get(index);
       if (tally) sung.set(index, hear(tally, event));
@@ -788,6 +801,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     phase = player ? "playing" : "loading";
     anchor = { beat: 0, at: undefined };
     finished = false;
+    pitch.running(true);
     ticker ??= setInterval(renderStrip, 100);
     show(0);
     const toStop = document.activeElement === playButton;
@@ -835,6 +849,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     anchor = { beat: 0, at: undefined };
     finished = false;
     clearRest();
+    pitch.running(true);
     restStart = performance.now();
     restTimer = setTimeout(() => {
       if (mine === run) advance();

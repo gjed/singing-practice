@@ -798,6 +798,87 @@ other = "Note names"
 [settingsNoteNamesHint]
 other = "How the player and the editor name notes. The buttons in the player change it for that page only."
 
+[pitchCheck]
+other = "Check my pitch"
+
+[pitchOn]
+other = "On"
+
+[pitchOff]
+other = "Off"
+
+[pitchHeadphones]
+other = "Wear headphones, wired or Bluetooth. Without them the microphone hears the reference note from the speaker and the check means nothing."
+
+[pitchPrivacy]
+other = "Audio is processed in your browser. It is not stored or sent anywhere."
+
+[pitchStart]
+other = "Start the microphone"
+
+[pitchStarting]
+other = "Waiting for the microphone…"
+
+[pitchMicOn]
+other = "Microphone on."
+
+[pitchIdle]
+other = "Press Play, then sing."
+
+[pitchSing]
+other = "Sing the note"
+
+[pitchGlide]
+other = "Glide: no single note to compare"
+
+[pitchStateInTune]
+other = "In tune"
+
+[pitchStateSharp]
+other = "Sharp"
+
+[pitchStateFlat]
+other = "Flat"
+
+[pitchShow]
+other = "{cents} cents · {state}"
+
+[pitchSayInTune]
+other = "In tune"
+
+[pitchSaySharp]
+other = "Sharp by {cents} cents"
+
+[pitchSayFlat]
+other = "Flat by {cents} cents"
+
+[pitchUnsupported]
+other = "This browser cannot use the microphone here, so there is no pitch check. Try a current Chrome, Firefox, Safari or Edge, on a secure (https) page. The player works as before."
+
+[pitchDenied]
+other = "The microphone is blocked for this site, so the pitch check cannot start. Allow it in the browser's settings for this site, then press Start the microphone again. The player works as before."
+
+[pitchMissing]
+other = "No microphone was found. Plug one in, or check that this device has one, then press Start the microphone again."
+
+[pitchFailed]
+other = "The microphone could not be opened. Another app may be using it. The player works as before."
+
+[pitchEnded]
+other = "The microphone stopped. Was it unplugged? Press Start the microphone to check your pitch again."
+
+[pitchReadFailed]
+other = "The pitch check could not read the microphone and stopped. The player works as before."
+
+[settingsPitch]
+other = "Pitch check"
+
+[settingsPitchLabel]
+other = "Check my pitch with the microphone while I sing"
+
+[settingsPitchHint]
+other = "Shows in the player how far your voice is from the current note, in any octave. It needs headphones, wired or Bluetooth: without them the microphone hears the reference note from the speaker. Off by default. This only says you want the check: the browser asks for the microphone in the player, when you press Start the microphone."
+
 [settingsRangeLink]
 other = "Change my range"
 
