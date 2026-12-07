@@ -227,8 +227,9 @@ both from one `AudioContext` clock reading. Measuring again changes only the tak
 recorded after it, not the ones made before: a take recorded with a wrong figure
 stays as it was heard. The key is not one of the backed-up keys of `store-keys.ts`
 on purpose, because a value measured on one device is wrong on another. The module
-has no dependency on the page, so the pitch check by microphone can reuse it through
-`readLatency`.
+has no dependency on the page. The pitch check by microphone uses the same figure
+([player.md](player.md#the-pitch-check)): it reads it with `readLatency` and, when
+there is none yet, measures and keeps it when its microphone starts.
 
 ### Takes
 
@@ -394,8 +395,8 @@ without a track" again.
 ## Settings
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
-language, the accent and the colour mode, plus the note names, the saved range,
-back up and restore, and export and import of recordings. All of it stays on the device. The small things are in
+language, the accent and the colour mode, plus the note names, the pitch check, the
+saved range, back up and restore, and export and import of recordings. All of it stays on the device. The small things are in
 `localStorage`, where the pages read them synchronously at start:
 
 | Setting      | `localStorage` key                                                |
@@ -409,6 +410,7 @@ back up and restore, and export and import of recordings. All of it stays on the
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
 | Routines     | `singing-practice.routines` (your own routines, with their items) |
 | Plan         | `singing-practice.plan` (plan, start day and practice weekdays)   |
+| Pitch check  | `singing-practice.pitchCheck` (`true` or `false`, off by default) |
 
 The check-ins, how each session felt, are in the site's IndexedDB database
 (`singing-practice`, object store `checkins`, one record per session, no limit on
@@ -472,6 +474,14 @@ choice for a plan the library no longer has, or a start that is not a day, is le
 out and the rest is restored, like a language this build does not ship; the
 settings page tells the restore which plans the build has. A value that is not
 shaped like a choice at all refuses the file.
+
+The pitch check choice is one store, `pitchCheck`, in the backup: a boolean that
+says the singer wants the check ([player.md](player.md#the-pitch-check)), not that the
+browser allows the microphone, which it does not carry. A backup made before the
+check has none and restores as it did, clearing the choice on the device (off). A
+value that is not a boolean is left out and the rest is restored, since it is one
+switch and refusing the file would cost the singer more than the switch. The round-trip
+latency the check shares with the Studio stays outside the backup.
 
 A feature that keeps something small and new on the device adds its key to `KEYS`
 and one entry to `STORES` in `storage.ts`; the backup, the restore and the tests

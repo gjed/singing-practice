@@ -534,6 +534,69 @@ helpers it uses: `checkRange`, `saveRange`, `clearRange` and `loadRange`, which
 returns the stored range with its MIDI notes, or nothing when the stored text is
 not a usable range.
 
+## The pitch check
+
+The player can show how far your voice is from the current note. It is off by
+default, it needs headphones and it never touches the microphone until you press
+a button for it.
+
+- **Turning it on.** The switch "Check my pitch" is at the foot of the practice
+  panel, and a checkbox in [Settings](shell.md#settings) keeps the same choice.
+  Turning it on shows what it needs: headphones, wired or Bluetooth (without them
+  the microphone hears the reference note from the speaker, and what it reads is
+  the player, not you), and a line saying that the audio is processed in the
+  browser and is not stored or sent anywhere. Only then does a "Start the
+  microphone" button ask the browser for the microphone, as sung: echo
+  cancellation, noise suppression and automatic gain are off. The saved choice
+  says "check wanted", not "microphone allowed": on a later visit with it on, the
+  player shows the check ready and the browser is still not asked until you press
+  Start.
+- **What it reads.** While a run plays, the indicator shows the distance in cents
+  between your voice and the current note, a word (in tune, sharp or flat) and a
+  needle on a short scale (the zone of in tune, then 100 cents either side). A
+  distance is folded into one octave around the note, from -600 to +600 cents, so a
+  voice an octave or two away from the written note reads as the distance to the
+  note's own octave. Nothing is read while you are silent or the sound is not a
+  clear pitch (breath, a consonant, the room): the indicator says "Sing the note".
+- **In tune.** Within 25 cents either way, the edges included. Half a semitone is
+  where you would be nearer the next note; 25 cents is a quarter of a semitone, wide
+  enough that the drift and vibrato of a held note do not flicker between states and
+  narrow enough that a note a quarter-tone off is called out. The voice preset is
+  not used: with the octave folded there is no octave to expect, and the app does
+  not ask a singer's sex.
+- **Which note.** The voice that reaches the microphone is the answer to a note
+  played about one round trip earlier, so it is compared with the note that was
+  sounding that long ago, not the one sounding now. The round trip is the device
+  measurement of the Studio (see [shell.md](shell.md#latency), the same stored
+  figure). With none yet, it is measured when the microphone starts, with the
+  stream open, and kept. A device that reports nothing measures 0, and the note
+  sounding now is then used. A glide has no single note: the indicator says so and
+  reads nothing. A chord and the count-in are not sung and change nothing; after a
+  note, in a rest, there is nothing to compare with.
+- **Without sight.** One polite live region says "In tune", "Sharp by 18 cents" or
+  "Flat by 30 cents" when the state changes, at most every two seconds. The visible
+  indicator is hidden from assistive technology so that it does not speak as well.
+  The state is a word and a number, not a colour. The switch and Start are buttons
+  that Tab reaches and Space or Enter presses. The indicator has a reserved
+  row, so it moves nothing in the panel.
+- **When it stops.** The microphone is let go (the browser's recording indicator
+  goes off) when you turn the switch off, when the queue has played to its end, and
+  when you leave the page. Stop and Play again keep it on. A refused microphone, no
+  microphone, a browser that cannot (it needs a secure page), a stream that ends
+  (a device unplugged) and a failed read each show a message in the panel, and the
+  player goes on as it did.
+
+The detection is `site/assets/js/pitch.ts`, with no DOM: YIN with a parabolic
+refinement over 60 Hz to 1.2 kHz, chosen over autocorrelation because a voice's
+second or third harmonic can be louder than its fundamental, where autocorrelation
+picks the wrong peak and YIN's first-dip rule does not. A frame quieter than about
+-40 dBFS, or a dip not deep enough to be 85 % periodic, reads nothing. The frames
+come from an `AnalyserNode` polled on `requestAnimationFrame`
+(`site/assets/js/mic-feed.ts`), not an `AudioWorklet`: a worklet needs a file of its
+own, which this site has no build step for, and the analyser behaves the same on
+Chrome, Firefox and Safari. The choice of the note is `pitch-target.ts`, the stored
+choice `pitch-setting.ts` and the page's part `pitch-panel.ts`.
+
 ## Keyboard
 
 | Key                   | Does                                                     |
