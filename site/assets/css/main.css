@@ -1259,6 +1259,9 @@ output { font-size: 14px; font-weight: 600; }
 .pref { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .pref .band-link { min-height: 44px; }
 
+/* A disabled Export is still shown on a phone, where the player's bar hides its disabled buttons: the line under it says why it is off. */
+.recordings-actions button:disabled { display: inline-flex; }
+
 /* The page of one user routine (my-routine/): actions, a rename and a pause form, and the items with their move and remove buttons. */
 [data-my-routine] { display: flex; flex-direction: column; gap: 24px; }
 .routine-body, .routine-form { display: flex; flex-direction: column; gap: 16px; }

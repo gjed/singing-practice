@@ -801,7 +801,7 @@ other = "Cambia la mia estensione"
 other = "Backup e ripristino"
 
 [settingsBackupHint]
-other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, il piano e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
+other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, il piano e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
 
 [backupButton]
 other = "Salva i miei dati"
@@ -816,7 +816,7 @@ other = "Backup scaricato come {name}."
 other = "Il browser non ha permesso al sito di leggere lo storico dei check-in, quindi non è stato creato alcun backup. Riprova, oppure chiudi prima le altre schede di questo sito."
 
 [restoreConfirm]
-other = "Sostituire ciò che il sito conserva su questo dispositivo con il contenuto di questo backup? Quello che c'è ora andrà perso. Le basi e le registrazioni dello Studio non fanno parte del backup e non verranno toccate."
+other = "Sostituire ciò che il sito conserva su questo dispositivo con il contenuto di questo backup? Quello che c'è ora andrà perso. Le basi e le registrazioni dello Studio non fanno parte del backup (si esportano a parte, come zip) e non verranno toccate."
 
 [restoreDone]
 other = "Ripristinato. Ricarico la pagina."
@@ -1696,3 +1696,98 @@ other = "Non è stato possibile leggere la base per riprodurla. Forse è troppo 
 
 [studioCompareGone]
 other = "Una registrazione che stavi confrontando è stata eliminata, quindi il confronto si è fermato. Scegli di nuovo due registrazioni."
+
+# Recordings as a zip: the Settings section and the Progress card (site/assets/js/recordings-page.ts, recordings.ts, recordings-zip.ts, progress-page.ts).
+
+[settingsRecordings]
+other = "Registrazioni"
+
+[settingsRecordingsHint]
+other = "Le tue basi e le tue registrazioni dello Studio, in un solo zip con un indice di titoli, tonalità, date, scarti di latenza e di quale base è cantata ogni registrazione. L'importazione aggiunge quello che c'è nello zip e conserva ciò che è già su questo dispositivo: ripetuta, la seconda volta non aggiunge niente."
+
+[recordingsExport]
+other = "Esporta le registrazioni"
+
+[recordingsImport]
+other = "Importa le registrazioni"
+
+[recordingsTracksOne]
+other = "1 base"
+
+[recordingsTracksMany]
+other = "{n} basi"
+
+[recordingsTakesOne]
+other = "1 registrazione"
+
+[recordingsTakesMany]
+other = "{n} registrazioni"
+
+[recordingsCounts]
+other = "{tracks} e {takes}"
+
+[recordingsNothing]
+other = "Su questo dispositivo non ci sono basi né registrazioni da esportare."
+
+[recordingsWorking]
+other = "Un momento…"
+
+[recordingsExported]
+other = "Esportato: {counts} ({size}) in {name}."
+
+[recordingsExportFailed]
+other = "Il browser non ha lasciato leggere le registrazioni a questo sito, quindi non è stato esportato nulla. Riprova, oppure chiudi prima le altre schede di questo sito."
+
+[recordingsTooMany]
+other = "I file sono più di 65.535, troppi per uno zip senza ZIP64, quindi non è stato esportato nulla. Elimina prima qualcosa dallo Studio."
+
+[recordingsTooLarge]
+other = "Insieme superano i 4 GB, troppi per uno zip senza ZIP64, quindi non è stato esportato nulla. Elimina prima qualcosa dallo Studio."
+
+[recordingsImported]
+other = "Aggiunto: {added}."
+
+[recordingsImportedSkipped]
+other = "Aggiunto: {added}. Già presenti e lasciati come sono: {skipped}."
+
+[recordingsImportedNone]
+other = "Niente da aggiungere: tutto ciò che c'è in quello zip è già su questo dispositivo."
+
+[recordingsImportedEmpty]
+other = "Quello zip non contiene registrazioni. Non è cambiato nulla."
+
+[recordingsNotZip]
+other = "Quel file non è uno zip di registrazioni di questo sito. Non è cambiato nulla."
+
+[recordingsUnsupported]
+other = "Quello zip è compresso, cifrato, diviso in più parti o troppo grande per uno zip senza ZIP64, quindi non è uno zip esportato da questo sito. Non è cambiato nulla."
+
+[recordingsUnreadable]
+other = "Non è stato possibile leggere il file. Non è cambiato nulla."
+
+[recordingsNoIndex]
+other = "Quello zip non contiene recordings.json, quindi non è un'esportazione di questo sito. Non è cambiato nulla."
+
+[recordingsFormat]
+other = "Il recordings.json di quello zip non è nel formato che esporta questo sito. Non è cambiato nulla."
+
+[recordingsNewer]
+other = "Quello zip è stato creato da una versione del sito più recente di questa. Apri la versione più recente e importalo lì. Non è cambiato nulla."
+
+[recordingsInvalid]
+other = "«{name}» in quello zip non è valido. Non è cambiato nulla."
+
+[recordingsMissing]
+other = "Quello zip elenca «{name}» nel suo indice ma non lo contiene. Non è cambiato nulla."
+
+[recordingsCrc]
+other = "«{name}» in quello zip è danneggiato: il controllo di integrità non torna. Non è cambiato nulla."
+
+[recordingsSpace]
+other = "Aggiungere questo porterebbe il sito oltre il {percent}% dello spazio che il browser gli concede. Elimina qualche registrazione o qualche base dallo Studio e riprova. Non è cambiato nulla."
+
+[recordingsStorage]
+other = "Il browser non ha voluto conservare le registrazioni. Non è cambiato nulla."
+
+[recordingsStoragePartial]
+other = "Il browser ha smesso di conservare le registrazioni. Aggiunto prima che si fermasse: {added}. Importa di nuovo lo stesso zip per aggiungere il resto."

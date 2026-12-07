@@ -45,9 +45,20 @@
       <p class="hint" role="status" data-backup-status></p>
     </section>
 
+    <section class="pref" aria-labelledby="pref-recordings" data-recordings-section>
+      <h2 id="pref-recordings" class="section-label">{{ i18n "settingsRecordings" }}</h2>
+      <p class="hint">{{ i18n "settingsRecordingsHint" }}</p>
+      <p class="controls recordings-actions">
+        <button type="button" class="button-secondary" data-recordings-export>{{ i18n "recordingsExport" }}</button>
+        <button type="button" class="button-secondary" data-recordings-import>{{ i18n "recordingsImport" }}</button>
+        <input type="file" accept="application/zip,.zip" hidden data-recordings-file>
+      </p>
+      <p class="hint" role="status" data-recordings-status></p>
+    </section>
+
     <div class="pref-credit">{{ partial "made-by.html" . }}</div>
   </div>
-  {{ range slice "js/settings.ts" "js/backup.ts" }}
+  {{ range slice "js/settings.ts" "js/backup.ts" "js/recordings-page.ts" }}
   {{ with resources.Get . | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
   {{ end }}

@@ -805,7 +805,7 @@ other = "Change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range, favourites, routines, plan and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file. Restoring replaces what this device holds now, but never the backing tracks or takes."
+other = "Your language, colours, note names, range, favourites, routines, plan and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
 
 [backupButton]
 other = "Back up my data"
@@ -820,7 +820,7 @@ other = "Backup downloaded as {name}."
 other = "The browser would not let this site read your check-in history, so no backup was made. Try again, or close the other tabs of this site first."
 
 [restoreConfirm]
-other = "Replace what this site keeps on this device with the contents of this backup? What is stored now will be lost. Backing tracks and takes in the Studio are not part of the backup and will not be changed."
+other = "Replace what this site keeps on this device with the contents of this backup? What is stored now will be lost. Backing tracks and takes in the Studio are not part of the backup (they are exported separately as a zip) and will not be changed."
 
 [restoreDone]
 other = "Restored. Reloading the page."
@@ -1700,3 +1700,98 @@ other = "The backing track could not be read for playing. It may be too long for
 
 [studioCompareGone]
 other = "A take you were comparing was deleted, so the comparison stopped. Choose two takes again."
+
+# Recordings as a zip: the Settings section and the Progress card (site/assets/js/recordings-page.ts, recordings.ts, recordings-zip.ts, progress-page.ts).
+
+[settingsRecordings]
+other = "Recordings"
+
+[settingsRecordingsHint]
+other = "Your backing tracks and takes from the Studio, in one zip with an index of titles, keys, dates, latency shifts and which take was sung over which track. Importing adds what is in a zip and keeps what is already on this device; running it twice adds nothing the second time."
+
+[recordingsExport]
+other = "Export recordings"
+
+[recordingsImport]
+other = "Import recordings"
+
+[recordingsTracksOne]
+other = "1 backing track"
+
+[recordingsTracksMany]
+other = "{n} backing tracks"
+
+[recordingsTakesOne]
+other = "1 take"
+
+[recordingsTakesMany]
+other = "{n} takes"
+
+[recordingsCounts]
+other = "{tracks} and {takes}"
+
+[recordingsNothing]
+other = "There are no backing tracks or takes on this device to export."
+
+[recordingsWorking]
+other = "Working on it…"
+
+[recordingsExported]
+other = "Exported {counts} ({size}) as {name}."
+
+[recordingsExportFailed]
+other = "The browser would not let this site read the recordings, so nothing was exported. Try again, or close the other tabs of this site first."
+
+[recordingsTooMany]
+other = "There are more than 65,535 files, more than a zip without ZIP64 can hold, so nothing was exported. Delete some in the Studio first."
+
+[recordingsTooLarge]
+other = "Together they come to more than 4 GB, more than a zip without ZIP64 can hold, so nothing was exported. Delete some in the Studio first."
+
+[recordingsImported]
+other = "Added {added}."
+
+[recordingsImportedSkipped]
+other = "Added {added}. Left alone because they were already here: {skipped}."
+
+[recordingsImportedNone]
+other = "Nothing to add: everything in that zip is already on this device."
+
+[recordingsImportedEmpty]
+other = "That zip holds no recordings. Nothing was changed."
+
+[recordingsNotZip]
+other = "That file is not a zip of recordings from this site. Nothing was changed."
+
+[recordingsUnsupported]
+other = "That zip is compressed, encrypted, in several parts or larger than a zip without ZIP64 can be, so it is not one this site exported. Nothing was changed."
+
+[recordingsUnreadable]
+other = "The file could not be read. Nothing was changed."
+
+[recordingsNoIndex]
+other = "That zip has no recordings.json, so it is not an export of this site. Nothing was changed."
+
+[recordingsFormat]
+other = "The recordings.json in that zip is not in the format this site exports. Nothing was changed."
+
+[recordingsNewer]
+other = "That zip was made by a newer version of the site than this one. Open the newer version and import it there. Nothing was changed."
+
+[recordingsInvalid]
+other = "“{name}” in that zip is not valid. Nothing was changed."
+
+[recordingsMissing]
+other = "That zip lists “{name}” in its index but does not hold it. Nothing was changed."
+
+[recordingsCrc]
+other = "“{name}” in that zip is damaged: its checksum does not match. Nothing was changed."
+
+[recordingsSpace]
+other = "Adding this would take the site past {percent}% of the space the browser allows it. Delete some takes or backing tracks in the Studio and try again. Nothing was changed."
+
+[recordingsStorage]
+other = "The browser would not store the recordings. Nothing was changed."
+
+[recordingsStoragePartial]
+other = "The browser stopped storing the recordings. Added before it stopped: {added}. Import the same zip again to add the rest."
