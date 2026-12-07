@@ -99,13 +99,13 @@ variable "ses_sending_enabled" {
 }
 
 variable "ses_dmarc_report_email" {
-  description = "Address that receives the DMARC aggregate reports of ses_domain, added to the DMARC record as rua. Null (the default) publishes the record without reporting. Not in terraform.tfvars, because this repository is public: set TF_VAR_ses_dmarc_report_email or an ignored infra/*.auto.tfvars."
+  description = "Address that receives the DMARC aggregate reports of ses_domain, added to the DMARC record as rua. It must be on dns_zone (or a subdomain of it): receivers send reports to another domain only if that domain publishes an authorization record (RFC 7489, section 7.1), which a mailbox provider does not. Null (the default) publishes the record without reporting. Not in terraform.tfvars, because this repository is public: set TF_VAR_ses_dmarc_report_email or an ignored infra/*.auto.tfvars."
   type        = string
   default     = null
 
   validation {
-    condition     = var.ses_dmarc_report_email == null || can(regex("^[^@[:space:];,\"]+@[^@[:space:];,\"]+\\.[^@[:space:];,\"]+$", var.ses_dmarc_report_email))
-    error_message = "ses_dmarc_report_email must be an email address."
+    condition     = var.ses_dmarc_report_email == null || (can(regex("^[^@[:space:];,\"]+@[^@[:space:];,\"]+\\.[^@[:space:];,\"]+$", var.ses_dmarc_report_email)) && (endswith(var.ses_dmarc_report_email, "@${var.dns_zone}") || endswith(var.ses_dmarc_report_email, ".${var.dns_zone}")))
+    error_message = "ses_dmarc_report_email must be an email address on dns_zone (pernigo.dev) or a subdomain of it: reports are not sent to another domain."
   }
 }
 

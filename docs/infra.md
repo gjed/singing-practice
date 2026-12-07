@@ -283,7 +283,9 @@ eu-central-1, us-east-1, us-west-2 or eu-west-1, and the account out of the sand
   record is missing, SES falls back to its own MAIL FROM domain and the mail still goes out.
 - **DMARC `p=none`.** The record exists, so that receivers see a policy, and asks for nothing yet. The subdomain carries
   only these emails, so `quarantine` or `reject` would be safe, after reports have shown that only SES sends from it:
-  set `ses_dmarc_report_email`, apply (the output then carries `rua`), edit the TXT record at Hetzner, read the
-  aggregate reports for a while, then change `p=none` to `p=quarantine` at Hetzner (the output keeps showing `p=none`).
+  set `ses_dmarc_report_email` (an address on `pernigo.dev`: receivers send reports to another domain only if it
+  publishes an authorization record, which a mailbox provider never does), apply (the output then carries `rua`), edit
+  the TXT record at Hetzner, read the aggregate reports for a while, then change `p=none` to `p=quarantine` at Hetzner
+  (the output keeps showing `p=none`).
 - **The records are outputs and not resources**, because of the DNS host (above).
 - **A new `ses_domain` is a new identity**, with new DKIM tokens. Add the records again, and delete the old ones.
