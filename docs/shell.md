@@ -135,7 +135,9 @@ takes over them. The tracks themselves, with no DOM apart from reading a file's
 length, are in `site/assets/js/track.ts`, tested in `site/test/track.test.ts`;
 the takes are in `site/assets/js/take.ts`, the latency in
 `site/assets/js/latency.ts` and the microphone, recorder and playback over Web
-Audio in `site/assets/js/recorder.ts`.
+Audio in `site/assets/js/recorder.ts`. The A/B comparison of two takes is scheduled in
+`site/assets/js/compare.ts`, tested in `site/test/compare.test.ts` with a fake audio
+context.
 
 - **Upload.** "Upload a backing track" picks one audio file (`accept="audio/*"`).
   The browser's own media element reads its length from its metadata, so a file
@@ -237,6 +239,49 @@ Deleting a track that has takes asks a second question: delete the takes too (OK
 keep them (Cancel). Kept takes are listed apart under "Takes without a track" and
 play on their own, since a track's key is never reused and so they can never end up
 under another track. They can be renamed, exported and deleted like the others.
+
+### Comparing two takes
+
+A track with two or more takes shows a "Compare takes" button above its takes (a
+track with fewer offers nothing). It opens a region with two selects, Take A and
+Take B (A starts as the take before the newest and B as the newest, and a take
+cannot be both), a "Play A and B" button and a two-state control of two buttons,
+"A: <name>" and "B: <name>", with `aria-pressed` on the one that is heard.
+
+Play starts the backing track and both takes from one `AudioContext` clock
+reading, as playing one take does: the track through the backing volume, each take
+`shift` seconds into its audio, so **each take keeps the latency shift it was
+recorded with**. Both takes play all the time; each goes through a gain of its own
+and one of the gains is 1 and the other 0. Switching ramps the two gains over 10 ms
+and starts or stops no source, so the take that becomes audible is at the moment of
+the track the other had reached: there is no gap and no jump, at any point. A
+shorter ramp clicks; a longer one is heard as a fade. The two ramps run together
+and add up linearly, which dips the level by about 3 dB halfway through two
+unrelated voices, too briefly to hear as one. There is no seeking, no loop and no
+pitch alignment: the comparison starts at the beginning of the track and plays to
+its end.
+
+- **By button.** The A and B buttons are 44 px wide and high. Before Play, the
+  button chosen is the take heard first.
+- **By key.** `A` selects take A and `B` take B, in either case. They work while
+  focus is inside the compare region and while the comparison plays, wherever the
+  focus is, but not with Control, Command or Alt held, not while a select, a text
+  field or another field that reads letters has focus, and Space and Enter keep
+  their job of pressing the focused button. The keys are in the hint above the
+  controls and in `aria-keyshortcuts` of the buttons. A screen reader in browse
+  mode keeps single letters for itself: the buttons work there.
+- **What is heard.** The pressed button is filled and marked with a dot, and a line
+  under the control reads "Playing take A: Take 2" (or B), in a polite live region,
+  each time the take that is heard changes. Stopping says "Stopped."
+- **Stop** ends both takes and the track and leaves everything ready to play again.
+  So do the end of the track, choosing another track, recording, playing a take or
+  the track in the player, closing the region and leaving the page. Deleting one of
+  the two takes while it plays stops it, picks the takes again and says so in the
+  region; renaming one keeps it playing under its new name in the labels.
+- **When it cannot play.** A take the browser cannot decode, or a track too long to
+  decode, gets a message in the region (the take is named by its letter); a browser
+  without Web Audio gets the same message as playing a single take. Nothing is
+  thrown into the page.
 
 The tracks and the takes are in the `tracks` and `takes` object stores of the same
 IndexedDB database as the check-ins, one record per track or take under the key
