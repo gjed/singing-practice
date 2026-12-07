@@ -70,10 +70,12 @@ The Recordings card of the design waits for the takes of the Studio.
 ## Studio
 
 The Studio page (`site/content/studio.md`, `site/layouts/studio.html`,
-`site/assets/js/studio-page.ts`) keeps backing tracks on the device. The tracks
-themselves, with no DOM apart from reading a file's length, are in
-`site/assets/js/track.ts`, tested in `site/test/track.test.ts`. There is no
-recorder yet: that is the next step of the Studio phase.
+`site/assets/js/studio-page.ts`) keeps backing tracks on the device and records
+takes over them. The tracks themselves, with no DOM apart from reading a file's
+length, are in `site/assets/js/track.ts`, tested in `site/test/track.test.ts`;
+the takes are in `site/assets/js/take.ts`, the latency in
+`site/assets/js/latency.ts` and the microphone, recorder and playback over Web
+Audio in `site/assets/js/recorder.ts`.
 
 - **Upload.** "Upload a backing track" picks one audio file (`accept="audio/*"`).
   The browser's own media element reads its length from its metadata, so a file
@@ -92,22 +94,97 @@ recorder yet: that is the next step of the Studio phase.
   are held for the list: the audio is read when a track is chosen.
 - **Storage.** When the first track is added (the page has none yet) it asks
   `navigator.storage.persist()` to keep the site's data, and says whether the
-  browser agreed. It shows the space the tracks use and, from
-  `navigator.storage.estimate()`, how much of the browser's allowance the site uses.
-  Before an upload that would take the site past 80% of that allowance it asks
-  whether to add the track anyway: the estimate is approximate and the site's other
-  data shares the allowance, so the warning comes with room to spare.
+  browser agreed. It shows the space the tracks use, the space the takes use and,
+  from `navigator.storage.estimate()`, how much of the browser's allowance the site
+  uses (takes included, as the estimate covers everything the site keeps). Before an
+  upload, or before saving a take, that would take the site past 80% of that
+  allowance it asks whether to add the track or save the take anyway (cancelling
+  throws a take away): the estimate is approximate and the site's other data shares
+  the allowance, so the warning comes with room to spare.
 - **Without storage.** A browser with no IndexedDB gets a message and no upload. A
   browser without the Storage API still stores tracks, but cannot show the space or
   warn. A browser that refuses a write (a full disk, blocked storage) says the track
   could not be stored.
 
-The tracks are in the `tracks` object store of the same IndexedDB database as the
-check-ins, one record per track under the key IndexedDB gives it, read and written
-one at a time (`getEntries`, `get`, `update`, `remove` in `db.ts`) because a record
-holds audio. They are **not in the JSON backup**: "Back up my data" does not carry
-them and "Restore from a file" leaves them alone. A recording export will come
-later.
+### Recording
+
+Choosing a track shows a Record section above its takes. A headphones hint is
+always shown there, so the backing track stays out of the voice. The microphone is
+asked for only when the singer presses Record, never when the page loads, and is
+opened for the voice as sung: echo cancellation, noise suppression and automatic
+gain are off. A `MediaRecorder` records it in the first supported type of Opus in
+WebM (Chrome, Firefox), AAC in MP4 (Safari), then plain WebM or Ogg, and the type is
+kept with the take. The track is decoded and plays through Web Audio, with a
+"Backing volume" slider, and starts when the recorder reports it is recording.
+
+The button reads Record and Stop and has the same effect on a key as a click
+(Space or Enter on the focused button). The state is written ("Ready", "Recording",
+"Saving…") and read out by a live region, with the elapsed time. The take ends when
+the singer stops it, when the track ends, or when the microphone goes away. The
+microphone stream is stopped as soon as it ends, so the browser's recording
+indicator goes off. While a take is being made the page's other buttons are
+disabled. A refused microphone, a missing one, one another app holds, a browser
+without `getUserMedia`, `MediaRecorder` or Web Audio (or a page that is not
+secure), a recorder that fails and a track too long to decode each give their own
+message; nothing is thrown into the page. The track is decoded whole, so a very long
+track can fail on a small device.
+
+### Latency
+
+What the singer sings to reaches the ears `outputLatency` (and `baseLatency`) after
+the page played it, and the voice reaches the page the input latency after it was
+sung, so a take lags the track by the sum. It is **measured once per device**, the
+first time the singer records, and kept in `localStorage` under
+`singing-practice-device.latency` (`{ "seconds": 0.06, "measuredAt": "…" }`); the
+page shows it, and "Measure again" repeats it, for example after changing
+headphones.
+
+The measurement is not a loopback click but what the browser reports:
+`AudioContext.baseLatency` and `outputLatency` plus the microphone track's
+`latency` setting. A click heard through a speaker says nothing about the
+headphones the singer wears and cannot go through a headphone cable. What the
+browser reports is an estimate good to a few tens of milliseconds: Chrome reports all
+three, Safari fewer (a figure that is missing counts as 0, so the shift is then too
+small rather than too large), and a Bluetooth headset can add delay the browser does
+not know about.
+
+A take stores the shift it was recorded with (`shift`, in seconds), and playback
+starts the take that far into its audio while the track starts at its beginning,
+both from one `AudioContext` clock reading. Measuring again changes only the takes
+recorded after it, not the ones made before: a take recorded with a wrong figure
+stays as it was heard. The key is not one of the backed-up keys of `store-keys.ts`
+on purpose, because a value measured on one device is wrong on another. The module
+has no dependency on the page, so the pitch check by microphone can reuse it through
+`readLatency`.
+
+### Takes
+
+A take is a record with the audio as a blob, its MIME type, the key of its track, a
+name ("Take 1", counted on from the takes the track has; a take can be renamed, at
+most 120 characters), when it was recorded, its length and its shift. The records
+are checked when they are read back; one that fails the check is left out. The
+track list shows how many takes each track has, and the takes of the chosen track
+are listed under it, newest first, with their date and length. Each can be:
+
+- **Played** over its track, in sync, from one `AudioContext` clock reading and the
+  backing volume of the slider; playing a take stops the track's own player.
+- **Renamed**, from a prompt.
+- **Exported** as a file named after the take, with the extension of its type
+  (`.webm`, `.m4a`, `.ogg`).
+- **Deleted**, after a confirmation.
+
+Deleting a track that has takes asks a second question: delete the takes too (OK) or
+keep them (Cancel). Kept takes are listed apart under "Takes without a track" and
+play on their own, since a track's key is never reused and so they can never end up
+under another track. They can be renamed, exported and deleted like the others.
+
+The tracks and the takes are in the `tracks` and `takes` object stores of the same
+IndexedDB database as the check-ins, one record per track or take under the key
+IndexedDB gives it, read and written one at a time (`getEntries`, `get`, `update`,
+`remove` in `db.ts`) because a record holds audio. They are **not in the JSON
+backup**: "Back up my data" does not carry them and "Restore from a file" leaves
+them alone. The round-trip latency is not in it either. A zip of recordings will
+come later.
 
 The Settings texts say the same: the hint under "Back up and restore" and the
 confirmation before a restore (`settingsBackupHint` and `restoreConfirm`) name the
