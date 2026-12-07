@@ -1279,6 +1279,9 @@ output { font-size: 14px; font-weight: 600; }
    room under its end for the closed dock. */
 @media (max-width: 600px) {
   body:has([data-player]) { padding-bottom: 132px; }
+  /* A control that takes the focus is scrolled clear of the fixed dock: its closed height, or the open sheet's too. */
+  html:has([data-player]) { scroll-padding-bottom: 148px; }
+  html:has([data-player] .settings[data-open]) { scroll-padding-bottom: calc(60vh + 160px); }
   [data-player] { grid-template-areas: "bar" "practice"; }
   .end-session { padding-right: 12px; }
   .session-bar .star { order: 1; margin-left: auto; }
