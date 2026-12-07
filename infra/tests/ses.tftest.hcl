@@ -328,3 +328,13 @@ run "record_names_are_relative_to_the_zone_with_a_deeper_sending_domain" {
     error_message = "the names must be the sending domain without the zone, then the record prefix"
   }
 }
+
+run "dmarc_report_address_on_another_domain_fails" {
+  command = plan
+
+  variables {
+    ses_dmarc_report_email = "someone@gmail.com"
+  }
+
+  expect_failures = [var.ses_dmarc_report_email]
+}
