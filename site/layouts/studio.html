@@ -54,7 +54,33 @@
           </div>
 
           <div class="studio-takes" data-takes-block>
-            <h3 class="section-label" data-takes-title></h3>
+            <div class="studio-takes-head">
+              <h3 class="section-label" data-takes-title></h3>
+              <p class="controls"><button type="button" class="button-secondary" aria-expanded="false" aria-controls="studio-compare" data-compare-toggle hidden>{{ i18n "studioCompare" }}</button></p>
+            </div>
+            <section class="studio-compare" id="studio-compare" aria-labelledby="studio-compare-title" data-compare hidden>
+              <h4 class="studio-compare-title" id="studio-compare-title">{{ i18n "studioCompareHeading" }}</h4>
+              <p class="hint">{{ i18n "studioCompareHint" }}</p>
+              <div class="studio-compare-picks">
+                <div class="studio-field">
+                  <label for="studio-compare-a">{{ i18n "studioCompareTakeA" }}</label>
+                  <select id="studio-compare-a" data-compare-pick="a"></select>
+                </div>
+                <div class="studio-field">
+                  <label for="studio-compare-b">{{ i18n "studioCompareTakeB" }}</label>
+                  <select id="studio-compare-b" data-compare-pick="b"></select>
+                </div>
+              </div>
+              <div class="studio-compare-row">
+                <p class="controls"><button type="button" class="button-play" data-compare-play>{{ i18n "studioComparePlay" }}</button></p>
+                <div class="period studio-compare-switch" role="group" aria-label="{{ i18n "studioCompareSwitch" }}">
+                  <button type="button" aria-pressed="true" aria-keyshortcuts="A" data-compare-side="a"></button>
+                  <button type="button" aria-pressed="false" aria-keyshortcuts="B" data-compare-side="b"></button>
+                </div>
+              </div>
+              <p class="studio-compare-state" role="status" aria-live="polite" data-compare-live></p>
+              <p class="studio-notice" role="alert" data-compare-message></p>
+            </section>
             <ul class="studio-take-list" data-take-list></ul>
             <p class="hint" data-takes-empty>{{ i18n "studioTakesEmpty" }}</p>
           </div>

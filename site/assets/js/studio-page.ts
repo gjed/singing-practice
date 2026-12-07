@@ -1,3 +1,5 @@
+import { compareTogether, sideForKey } from "./compare";
+import type { Comparison, Side, Voice } from "./compare";
 import { t } from "./i18n";
 import { readLatency, saveLatency } from "./latency";
 import { RecorderError, canPlay, canRecord, decode, measureLatency, newContext, openMic, playTogether, record, stopStream } from "./recorder";
@@ -21,6 +23,10 @@ import type { TrackInfo } from "./track";
  * The take is named, stored with the latency shift it was recorded with and listed under its track, newest first, where it can be
  * played over the track, renamed, exported as an audio file and deleted. While a take is being made the rest of the page that could
  * change the track is disabled. A take whose track was deleted (the singer chose to keep the takes) is listed apart and plays alone.
+ * Compare (compare.ts): a track with two or more takes offers "Compare takes", which picks two of them as A and B and plays both
+ * over the track from one clock reading with only one audible. The A and B buttons, and the A and B keys, switch which, and the
+ * take that becomes audible carries on from the moment of the track the other had reached. Stopping, choosing another track,
+ * recording, playing a take or the player, leaving the page and deleting one of the two all end both.
  * Nothing here throws into the page: what the browser refuses is said in words.
  */
 
@@ -106,6 +112,13 @@ function start(page: HTMLElement): void {
   const takesEmpty = must<HTMLElement>(page, "[data-takes-empty]");
   const orphans = must<HTMLElement>(page, "[data-orphans]");
   const orphanList = must<HTMLElement>(page, "[data-orphan-list]");
+  const compareToggle = must<HTMLButtonElement>(page, "[data-compare-toggle]");
+  const comparePanel = must<HTMLElement>(page, "[data-compare]");
+  const comparePicks: Record<Side, HTMLSelectElement> = { a: must(page, '[data-compare-pick="a"]'), b: must(page, '[data-compare-pick="b"]') };
+  const comparePlay = must<HTMLButtonElement>(page, "[data-compare-play]");
+  const compareSides: Record<Side, HTMLButtonElement> = { a: must(page, '[data-compare-side="a"]'), b: must(page, '[data-compare-side="b"]') };
+  const compareLive = must<HTMLElement>(page, "[data-compare-live]");
+  const compareMessage = must<HTMLElement>(page, "[data-compare-message]");
 
   if (!hasIndexedDB()) {
     unsupported.hidden = false;
@@ -130,6 +143,12 @@ function start(page: HTMLElement): void {
   let ticker: ReturnType<typeof setInterval> | undefined;
   let playing: { id: number; playback?: Playback } | undefined;
   let playToken = 0;
+  let compareOpen = false;
+  let picked: Record<Side, number | undefined> = { a: undefined, b: undefined };
+  let audible: Side = "a";
+  let comparing: { playback?: Comparison } | undefined;
+  let compareNotice = "";
+  let pickOptions = "";
 
   const say = (text: string): void => {
     status.textContent = text;
@@ -147,9 +166,18 @@ function start(page: HTMLElement): void {
     objectUrl = undefined;
   }
 
+  function resetCompare(): void {
+    compareOpen = false;
+    picked = { a: undefined, b: undefined };
+    audible = "a";
+    compareNotice = "";
+    compareLive.textContent = "";
+  }
+
   function closeDetail(): void {
     opening++;
     selected = undefined;
+    resetCompare();
     stopPlayback();
     backing = undefined;
     releaseAudio();
@@ -238,6 +266,7 @@ function start(page: HTMLElement): void {
       return;
     }
     releaseAudio();
+    if (selected !== id) resetCompare();
     selected = id;
     objectUrl = URL.createObjectURL(loaded.blob);
     audio.src = objectUrl;
@@ -499,6 +528,7 @@ function start(page: HTMLElement): void {
     takesTitle.textContent = track ? t("studioTakesOf", { title: track.title }) : t("studioTakes");
     takesEmpty.hidden = mine.length > 0;
     takeList.replaceChildren(...mine.map(takeRow));
+    drawCompare(mine);
     orphans.hidden = lost.length === 0;
     orphanList.replaceChildren(...lost.map(takeRow));
     if (focused) page.querySelector<HTMLElement>(`[data-take="${focused.take}"][data-action="${focused.action}"]`)?.focus();
@@ -507,10 +537,163 @@ function start(page: HTMLElement): void {
   function stopPlayback(): void {
     playToken++;
     const current = playing;
-    playing = undefined;
+    const compared = comparing;
+    playing = comparing = undefined;
     current?.playback?.stop();
-    if (current) drawTakes();
+    compared?.playback?.stop();
+    if (compared) compareLive.textContent = t("studioCompareStopped");
+    if (current || compared) drawTakes();
   }
+
+  // ── Compare ───────────────────────────────────────────────────────────────────
+
+  const sideLetter = (side: Side): string => side.toUpperCase();
+  const takeNamed = (side: Side): TakeInfo | undefined => takes.find((take) => take.id === picked[side]);
+
+  /** Draws the comparison of the takes `mine` of the selected track: whether it is offered, what is chosen as A and B and what is audible. Keeps the choice that is still valid. */
+  function drawCompare(mine: TakeInfo[]): void {
+    const offered = mine.length >= 2;
+    const ids = new Set(mine.map((take) => take.id));
+    const valid = (id: number | undefined): number | undefined => (id !== undefined && ids.has(id) ? id : undefined);
+    const lost = (picked.a !== undefined && !ids.has(picked.a)) || (picked.b !== undefined && !ids.has(picked.b));
+    if (comparing && (lost || !offered)) {
+      playToken++;
+      comparing.playback?.stop();
+      comparing = undefined;
+      compareLive.textContent = t("studioCompareStopped");
+    }
+    if (lost && compareOpen && offered) compareNotice = t("studioCompareGone");
+    if (!offered) {
+      compareOpen = false;
+      compareNotice = "";
+    }
+    // Without a valid choice, A is the take before the newest and B the newest: the last two, in the order they were sung.
+    const a = valid(picked.a);
+    const b = valid(picked.b) === a ? undefined : valid(picked.b);
+    const order = [mine[1], mine[0], ...mine.slice(2)].filter((take): take is TakeInfo => take !== undefined);
+    picked = { a, b };
+    picked.a ??= order.find((take) => take.id !== b)?.id;
+    picked.b ??= order.find((take) => take.id !== picked.a)?.id;
+
+    compareToggle.hidden = !offered;
+    compareToggle.setAttribute("aria-expanded", String(compareOpen));
+    compareToggle.disabled = phase !== "idle";
+    comparePanel.hidden = !compareOpen;
+    const options = JSON.stringify(mine.map((take) => [take.id, take.name]));
+    const locked = phase !== "idle";
+    for (const side of ["a", "b"] as const) {
+      const select = comparePicks[side];
+      if (options !== pickOptions) select.replaceChildren(...mine.map((take) => Object.assign(element("option", undefined, take.name), { value: String(take.id) })));
+      select.value = String(picked[side] ?? "");
+      select.disabled = locked || comparing !== undefined;
+      const rival = picked[side === "a" ? "b" : "a"];
+      for (const option of select.options) option.disabled = option.value === String(rival);
+      const button = compareSides[side];
+      button.textContent = t("studioCompareSide", { side: sideLetter(side), name: takeNamed(side)?.name ?? "" });
+      button.setAttribute("aria-pressed", String(audible === side));
+      button.disabled = locked;
+    }
+    pickOptions = options;
+    comparePlay.disabled = locked;
+    comparePlay.textContent = t(comparing ? "studioTakeStop" : "studioComparePlay");
+    comparePlay.classList.toggle("button-stop", comparing !== undefined);
+    comparePlay.classList.toggle("button-play", comparing === undefined);
+    compareMessage.textContent = compareNotice;
+    // A rename of the take that is heard changes what the line says it is.
+    if (comparing?.playback) compareLive.textContent = t("studioComparePlaying", { side: sideLetter(audible), name: takeNamed(audible)?.name ?? "" });
+  }
+
+  /** Makes `next` the take that is heard, now when the comparison plays and from the start of the next one when it does not. */
+  function chooseSide(next: Side): void {
+    if (next === audible) return;
+    audible = next;
+    if (comparing?.playback?.switchTo(next)) compareLive.textContent = t("studioComparePlaying", { side: sideLetter(next), name: takeNamed(next)?.name ?? "" });
+    drawTakes();
+  }
+
+  async function playCompare(): Promise<void> {
+    const id = selected;
+    if (id === undefined || !takeNamed("a") || !takeNamed("b")) return;
+    stopPlayback();
+    audio.pause();
+    compareNotice = "";
+    compareLive.textContent = "";
+    if (!canPlay()) {
+      compareNotice = t("studioPlayUnsupported");
+      return drawTakes();
+    }
+    const mine = playToken;
+    comparing = {};
+    drawTakes();
+    let failed: Side | undefined;
+    const voice = async (ctx: AudioContext, side: Side): Promise<Voice> => {
+      const take = takeNamed(side);
+      try {
+        const loaded = take ? await loadTake(take.id) : undefined;
+        if (!take || !loaded) throw new RecorderError("unplayable");
+        return { buffer: await decode(ctx, loaded.blob), shift: take.shift };
+      } catch (error) {
+        failed ??= side;
+        throw error;
+      }
+    };
+    try {
+      const { ctx, volume } = audioContext();
+      await ctx.resume();
+      const [a, b] = await Promise.all([voice(ctx, "a"), voice(ctx, "b")]);
+      const over = await backingFor(ctx, id);
+      if (mine !== playToken) return;
+      const playback = compareTogether(ctx, { a, b }, over, volume, audible);
+      comparing = { playback };
+      compareLive.textContent = t("studioComparePlaying", { side: sideLetter(audible), name: takeNamed(audible)?.name ?? "" });
+      void playback.done.then(() => {
+        if (comparing?.playback === playback) stopPlayback();
+      });
+    } catch (error) {
+      if (mine !== playToken) return;
+      comparing = undefined;
+      const which = failed;
+      compareNotice =
+        which !== undefined
+          ? t("studioCompareUnplayable", { side: sideLetter(which), name: takeNamed(which)?.name ?? "" })
+          : t(error instanceof RecorderError && error.reason === "backing" ? "studioCompareBackingFailed" : "studioPlayUnsupported");
+      drawTakes();
+    }
+  }
+
+  compareToggle.addEventListener("click", () => {
+    if (phase !== "idle") return;
+    compareOpen = !compareOpen;
+    compareNotice = "";
+    compareLive.textContent = "";
+    if (!compareOpen) stopPlayback();
+    drawTakes();
+    if (compareOpen) comparePicks.a.focus();
+  });
+  comparePlay.addEventListener("click", () => {
+    if (phase !== "idle") return;
+    if (comparing) stopPlayback();
+    else void playCompare();
+  });
+  for (const side of ["a", "b"] as const) {
+    comparePicks[side].addEventListener("change", () => {
+      picked[side] = Number(comparePicks[side].value);
+      compareNotice = "";
+      drawTakes();
+    });
+    compareSides[side].addEventListener("click", () => chooseSide(side));
+  }
+  // The keys work while the comparison plays, wherever the focus is, and while the focus is inside it; not in a field that reads the letter itself.
+  document.addEventListener("keydown", (event) => {
+    const side = sideForKey(event);
+    if (!compareOpen || side === undefined || event.defaultPrevented) return;
+    const target = event.target instanceof Element ? event.target : undefined;
+    if (!comparing && !(target && comparePanel.contains(target))) return;
+    if (target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) return;
+    if (target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button"].includes(target.type)) return;
+    event.preventDefault();
+    chooseSide(side);
+  });
 
   async function playTake(take: TakeInfo): Promise<void> {
     if (playing?.id === take.id) return stopPlayback();
@@ -579,6 +762,7 @@ function start(page: HTMLElement): void {
     if (!window.confirm(t("studioTakeDeleteConfirm", { name: take.name }))) return;
     try {
       if (playing?.id === take.id) stopPlayback();
+      if (comparing && (picked.a === take.id || picked.b === take.id)) stopPlayback();
       await deleteTake(take.id);
       await refresh();
       say(t("studioTakeDeleted", { name: take.name }));

@@ -1655,3 +1655,44 @@ other = "Registrazioni su questo dispositivo: {size}."
 
 [studioTakeNameRequired]
 other = "Dai un nome alla registrazione."
+
+# Confronto A/B di due registrazioni (site/assets/js/studio-page.ts, compare.ts).
+
+[studioCompare]
+other = "Confronta registrazioni"
+
+[studioCompareHeading]
+other = "Confronta due registrazioni"
+
+[studioCompareHint]
+other = "Le due registrazioni partono insieme alla base dallo stesso istante, ciascuna con la propria compensazione della latenza, e ne ascolti una. Passa dall'una all'altra mentre suonano e l'audio prosegue dallo stesso punto. Tasti: A e B."
+
+[studioCompareTakeA]
+other = "Registrazione A"
+
+[studioCompareTakeB]
+other = "Registrazione B"
+
+[studioComparePlay]
+other = "Riproduci A e B"
+
+[studioCompareSwitch]
+other = "Registrazione che ascolti"
+
+[studioCompareSide]
+other = "{side}: {name}"
+
+[studioComparePlaying]
+other = "In riproduzione la registrazione {side}: {name}"
+
+[studioCompareStopped]
+other = "Riproduzione ferma."
+
+[studioCompareUnplayable]
+other = "Non è stato possibile riprodurre la registrazione {side} («{name}»): il browser non riesce a leggerne l'audio."
+
+[studioCompareBackingFailed]
+other = "Non è stato possibile leggere la base per riprodurla. Forse è troppo lunga perché il dispositivo la tenga in memoria."
+
+[studioCompareGone]
+other = "Una registrazione che stavi confrontando è stata eliminata, quindi il confronto si è fermato. Scegli di nuovo due registrazioni."

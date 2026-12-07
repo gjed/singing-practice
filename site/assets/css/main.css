@@ -1529,6 +1529,22 @@ output { font-size: 14px; font-weight: 600; }
 .studio-take-button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
 .studio-take-button:disabled { cursor: default; opacity: 0.5; }
 
+/* Comparing two takes (assets/js/studio-page.ts, compare.ts): the A and B buttons are the progress page's segmented control with
+   44 px targets, the take that is heard marked by a dot as well as by the fill. */
+.studio-takes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.studio-takes-head .controls { margin: 0; }
+.studio-compare { display: flex; flex-direction: column; gap: 12px; padding: var(--card-pad); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.studio-compare-title { margin: 0; font-size: 17px; font-weight: 700; }
+.studio-compare-picks { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.studio-compare-picks .studio-field { flex: 1 1 200px; min-width: 0; }
+.studio-compare-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.studio-compare .controls { margin: 0; }
+.studio-compare-switch button { min-width: 44px; min-height: 44px; font-size: 15px; }
+.studio-compare-switch button[aria-pressed="true"]::before { content: "● " / ""; color: var(--accent-strong); }
+.studio-compare-switch button:disabled { cursor: default; opacity: 0.5; }
+.studio-compare-state { min-height: 1.5em; font-weight: 600; }
+.studio-compare .studio-notice:empty { display: none; }
+
 @media (max-width: 719px) {
   .studio-page { gap: 20px; }
   .studio-list { flex-basis: 100%; max-width: none; }
@@ -1537,4 +1553,7 @@ output { font-size: 14px; font-weight: 600; }
   .studio-volume { margin-left: 0; flex: 1 1 100%; }
   .studio-take-actions { flex: 1 1 100%; }
   .studio-take-button { flex: 1 1 auto; }
+  .studio-compare-row .controls, .studio-compare-switch { flex: 1 1 100%; }
+  .studio-compare-row .controls button { flex: 1 1 100%; }
+  .studio-compare-switch button { flex: 1 1 0; justify-content: center; }
 }
