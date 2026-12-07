@@ -142,7 +142,13 @@ The view follows the run through the player's `onEvent`:
   sounds. The note sounding is filled with the accent colour, drawn taller with a
   larger label; the notes already sung are a deeper tint of the category colour
   than the ones still to come. A chord under the notes has no block and never
-  takes the mark.
+  takes the mark. For a screen reader the list of notes is named "Notes of this
+  repetition: Legato, rising then falling": how the repetition is sung and the shape
+  of its melody, with the rules and the strings of the name of a library tile
+  (`site/layouts/_partials/tile-label.html`) but read from the repetition on the
+  screen (`site/assets/js/contour-words.ts`), so a flipped pattern is described as it is
+  drawn. A glide reads as one phrase ("Glide from C to G") and its two blocks are hidden
+  from assistive technology. The editor's preview does the same.
 - **Starting-note ladder.** The starting notes around the current one, a Step
   apart, highest first: two above, the current one large, two below, named as
   the note labels say (letters, solfège, or letters for degrees). A note the run
@@ -613,6 +619,44 @@ choice `pitch-setting.ts` and the page's part `pitch-panel.ts`.
 While a note picker, dropdown, slider or checkbox has the focus, it keeps the key.
 Space on a button or a link presses it, as usual. A move that would leave the
 range outside MIDI 0 to 127 is ignored. N and P do nothing on an exercise page.
+
+The keys work only while the focus is inside the player (WCAG 2.1.4: single-key
+shortcuts that cannot be turned off must not act on the whole page). The player takes
+the focus when a part of it that is no control is clicked, and Tab goes into it, so
+clicking the page or pressing Tab once is enough; on a page just opened, with the
+focus on nothing, Space scrolls the page as the browser does. They never work with
+Control, Command, Alt or Shift held (Shift+Space scrolls up, and a screen reader uses
+Shift with letters), and a held Space, R, N or P does not repeat (a held arrow does).
+Escape closes the check-in wherever the focus is. The rule is `shortcutAllowed` in
+`site/assets/js/keys.ts`.
+
+## Accessibility
+
+The player, the Studio and the editor are checked against WCAG 2.1 AA in every
+palette and mode, in English and Italian, at 320, 390 and 1280 px wide and with the
+browser's text size at 200 percent.
+
+- **Targets.** Every control the singer presses is at least 44 px tall and wide: the
+  chips, the folds' summaries, the link beside the Settings title, the sliders, a
+  checkbox row (its label fills it), the back links, the editor's tabs and cue button.
+  Exempt are a link inside a sentence, the native `<audio>` controls of the Studio and
+  the cells of the editor's grid (28 px tall, above the 24 px floor of WCAG 2.5.8: a
+  piano-roll grid of 44 px cells would not fit a phone, and the Text tab edits the same
+  exercise).
+- **Edges.** A select, a text field and the note picker have a border of the secondary
+  ink colour (`--ink2`), 3:1 or more against the card in every palette and mode. The
+  hairline colour of the other borders is for things that have a label as well.
+- **Focus.** Every control has the 2 px ring of `--accent-strong`. On a phone the page
+  scrolls a focused control clear of the fixed dock, and of the open settings sheet.
+  A button that is busy (the Studio's Record) stays focusable and is `aria-disabled`.
+- **Announcements.** The status line says Playing, a change waiting and a range that
+  fits no repetition; one region under the ladder says the starting note of each
+  repetition; the pitch check says its state at most every two seconds; the queue region
+  says each move to another exercise or a rest; the check-in takes the focus and its
+  answer is said once. A text that did not change is never written again.
+- **Motion.** Nothing in the player or the Studio is animated except the pitch switch's
+  knob, which is inside `prefers-reduced-motion: no-preference`. The screen wake lock
+  is kept while a run plays ([below](#screen-wake-lock)).
 
 ## Screen wake lock
 

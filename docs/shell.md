@@ -228,11 +228,15 @@ kept with the take. The track is decoded and plays through Web Audio, with a
 
 The button reads Record and Stop and has the same effect on a key as a click
 (Space or Enter on the focused button). The state is written ("Ready", "Recording",
-"Saving…") and read out by a live region, with the elapsed time. The take ends when
+"Saving…") and read out by a live region, once for the start ("Recording started.")
+and once for the take that was saved. The take ends when
 the singer stops it, when the track ends, or when the microphone goes away. The
 microphone stream is stopped as soon as it ends, so the browser's recording
 indicator goes off. While a take is being made the page's other buttons are
-disabled. A refused microphone, a missing one, one another app holds, a browser
+disabled. The Record, Upload, Measure again and Delete track buttons are not
+`disabled` while they are busy but `aria-disabled`, and ignore a click: a disabled
+button gives up the focus, and a keyboard singer who started a take with Space could
+not stop it with Space. The focus stays on the button through the whole take. A refused microphone, a missing one, one another app holds, a browser
 without `getUserMedia`, `MediaRecorder` or Web Audio (or a page that is not
 secure), a recorder that fails and a track too long to decode each give their own
 message; nothing is thrown into the page. The track is decoded whole, so a very long
@@ -277,7 +281,8 @@ track list shows how many takes each track has, and the takes of the chosen trac
 are listed under it, newest first, with their date and length. Each can be:
 
 - **Played** over its track, in sync, from one `AudioContext` clock reading and the
-  backing volume of the slider; playing a take stops the track's own player.
+  backing volume of the slider; playing a take stops the track's own player. The
+  button reads Play or Stop and says nothing more: the label is the state.
 - **Renamed**, from a prompt.
 - **Exported** as a file named after the take, with the extension of its type
   (`.webm`, `.m4a`, `.ogg`).
@@ -371,16 +376,20 @@ its end.
 
 - **By button.** The A and B buttons are 44 px wide and high. Before Play, the
   button chosen is the take heard first.
-- **By key.** `A` selects take A and `B` take B, in either case. They work while
-  focus is inside the compare region and while the comparison plays, wherever the
-  focus is, but not with Control, Command or Alt held, not while a select, a text
-  field or another field that reads letters has focus, and Space and Enter keep
-  their job of pressing the focused button. The keys are in the hint above the
-  controls and in `aria-keyshortcuts` of the buttons. A screen reader in browse
-  mode keeps single letters for itself: the buttons work there.
+- **By key.** `A` selects take A and `B` take B, in either case. They work only
+  while the focus is inside the compare region, which is where it is after Play
+  (WCAG 2.1.4: a single-letter shortcut that cannot be turned off must not act on
+  the whole page). They do not work with Control, Command, Alt or Shift held, nor
+  as the repeat of a held key, nor while a select, a text field or another field
+  that reads letters has focus, and Space and Enter keep their job of pressing the
+  focused button. The keys are in the hint above the controls and in
+  `aria-keyshortcuts` of the buttons. A screen reader in browse mode keeps single
+  letters for itself: the buttons work there.
 - **What is heard.** The pressed button is filled and marked with a dot, and a line
   under the control reads "Playing take A: Take 2" (or B), in a polite live region,
   each time the take that is heard changes. Stopping says "Stopped."
+- **Escape** closes the region from inside it, which stops the comparison, and puts
+  the focus back on the Compare takes button.
 - **Stop** ends both takes and the track and leaves everything ready to play again.
   So do the end of the track, choosing another track, recording, playing a take or
   the track in the player, closing the region and leaving the page. Deleting one of
