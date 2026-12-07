@@ -10,9 +10,9 @@ stylesheet shows one of them.
 The items are in `site/data/nav.yaml`: an `id`, the `titleKey` of the label in
 `site/i18n/<lang>.toml`, a `path` under the language root (empty is the home
 page) and the `d` of a 24 by 24 stroked icon. A phase that adds a page adds an
-entry; the comments in the file hold the icons of Today and Plan, and the order
+entry; the comments in the file hold the icon of Today, and the order
 is the artboards': Today, Library, Plan, Progress, Studio. The items today are
-the Library, Progress and Studio. The sidebar also has "Create an
+the Library, Plan, Progress and Studio. The sidebar also has "Create an
 exercise", the My range card and the language, colour mode and settings buttons,
 and ends with "made by gjed". The tab bar shows the items, Create, My range and
 Settings.
@@ -27,6 +27,63 @@ A page with `shell: false` in its front matter has neither the sidebar nor the
 tab bar, and the body has no `has-shell` class. The footer stays, because it
 carries the piano credit. The session player uses this for its focus mode: every
 exercise page sets it (`site/content/_content.gotmpl`).
+
+## Plan
+
+The Plan page (`site/content/plan.md`, `site/layouts/plan.html`,
+`site/assets/js/plan-page.ts`) is where a singer picks one of the library's plans
+and follows it (see [player.md](player.md#plans) for how a plan schedules its
+sessions). Plans are library-only: the page lists the plans of the library and
+makes none. What the singer chose is one small store, `singing-practice.plan` in
+`localStorage` (plan id, start day as `YYYY-MM-DD`, the practice weekdays;
+`site/assets/js/plan-choice.ts`), and how far the plan has got is read from the
+check-ins in IndexedDB every time the page opens, so nothing is kept twice. What
+the page shows is decided with no DOM and with the time passed in
+(`site/assets/js/plan-view.ts`, tested in `site/test/plan-view.test.ts`); the page
+carries only the library's plans and the titles of their exercises, in the page
+language.
+
+- **No plan chosen.** The library's plans, each with its length, its sessions a
+  week and its description, and a Choose button. A plan starts today with practice
+  days spread through the week for its sessions a week; both can be changed after.
+  A choice of a plan the library no longer has counts as no choice.
+- **The plan.** Its title, its length, sessions a week and start day, and a line
+  that says where today stands: the session is ready, today is not a practice
+  day, a session was sung today and the next is on a day, the plan has not
+  started, or it is finished.
+- **How the plan climbs.** One bar a week from the scheduler's climb: the semitones
+  the top note rises (or, for a plan that only changes tempo, the bpm), with the
+  tempo under it when both change. The weeks done are in ink, the current week is
+  in the accent with an outline, bold and `aria-current="step"`, and the weeks to
+  come are grey. The bars are hidden from assistive technology; the list has a
+  label and each week a sentence ("Week 2: +1 semitone, +4 bpm (this week)"). A
+  line under it says which ratings move the level up and which repeat a session. A
+  plan whose sessions never get harder has no chart and says so.
+- **The week.** One row for each session of the current week: those done, the next
+  one with its items, its length and what the level adds, and those to come.
+  Start is on the next session's row and plays it in the player at
+  `routines/plan/` (see [player.md](player.md#playing-a-plan-session)). It is
+  offered when the session is due, and on a day that is not a practice day as
+  "Sing it today anyway", because a session sung on any day after the start counts.
+  It is not offered once a session was sung today, since a second one does not
+  count and the next is not for today, before the start day, or when the plan is
+  finished. A session missed on its day is the next one on the next practice day.
+- **Practice days.** Seven toggle buttons, Monday first, with `aria-pressed` and the
+  weekday as their label. They save at once and are said in a polite live region.
+  With none chosen the page says the plan cannot tell when to ask for a session.
+- **Change schedule** opens a start date field. Sessions from before that day do
+  not count toward the plan.
+- **Other plans.** A button to switch to each plan. It asks first and starts the new
+  plan today, so a plan's sessions count from there; the check-ins of the old plan
+  stay in the history, and the Progress page still shows them. A finished plan
+  offers every plan, itself included, to do again.
+- **A browser that cannot read the check-ins** (no IndexedDB, or a private window
+  that refuses it) gets a message and nothing else, because the page could not tell
+  which session is next.
+
+The page reads the choice again when another tab changes it, and the check-ins
+again when the browser brings it back from the back/forward cache, so a session
+sung in the player is counted when the singer returns.
 
 ## Progress
 
@@ -208,6 +265,7 @@ and back up and restore. All of it stays on the device. The small things are in
 | My exercises | `singing-practice.myExercises` (saved from the editor)            |
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
 | Routines     | `singing-practice.routines` (your own routines, with their items) |
+| Plan         | `singing-practice.plan` (plan, start day and practice weekdays)   |
 
 The check-ins, how each session felt, are in the site's IndexedDB database
 (`singing-practice`, object store `checkins`, one record per session, no limit on
@@ -263,6 +321,14 @@ IndexedDB at all has no history, so its backup is made without one.
 The routines are one store, `routines`, in the backup. A backup made before
 routines existed has none, and restoring it clears the routines on the device like
 any store the file lacks.
+
+The plan choice is one store, `plan`, in the backup, and the check-ins that say
+how far the plan has got travel with it under `checkins`. A backup made before the
+Plan page has none and restores as it did, clearing the choice on the device. A
+choice for a plan the library no longer has, or a start that is not a day, is left
+out and the rest is restored, like a language this build does not ship; the
+settings page tells the restore which plans the build has. A value that is not
+shaped like a choice at all refuses the file.
 
 A feature that keeps something small and new on the device adds its key to `KEYS`
 and one entry to `STORES` in `storage.ts`; the backup, the restore and the tests

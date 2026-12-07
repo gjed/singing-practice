@@ -278,7 +278,8 @@ trimmed.
   exercise the library no longer has is skipped and stays in the routine. A
   routine that is not on the device, or has no exercise left to play, says so and
   links to the Routines tab or to the routine page.
-- **Plans** stay in the library for now: there are no user-made plans.
+- **Plans** stay in the library for now: there are no user-made plans. Their
+  sessions are played from the Plan page (see [Plans](#plans)).
 
 ## The check-in
 
@@ -416,6 +417,51 @@ a plan the singer made.
   climb chart one entry per week with its level, the offsets of the first item
   that has a `progress`, and whether the week is done, current or to come. The
   level of a week to come assumes every remaining session is rated in advance.
+
+### The base range
+
+A plan item never sets `start`, `end` or `voice` (`vex lint` refuses them), so a
+plan session is always sung in **the singer's saved range** (My range), the same
+layer an exercise page reads. No plan file and no page code sets a range for a plan
+item. The scheduler returns only the level's offsets, and they are applied on top
+of that range: the end note goes up by `progress.end` semitones from where the
+saved range ends, and the tempo by `progress.tempo` bpm from the item's own tempo,
+or the exercise's. The start stays the saved one. When the singer has no saved
+range the base is the exercise's own `{defaults}` range, which is what an exercise
+page plays in. Change the saved range and the plan session is played in the new
+range from the next time it opens, because the page reads the range then.
+`site/assets/js/plan-session.ts` does this with no DOM, and
+`site/test/plan-session.test.ts` has the tests.
+
+### Playing a plan session
+
+Start on the Plan page opens `routines/plan/`, a player page made like the
+Favourites page: it carries the `.vex` text of the whole library and the library's
+plans, and the script reads the singer's choice (`singing-practice.plan`), the
+check-ins (IndexedDB) and the saved range when it opens. The queue is the items of
+the plan's next session, exercises and pauses in order, played as a routine's
+are: pauses play out, Next and Previous skip them, and the strip, the settings
+panel and the keyboard work as on any routine page.
+
+- **The settings.** The offsets of the level are resolved into the settings of each
+  queue item when the page opens: `end` and `tempo` are written as text into the
+  item layer, worked out from what the exercise plays with when only the saved
+  range and the item's own settings are set. The layer order is unchanged, so the
+  URL and the panel still win over the item, and a change made in one exercise holds
+  for the rest of the session, as in a routine. Resolving them into the item keeps
+  the player and `queue.ts` as they are; the offsets cannot be sent as they are,
+  because adding semitones to an end note needs the saved range, which only the
+  browser has.
+- **The check-in.** At the end of the queue the player asks how it felt, and the
+  record says `played: "plan/<plan id>"`, so the scheduler counts it. Skipping the
+  question stores nothing, and the session does not count.
+- **Which session.** Always the next one the scheduler gives, whatever the day. The
+  Plan page decides when to offer Start (see [shell.md](shell.md#plan)); a session
+  sung on a day that is not a practice day counts, and a second one on the same day
+  plays but does not count.
+- **Nothing to play.** No plan chosen, a finished plan, or check-ins the browser
+  cannot read: the page says which and links to the Plan page. End session returns
+  to the Plan page.
 
 ## URL parameters
 
