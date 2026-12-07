@@ -734,6 +734,17 @@ function start(page: HTMLElement): void {
     drawTakes();
     if (compareOpen) comparePicks.a.focus();
   });
+  // Escape closes the comparison, which stops it, and gives the focus back to the button that opened it.
+  comparePanel.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || phase !== "idle") return;
+    event.preventDefault();
+    compareOpen = false;
+    compareNotice = "";
+    compareLive.textContent = "";
+    stopPlayback();
+    drawTakes();
+    compareToggle.focus();
+  });
   comparePlay.addEventListener("click", () => {
     if (phase !== "idle") return;
     if (comparing) stopPlayback();
