@@ -189,10 +189,43 @@ describe("GET /items", () => {
     expect(second.body.items.map((item: { id: string }) => item.id)).toEqual(["c3", "c4"]);
     expect(second.body.more).toBe(true);
     const last = await api.call("GET /items", { sub: ALICE, query: { since: "4", limit: "2" } });
-    expect(last.body).toMatchObject({ cursor: 5, more: false });
+    expect(last.body).toMatchObject({ cursor: 4, more: false });
     expect(last.body.items).toHaveLength(1);
     const none = await api.call("GET /items", { sub: ALICE, query: { since: "5" } });
     expect(none.body).toEqual({ items: [], cursor: 5, more: false });
+  });
+
+  it("trails the newest item on the last page, so a batch seen in part is read again whole", async () => {
+    const api = setup();
+    const items = Array.from({ length: 3 }, (_, i) => ({ kind: "checkins", id: `c${i}`, value: i, updatedAt: NOW }));
+    await api.call("POST /items/batch", { sub: ALICE, body: { items } });
+    // A query that runs while the batch commits sees the item with cursor 3 and not the ones with 1 and 2.
+    const real = api.table.queryCursor.bind(api.table);
+    let partial = true;
+    api.table.queryCursor = async (pk, after, options) => {
+      const page = await real(pk, after, options);
+      return partial ? { ...page, items: page.items.filter((item) => item.cursor === 3) } : page;
+    };
+    const first = await api.call("GET /items", { sub: ALICE });
+    expect(first.body.items.map((item: { id: string }) => item.id)).toEqual(["c2"]);
+    expect(first.body.cursor).toBeLessThan(1);
+    partial = false;
+    const second = await api.call("GET /items", { sub: ALICE, query: { since: String(first.body.cursor) } });
+    expect(second.body.items.map((item: { id: string }) => item.id)).toEqual(["c0", "c1", "c2"]);
+  });
+
+  it("keeps the cursor of a full page, so a reader paging through always moves forward", async () => {
+    const api = setup();
+    for (let i = 1; i <= 30; i++) await putItem(api, ALICE, "checkins", `c${i}`, i, NOW + i);
+    let since = 0;
+    let pages = 0;
+    for (let more = true; more && pages < 40; pages++) {
+      const page = await api.call("GET /items", { sub: ALICE, query: { since: String(since), limit: "1" } });
+      expect(page.body.cursor).toBeGreaterThanOrEqual(since);
+      since = page.body.cursor;
+      more = page.body.more;
+    }
+    expect(pages).toBeLessThan(40);
   });
 
   it("answers the values, parsed", async () => {
