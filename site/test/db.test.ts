@@ -1,6 +1,6 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
-import { DB_NAME, DB_VERSION, OBJECT_STORES, add, get, getAll, getEntries, modify, remove, replaceAll, update } from "../assets/js/db";
+import { DB_NAME, DB_VERSION, OBJECT_STORES, add, addGroup, get, getAll, getEntries, modify, remove, replaceAll, update } from "../assets/js/db";
 import type { Factory } from "../assets/js/db";
 
 const { checkins, tracks, takes } = OBJECT_STORES;
@@ -257,5 +257,53 @@ describe("a browser that refuses IndexedDB", () => {
   it("makes every call reject when there is no IndexedDB at all", async () => {
     // This environment has none.
     await expect(getAll(checkins)).rejects.toBeInstanceOf(Error);
+  });
+});
+
+describe("addGroup", () => {
+  const withKey = (key: IDBValidKey | undefined) => ({ track: key });
+
+  it("stores a record and the records made from its key, in one go", async () => {
+    const idb = new IDBFactory();
+    await addGroup({ store: tracks, value: { title: "a" } }, takes, (key) => [withKey(key), { ...withKey(key), second: true }], idb);
+    const [key] = (await getEntries(tracks, (value) => value, idb)).map((entry) => entry.key);
+    expect(await getAll(takes, idb)).toEqual([{ track: key }, { track: key, second: true }]);
+    await addGroup({ store: tracks, value: { title: "b" } }, takes, () => [], idb);
+    expect(await getAll(tracks, idb)).toEqual([{ title: "a" }, { title: "b" }]);
+  });
+
+  it("stores records with no parent, and gives the function no key", async () => {
+    const idb = new IDBFactory();
+    await addGroup(undefined, takes, (key) => [{ key: key ?? "none" }, { key: "two" }], idb);
+    expect(await getAll(takes, idb)).toEqual([{ key: "none" }, { key: "two" }]);
+    expect(await getAll(tracks, idb)).toEqual([]);
+  });
+
+  it("stores none of it when a record cannot be made or stored", async () => {
+    const idb = new IDBFactory();
+    await add(tracks, { title: "kept" }, idb);
+    await expect(
+      addGroup(
+        { store: tracks, value: { title: "lost" } },
+        takes,
+        () => {
+          throw new Error("no");
+        },
+        idb,
+      ),
+    ).rejects.toBeInstanceOf(Error);
+    // A symbol cannot be cloned into the store, which refuses the second record.
+    await expect(addGroup({ store: tracks, value: { title: "lost" } }, takes, () => [{ ok: 1 }, { bad: Symbol("x") }], idb)).rejects.toBeInstanceOf(Error);
+    expect(await getAll(tracks, idb)).toEqual([{ title: "kept" }]);
+    expect(await getAll(takes, idb)).toEqual([]);
+  });
+
+  it("rejects, rather than throws, when the browser refuses IndexedDB", async () => {
+    const refusing: Factory = {
+      open() {
+        throw new Error("blocked");
+      },
+    };
+    await expect(addGroup(undefined, takes, () => [], refusing)).rejects.toBeInstanceOf(Error);
   });
 });
