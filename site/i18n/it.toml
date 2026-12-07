@@ -882,7 +882,7 @@ other = "Cambia la mia estensione"
 other = "Backup e ripristino"
 
 [settingsBackupHint]
-other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, il piano e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
+other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, il piano, la scelta del controllo dell'intonazione e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
 
 [backupButton]
 other = "Salva i miei dati"

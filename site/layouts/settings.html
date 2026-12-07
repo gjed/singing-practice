@@ -27,6 +27,15 @@
       </fieldset>
     </section>
 
+    <section class="pref" aria-labelledby="pref-pitch" data-pitch-setting>
+      <h2 id="pref-pitch" class="section-label">{{ i18n "settingsPitch" }}</h2>
+      <p class="hint" id="pref-pitch-hint">{{ i18n "settingsPitchHint" }} {{ i18n "pitchPrivacy" }}</p>
+      <p class="field field-check">
+        <input type="checkbox" id="pref-pitch-check" data-pitch-check aria-describedby="pref-pitch-hint">
+        <label for="pref-pitch-check">{{ i18n "settingsPitchLabel" }}</label>
+      </p>
+    </section>
+
     <section class="pref" aria-labelledby="pref-range">
       <h2 id="pref-range" class="section-label">{{ i18n "myRange" }}</h2>
       <p data-saved-range>{{ i18n "rangeNone" }}</p>
