@@ -764,9 +764,6 @@ other = "Principale"
 [navCreate]
 other = "Crea un esercizio"
 
-[navRangeShort]
-other = "Estensione"
-
 [navCreateShort]
 other = "Crea"
 
