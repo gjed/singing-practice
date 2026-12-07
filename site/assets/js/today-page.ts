@@ -323,7 +323,8 @@ function start(page: HTMLElement): void {
     weekCard.hidden = active === undefined || active.status === "finished";
     if (active) drawWeek(active, now);
     drawTake(now);
-    drawQuick(active !== undefined);
+    // The daily warm-up is left out of the quick routines only when the session card offers it, which is when no plan is chosen.
+    drawQuick(view.kind !== "none");
   }
 
   // The check-ins and the takes are in IndexedDB: read them before drawing the parts that need them.
