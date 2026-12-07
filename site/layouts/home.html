@@ -99,6 +99,8 @@
             </ol>
             <p class="today-setup-error" role="alert" data-setup-error></p>
           </form>
+          {{- /* Under both states: the page where the range is changed, with the piano, is one tap from Today (the phone tab bar has no My range item). */}}
+          <a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
           <p class="visually-hidden" role="status" data-range-status></p>
         </figure>
       </section>
