@@ -6,9 +6,9 @@ import { NO_TRACK, exportRecordings, importRecordings } from "../assets/js/recor
 import type { Estimate } from "../assets/js/recordings";
 import { INDEX_NAME, RECORDINGS_FORMAT, RecordingsError, readZip, writeZip } from "../assets/js/recordings-zip";
 import type { Reason } from "../assets/js/recordings-zip";
-import { addTake, listTakes, loadTake } from "../assets/js/take";
+import { addTake, listTakes, loadTake, renameTake } from "../assets/js/take";
 import type { TakeRecord } from "../assets/js/take";
-import { addTrack, listTracks, loadAudio } from "../assets/js/track";
+import { addTrack, editTrack, listTracks, loadAudio } from "../assets/js/track";
 import type { TrackRecord } from "../assets/js/track";
 
 const AT = "2026-12-07T10:00:00.000Z";
@@ -203,15 +203,38 @@ describe("export, clear, import", () => {
     expect(await listTracks(target)).toHaveLength(2);
   });
 
-  it("adds a track that differs in title, length or size from the one that is there", async () => {
+  it("adds a track that differs in the date it was added, the length or the size from the one that is there", async () => {
     const target = new IDBFactory();
     await addTrack(track("Blues", { duration: 90 }), target);
     const source = new IDBFactory();
     await addTrack(track("Blues", { duration: 91 }), source);
     await addTrack(track("Blues", { duration: 90, blob: blobOf("longer audio of the same blues") }), source);
-    await addTrack(track("Blues", { duration: 90, blob: blobOf("audio of Blues") }), source);
+    await addTrack(track("Blues", { duration: 90, addedAt: "2026-12-06T10:00:00.000Z" }), source);
+    await addTrack(track("Blues", { duration: 90 }), source);
     const result = await importRecordings((await exportRecordings(NOW, source)).blob, roomy, target);
-    expect(result).toMatchObject({ tracksAdded: 2, tracksSkipped: 1 });
+    expect(result).toMatchObject({ tracksAdded: 3, tracksSkipped: 1 });
+  });
+
+  it("does not bring back as a copy a track or take the singer renamed on the device", async () => {
+    const source = await device();
+    const { blob } = await exportRecordings(NOW, source);
+    const target = new IDBFactory();
+    await importRecordings(blob, roomy, target);
+    const [autumn] = await listTracks(target);
+    const [first] = await listTakes(target);
+    expect(await editTrack(autumn?.id ?? 0, { title: "Autumn", key: "Sol minore" }, target)).toBe(true);
+    expect(await renameTake(first?.id ?? 0, "My best", target)).toBe(true);
+    const before = await shape(target);
+    expect(await importRecordings(blob, roomy, target)).toEqual({ tracksAdded: 0, tracksSkipped: 2, takesAdded: 0, takesSkipped: 4 });
+    expect(await shape(target)).toEqual(before);
+    expect((await listTracks(target))[0]).toMatchObject({ title: "Autumn", key: "Sol minore" });
+
+    // A later export from the other device adds only its new take, under the renamed track.
+    const [fromAutumn] = await listTracks(source);
+    await addTake(take("Take 3", { track: fromAutumn?.id ?? 0, recordedAt: "2026-12-08T09:00:00.000Z" }), source);
+    expect(await importRecordings((await exportRecordings(NOW, source)).blob, roomy, target)).toEqual({ tracksAdded: 0, tracksSkipped: 2, takesAdded: 1, takesSkipped: 4 });
+    const tracks = await listTracks(target);
+    expect((await listTakes(target)).at(-1)).toMatchObject({ name: "Take 3", track: tracks[0]?.id });
   });
 
   it("imports a zip with no takes, and one with no tracks", async () => {

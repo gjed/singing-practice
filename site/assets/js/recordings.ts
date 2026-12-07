@@ -15,8 +15,9 @@ import type { TrackInfo, TrackRecord } from "./track";
  *
  * Import only ever adds: what is on the device stays, none of it is changed or removed. The zip is read and checked whole before the
  * first write (`unpackRecordings`), then the space is checked, and only then is anything stored. A track the device already has, the
- * same title, length and size, is not added again, and the takes of the zip that sit under it attach to the one already there; a take
- * is not added again either when the track already has one of the same name, date, length and size. So importing the same zip twice
+ * same date added, length and size (what the Studio never edits, so a renamed track still matches), is not added again, and the takes
+ * of the zip that sit under it attach to the one already there; a take is not added again either when the track already has one of
+ * the same date recorded, length and size. So importing the same zip twice
  * adds nothing the second time, and importing it after adding a take adds just that take. Each track goes in with its takes in one
  * transaction (`addGroup`), the takes of the zip without a track in another: a refusal by the browser part way leaves the groups
  * stored before it and nothing of the one it stopped on, never a track without the takes it came with.
@@ -58,9 +59,9 @@ function claim<T>(pool: T[], match: (item: T) => boolean): T | undefined {
   return at < 0 ? undefined : pool.splice(at, 1)[0];
 }
 
-const sameTrack = (have: TrackInfo, record: TrackRecord): boolean => have.title === record.title && have.duration === record.duration && have.size === record.blob.size;
-const sameTake = (have: TakeInfo, record: TakeRecord): boolean =>
-  have.name === record.name && have.recordedAt === record.recordedAt && have.duration === record.duration && have.size === record.blob.size;
+// What is compared is what the Studio never edits (a title, key or name can be changed), so a record the singer renamed is still the same one.
+const sameTrack = (have: TrackInfo, record: TrackRecord): boolean => have.addedAt === record.addedAt && have.duration === record.duration && have.size === record.blob.size;
+const sameTake = (have: TakeInfo, record: TakeRecord): boolean => have.recordedAt === record.recordedAt && have.duration === record.duration && have.size === record.blob.size;
 
 interface Group {
   /** The track to add, or none when the takes go under a track that is already there or under none. */
