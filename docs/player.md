@@ -9,11 +9,12 @@ view. What each setting means, and the order the layers apply in, is in
 An exercise page is a focus layout. It has no sidebar or tab bar (`shell: false`,
 see [shell.md](shell.md)), so nothing but the session is on screen:
 
-- **End session** at the top left goes back to the library. When the visitor came
-  from the library it returns to the same tab and filters: the library keeps its
-  address for the tab in `sessionStorage` (`session.ts`), and End session uses it
-  only when the referrer is that same library page. From anywhere else it is the
-  plain library.
+- **End session** at the top left goes back to where the visitor came from. When
+  that is Today (the home page) it returns to Today. When the visitor came from the
+  library it returns to the same tab and filters: the library keeps its address for
+  the tab in `sessionStorage` (`session.ts`), and End session uses it only when the
+  referrer is that same library page. From anywhere else it is the plain library
+  (`library/`), or the Plan page for a session of a plan.
 - **The session strip** shows the title, the time left and one segment for each
   item of the session, as a `progressbar` for screen readers. An exercise page has
   one item, so one segment; a routine has one for each exercise and each pause
@@ -463,7 +464,7 @@ panel and the keyboard work as on any routine page.
   plays but does not count.
 - **Nothing to play.** No plan chosen, a finished plan, or check-ins the browser
   cannot read: the page says which and links to the Plan page. End session returns
-  to the Plan page.
+  to Today when the visitor came from it, and to the Plan page otherwise.
 
 ## URL parameters
 
