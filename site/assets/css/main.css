@@ -1776,7 +1776,10 @@ output { font-size: 14px; font-weight: 600; }
 .studio-rec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; }
 .studio-rec { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 64px; padding: 0 24px 0 18px; border: 3px solid var(--accent-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); cursor: pointer; font: 700 16px/1.2 var(--font-text); }
 .studio-rec:hover:not(:disabled) { background: var(--surface-2); }
-.studio-rec:disabled { cursor: progress; opacity: 0.6; }
+.studio-rec:disabled, .studio-rec[aria-disabled="true"] { cursor: progress; opacity: 0.6; }
+.studio-rec[aria-disabled="true"]:hover { background: var(--surface); }
+/* A busy button keeps the focus (studio-page.ts `setBusy`), so it is drawn like a disabled one by its attribute. */
+.studio-page .controls button[aria-disabled="true"] { border-color: var(--line); background: transparent; color: var(--ink2); cursor: not-allowed; }
 .studio-rec-mark { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-strong); }
 .studio-rec[data-phase="recording"] .studio-rec-mark { border-radius: 6px; }
 .studio-rec-state { display: flex; flex-direction: column; margin: 0; }
