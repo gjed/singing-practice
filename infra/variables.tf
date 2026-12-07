@@ -70,6 +70,28 @@ variable "cognito_logout_urls" {
   }
 }
 
+variable "ses_domain" {
+  description = "Sending subdomain of the SES identity in ses.tf: the domain of the sign-in emails' From address, the one the DKIM, DMARC and MAIL FROM records are made for. A subdomain, not the root domain, so the root domain's mail reputation stays separate. Changing it creates a new identity with new DKIM tokens, so the DNS records have to be added again."
+  type        = string
+  default     = "auth.pernigo.dev"
+
+  validation {
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.){2,}[a-z]{2,63}$", var.ses_domain))
+    error_message = "ses_domain must be a lowercase hostname with at least three labels, a subdomain such as auth.example.com."
+  }
+}
+
+variable "ses_dmarc_report_email" {
+  description = "Address that receives the DMARC aggregate reports of ses_domain, added to the DMARC record as rua. Null (the default) publishes the record without reporting. Not in terraform.tfvars, because this repository is public: set TF_VAR_ses_dmarc_report_email or an ignored infra/*.auto.tfvars."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.ses_dmarc_report_email == null || can(regex("^[^@[:space:];,\"]+@[^@[:space:];,\"]+\\.[^@[:space:];,\"]+$", var.ses_dmarc_report_email))
+    error_message = "ses_dmarc_report_email must be an email address."
+  }
+}
+
 variable "ses_source_arn" {
   description = "ARN of the Amazon SES identity that sends the user pool's emails. Null (the default) sends them with the Cognito default sender, which is capped at 50 emails a day for the whole account. Set it together with ses_from_email. The identity must be in eu-central-1, us-east-1, us-west-2 or eu-west-1, and out of the SES sandbox."
   type        = string

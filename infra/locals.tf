@@ -27,10 +27,58 @@ locals {
     Criticality = "standard"
   }
 
+  # The SES identity: "edge" because it is what the internet sees of the site's mail (the DNS-verified sender), and
+  # "standard" because losing it stops sign-up emails but loses no data, and it is rebuilt by an apply and three DNS
+  # records. Not "critical", which would need backup or versioning.
+  tags_email = {
+    Component   = "edge"
+    Criticality = "standard"
+  }
+
   # The managed login host. The user pool needs it as the passkey relying party id before the domain resource exists
   # (the domain needs the pool), so it is built here and not read from the domain.
   cognito_domain_host = "${var.cognito_domain_prefix}.auth.${local.region}.amazoncognito.com"
 
   # Email goes through SES only when both variables are set (variables.tf validates that they come together).
   ses_enabled = var.ses_source_arn != null && var.ses_from_email != null
+
+  ses_mail_from_domain = "bounce.${var.ses_domain}"
+  ses_default_from     = "Singing Practice <noreply@${var.ses_domain}>"
+  ses_from_email       = coalesce(var.ses_from_email, local.ses_default_from)
+
+  # The DNS records the maintainer adds by hand at Hetzner, whose console takes a name that ends in a dot as complete and
+  # appends the zone to one that does not. So names and targets end in a dot here, and the TXT values carry the quotes the
+  # console requires. The DKIM tokens are known after the identity is created.
+  ses_dns_records = concat(
+    [
+      for token in aws_sesv2_email_identity.sender.dkim_signing_attributes[0].tokens : {
+        name     = "${token}._domainkey.${var.ses_domain}."
+        type     = "CNAME"
+        value    = "${token}.dkim.amazonses.com."
+        priority = null
+      }
+    ],
+    [
+      {
+        name     = "${local.ses_mail_from_domain}."
+        type     = "MX"
+        value    = "feedback-smtp.${local.region}.amazonses.com."
+        priority = 10
+      },
+      {
+        name     = "${local.ses_mail_from_domain}."
+        type     = "TXT"
+        value    = "\"v=spf1 include:amazonses.com ~all\""
+        priority = null
+      },
+      {
+        name     = "_dmarc.${var.ses_domain}."
+        type     = "TXT"
+        value    = "\"v=DMARC1; p=none${var.ses_dmarc_report_email == null ? "" : "; rua=mailto:${var.ses_dmarc_report_email}"}\""
+        priority = null
+      },
+    ],
+  )
+
+  # The managed login host.
 }
