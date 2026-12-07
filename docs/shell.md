@@ -13,8 +13,12 @@ page, which is Today) and the `d` of a 24 by 24 stroked icon. A phase that adds 
 page adds an entry; the order is the artboards': Today, Library, Plan, Progress,
 Studio, and those are the items. The sidebar also has "Create an
 exercise", the My range card and the language, colour mode and settings buttons,
-and ends with "made by gjed". The tab bar shows the items, Create, My range and
-Settings.
+and ends with "made by gjed". The tab bar shows the items, Create and Settings: seven
+in all. The English labels fit at 360px; the Italian "Impostazioni" is cut with an
+ellipsis at 360px and 390px. The bar has no My range item, because an eighth item cut
+more labels. On a phone the page is reached from the range card on Today, from the
+library's intro band and from the Settings page; while the singer is on My range no
+tab is marked current, as the page is outside the bar.
 
 A page names its own item in its `nav` front matter, and the item gets
 `aria-current="page"`; the home page is Today and `nav.html` marks that item there.
@@ -533,7 +537,9 @@ with `plan-page.ts`. What only Today needs is in `site/assets/js/today.ts`, test
   a dashed one. A top note is the highest note of the sessions rated Easy or Comfortable
   in that week, the top of the Progress page's band for it: weeks run Monday to Sunday,
   and a strained note is never called the top. The chart has a text alternative that
-  says the range and how the top note moved, and the same sentence is under it.
+  says the range and how the top note moved, and the same sentence is under it. A
+  "My range" link under the card, in both states (the band and the setup), opens the
+  page where the range is changed with the piano.
 - **This week.** Monday to Sunday of the calendar week, one dot for each day: filled
   when a session of the plan counted that day, ringed for a practice day still to
   sing, dashed for a practice day that passed with none, grey for a day off, and the
