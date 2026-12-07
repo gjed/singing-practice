@@ -1,4 +1,4 @@
-{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts), and the takes the singer recorded over them (assets/js/take.ts, recorder.ts). The page carries no data: the lists, the player, the recorder and the storage figures are drawn in the browser from what the device holds. */ -}}
+{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts), and the takes the singer recorded over them (assets/js/take.ts, recorder.ts). A track can be a song to study: each take has a stage, and the page counts the takes and their time by stage (assets/js/study.ts). The page carries no data: the lists, the player, the recorder and the storage figures are drawn in the browser from what the device holds. */ -}}
 {{ define "main" }}
   <div class="page">
     <article class="studio-page" data-studio>
@@ -83,7 +83,16 @@
             </section>
             <ul class="studio-take-list" data-take-list></ul>
             <p class="hint" data-takes-empty>{{ i18n "studioTakesEmpty" }}</p>
+            <p class="visually-hidden" role="status" aria-live="polite" data-take-live></p>
           </div>
+
+          <section class="studio-study" aria-labelledby="studio-study-title" data-study hidden>
+            <h3 class="section-label" id="studio-study-title" data-study-title></h3>
+            <p class="hint">{{ i18n "studioStudyHint" }}</p>
+            <ul class="studio-stages" data-study-stages></ul>
+            <h4 class="studio-study-sub">{{ i18n "studioTimeline" }}</h4>
+            <ol class="studio-timeline" data-study-timeline></ol>
+          </section>
           <form class="studio-form" data-form>
             <h3 class="section-label">{{ i18n "studioDetails" }}</h3>
             <div class="studio-field">
@@ -94,6 +103,14 @@
               <label for="studio-key">{{ i18n "studioFieldKey" }}</label>
               <input type="text" id="studio-key" maxlength="40" autocomplete="off" aria-describedby="studio-key-hint" data-key>
               <span class="hint" id="studio-key-hint">{{ i18n "studioKeyHint" }}</span>
+            </div>
+            <div class="studio-field">
+              <label for="studio-kind">{{ i18n "studioFieldKind" }}</label>
+              <select id="studio-kind" aria-describedby="studio-kind-hint" data-kind>
+                <option value="song">{{ i18n "studioKindSong" }}</option>
+                <option value="instrumental">{{ i18n "studioKindInstrumental" }}</option>
+              </select>
+              <span class="hint" id="studio-kind-hint">{{ i18n "studioKindHint" }}</span>
             </div>
             <p class="controls">
               <button type="submit">{{ i18n "studioSave" }}</button>

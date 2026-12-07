@@ -4,9 +4,10 @@ import { t } from "./i18n";
 import { readLatency, saveLatency } from "./latency";
 import { RecorderError, canPlay, canRecord, decode, measureLatency, newContext, openMic, playTogether, record, stopStream } from "./recorder";
 import type { Playback, Problem, Recording } from "./recorder";
-import { addTake, countByTrack, deleteTake, deleteTakesOf, exportName, listTakes, loadTake, newTake, nextName, renameTake } from "./take";
-import type { TakeInfo } from "./take";
-import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
+import { STAGE_KEYS, study as studyOf } from "./study";
+import { STAGES, addTake, countByTrack, deleteTake, deleteTakesOf, exportName, isStage, listTakes, loadTake, newTake, nextName, renameTake, setSection, setStage } from "./take";
+import type { Stage, TakeInfo } from "./take";
+import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
 import type { TrackInfo } from "./track";
 
 /*
@@ -27,6 +28,11 @@ import type { TrackInfo } from "./track";
  * over the track from one clock reading with only one audible. The A and B buttons, and the A and B keys, switch which, and the
  * take that becomes audible carries on from the moment of the track the other had reached. Stopping, choosing another track,
  * recording, playing a take or the player, leaving the page and deleting one of the two all end both.
+ * Song study (study.ts): a track is a song base unless its details say it is an instrumental, which only changes the wording. Every take
+ * has a stage (take.ts, STAGES), `learning` when it is recorded, that the singer changes from a select in its row, and an optional
+ * section label set from a prompt. "Redo" records a new take over the same track with the section of the take it was pressed on, and
+ * keeps the old take: the timeline under the takes (their stages by date, oldest first) and the count and recorded time of each stage
+ * are made of the takes that exist, so deleting one removes it from them.
  * Nothing here throws into the page: what the browser refuses is said in words. The page opens on a take given in the address as
  * `?take=<id>` (the Progress page's Recordings card links so).
  */
@@ -51,6 +57,8 @@ const hasIndexedDB = (): boolean => {
     return false;
   }
 };
+
+const stageText = (stage: Stage): string => t(STAGE_KEYS[stage]);
 
 const countText = (count: number): string => t(count === 0 ? "studioTakeCountNone" : count === 1 ? "studioTakeCountOne" : "studioTakeCountMany", { n: count });
 
@@ -83,6 +91,7 @@ function start(page: HTMLElement): void {
   const form = must<HTMLFormElement>(page, "[data-form]");
   const titleInput = must<HTMLInputElement>(page, "[data-title]");
   const keyInput = must<HTMLInputElement>(page, "[data-key]");
+  const kindInput = must<HTMLSelectElement>(page, "[data-kind]");
   const formStatus = must<HTMLElement>(page, "[data-form-status]");
   const deleteButton = must<HTMLButtonElement>(page, "[data-delete]");
   const spaceTracks = must<HTMLElement>(page, "[data-space-tracks]");
@@ -101,6 +110,11 @@ function start(page: HTMLElement): void {
   const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
   const takeList = must<HTMLElement>(page, "[data-take-list]");
   const takesEmpty = must<HTMLElement>(page, "[data-takes-empty]");
+  const takeLive = must<HTMLElement>(page, "[data-take-live]");
+  const studyBlock = must<HTMLElement>(page, "[data-study]");
+  const studyTitle = must<HTMLElement>(page, "[data-study-title]");
+  const studyStages = must<HTMLElement>(page, "[data-study-stages]");
+  const studyTimeline = must<HTMLElement>(page, "[data-study-timeline]");
   const orphans = must<HTMLElement>(page, "[data-orphans]");
   const orphanList = must<HTMLElement>(page, "[data-orphan-list]");
   const compareToggle = must<HTMLButtonElement>(page, "[data-compare-toggle]");
@@ -147,6 +161,7 @@ function start(page: HTMLElement): void {
 
   const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" });
   const metaOf = (track: TrackInfo): string => [track.key, formatDuration(track.duration)].filter(Boolean).join(" · ");
+  const kindText = (track: TrackInfo): string => t(track.kind === "instrumental" ? "studioKindInstrumental" : "studioKindSong");
   let takeCounts = new Map<number, number>();
 
   function releaseAudio(): void {
@@ -178,7 +193,7 @@ function start(page: HTMLElement): void {
 
   function drawDetailHead(track: TrackInfo): void {
     detailTitle.textContent = track.title;
-    detailMeta.textContent = metaOf(track);
+    detailMeta.textContent = `${kindText(track)} · ${metaOf(track)}`;
     audio.setAttribute("aria-label", t("studioPlayer", { title: track.title }));
   }
 
@@ -265,6 +280,7 @@ function start(page: HTMLElement): void {
     titleInput.value = track.title;
     titleInput.removeAttribute("aria-invalid");
     keyInput.value = track.key ?? "";
+    kindInput.value = track.kind;
     formStatus.textContent = "";
     detail.hidden = false;
     recMessage.textContent = "";
@@ -383,7 +399,7 @@ function start(page: HTMLElement): void {
     recLive.textContent = text;
   };
 
-  async function startRecording(): Promise<void> {
+  async function startRecording(section?: string): Promise<void> {
     const id = selected;
     if (id === undefined || phase !== "idle") return;
     recMessage.textContent = "";
@@ -417,7 +433,7 @@ function start(page: HTMLElement): void {
           recording = undefined;
         })
         .then(
-          (recorded) => saveTake(id, recorded, shift),
+          (recorded) => saveTake(id, recorded, shift, section),
           (error: unknown) => {
             recMessage.textContent = problemText(error);
             setPhase("idle");
@@ -430,10 +446,10 @@ function start(page: HTMLElement): void {
     }
   }
 
-  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number): Promise<void> {
+  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number, section?: string): Promise<void> {
     setPhase("saving");
     const name = nextName((n) => t("studioTakeName", { n }), takes.filter((take) => take.track === id).map((take) => take.name));
-    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift }, new Date());
+    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift, ...(section === undefined ? {} : { section }) }, new Date());
     try {
       if (!made) throw new Error("not a take");
       const { usage, quota } = await estimateStorage();
@@ -481,16 +497,30 @@ function start(page: HTMLElement): void {
 
   // ── Takes ─────────────────────────────────────────────────────────────────────
 
-  type TakeAction = "play" | "rename" | "export" | "delete";
+  type TakeAction = "play" | "redo" | "rename" | "section" | "export" | "delete" | "stage";
 
   function takeRow(take: TakeInfo): HTMLLIElement {
     const item = element("li", "studio-take");
     const info = element("span", "studio-take-info");
-    info.append(element("b", "studio-take-name", take.name), element("span", "studio-take-meta", `${dateFormat.format(new Date(take.recordedAt))} · ${formatDuration(take.duration)}`));
+    const meta = [dateFormat.format(new Date(take.recordedAt)), formatDuration(take.duration), take.section].filter(Boolean).join(" · ");
+    info.append(element("b", "studio-take-name", take.name), element("span", "studio-take-meta", meta));
+    const stage = element("select", "studio-take-stage");
+    stage.dataset["take"] = String(take.id);
+    stage.dataset["action"] = "stage";
+    stage.disabled = phase !== "idle";
+    stage.setAttribute("aria-label", t("studioTakeStageLabel", { name: take.name }));
+    for (const value of STAGES) {
+      const option = element("option", undefined, stageText(value));
+      option.value = value;
+      stage.append(option);
+    }
+    stage.value = take.stage;
     const actions = element("span", "studio-take-actions");
     const labels: [TakeAction, string][] = [
       ["play", playing?.id === take.id ? "studioTakeStop" : "studioTakePlay"],
+      ...(take.track === selected ? [["redo", "studioTakeRedo"] as [TakeAction, string]] : []),
       ["rename", "studioTakeRename"],
+      ["section", "studioTakeSection"],
       ["export", "studioTakeExport"],
       ["delete", "studioTakeDelete"],
     ];
@@ -504,7 +534,7 @@ function start(page: HTMLElement): void {
       if (action === "play") button.setAttribute("aria-pressed", String(playing?.id === take.id));
       actions.append(button);
     }
-    item.append(info, actions);
+    item.append(info, stage, actions);
     return item;
   }
 
@@ -516,13 +546,44 @@ function start(page: HTMLElement): void {
     const track = tracks.find((candidate) => candidate.id === selected);
     const mine = takes.filter((take) => take.track === selected).sort(newestFirst);
     const lost = takes.filter((take) => !tracks.some((candidate) => candidate.id === take.track)).sort(newestFirst);
-    takesTitle.textContent = track ? t("studioTakesOf", { title: track.title }) : t("studioTakes");
+    takesTitle.textContent = track ? t(track.kind === "instrumental" ? "studioTakesOverInstrumental" : "studioTakesOf", { title: track.title }) : t("studioTakes");
     takesEmpty.hidden = mine.length > 0;
     takeList.replaceChildren(...mine.map(takeRow));
     drawCompare(mine);
+    drawStudy(track, mine);
     orphans.hidden = lost.length === 0;
     orphanList.replaceChildren(...lost.map(takeRow));
     if (focused) page.querySelector<HTMLElement>(`[data-take="${focused.take}"][data-action="${focused.action}"]`)?.focus();
+  }
+
+  /** The stages of the takes `mine` of `track` in words, with how many takes and how much recorded time each holds, and the takes by date, oldest first, with their stage in words. */
+  function drawStudy(track: TrackInfo | undefined, mine: TakeInfo[]): void {
+    studyBlock.hidden = !track || mine.length === 0;
+    if (!track || mine.length === 0) return;
+    const { stages, timeline } = studyOf(mine);
+    studyTitle.textContent = t(track.kind === "instrumental" ? "studioStudyInstrumental" : "studioStudySong", { title: track.title });
+    const mark = (stage: Stage): HTMLElement => {
+      const shape = element("span", "studio-mark");
+      shape.dataset["stage"] = stage;
+      shape.setAttribute("aria-hidden", "true");
+      return shape;
+    };
+    studyStages.replaceChildren(
+      ...stages.map((total) => {
+        const item = element("li", "studio-stage");
+        const text = total.takes === 0 ? countText(0) : `${countText(total.takes)} · ${t("studioRecordedTime", { time: formatDuration(total.seconds) })}`;
+        item.append(mark(total.stage), element("b", "studio-stage-name", stageText(total.stage)), element("span", "studio-stage-count", text));
+        return item;
+      }),
+    );
+    studyTimeline.replaceChildren(
+      ...timeline.map((take) => {
+        const item = element("li", "studio-stage");
+        const meta = [dateFormat.format(new Date(take.recordedAt)), take.name, take.section].filter(Boolean).join(" · ");
+        item.append(mark(take.stage), element("b", "studio-stage-name", stageText(take.stage)), element("span", "studio-stage-count", meta));
+        return item;
+      }),
+    );
   }
 
   function stopPlayback(): void {
@@ -749,6 +810,30 @@ function start(page: HTMLElement): void {
     }
   }
 
+  async function sectionOne(take: TakeInfo): Promise<void> {
+    const next = window.prompt(t("studioTakeSectionPrompt", { name: take.name }), take.section ?? "");
+    if (next === null) return;
+    try {
+      if (!(await setSection(take.id, next))) throw new Error("not changed");
+      await refresh();
+      say(t(next.trim() === "" ? "studioTakeSectionCleared" : "studioTakeSectionSet", { name: take.name }));
+    } catch {
+      say(t("studioTakeSectionFailed"));
+    }
+  }
+
+  async function changeStage(take: TakeInfo, stage: Stage): Promise<void> {
+    takeLive.textContent = "";
+    try {
+      if (!(await setStage(take.id, stage))) throw new Error("not changed");
+      await refresh();
+      takeLive.textContent = t("studioTakeStageChanged", { name: take.name, stage: stageText(stage) });
+    } catch {
+      await refresh();
+      say(t("studioTakeStageFailed"));
+    }
+  }
+
   async function deleteOne(take: TakeInfo): Promise<void> {
     if (!window.confirm(t("studioTakeDeleteConfirm", { name: take.name }))) return;
     try {
@@ -764,17 +849,27 @@ function start(page: HTMLElement): void {
   }
 
   function onTakeClick(event: Event): void {
-    const button = (event.target as Element).closest<HTMLButtonElement>("[data-take]");
+    const button = (event.target as Element).closest<HTMLButtonElement>("button[data-take]");
     const take = takes.find((candidate) => String(candidate.id) === button?.dataset["take"]);
     if (!button || !take || phase !== "idle") return;
     const action = button.dataset["action"] as TakeAction;
     if (action === "play") void playTake(take);
+    else if (action === "redo") void startRecording(take.section);
     else if (action === "rename") void renameOne(take);
+    else if (action === "section") void sectionOne(take);
     else if (action === "export") void exportTake(take);
-    else void deleteOne(take);
+    else if (action === "delete") void deleteOne(take);
+  }
+  function onTakeChange(event: Event): void {
+    const select = (event.target as Element).closest<HTMLSelectElement>("select[data-take]");
+    const take = takes.find((candidate) => String(candidate.id) === select?.dataset["take"]);
+    if (!select || !take || phase !== "idle") return;
+    if (isStage(select.value)) void changeStage(take, select.value);
   }
   takeList.addEventListener("click", onTakeClick);
   orphanList.addEventListener("click", onTakeClick);
+  takeList.addEventListener("change", onTakeChange);
+  orphanList.addEventListener("change", onTakeChange);
   audio.addEventListener("play", stopPlayback);
 
   upload.addEventListener("click", () => fileInput.click());
@@ -805,7 +900,7 @@ function start(page: HTMLElement): void {
       return;
     }
     titleInput.removeAttribute("aria-invalid");
-    void editTrack(id, { title: titleInput.value, key: keyInput.value })
+    void editTrack(id, { title: titleInput.value, key: keyInput.value, ...(isKind(kindInput.value) ? { kind: kindInput.value } : {}) })
       .then((changed) => {
         if (!changed) throw new Error("not changed");
         return refresh();
@@ -816,6 +911,7 @@ function start(page: HTMLElement): void {
         drawDetailHead(track);
         titleInput.value = track.title;
         keyInput.value = track.key ?? "";
+        kindInput.value = track.kind;
         formStatus.textContent = t("studioSaved");
       })
       .catch(() => {

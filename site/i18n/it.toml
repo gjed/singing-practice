@@ -2028,3 +2028,71 @@ other = "Studio"
 
 [progressTakeNoTrack]
 other = "Base eliminata"
+
+# Studiare un brano: la fase di ogni registrazione, la sua sezione e i progressi nel tempo (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
+
+[studioStageLearning]
+other = "Lo sto imparando"
+
+[studioStageGettingThere]
+other = "Ci sono quasi"
+
+[studioStageMemorised]
+other = "A memoria"
+
+[studioFieldKind]
+other = "Questa traccia è"
+
+[studioKindSong]
+other = "La base di un brano"
+
+[studioKindInstrumental]
+other = "Una strumentale"
+
+[studioKindHint]
+other = "Cambia solo le parole usate. Lo Studio non controlla cosa c'è nel file: va bene anche una traccia con la voce."
+
+[studioTakesOverInstrumental]
+other = "Registrazioni sulla strumentale «{title}»"
+
+[studioTakeStageLabel]
+other = "Fase di {name}"
+
+[studioTakeStageChanged]
+other = "«{name}» ora è: {stage}."
+
+[studioTakeStageFailed]
+other = "Non è stato possibile cambiare la fase."
+
+[studioTakeRedo]
+other = "Registra di nuovo"
+
+[studioTakeSection]
+other = "Sezione"
+
+[studioTakeSectionPrompt]
+other = "Sezione di «{name}», per esempio strofa o ritornello. Lascia vuoto per toglierla:"
+
+[studioTakeSectionSet]
+other = "La sezione di «{name}» è stata salvata."
+
+[studioTakeSectionCleared]
+other = "La sezione di «{name}» è stata tolta."
+
+[studioTakeSectionFailed]
+other = "Non è stato possibile salvare la sezione."
+
+[studioStudySong]
+other = "I tuoi progressi su «{title}»"
+
+[studioStudyInstrumental]
+other = "I tuoi progressi sulla strumentale «{title}»"
+
+[studioStudyHint]
+other = "Le fasi le decidi tu: cambia la fase di una registrazione man mano che conosci il brano. Il tempo è la durata delle registrazioni, non il tempo che hai passato a studiare, e qui nulla ascolta come canti."
+
+[studioTimeline]
+other = "Registrazioni per data, dalla più vecchia"
+
+[studioRecordedTime]
+other = "{time} in totale"

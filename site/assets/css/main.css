@@ -1707,10 +1707,10 @@ output { font-size: 14px; font-weight: 600; }
 .studio-recorder .studio-notice:empty { display: none; }
 .studio-take-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .studio-take { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
-.studio-take-info { display: flex; flex-direction: column; min-width: 0; }
+.studio-take-info { display: flex; flex: 1 1 200px; flex-direction: column; min-width: 0; }
 .studio-take-name { font-weight: 600; overflow-wrap: anywhere; }
 .studio-take-meta { color: var(--ink2); font-size: 14px; }
-.studio-take-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-take-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
 .studio-take-button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; font: 600 15px/1.2 var(--font-text); }
 .studio-take-button:hover:not(:disabled) { background: var(--surface-2); }
 .studio-take-button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
@@ -1732,15 +1732,30 @@ output { font-size: 14px; font-weight: 600; }
 .studio-compare-state { min-height: 1.5em; font-weight: 600; }
 .studio-compare .studio-notice:empty { display: none; }
 
+/* Studying a song (assets/js/studio-page.ts, study.ts): the stage of a take is a select with its words in the row, and in the progress
+   list a mark by shape (an empty, a half-filled and a filled circle) beside the words, so the stage is never told by colour alone. */
+.studio-take-stage { min-width: 160px; }
+.studio-study { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.studio-study .section-label { font-size: 17px; }
+.studio-study-sub { margin: 4px 0 0; font-size: 15px; font-weight: 700; }
+.studio-stages, .studio-timeline { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.studio-stage { display: grid; grid-template-columns: 16px auto minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); }
+.studio-stage-name { font-weight: 600; }
+.studio-stage-count { color: var(--ink2); font-size: 14px; overflow-wrap: anywhere; }
+.studio-mark { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--accent-strong); border-radius: 50%; background: transparent; }
+.studio-mark[data-stage="getting-there"] { background: linear-gradient(to right, var(--accent-strong) 50%, transparent 50%); }
+.studio-mark[data-stage="memorised"] { background: var(--accent-strong); }
+
 @media (max-width: 719px) {
   .studio-page { gap: 20px; }
   .studio-list { flex-basis: 100%; max-width: none; }
   .studio-head .controls { flex: 1 1 100%; }
   .studio-head .controls button { flex: 1 1 100%; }
   .studio-volume { margin-left: 0; flex: 1 1 100%; }
-  .studio-take-actions { flex: 1 1 100%; }
   .studio-take-button { flex: 1 1 auto; }
   .studio-compare-row .controls, .studio-compare-switch { flex: 1 1 100%; }
   .studio-compare-row .controls button { flex: 1 1 100%; }
   .studio-compare-switch button { flex: 1 1 0; justify-content: center; height: auto; }
+  .studio-stage { grid-template-columns: 16px minmax(0, 1fr); }
+  .studio-stage-count { grid-column: 2; }
 }

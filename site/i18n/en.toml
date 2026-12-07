@@ -2032,3 +2032,71 @@ other = "Studio"
 
 [progressTakeNoTrack]
 other = "Backing track deleted"
+
+# Studying a song: the stage of each take, its section and the progress over time (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
+
+[studioStageLearning]
+other = "Learning"
+
+[studioStageGettingThere]
+other = "Getting there"
+
+[studioStageMemorised]
+other = "Memorised"
+
+[studioFieldKind]
+other = "This track is"
+
+[studioKindSong]
+other = "A song base"
+
+[studioKindInstrumental]
+other = "An instrumental"
+
+[studioKindHint]
+other = "Only changes the wording. The Studio does not check what is in the file, so a track with a voice on it works too."
+
+[studioTakesOverInstrumental]
+other = "Takes over the instrumental “{title}”"
+
+[studioTakeStageLabel]
+other = "Stage of {name}"
+
+[studioTakeStageChanged]
+other = "“{name}” is now {stage}."
+
+[studioTakeStageFailed]
+other = "The stage could not be changed."
+
+[studioTakeRedo]
+other = "Record again"
+
+[studioTakeSection]
+other = "Section"
+
+[studioTakeSectionPrompt]
+other = "Section of “{name}”, for example Verse or Chorus. Leave it empty to remove it:"
+
+[studioTakeSectionSet]
+other = "The section of “{name}” was saved."
+
+[studioTakeSectionCleared]
+other = "The section of “{name}” was removed."
+
+[studioTakeSectionFailed]
+other = "The section could not be saved."
+
+[studioStudySong]
+other = "Your progress on “{title}”"
+
+[studioStudyInstrumental]
+other = "Your progress over “{title}”"
+
+[studioStudyHint]
+other = "The stages are yours to set: change a take's stage as you get to know the song. The time is the length of the takes you recorded, not the time you practised, and nothing here listens to your singing."
+
+[studioTimeline]
+other = "Takes by date, oldest first"
+
+[studioRecordedTime]
+other = "{time} recorded"
