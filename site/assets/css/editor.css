@@ -33,6 +33,9 @@
 .ed-title { flex: 1 1 14ch; }
 .ed-title input { width: 100%; }
 
+/* The edge of a field is what shows where it is, so it has the 3:1 of WCAG 1.4.11 against its card (as in main.css). */
+.ed :is(select, input[type="text"], textarea):not([aria-invalid="true"]) { border-color: var(--ink2); }
+
 /* ── The grid ───────────────────────────────────────────────────────── */
 
 .ed-grids { display: flex; flex-direction: column; gap: 14px; }
