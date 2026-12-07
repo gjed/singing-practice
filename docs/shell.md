@@ -516,7 +516,8 @@ without a track" again.
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the pitch check, the
-saved range, back up and restore, and export and import of recordings. All of it stays on the device. The small things are in
+saved range, back up and restore, and export and import of recordings. All of it stays on the device. When the build has the
+sign-in values it also has an Account section ([auth.md](auth.md)); the sign-in session is not a setting and is not in the backup. The small things are in
 `localStorage`, where the pages read them synchronously at start:
 
 | Setting      | `localStorage` key                                                |
@@ -786,7 +787,8 @@ register never reaches the page.
   fingerprinted ones have a new address whenever they change, and a release has
   a cache of its own, so a saved copy is never stale.
 - Only same-origin `GET` requests under the scope are handled; anything else,
-  a range request and the worker itself included, goes to the network untouched.
+  a range request, the worker itself and any address that carries a sign-in's `code`, `state` or `error`
+  ([auth.md](auth.md)) included, goes to the network untouched.
   A response that is not a plain success, or came through a redirect, is never
   saved.
 
