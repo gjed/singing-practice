@@ -39,12 +39,18 @@ locals {
   # (the domain needs the pool), so it is built here and not read from the domain.
   cognito_domain_host = "${var.cognito_domain_prefix}.auth.${local.region}.amazoncognito.com"
 
-  # Email goes through SES only when both variables are set (variables.tf validates that they come together).
-  ses_enabled = var.ses_source_arn != null && var.ses_from_email != null
+  # Email goes through SES when the flag is on (the identity of ses.tf sends), or when both variables are set (an identity
+  # that the stack does not manage; variables.tf validates that they come together and that the flag is off then).
+  ses_enabled = var.ses_sending_enabled || (var.ses_source_arn != null && var.ses_from_email != null)
 
   ses_mail_from_domain = "bounce.${var.ses_domain}"
   ses_default_from     = "Singing Practice <noreply@${var.ses_domain}>"
   ses_from_email       = coalesce(var.ses_from_email, local.ses_default_from)
+
+  # What the user pool is given. The stack's own identity only when the flag is on, never before: a pool pointed at an
+  # identity that is not verified yet cannot send its sign-up emails.
+  pool_ses_source_arn = var.ses_sending_enabled ? aws_sesv2_email_identity.sender.arn : var.ses_source_arn
+  pool_ses_from_email = var.ses_sending_enabled ? local.ses_from_email : var.ses_from_email
 
   # The DNS records the maintainer adds by hand at Hetzner, whose console takes a name that ends in a dot as complete and
   # appends the zone to one that does not. So names and targets end in a dot here, and the TXT values carry the quotes the

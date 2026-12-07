@@ -31,11 +31,11 @@ output "dns_records" {
 }
 
 output "ses_identity_arn" {
-  description = "ARN of the SES domain identity. It is what ses_source_arn takes, and what the user pool sends through once the emails go through SES."
+  description = "ARN of the SES domain identity. It is what ses_source_arn of an unmanaged setup would hold; with ses_sending_enabled the user pool uses it itself."
   value       = aws_sesv2_email_identity.sender.arn
 }
 
 output "ses_from_address" {
-  description = "From address for the sign-in emails on the identity: ses_from_email, or Singing Practice <noreply@ses_domain> when that is null."
+  description = "From address the user pool uses for its emails once ses_sending_enabled is true: ses_from_email, or Singing Practice <noreply@ses_domain> when that is null."
   value       = local.ses_from_email
 }

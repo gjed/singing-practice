@@ -48,6 +48,111 @@ run "identity_carries_component_and_criticality_tags" {
   }
 }
 
+run "pool_stays_on_the_cognito_sender_with_the_flag_off" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool.main.email_configuration[0].email_sending_account == "COGNITO_DEFAULT"
+    error_message = "the pool must keep the Cognito default sender until ses_sending_enabled is true"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.main.email_configuration[0].source_arn == null && aws_cognito_user_pool.main.email_configuration[0].from_email_address == null
+    error_message = "the pool must not name the identity before it is verified"
+  }
+}
+
+run "pool_sends_through_the_verified_identity_with_the_flag_on" {
+  command = plan
+
+  variables {
+    ses_sending_enabled = true
+  }
+
+  override_resource {
+    target = aws_sesv2_email_identity.sender
+    values = {
+      arn                         = "arn:aws:ses:eu-central-1:123456789012:identity/auth.pernigo.dev"
+      verified_for_sending_status = true
+    }
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.main.email_configuration[0].email_sending_account == "DEVELOPER"
+    error_message = "the pool must send through SES when ses_sending_enabled is true"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.main.email_configuration[0].source_arn == "arn:aws:ses:eu-central-1:123456789012:identity/auth.pernigo.dev"
+    error_message = "the pool must use the ARN of the stack's identity"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.main.email_configuration[0].from_email_address == "Singing Practice <noreply@auth.pernigo.dev>"
+    error_message = "the pool must send from noreply@ on the sending subdomain"
+  }
+}
+
+run "an_unverified_identity_blocks_the_switch" {
+  command = plan
+
+  variables {
+    ses_sending_enabled = true
+  }
+
+  override_resource {
+    target = aws_sesv2_email_identity.sender
+    values = {
+      arn                         = "arn:aws:ses:eu-central-1:123456789012:identity/auth.pernigo.dev"
+      verified_for_sending_status = false
+    }
+  }
+
+  expect_failures = [aws_cognito_user_pool.main]
+}
+
+run "a_custom_from_address_is_used_with_the_flag_on" {
+  command = plan
+
+  variables {
+    ses_sending_enabled = true
+    ses_from_email      = "Sing <hello@auth.pernigo.dev>"
+  }
+
+  override_resource {
+    target = aws_sesv2_email_identity.sender
+    values = {
+      arn                         = "arn:aws:ses:eu-central-1:123456789012:identity/auth.pernigo.dev"
+      verified_for_sending_status = true
+    }
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.main.email_configuration[0].from_email_address == "Sing <hello@auth.pernigo.dev>"
+    error_message = "ses_from_email must win over the default From address"
+  }
+}
+
+run "flag_and_an_unmanaged_identity_do_not_combine" {
+  command = plan
+
+  variables {
+    ses_sending_enabled = true
+    ses_source_arn      = "arn:aws:ses:eu-central-1:123456789012:identity/example.com"
+    ses_from_email      = "no-reply@example.com"
+  }
+
+  override_resource {
+    target = aws_sesv2_email_identity.sender
+    values = {
+      arn                         = "arn:aws:ses:eu-central-1:123456789012:identity/auth.pernigo.dev"
+      verified_for_sending_status = true
+    }
+  }
+
+  expect_failures = [var.ses_source_arn]
+}
+
 run "dns_records_hold_dkim_mail_from_and_dmarc_records" {
   command = plan
 

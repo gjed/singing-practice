@@ -57,13 +57,25 @@ resource "aws_cognito_user_pool" "main" {
     user_verification = "required"
   }
 
-  # Sent by Cognito unless both SES variables are set. The default sender is capped at 50 emails a day for the whole
-  # account in the region and sends from Cognito's own address. No SES resource is created here: the identity is the
-  # maintainer's to arrange, and its ARN comes in through ses_source_arn.
+  # Sent by Cognito itself until ses_sending_enabled is true (the identity of ses.tf sends) or both ses_source_arn and
+  # ses_from_email are set (an identity the stack does not manage). The default sender is capped at 50 emails a day for
+  # the whole account in the region and sends from Cognito's own address.
+  #
+  # The flag stays false until the identity is verified: a pool pointed at an unverified identity cannot send its
+  # sign-up emails. The precondition makes the plan fail instead (it is checked at apply when the identity does not
+  # exist yet). Sandbox status is not visible to the provider, so leaving the sandbox is on the maintainer
+  # (docs/infra.md).
   email_configuration {
     email_sending_account = local.ses_enabled ? "DEVELOPER" : "COGNITO_DEFAULT"
-    source_arn            = var.ses_source_arn
-    from_email_address    = var.ses_from_email
+    source_arn            = local.pool_ses_source_arn
+    from_email_address    = local.pool_ses_from_email
+  }
+
+  lifecycle {
+    precondition {
+      condition     = !var.ses_sending_enabled || aws_sesv2_email_identity.sender.verified_for_sending_status
+      error_message = "ses_sending_enabled is true but the SES identity ${var.ses_domain} is not verified yet. Add the DNS records from the dns_records output, wait until SES verifies the identity, then plan again."
+    }
   }
 
   # The sign-up verification email, in Italian and English in one message: a pool has one template, and Cognito does
