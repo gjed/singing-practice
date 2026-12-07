@@ -113,10 +113,10 @@ export const planPlayed = (id: string): string => `plan/${id}`;
 const pad = (value: number): string => String(value).padStart(2, "0");
 
 /** The local date of `date` as `YYYY-MM-DD`. */
-const dayOf = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export const dayOf = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 /** The local midnight of `YYYY-MM-DD`, or `undefined` when it is not a date. */
-function parseDay(text: string): Date | undefined {
+export function parseDay(text: string): Date | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (match === null) return undefined;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
@@ -124,7 +124,7 @@ function parseDay(text: string): Date | undefined {
 }
 
 /** The day `count` days after `day`, counted in calendar days so that a change of clock is no part of it. */
-function addDays(day: string, count: number): string {
+export function addDays(day: string, count: number): string {
   const date = parseDay(day) as Date;
   return dayOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + count));
 }
