@@ -47,8 +47,13 @@ const SURFACES = ["ground", "surface", "surface-2"];
  * - accent-strong draws rings, lines, outlines and links, and a link is text, so it reaches 4.5:1 on the ground,
  *   the surface, surface-2 and the accent-tint band it can sit on. ink is the text on that band.
  * - A category's stroke is the line drawn on its tint (a thumbnail), a graphical object that needs 3:1.
+ * - `line` is the track of a segmented control (the tabs, the period switch), so ink and ink2 are text on it. The
+ *   selected segment is told from the others by an ink2 border on that track, and a field, a chart bar and a day ring
+ *   are found by an ink2 border on the ground, a card or a panel: the 4.5:1 of ink2 as text on those four covers the
+ *   3:1 that WCAG 1.4.11 asks of a boundary.
+ * - ink2 is also the secondary text on the accent-tint of a selected chip.
  *
- * Not checked: line and line-strong draw dividers and the border of an outlined control beside a label, which WCAG
+ * Not checked: line and line-strong draw dividers and the border of an outlined button beside a label, which WCAG
  * does not hold to a ratio; the accent fill and the category strip, which are decoration beside text that says the
  * same thing (a button label, a segment's exercise name).
  */
@@ -56,7 +61,9 @@ export const PAIRS: Pair[] = [
   ...["ink", "ink2"].flatMap((fg) =>
     SURFACES.map((bg): Pair => ({ scope: "neutrals", fg, bg, kind: "text", use: `${fg} text on ${bg}` })),
   ),
+  ...["ink", "ink2"].map((fg): Pair => ({ scope: "neutrals", fg, bg: "line", kind: "text", use: `${fg} text and borders on the track of a segmented control` })),
   { scope: "palette", fg: "accent-ink", bg: "accent", kind: "text", use: "text on an accent fill" },
+  { scope: "palette", fg: "ink2", bg: "accent-tint", kind: "text", use: "secondary text on a selection" },
   ...[...SURFACES, "accent-tint"].map(
     (bg): Pair => ({ scope: "palette", fg: "accent-strong", bg, kind: "text", use: `links and outlines on ${bg}` }),
   ),

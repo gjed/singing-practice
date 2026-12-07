@@ -114,16 +114,27 @@ describe("checkContrast", () => {
     expect(minimums.find((m) => m.theme === "tangerine" && m.mode === "light")?.pair).toBe("accent-strong on accent-tint");
   });
 
-  it("flags ink2 under 4.5:1 once, not once per palette, at the token's line and column", () => {
+  it("flags ink2 under 4.5:1 once per pair, at the token's line and column", () => {
     const text = themesYaml({ neutrals: { ...NEUTRALS, light: { ...NEUTRALS.light, ink2: "#8a8d96" } } });
     const findings = checkContrast(scratch("ink2", text)).findings;
-    expect(findings.map((f) => `${f.file}:${f.line}:${f.column}`)).toEqual(Array(3).fill(at(text, 'ink2: "#8a8d96"')));
-    expect(findings.map((f) => f.message)).toEqual([
-      expect.stringContaining("neutrals light: ink2 #8a8d96 on ground #f2f3f6 is 2.99"),
-      expect.stringContaining("on surface #ffffff"),
-      expect.stringContaining("on surface-2 #f6f7f9"),
+    expect(findings.map((f) => `${f.file}:${f.line}:${f.column}`)).toEqual(Array(6).fill(at(text, 'ink2: "#8a8d96"')));
+    expect(findings.map((f) => f.message.slice(0, f.message.indexOf(" is ")))).toEqual([
+      "neutrals light: ink2 #8a8d96 on ground #f2f3f6",
+      "neutrals light: ink2 #8a8d96 on surface #ffffff",
+      "neutrals light: ink2 #8a8d96 on surface-2 #f6f7f9",
+      "neutrals light: ink2 #8a8d96 on line #dfe1e5",
+      "tangerine light: ink2 #8a8d96 on accent-tint #ffecde",
+      "rose light: ink2 #8a8d96 on accent-tint #ffe9ed",
     ]);
+    expect(findings[0]?.message).toContain("is 2.99:1, text needs 4.5:1");
     expect(findings.every((f) => f.severity === "error")).toBe(true);
+  });
+
+  it("holds ink2 to 4.5:1 on the line, the track of a segmented control that the selected segment's border stands out on", () => {
+    const text = themesYaml({ neutrals: { ...NEUTRALS, light: { ...NEUTRALS.light, line: "#9a9ea8" } } });
+    const messages = checkContrast(scratch("line", text)).findings.map((f) => f.message);
+    expect(messages).toEqual([expect.stringContaining("neutrals light: ink2 #595d68 on line #9a9ea8 is 2.")]);
+    expect(messages[0]).toContain("(ink2 text and borders on the track of a segmented control)");
   });
 
   it("never allows white text on an accent fill", () => {
@@ -204,7 +215,7 @@ describe("vex contrast", () => {
     const result = vex(root, ["contrast", "--format", "github"]);
     expect(result.code).toBe(1);
     expect(result.lines[0]).toMatch(/^::error file=site\/data\/themes\.yaml,line=\d+,col=\d+::neutrals light: ink2 /);
-    expect(result.stderr).toContain("3 contrast problems");
+    expect(result.stderr).toContain("6 contrast problems");
   });
 
   it("exits 0 on clean palettes and prints the lowest ratios", () => {
