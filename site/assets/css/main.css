@@ -1482,7 +1482,7 @@ output { font-size: 14px; font-weight: 600; }
 .today-chart { display: flex; gap: 14px; height: 300px; padding: 24px 0; }
 .today-chart .progress-axis { margin-bottom: 0; }
 .today-track { position: relative; flex: 1; min-width: 0; border-radius: var(--radius-md); background: var(--surface-2); }
-.today-band { position: absolute; left: 0; right: 0; min-height: 6px; border-top: 3px solid var(--accent-strong); border-radius: var(--radius-md); background: var(--accent-tint); }
+.today-band { position: absolute; left: 0; right: 0; min-height: 6px; border: 1px solid var(--accent-strong); border-top-width: 3px; border-radius: var(--radius-md); background: var(--accent-tint); }
 .today-note { position: absolute; left: 12px; font-size: 18px; font-weight: 600; line-height: 1; white-space: nowrap; }
 .today-note-high { bottom: calc(100% + 6px); }
 .today-note-low { top: calc(100% + 6px); }
@@ -1510,7 +1510,7 @@ output { font-size: 14px; font-weight: 600; }
 .today-day[data-today] { color: var(--ink); font-weight: 700; }
 .today-day-dot { width: 26px; height: 26px; border: 2px solid transparent; border-radius: 50%; }
 .today-day-dot[data-state="done"] { background: var(--ink); }
-.today-day-dot[data-state="todo"] { border-color: var(--line-strong); }
+.today-day-dot[data-state="todo"] { border-color: var(--ink2); }
 .today-day-dot[data-state="missed"] { border-color: var(--ink2); border-style: dashed; }
 .today-day-dot[data-state="off"] { background: var(--line); }
 .today-day[data-today] .today-day-dot { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
@@ -1556,8 +1556,8 @@ output { font-size: 14px; font-weight: 600; }
 .progress-weeks { display: grid; flex: 1; gap: var(--week-gap, 14px); min-width: 0; }
 .progress-week { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .progress-track { position: relative; flex: 1; border-radius: var(--radius-md); background: var(--surface-2); overflow: hidden; }
-.progress-band { position: absolute; left: 0; right: 0; min-height: 6px; border-top: 4px solid var(--ink2); border-radius: var(--radius-md); background: var(--line-strong); }
-.progress-band[data-current] { border-top-color: var(--accent-strong); background: var(--accent-tint); }
+.progress-band { position: absolute; left: 0; right: 0; min-height: 6px; border: 1px solid var(--ink2); border-top-width: 4px; border-radius: var(--radius-md); background: var(--line-strong); }
+.progress-band[data-current] { border-color: var(--accent-strong); background: var(--accent-tint); }
 .progress-week-label { height: 20px; overflow: visible; color: var(--ink2); font-size: 13px; line-height: 20px; text-align: center; white-space: nowrap; }
 
 .progress-table summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-strong); cursor: pointer; font-weight: 600; }
@@ -1625,7 +1625,7 @@ output { font-size: 14px; font-weight: 600; }
 .plan-week-bar { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-width: 0; }
 .plan-bar-top { font-size: 18px; font-weight: 700; }
 .plan-bar-track { display: flex; align-items: flex-end; min-height: 0; }
-.plan-bar { display: block; width: 100%; border-radius: var(--radius-md); background: var(--line-strong); }
+.plan-bar { display: block; width: 100%; border: 1px solid var(--ink2); border-radius: var(--radius-md); background: var(--line-strong); }
 .plan-week-bar[data-state="done"] .plan-bar { background: var(--ink); }
 .plan-week-bar[data-state="current"] .plan-bar { background: var(--accent); outline: 2px solid var(--ink); outline-offset: 3px; }
 .plan-bar-label { display: flex; flex-direction: column; color: var(--ink2); font-size: 13px; line-height: 1.3; }
