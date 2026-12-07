@@ -8,12 +8,22 @@ enableRobotsTXT = false
 # folders (/range/) have no page of their own: the library page groups exercises by category.
 disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
 
+# The service worker is /sw.js at the site root, made from layouts/home.sw.js. Only the default language's home page
+# outputs it, so there is one worker for the site and not one per language.
+[outputFormats.sw]
+  mediaType = "text/javascript"
+  baseName = "sw"
+  isPlainText = true
+  notAlternative = true
+
 # Italian is the default and lives at the site root; English lives under /en/. The root URLs are the ones
 # that existed before the site had a second language, so existing links keep working.
 [languages.it]
   label = "Italiano"
   locale = "it"
   weight = 1
+  [languages.it.outputs]
+    home = ["html", "sw"]
 [languages.en]
   label = "English"
   locale = "en"
