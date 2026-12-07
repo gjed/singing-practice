@@ -206,8 +206,11 @@ HUGO_PARAMS_AUTH_LOGINBASEURL=<managed_login_base_url> HUGO_PARAMS_AUTH_CLIENTID
 
 Open <http://localhost:1313/singing-practice/settings/>, press **Sign in** in the Account section, create an account or sign
 in, and you come back to the settings page with the address shown. Cognito accepts any port on `localhost`. Reload and
-open another tab: both stay signed in. **Sign out** ends the session and lands on the home page. English works under
-`/en/`, and managed login follows the page's language. The sign-in methods are the ones of [infra.md](infra.md#sign-in-methods):
+open another tab: both stay signed in. **Sign out** ends the session and lands on the home page. Managed login follows
+the page's language. The English pages (`/en/`) sign in locally only once
+`http://localhost:1313/singing-practice/en/auth/callback/` and `http://localhost:1313/singing-practice/en/` are added to
+`cognito_callback_urls` and `cognito_logout_urls`: Cognito ignores the port of a loopback URL but not its path, and the
+defaults list only the Italian ones. The sign-in methods are the ones of [infra.md](infra.md#sign-in-methods):
 the email-code sign-in works only once the emails go through SES.
 
 The tests need none of this: `npm test --workspace site` runs the PKCE test vector of RFC 7636, the code exchange and the
