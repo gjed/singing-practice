@@ -23,6 +23,7 @@ jobs:
       lint: ${{ steps.filter.outputs.lint }}
       site: ${{ steps.filter.outputs.site }}
       contrast: ${{ steps.filter.outputs.contrast }}
+      infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,6 +70,13 @@ jobs:
             echo "contrast=true" >> "$GITHUB_OUTPUT"
           else
             echo "contrast=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # The OpenTofu stack and the OpenTofu version it is pinned to. Nothing else feeds it.
+          if echo "$CHANGED" | grep -qE '^(infra/|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" >> "$GITHUB_OUTPUT"
           fi
 
   engine-tests:
@@ -128,6 +136,28 @@ jobs:
       # on site/data/themes.yaml. The exit code is the CLI's: 1 on any finding.
       - name: Check the contrast of every theme
         run: npm run --silent vex -- contrast --format github
+
+  infra:
+    name: Infra
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: .opentofu-version
+          tofu_wrapper: false
+
+      # No AWS access: init runs with -backend=false and the tests use a mock provider.
+      # The lock file must already be complete: -lockfile=readonly fails instead of rewriting it.
+      - name: Check the OpenTofu stack
+        run: make infra-check
+        env:
+          TF_CLI_ARGS_init: -lockfile=readonly
 
   site-build:
     name: Site build
