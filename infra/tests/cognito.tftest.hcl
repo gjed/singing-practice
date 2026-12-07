@@ -101,6 +101,11 @@ run "managed_login_v2_on_a_prefix_domain" {
   }
 
   assert {
+    condition     = jsondecode(aws_cognito_managed_login_branding.site.settings).categories.global.colorSchemeMode == "DYNAMIC"
+    error_message = "the colour scheme must follow the browser, so the dark colours are used"
+  }
+
+  assert {
     condition     = length(aws_cognito_managed_login_branding.site.asset) == 0
     error_message = "the branding must carry no image"
   }
