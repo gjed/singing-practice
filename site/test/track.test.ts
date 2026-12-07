@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { OBJECT_STORES, add, get } from "../assets/js/db";
 import type { Factory } from "../assets/js/db";
 import {
+  DEFAULT_KIND,
+  KINDS,
   MAX_DURATION,
   MAX_KEY,
   MAX_TITLE,
@@ -16,6 +18,7 @@ import {
   formatSize,
   isAudioType,
   isTrack,
+  kindOf,
   listTracks,
   loadAudio,
   newTrack,
@@ -67,6 +70,15 @@ describe("isTrack", () => {
     expect(isTrack(record({ type: "" }))).toBe(true);
   });
 
+  it("accepts a kind, with or without a key, and refuses one that is not in the list", () => {
+    for (const kind of KINDS) {
+      expect(isTrack(record({ kind })), kind).toBe(true);
+      expect(isTrack(record({ kind, key: "G minor" })), kind).toBe(true);
+    }
+    for (const kind of ["", "Song", "backing", 1, null, undefined]) expect(isTrack({ ...record(), kind }), String(kind)).toBe(false);
+    expect(isTrack({ ...record({ kind: "instrumental" }), extra: 1 })).toBe(false);
+  });
+
   it("refuses what is not a track", () => {
     const bad: unknown[] = [
       null,
@@ -94,6 +106,15 @@ describe("isTrack", () => {
     const missing: Partial<TrackRecord> = record();
     delete missing.addedAt;
     expect(isTrack(missing)).toBe(false);
+  });
+});
+
+describe("kind", () => {
+  it("is song for a track that has none, and a track is made without one", () => {
+    expect(DEFAULT_KIND).toBe("song");
+    expect(kindOf({})).toBe("song");
+    expect(kindOf({ kind: "instrumental" })).toBe("instrumental");
+    expect(newTrack(file("a.mp3"), 10, new Date(AT))).not.toHaveProperty("kind");
   });
 });
 
@@ -156,7 +177,7 @@ describe("the tracks on the device", () => {
     expect(a.key).toBeUndefined();
     const listed = await listTracks(idb);
     expect(listed).toEqual([a, b]);
-    expect(listed[1]).toEqual({ id: b.id, title: "B", key: "G minor", duration: 200.4, addedAt: AT, size: 5, type: "" });
+    expect(listed[1]).toEqual({ id: b.id, title: "B", key: "G minor", kind: "song", duration: 200.4, addedAt: AT, size: 5, type: "" });
     for (const track of listed) expect(track).not.toHaveProperty("blob");
   });
 
@@ -190,6 +211,26 @@ describe("the tracks on the device", () => {
     expect(await editTrack(a.id, { title: "New name", key: "  " }, idb)).toBe(true);
     expect((await listTracks(idb))[0]?.key).toBeUndefined();
     expect(isTrack(await get(OBJECT_STORES.tracks, a.id, idb))).toBe(true);
+  });
+
+  it("are read as songs when the record has no kind, and marked as an instrumental or a song again without touching the audio", async () => {
+    const idb = new IDBFactory();
+    const a = await addTrack(record({ title: "A", key: "D major", blob: new Blob(["aaa"]) }), idb);
+    expect(a.kind).toBe("song");
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, a.id, idb)).not.toHaveProperty("kind");
+
+    expect(await editTrack(a.id, { title: "A", key: "D major", kind: "instrumental" }, idb)).toBe(true);
+    expect((await listTracks(idb))[0]).toMatchObject({ kind: "instrumental", title: "A", key: "D major", size: 3 });
+    expect(isTrack(await get(OBJECT_STORES.tracks, a.id, idb))).toBe(true);
+    expect(await loadAudio(a.id, idb).then((audio) => audio?.blob.text())).toBe("aaa");
+
+    // An edit that says nothing of the kind leaves it.
+    expect(await editTrack(a.id, { title: "A2", key: "" }, idb)).toBe(true);
+    expect((await listTracks(idb))[0]).toMatchObject({ kind: "instrumental", title: "A2" });
+
+    expect(await editTrack(a.id, { title: "A2", key: "", kind: "song" }, idb)).toBe(true);
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, a.id, idb)).not.toHaveProperty("kind");
+    expect((await listTracks(idb))[0]?.kind).toBe("song");
   });
 
   it("are not renamed to nothing, and a track that was deleted is not brought back by an edit", async () => {

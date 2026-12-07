@@ -10,7 +10,9 @@ import type { Factory } from "./db";
  *     "addedAt": "2026-12-05T10:00:00.000Z" }
  *
  * `type` is the MIME type the browser gave the file, empty when it gave none. `title` is the file name without its extension
- * until the singer renames it. `key` is free text, left out when the singer sets none: the library has no one list of key names,
+ * until the singer renames it. `kind` says what the singer takes the file for, `song` (a base to learn a song over) or `instrumental`;
+ * it only changes the wording of the Studio and nothing checks the audio. It is left out of the record for `song`, which is also what
+ * a record with none is, so the records of older versions need no upgrade. `key` is free text, left out when the singer sets none: the library has no one list of key names,
  * and a backing track is in whatever the singer calls it ("G minor", "Sol minore", "Bb"). `duration` is in seconds.
  *
  * Nothing here throws into the page: every call that touches IndexedDB rejects when the browser will not open or write it
@@ -30,11 +32,25 @@ export const MAX_DURATION = 24 * 60 * 60;
  */
 export const QUOTA_WARNING = 0.8;
 
+/** What a track is taken for. */
+export const KINDS = ["song", "instrumental"] as const;
+export type TrackKind = (typeof KINDS)[number];
+
+/** The kind of a track that has none. */
+export const DEFAULT_KIND: TrackKind = "song";
+
+export const isKind = (value: unknown): value is TrackKind => typeof value === "string" && (KINDS as readonly string[]).includes(value);
+
+/** The kind of a track: its own, or `song` when the record has none. */
+export const kindOf = (track: { kind?: TrackKind }): TrackKind => track.kind ?? DEFAULT_KIND;
+
 export interface TrackRecord {
   blob: Blob;
   type: string;
   title: string;
   key?: string;
+  /** Left out for `song`. */
+  kind?: TrackKind;
   duration: number;
   addedAt: string;
 }
@@ -44,6 +60,7 @@ export interface TrackInfo {
   id: number;
   title: string;
   key?: string;
+  kind: TrackKind;
   duration: number;
   addedAt: string;
   /** The size of the audio in bytes. */
@@ -54,14 +71,16 @@ export interface TrackInfo {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
-/** Whether `value` is a stored track: a blob with the fields above and nothing else. */
+/** Whether `value` is a stored track: a blob with the fields above, `key` and `kind` when it has them, and nothing else. */
 export function isTrack(value: unknown): value is TrackRecord {
   if (!isObject(value) || typeof Blob === "undefined" || !(value["blob"] instanceof Blob)) return false;
   const hasKey = Object.hasOwn(value, "key");
-  const keys = ["blob", "type", "title", "duration", "addedAt", ...(hasKey ? ["key"] : [])];
+  const hasKind = Object.hasOwn(value, "kind");
+  const keys = ["blob", "type", "title", "duration", "addedAt", ...(hasKey ? ["key"] : []), ...(hasKind ? ["kind"] : [])];
   if (Object.keys(value).length !== keys.length || !keys.every((name) => Object.hasOwn(value, name))) return false;
-  const { type, title, key, duration, addedAt } = value;
+  const { type, title, key, kind, duration, addedAt } = value;
   return (
+    (!hasKind || isKind(kind)) &&
     typeof type === "string" &&
     typeof title === "string" &&
     title.length > 0 &&
@@ -75,6 +94,12 @@ export function isTrack(value: unknown): value is TrackRecord {
     AT.test(addedAt) &&
     !Number.isNaN(Date.parse(addedAt))
   );
+}
+
+/** `record` as it is stored: `kind` only when it is not `song`. */
+export function canonicalTrack(record: TrackRecord): TrackRecord {
+  const { kind, ...rest } = record;
+  return kind === undefined || kind === DEFAULT_KIND ? rest : { ...rest, kind };
 }
 
 const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -142,7 +167,7 @@ export async function estimateStorage(): Promise<{ usage?: number; quota?: numbe
 const light = (value: unknown): Omit<TrackInfo, "id"> | undefined => {
   if (!isTrack(value)) return undefined;
   const { blob, type, title, key, duration, addedAt } = value;
-  return { title, ...(key === undefined ? {} : { key }), duration, addedAt, size: blob.size, type };
+  return { title, ...(key === undefined ? {} : { key }), kind: kindOf(value), duration, addedAt, size: blob.size, type };
 };
 
 /** The tracks on the device, oldest first, without their audio. A record that is not a track is left out. */
@@ -166,10 +191,11 @@ export async function loadAudio(id: number, idb?: Factory): Promise<{ blob: Blob
 }
 
 /**
- * Sets the title and the key of track `id`: a title that is empty once tidied is refused (`false`), an empty key takes the key
- * off. Resolves with whether the track was changed, which it is not when it has been deleted meanwhile.
+ * Sets the title, the key and, when given, the kind of track `id`: a title that is empty once tidied is refused (`false`), an empty
+ * key takes the key off, and no kind leaves the kind as it is. Resolves with whether the track was changed, which it is not when it
+ * has been deleted meanwhile.
  */
-export async function editTrack(id: number, edit: { title: string; key: string }, idb?: Factory): Promise<boolean> {
+export async function editTrack(id: number, edit: { title: string; key: string; kind?: TrackKind }, idb?: Factory): Promise<boolean> {
   const title = cleanTitle(edit.title);
   if (title === "") return false;
   const key = cleanKey(edit.key);
@@ -179,7 +205,8 @@ export async function editTrack(id: number, edit: { title: string; key: string }
     (current) => {
       if (!isTrack(current)) return undefined;
       const { blob, type, duration, addedAt } = current;
-      return { blob, type, title, ...(key === undefined ? {} : { key }), duration, addedAt };
+      const kind = edit.kind !== undefined && isKind(edit.kind) ? edit.kind : kindOf(current);
+      return canonicalTrack({ blob, type, title, ...(key === undefined ? {} : { key }), kind, duration, addedAt });
     },
     idb,
   );
