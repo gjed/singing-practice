@@ -768,9 +768,6 @@ other = "Main"
 [navCreate]
 other = "Create an exercise"
 
-[navRangeShort]
-other = "My range"
-
 [navCreateShort]
 other = "Create"
 

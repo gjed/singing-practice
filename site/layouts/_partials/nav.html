@@ -68,12 +68,6 @@
       </a>
     </li>
     <li>
-      <a href="{{ "my-range/" | relLangURL }}"{{ with index $marked "range" }} aria-current="{{ . }}"{{ end }}>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"></path></svg>
-        <span>{{ i18n "navRangeShort" }}</span>
-      </a>
-    </li>
-    <li>
       <a href="{{ "settings/" | relLangURL }}"{{ with index $marked "settings" }} aria-current="{{ . }}"{{ end }}>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
         <span>{{ i18n "settingsTitle" }}</span>

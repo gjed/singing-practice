@@ -231,7 +231,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 }
 
 .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Six items on a phone: a little less padding and type, so that "Impostazioni" still fits at 390px. */
+/* Seven items on a phone: a little less padding and type, to give the labels what room there is. The Italian "Impostazioni" is still cut. */
 @media (max-width: 479px) {
   .tabbar ul { padding-inline: 2px; }
   .tabbar a { font-size: 11px; }
