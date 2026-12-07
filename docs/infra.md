@@ -115,6 +115,23 @@ the variables in the same pull request, because Cognito rejects any URL that is 
 The scope `aws.cognito.signin.user.admin` is what lets a signed-in user call the user pool API with their own access
 token, which is how they delete their own account ([#33](https://github.com/gjed/singing-practice/issues/33)).
 
+## Sign-in methods
+
+A user signs in with a passkey, an email one-time code or a password, on the managed login pages. This reverses the
+"email code and passkeys only" answer of [#40](https://github.com/gjed/singing-practice/issues/40): password sign-in is
+allowed, and Cognito does not let a user pool drop it anyway. There are no social identity providers, and anyone can sign
+up with an email address, verified by a code.
+
+- The app client allows choice-based sign-in (`ALLOW_USER_AUTH`), which carries the three choices, and the token refresh.
+  It allows no direct password flow: that is for apps that build their own sign-in form.
+- Passwords keep Cognito's default policy, and a forgotten one is reset by a code sent to the verified email address.
+- The passkey cannot be made the preferred first factor from here. The preferred challenge (`PREFERRED_CHALLENGE`) is a
+  parameter of the sign-in API calls: the user pool, the app client and the managed login branding have no setting for
+  it. A site that builds its own sign-in form can pass `WEB_AUTHN`; managed login decides the order itself.
+- A passkey can be registered only after a first sign-in, which managed login offers after sign-up.
+- Signing in with an email code works only once the emails go through SES (below). Until then, sign-up with its
+  verification code, password sign-in and passkeys work, and the email-code sign-in is expected not to.
+
 ## Sign-in languages
 
 Managed login is English unless the request names a language. The site must add `lang=it` or `lang=en` to the authorize
@@ -148,10 +165,11 @@ party id, and every passkey registered on the prefix host stops working, so user
 By default Cognito sends the pool's emails, from its own address, with a cap of 50 emails a day for the whole account in
 the region (the quota resets at 09:00 UTC), and a user sees Cognito's address as the sender. Cognito's documentation
 also says that sending the one-time code of the email sign-in needs Amazon SES. So until SES is set, sign-up (with its
-verification code) and passkey sign-in are what to expect to work, and the email-code sign-in is expected not to.
+verification code), password sign-in and passkeys are what to expect to work, and the email-code sign-in is expected not to.
 
 This stack creates no SES resource and names no sender domain. The SES identity follows in
-[#206](https://github.com/gjed/singing-practice/issues/206). The switch for the pool is one pair of variables:
+[#206](https://github.com/gjed/singing-practice/issues/206): the email-code sign-in becomes effective once that identity
+exists and the two variables are set. The switch for the pool is one pair of variables:
 
 1. Create and verify the SES identity, in eu-central-1, us-east-1, us-west-2 or eu-west-1, and move the account out of the
    SES sandbox. The first apply that sets `DEVELOPER` sending makes Cognito create a service-linked role, so the

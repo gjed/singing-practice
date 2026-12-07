@@ -36,15 +36,19 @@ Later work adds its resources to this stack: the API and the sync storage.
 
 ## Sign-in
 
-The sign-in methods are an email one-time code and passkeys. Anyone can sign up. The email address is the username,
-verified by a code, and usernames are case-insensitive. There are no social identity providers.
+The sign-in methods are a passkey, an email one-time code and a password. Anyone can sign up. The email address is the
+username, verified by a code, and usernames are case-insensitive. There are no social identity providers.
 
-Two limits of Cognito shape this, and the stack works within them:
+Three things to know:
 
-- A user pool cannot leave `PASSWORD` out of its first sign-in factors, so it is listed. Nothing offers it: the app
-  client allows no password flow.
-- Signing in with an email code needs Amazon SES. With the default sender, sign-up and passkeys work, and the email-code
-  sign-in does not until SES is set (below). A passkey is registered after the first sign-in.
+- Password sign-in is allowed on purpose. This reverses the "email code and passkeys only" answer of
+  [#40](https://github.com/gjed/singing-practice/issues/40) (Cognito also does not let a pool drop it). The managed login
+  pages offer it through the app client's choice-based sign-in, and the passwords keep Cognito's default policy.
+- No setting makes the passkey the preferred first factor. The preferred challenge is a parameter of the sign-in API
+  calls, and the pool, the app client and the branding have none. A site that builds its own sign-in form can pass it.
+- Signing in with an email code needs Amazon SES. With the default sender, sign-up, passwords and passkeys work, and the
+  email-code sign-in does not until SES is set (below). A passkey is registered after the first sign-in, and is the
+  passwordless sign-in that works until then.
 
 The sign-in pages are English unless the site asks for another language: `lang=it` or `lang=en` on the authorize URL. The
 sign-up verification email is Italian and English in one message. The sign-in code email stays English. Details are in
@@ -60,8 +64,9 @@ Plus feature, advanced security or SMS is used.
 
 Cognito sends the pool's emails itself, from its own address, unless `ses_source_arn` and `ses_from_email` are both set.
 That default sender is capped at 50 emails a day for the whole account in the region, which also covers any other pool
-in it. The stack creates no SES resource: setting the two variables to an SES identity you made is the whole switch,
-and it moves the pool to `DEVELOPER` sending. For this pool (eu-central-1) the identity must be in eu-central-1,
+in it. The stack creates no SES resource, and the SES identity follows in
+[#206](https://github.com/gjed/singing-practice/issues/206). Setting the two variables to an SES identity is the whole
+switch, and it moves the pool to `DEVELOPER` sending. For this pool (eu-central-1) the identity must be in eu-central-1,
 us-east-1, us-west-2 or eu-west-1, and the account must be out of the SES sandbox.
 
 ## Tags
