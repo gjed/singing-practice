@@ -18,4 +18,19 @@ locals {
     Component   = "cost"
     Criticality = "standard"
   }
+
+  # The conventions have no auth component. "iam" is the nearest: the user pool is the identity provider of the site.
+  # "standard" and not "critical": a critical resource needs backup or versioning, and a user pool has neither. Its
+  # protection is deletion_protection in cognito.tf.
+  tags_auth = {
+    Component   = "iam"
+    Criticality = "standard"
+  }
+
+  # The managed login host. The user pool needs it as the passkey relying party id before the domain resource exists
+  # (the domain needs the pool), so it is built here and not read from the domain.
+  cognito_domain_host = "${var.cognito_domain_prefix}.auth.${local.region}.amazoncognito.com"
+
+  # Email goes through SES only when both variables are set (variables.tf validates that they come together).
+  ses_enabled = var.ses_source_arn != null && var.ses_from_email != null
 }
