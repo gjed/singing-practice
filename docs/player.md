@@ -426,7 +426,9 @@ layer an exercise page reads. No plan file and no page code sets a range for a p
 item. The scheduler returns only the level's offsets, and they are applied on top
 of that range: the end note goes up by `progress.end` semitones from where the
 saved range ends, and the tempo by `progress.tempo` bpm from the item's own tempo,
-or the exercise's. The start stays the saved one. When the singer has no saved
+or the exercise's. The start stays the saved one. A saved range too narrow for the
+exercise is dropped for it, as on an exercise page, and the page says so: the `end`
+is then not raised and only the tempo climbs. When the singer has no saved
 range the base is the exercise's own `{defaults}` range, which is what an exercise
 page plays in. Change the saved range and the plan session is played in the new
 range from the next time it opens, because the page reads the range then.

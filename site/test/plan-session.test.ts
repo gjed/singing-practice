@@ -74,6 +74,17 @@ describe("planItems", () => {
     expect(resolveSettings(arpeggio, { saved: { start: "A2", end: "E4" }, item: top?.settings ?? {} })).toMatchObject({ end: 127, tempo: 300 });
   });
 
+  it("leaves the end to the layers when the saved range is too narrow for the exercise, as at level 0, and still moves the tempo", () => {
+    const narrow = { start: "C3", end: "F3" };
+    const [level0, level2] = [exercise("range/major-arpeggio", 0, 0), exercise("range/major-arpeggio", 2, 8)].map((scheduled) => planItems([scheduled], library, narrow)[0] as ExerciseItem);
+    expect(level2?.settings).toEqual({ tempo: "108" });
+    expect(level2?.settings).not.toHaveProperty("end");
+    const [flat, raised] = [level0, level2].map((queued) => planRange(arpeggio, itemLayers(queued as ExerciseItem, { saved: narrow }, {})));
+    expect(flat?.settings).toMatchObject({ start: 48, end: 60 });
+    expect(raised?.settings).toMatchObject({ start: 48, end: 60, tempo: 108 });
+    expect(raised?.notice).toMatchObject({ kind: "saved" });
+  });
+
   it("keeps pauses, and an exercise it cannot find, as they are", () => {
     expect(planItems([{ kind: "pause", seconds: 20 }, exercise("gone/exercise", 2, 4, { tempo: "90" })], library, { start: "A2", end: "E4" })).toEqual([
       { kind: "pause", seconds: 20 },
