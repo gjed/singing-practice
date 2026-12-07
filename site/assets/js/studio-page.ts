@@ -1,15 +1,27 @@
 import { t } from "./i18n";
+import { readLatency, saveLatency } from "./latency";
+import { RecorderError, canPlay, canRecord, decode, measureLatency, newContext, openMic, playTogether, record, stopStream } from "./recorder";
+import type { Playback, Problem, Recording } from "./recorder";
+import { addTake, countByTrack, deleteTake, deleteTakesOf, exportName, listTakes, loadTake, newTake, nextName, renameTake } from "./take";
+import type { TakeInfo } from "./take";
 import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, formatDuration, formatSize, isAudioType, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
 import type { TrackInfo } from "./track";
 
 /*
- * The Studio page (studio/): the backing tracks on the device (track.ts), read when the page opens and again after every change,
- * so the list is what is stored and nothing is kept twice. A track is added from a file picked with the Upload button, played
- * with the browser's own audio controls (a track the browser cannot play was refused at upload), and renamed, given a key or
- * deleted from the details beside the player. Before an upload that would take the site past QUOTA_WARNING of what the browser
- * allows, the singer is asked; the first upload also asks the browser to keep the site's data (`navigator.storage.persist`).
- * A browser without IndexedDB gets a message and nothing else; one without the Storage API only loses the figures and the
- * warning. Nothing here throws into the page: what the browser refuses is said in words.
+ * The Studio page (studio/): the backing tracks (track.ts) and the takes sung over them (take.ts) on the device, read when the page
+ * opens and again after every change, so the lists are what is stored and nothing is kept twice. A track is added from a file
+ * picked with the Upload button, played with the browser's own audio controls (a track the browser cannot play was refused at
+ * upload), and renamed, given a key or deleted from the details beside the player. Before an upload or a take that would take the
+ * site past QUOTA_WARNING of what the browser allows, the singer is asked; the first upload also asks the browser to keep the
+ * site's data (`navigator.storage.persist`). A browser without IndexedDB gets a message and nothing else; one without the Storage
+ * API only loses the figures and the warning.
+ *
+ * Recording (recorder.ts): the Record button of the selected track opens the microphone (never before it is pressed), measures the
+ * latency of the device once (latency.ts) and records while the track plays; the same button stops, as does the end of the track.
+ * The take is named, stored with the latency shift it was recorded with and listed under its track, newest first, where it can be
+ * played over the track, renamed, exported as an audio file and deleted. While a take is being made the rest of the page that could
+ * change the track is disabled. A take whose track was deleted (the singer chose to keep the takes) is listed apart and plays alone.
+ * Nothing here throws into the page: what the browser refuses is said in words.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -43,7 +55,20 @@ async function estimateStorage(): Promise<{ usage?: number; quota?: number }> {
   }
 }
 
-const metaOf = (track: TrackInfo): string => [track.key, formatDuration(track.duration)].filter(Boolean).join(" · ");
+const countText = (count: number): string => t(count === 0 ? "studioTakeCountNone" : count === 1 ? "studioTakeCountOne" : "studioTakeCountMany", { n: count });
+
+const PROBLEM_TEXT: Record<Problem, string> = {
+  unsupported: "studioMicUnsupported",
+  denied: "studioMicDenied",
+  missing: "studioMicMissing",
+  failed: "studioMicFailed",
+  recorder: "studioRecorderFailed",
+  backing: "studioBackingFailed",
+  unplayable: "studioTakeUnplayable",
+};
+const problemText = (error: unknown): string => t(PROBLEM_TEXT[error instanceof RecorderError ? error.reason : "recorder"]);
+
+type Phase = "idle" | "preparing" | "recording" | "saving";
 
 function start(page: HTMLElement): void {
   const upload = must<HTMLButtonElement>(page, "[data-upload]");
@@ -66,6 +91,21 @@ function start(page: HTMLElement): void {
   const spaceTracks = must<HTMLElement>(page, "[data-space-tracks]");
   const spaceQuota = must<HTMLElement>(page, "[data-space-quota]");
   const persistLine = must<HTMLElement>(page, "[data-persist]");
+  const spaceTakes = must<HTMLElement>(page, "[data-space-takes]");
+  const recordButton = must<HTMLButtonElement>(page, "[data-record]");
+  const recordLabel = must<HTMLElement>(page, "[data-record-label]");
+  const recState = must<HTMLElement>(page, "[data-rec-state]");
+  const recTime = must<HTMLElement>(page, "[data-rec-time]");
+  const recMessage = must<HTMLElement>(page, "[data-rec-message]");
+  const recLive = must<HTMLElement>(page, "[data-rec-live]");
+  const volumeInput = must<HTMLInputElement>(page, "[data-volume]");
+  const latencyLine = must<HTMLElement>(page, "[data-latency]");
+  const measureButton = must<HTMLButtonElement>(page, "[data-measure]");
+  const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
+  const takeList = must<HTMLElement>(page, "[data-take-list]");
+  const takesEmpty = must<HTMLElement>(page, "[data-takes-empty]");
+  const orphans = must<HTMLElement>(page, "[data-orphans]");
+  const orphanList = must<HTMLElement>(page, "[data-orphan-list]");
 
   if (!hasIndexedDB()) {
     unsupported.hidden = false;
@@ -76,15 +116,28 @@ function start(page: HTMLElement): void {
 
   const lang = document.documentElement.lang || undefined;
   let tracks: TrackInfo[] = [];
+  let takes: TakeInfo[] = [];
   let selected: number | undefined;
   let objectUrl: string | undefined;
   let opening = 0;
   let persisted: boolean | undefined;
   let asked = false;
+  let phase: Phase = "idle";
+  let context: AudioContext | undefined;
+  let gain: GainNode | undefined;
+  let backing: { id: number; buffer: AudioBuffer } | undefined;
+  let recording: Recording | undefined;
+  let ticker: ReturnType<typeof setInterval> | undefined;
+  let playing: { id: number; playback?: Playback } | undefined;
+  let playToken = 0;
 
   const say = (text: string): void => {
     status.textContent = text;
   };
+
+  const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" });
+  const metaOf = (track: TrackInfo): string => [track.key, formatDuration(track.duration)].filter(Boolean).join(" · ");
+  let takeCounts = new Map<number, number>();
 
   function releaseAudio(): void {
     audio.pause();
@@ -97,6 +150,8 @@ function start(page: HTMLElement): void {
   function closeDetail(): void {
     opening++;
     selected = undefined;
+    stopPlayback();
+    backing = undefined;
     releaseAudio();
     detail.hidden = true;
     formStatus.textContent = "";
@@ -116,17 +171,20 @@ function start(page: HTMLElement): void {
         const button = element("button", "studio-track");
         button.type = "button";
         button.dataset["id"] = String(track.id);
+        button.disabled = phase !== "idle";
         if (track.id === selected) button.setAttribute("aria-current", "true");
-        button.append(element("b", "studio-track-title", track.title), element("span", "studio-track-meta", metaOf(track)));
+        button.append(element("b", "studio-track-title", track.title), element("span", "studio-track-meta", `${metaOf(track)} · ${countText(takeCounts.get(track.id) ?? 0)}`));
         item.append(button);
         return item;
       }),
     );
     if (selected !== undefined && !tracks.some((track) => track.id === selected)) closeDetail();
+    drawTakes();
   }
 
   async function drawStorage(): Promise<void> {
     spaceTracks.textContent = t("studioSpaceTracks", { size: formatSize(tracks.reduce((total, track) => total + track.size, 0), lang) });
+    spaceTakes.textContent = t("studioSpaceTakes", { size: formatSize(takes.reduce((total, take) => total + take.size, 0), lang) });
     const { usage, quota } = await estimateStorage();
     spaceQuota.textContent =
       usage !== undefined && quota !== undefined
@@ -137,7 +195,7 @@ function start(page: HTMLElement): void {
         ? "studioPersistUnavailable"
         : persisted
           ? "studioPersistYes"
-          : tracks.length === 0 && !asked
+          : tracks.length === 0 && takes.length === 0 && !asked
             ? "studioPersistNo"
             : "studioPersistDenied";
     persistLine.textContent = t(key);
@@ -150,13 +208,22 @@ function start(page: HTMLElement): void {
       tracks = [];
       say(t("studioReadFailed"));
     }
+    try {
+      takes = await listTakes();
+    } catch {
+      takes = [];
+      say(t("studioTakesReadFailed"));
+    }
+    takeCounts = countByTrack(takes);
     drawList();
     await drawStorage();
   }
 
   async function select(id: number, play: boolean): Promise<void> {
     const track = tracks.find((candidate) => candidate.id === id);
-    if (!track) return;
+    if (!track || phase !== "idle") return;
+    stopPlayback();
+    if (backing?.id !== id) backing = undefined;
     const mine = ++opening;
     let loaded: Awaited<ReturnType<typeof loadAudio>>;
     try {
@@ -180,6 +247,9 @@ function start(page: HTMLElement): void {
     keyInput.value = track.key ?? "";
     formStatus.textContent = "";
     detail.hidden = false;
+    recMessage.textContent = "";
+    drawLatency();
+    drawTakes();
     for (const button of list.querySelectorAll<HTMLElement>("[data-id]")) {
       if (button.dataset["id"] === String(id)) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
@@ -221,6 +291,316 @@ function start(page: HTMLElement): void {
       await drawStorage();
     }
   }
+
+  // ── Latency ───────────────────────────────────────────────────────────────────
+
+  function drawLatency(): void {
+    const latency = readLatency();
+    latencyLine.textContent = latency
+      ? t("studioLatency", { ms: Math.round(latency.seconds * 1000), date: dateFormat.format(new Date(latency.measuredAt)) })
+      : t("studioLatencyNone");
+    measureButton.textContent = t(latency ? "studioMeasure" : "studioMeasureFirst");
+  }
+
+  /** Measures the latency with `stream` open, keeps it, and resolves with it in seconds. Says so when the browser will not keep it. */
+  async function measureAndKeep(ctx: AudioContext, stream: MediaStream): Promise<number> {
+    const seconds = await measureLatency(ctx, stream);
+    const kept = saveLatency(seconds, new Date());
+    drawLatency();
+    if (!kept) recMessage.textContent = t("studioLatencyNotKept", { ms: Math.round(seconds * 1000) });
+    return seconds;
+  }
+
+  // ── Web Audio ─────────────────────────────────────────────────────────────────
+
+  /** The page's audio context and the backing track's volume, made when the singer first presses a button that needs them. */
+  function audioContext(): { ctx: AudioContext; volume: GainNode } {
+    if (!context || context.state === "closed" || !gain) {
+      context = newContext();
+      gain = context.createGain();
+      gain.gain.value = Number(volumeInput.value) / 100;
+      gain.connect(context.destination);
+    }
+    return { ctx: context, volume: gain };
+  }
+
+  /** The decoded audio of track `id`, kept for the track that is selected so a take can be started at once. */
+  async function backingFor(ctx: AudioContext, id: number): Promise<AudioBuffer> {
+    if (backing?.id === id) return backing.buffer;
+    try {
+      const loaded = await loadAudio(id);
+      if (!loaded) throw new RecorderError("backing");
+      const buffer = await decode(ctx, loaded.blob);
+      backing = { id, buffer };
+      return buffer;
+    } catch (error) {
+      throw error instanceof RecorderError && error.reason === "backing" ? error : new RecorderError("backing", error);
+    }
+  }
+
+  volumeInput.addEventListener("input", () => {
+    if (gain) gain.gain.value = Number(volumeInput.value) / 100;
+  });
+
+  // ── Recording ─────────────────────────────────────────────────────────────────
+
+  function setPhase(next: Phase): void {
+    phase = next;
+    recordButton.disabled = next === "preparing" || next === "saving";
+    recordButton.dataset["phase"] = next;
+    recordLabel.textContent = t(next === "recording" ? "studioRecordStop" : "studioRecord");
+    recState.textContent = t(next === "recording" ? "studioStateRecording" : next === "preparing" ? "studioStatePreparing" : next === "saving" ? "studioStateSaving" : "studioStateReady");
+    if (next !== "recording") recTime.textContent = "";
+    const locked = next !== "idle";
+    upload.disabled = locked;
+    deleteButton.disabled = locked;
+    measureButton.disabled = locked;
+    for (const button of list.querySelectorAll<HTMLButtonElement>("button")) button.disabled = locked;
+    drawTakes();
+  }
+
+  const announce = (text: string): void => {
+    recLive.textContent = text;
+  };
+
+  async function startRecording(): Promise<void> {
+    const id = selected;
+    if (id === undefined || phase !== "idle") return;
+    recMessage.textContent = "";
+    announce("");
+    if (!canRecord()) {
+      recMessage.textContent = t("studioMicUnsupported");
+      return;
+    }
+    setPhase("preparing");
+    stopPlayback();
+    audio.pause();
+    let stream: MediaStream | undefined;
+    try {
+      const { ctx, volume } = audioContext();
+      await ctx.resume();
+      const buffer = await backingFor(ctx, id);
+      stream = await openMic();
+      const shift = readLatency()?.seconds ?? (await measureAndKeep(ctx, stream));
+      const session = await record(ctx, stream, buffer, volume);
+      recording = session;
+      setPhase("recording");
+      announce(t("studioRecordingStarted"));
+      ticker = setInterval(() => {
+        recTime.textContent = formatDuration(session.elapsed());
+      }, 250);
+      const mic = stream;
+      void session.result
+        .finally(() => {
+          stopStream(mic);
+          clearInterval(ticker);
+          recording = undefined;
+        })
+        .then(
+          (recorded) => saveTake(id, recorded, shift),
+          (error: unknown) => {
+            recMessage.textContent = problemText(error);
+            setPhase("idle");
+          },
+        );
+    } catch (error) {
+      stopStream(stream);
+      recMessage.textContent = problemText(error);
+      setPhase("idle");
+    }
+  }
+
+  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number): Promise<void> {
+    setPhase("saving");
+    const name = nextName((n) => t("studioTakeName", { n }), takes.filter((take) => take.track === id).map((take) => take.name));
+    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift }, new Date());
+    try {
+      if (!made) throw new Error("not a take");
+      const { usage, quota } = await estimateStorage();
+      if (
+        passesThreshold(usage, quota, recorded.blob.size) &&
+        !window.confirm(t("studioTakeQuotaWarn", { name, percent: Math.round(QUOTA_WARNING * 100), usage: formatSize((usage ?? 0) + recorded.blob.size, lang), quota: formatSize(quota ?? 0, lang) }))
+      ) {
+        setPhase("idle");
+        return;
+      }
+      await addTake(made);
+      announce(t("studioRecordingStopped", { name }));
+    } catch {
+      recMessage.textContent = t("studioTakeNotStored", { name });
+    }
+    setPhase("idle");
+    await refresh();
+  }
+
+  recordButton.addEventListener("click", () => {
+    if (phase === "recording") recording?.stop();
+    else void startRecording();
+  });
+
+  measureButton.addEventListener("click", () => {
+    if (phase !== "idle") return;
+    recMessage.textContent = "";
+    setPhase("preparing");
+    void (async () => {
+      let stream: MediaStream | undefined;
+      try {
+        const { ctx } = audioContext();
+        await ctx.resume();
+        stream = await openMic();
+        const seconds = await measureAndKeep(ctx, stream);
+        announce(t("studioMeasured", { ms: Math.round(seconds * 1000) }));
+      } catch (error) {
+        recMessage.textContent = problemText(error);
+      } finally {
+        stopStream(stream);
+        setPhase("idle");
+      }
+    })();
+  });
+
+  // ── Takes ─────────────────────────────────────────────────────────────────────
+
+  type TakeAction = "play" | "rename" | "export" | "delete";
+
+  function takeRow(take: TakeInfo): HTMLLIElement {
+    const item = element("li", "studio-take");
+    const info = element("span", "studio-take-info");
+    info.append(element("b", "studio-take-name", take.name), element("span", "studio-take-meta", `${dateFormat.format(new Date(take.recordedAt))} · ${formatDuration(take.duration)}`));
+    const actions = element("span", "studio-take-actions");
+    const labels: [TakeAction, string][] = [
+      ["play", playing?.id === take.id ? "studioTakeStop" : "studioTakePlay"],
+      ["rename", "studioTakeRename"],
+      ["export", "studioTakeExport"],
+      ["delete", "studioTakeDelete"],
+    ];
+    for (const [action, key] of labels) {
+      const button = element("button", "studio-take-button", t(key));
+      button.type = "button";
+      button.dataset["take"] = String(take.id);
+      button.dataset["action"] = action;
+      button.disabled = phase !== "idle";
+      button.setAttribute("aria-label", t("studioTakeAction", { action: t(key), name: take.name }));
+      if (action === "play") button.setAttribute("aria-pressed", String(playing?.id === take.id));
+      actions.append(button);
+    }
+    item.append(info, actions);
+    return item;
+  }
+
+  /** Draws the takes of the selected track and, apart, those whose track is gone, newest first, and keeps the focus on the button it was on. */
+  function drawTakes(): void {
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    const focused = active?.dataset["take"] !== undefined ? { take: active.dataset["take"], action: active.dataset["action"] } : undefined;
+    const newestFirst = (a: TakeInfo, b: TakeInfo): number => Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || b.id - a.id;
+    const track = tracks.find((candidate) => candidate.id === selected);
+    const mine = takes.filter((take) => take.track === selected).sort(newestFirst);
+    const lost = takes.filter((take) => !tracks.some((candidate) => candidate.id === take.track)).sort(newestFirst);
+    takesTitle.textContent = track ? t("studioTakesOf", { title: track.title }) : t("studioTakes");
+    takesEmpty.hidden = mine.length > 0;
+    takeList.replaceChildren(...mine.map(takeRow));
+    orphans.hidden = lost.length === 0;
+    orphanList.replaceChildren(...lost.map(takeRow));
+    if (focused) page.querySelector<HTMLElement>(`[data-take="${focused.take}"][data-action="${focused.action}"]`)?.focus();
+  }
+
+  function stopPlayback(): void {
+    playToken++;
+    const current = playing;
+    playing = undefined;
+    current?.playback?.stop();
+    if (current) drawTakes();
+  }
+
+  async function playTake(take: TakeInfo): Promise<void> {
+    if (playing?.id === take.id) return stopPlayback();
+    stopPlayback();
+    audio.pause();
+    if (!canPlay()) return say(t("studioPlayUnsupported"));
+    say("");
+    const mine = playToken;
+    playing = { id: take.id };
+    drawTakes();
+    try {
+      const { ctx, volume } = audioContext();
+      await ctx.resume();
+      const loaded = await loadTake(take.id);
+      if (!loaded) throw new RecorderError("unplayable");
+      const voice = await decode(ctx, loaded.blob);
+      const over = tracks.some((candidate) => candidate.id === take.track) ? await backingFor(ctx, take.track) : undefined;
+      if (mine !== playToken) return;
+      const playback = playTogether(ctx, voice, take.shift, over, volume);
+      playing = { id: take.id, playback };
+      void playback.done.then(() => {
+        if (playing?.playback === playback) stopPlayback();
+      });
+    } catch (error) {
+      if (mine !== playToken) return;
+      playing = undefined;
+      drawTakes();
+      say(problemText(error));
+    }
+  }
+
+  async function exportTake(take: TakeInfo): Promise<void> {
+    try {
+      const loaded = await loadTake(take.id);
+      if (!loaded) throw new Error("gone");
+      const file = exportName(take.name, loaded.type);
+      const url = URL.createObjectURL(loaded.blob);
+      const link = element("a");
+      link.href = url;
+      link.download = file;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      say(t("studioTakeExported", { name: take.name, file }));
+    } catch {
+      say(t("studioTakeExportFailed"));
+    }
+  }
+
+  async function renameOne(take: TakeInfo): Promise<void> {
+    const next = window.prompt(t("studioTakeRenamePrompt", { name: take.name }), take.name);
+    if (next === null) return;
+    if (next.trim() === "") return say(t("studioTakeNameRequired"));
+    try {
+      if (!(await renameTake(take.id, next))) throw new Error("not renamed");
+      await refresh();
+      say(t("studioTakeRenamed", { name: takes.find((candidate) => candidate.id === take.id)?.name ?? next.trim() }));
+    } catch {
+      say(t("studioTakeRenameFailed"));
+    }
+  }
+
+  async function deleteOne(take: TakeInfo): Promise<void> {
+    if (!window.confirm(t("studioTakeDeleteConfirm", { name: take.name }))) return;
+    try {
+      if (playing?.id === take.id) stopPlayback();
+      await deleteTake(take.id);
+      await refresh();
+      say(t("studioTakeDeleted", { name: take.name }));
+      (selected === undefined ? upload : recordButton).focus();
+    } catch {
+      say(t("studioTakeDeleteFailed"));
+    }
+  }
+
+  function onTakeClick(event: Event): void {
+    const button = (event.target as Element).closest<HTMLButtonElement>("[data-take]");
+    const take = takes.find((candidate) => String(candidate.id) === button?.dataset["take"]);
+    if (!button || !take || phase !== "idle") return;
+    const action = button.dataset["action"] as TakeAction;
+    if (action === "play") void playTake(take);
+    else if (action === "rename") void renameOne(take);
+    else if (action === "export") void exportTake(take);
+    else void deleteOne(take);
+  }
+  takeList.addEventListener("click", onTakeClick);
+  orphanList.addEventListener("click", onTakeClick);
+  audio.addEventListener("play", stopPlayback);
 
   upload.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => {
@@ -273,20 +653,29 @@ function start(page: HTMLElement): void {
   deleteButton.addEventListener("click", () => {
     const id = selected;
     const track = tracks.find((candidate) => candidate.id === id);
-    if (id === undefined || !track || !window.confirm(t("studioDeleteConfirm", { title: track.title }))) return;
-    void deleteTrack(id)
-      .then(() => {
-        closeDetail();
-        say(t("studioDeleted", { title: track.title }));
-        upload.focus();
-        return refresh();
-      })
-      .catch(() => {
-        formStatus.textContent = t("studioDeleteFailed");
-      });
+    if (id === undefined || !track || phase !== "idle" || !window.confirm(t("studioDeleteConfirm", { title: track.title }))) return;
+    const count = takeCounts.get(id) ?? 0;
+    const withTakes = count > 0 && window.confirm(t("studioDeleteTakesConfirm", { title: track.title, count: countText(count) }));
+    void (async () => {
+      if (withTakes) await deleteTakesOf(id);
+      await deleteTrack(id);
+      closeDetail();
+      say(t(count === 0 ? "studioDeleted" : withTakes ? "studioDeletedWithTakes" : "studioDeletedKeepTakes", { title: track.title }));
+      upload.focus();
+      await refresh();
+    })().catch(() => {
+      formStatus.textContent = t("studioDeleteFailed");
+      void refresh();
+    });
   });
 
-  window.addEventListener("pagehide", releaseAudio);
+  window.addEventListener("pagehide", () => {
+    releaseAudio();
+    stopPlayback();
+    recording?.stop();
+    void context?.close().catch(() => undefined);
+    context = gain = undefined;
+  });
   // Back from another page with this one cached: pagehide took the player's audio, and another tab may have changed the tracks.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
@@ -294,6 +683,7 @@ function start(page: HTMLElement): void {
     void refresh().then(() => (id !== undefined && selected === id ? select(id, false) : undefined));
   });
 
+  drawLatency();
   void (async () => {
     persisted = await navigator.storage?.persisted?.().catch(() => false);
     await refresh();

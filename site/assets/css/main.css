@@ -1403,9 +1403,38 @@ output { font-size: 14px; font-weight: 600; }
 .studio-field input { width: 100%; }
 .studio-form .controls { margin: 0; }
 
+/* Recording (assets/js/studio-page.ts): the round record button, its state in words as well as the shape of its mark, and the
+   takes of the selected track, each a row with its name, date and four 44 px buttons. */
+.studio-recorder, .studio-takes { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.studio-recorder .section-label, .studio-takes .section-label { font-size: 17px; }
+.studio-rec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; }
+.studio-rec { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 64px; padding: 0 24px 0 18px; border: 3px solid var(--accent-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); cursor: pointer; font: 700 16px/1.2 var(--font-text); }
+.studio-rec:hover:not(:disabled) { background: var(--surface-2); }
+.studio-rec:disabled { cursor: progress; opacity: 0.6; }
+.studio-rec-mark { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-strong); }
+.studio-rec[data-phase="recording"] .studio-rec-mark { border-radius: 6px; }
+.studio-rec-state { display: flex; flex-direction: column; margin: 0; }
+.studio-volume { margin-left: auto; min-width: 180px; }
+.studio-volume input { min-height: 44px; accent-color: var(--accent-strong); }
+.studio-recorder .controls { margin: 0; }
+.studio-recorder .studio-notice:empty { display: none; }
+.studio-take-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.studio-take { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.studio-take-info { display: flex; flex-direction: column; min-width: 0; }
+.studio-take-name { font-weight: 600; overflow-wrap: anywhere; }
+.studio-take-meta { color: var(--ink2); font-size: 14px; }
+.studio-take-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-take-button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; font: 600 15px/1.2 var(--font-text); }
+.studio-take-button:hover:not(:disabled) { background: var(--surface-2); }
+.studio-take-button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-tint); font-weight: 700; }
+.studio-take-button:disabled { cursor: default; opacity: 0.5; }
+
 @media (max-width: 719px) {
   .studio-page { gap: 20px; }
   .studio-list { flex-basis: 100%; max-width: none; }
   .studio-head .controls { flex: 1 1 100%; }
   .studio-head .controls button { flex: 1 1 100%; }
+  .studio-volume { margin-left: 0; flex: 1 1 100%; }
+  .studio-take-actions { flex: 1 1 100%; }
+  .studio-take-button { flex: 1 1 auto; }
 }
