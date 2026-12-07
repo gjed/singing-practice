@@ -232,7 +232,7 @@ other = "Up and down arrows: tempo, 5 beats per minute at a time."
 other = "Left and right arrows: move the whole range down or up a semitone."
 
 [keyScope]
-other = "While a form field has focus, the keys work on that field instead. On a button or a link, Space presses it."
+other = "The keys work while the focus is in the player: click it or press Tab once. While a form field has focus, the keys work on that field instead. On a button or a link, Space presses it."
 
 [notes]
 other = "Notes of this repetition"
@@ -1902,7 +1902,7 @@ other = "Compare takes"
 other = "Compare two takes"
 
 [studioCompareHint]
-other = "Both takes play over the track from the same moment, each with its own latency shift, and you hear one of them. Switch between them while they play and the sound carries on from the same point. Keys: A and B."
+other = "Both takes play over the track from the same moment, each with its own latency shift, and you hear one of them. Switch between them while they play and the sound carries on from the same point. Keys: A and B, while the focus is in this section."
 
 [studioCompareTakeA]
 other = "Take A"

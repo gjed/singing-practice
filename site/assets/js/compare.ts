@@ -46,9 +46,12 @@ export interface Comparison {
   done: Promise<void>;
 }
 
-/** The side a key chooses, `A` or `B` in either case, or `undefined` for any other key or one pressed with a modifier of the browser or a screen reader. */
-export function sideForKey(event: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; repeat?: boolean }): Side | undefined {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return undefined;
+/**
+ * The side a key chooses, `A` or `B` in either case, or `undefined` for any other key or one pressed with a modifier of the browser
+ * or a screen reader (Shift+B is "previous button" in browse mode).
+ */
+export function sideForKey(event: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean; repeat?: boolean }): Side | undefined {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat) return undefined;
   const key = event.key.toLowerCase();
   return key === "a" || key === "b" ? key : undefined;
 }
