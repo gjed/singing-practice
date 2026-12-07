@@ -1142,6 +1142,10 @@ output { font-size: 14px; font-weight: 600; }
 .legend-row .link-button { min-height: 44px; padding: 0 4px; }
 .field-tempo input[type="range"] { min-height: 44px; }
 
+/* The edge of a field is what shows where it is, so it has the 3:1 of WCAG 1.4.11 against its card: ink2, not the hairline. */
+:is(.settings, .ed-settings) :is(select, input[type="text"], textarea):not([aria-invalid="true"]),
+.note-picker:not(:has([aria-invalid="true"])) { border-color: var(--ink2); }
+
 .params { display: grid; gap: 12px; }
 
 /* The note picker is a spinbutton input between two step buttons, drawn as one control. */
@@ -1776,6 +1780,7 @@ output { font-size: 14px; font-weight: 600; }
 .studio-field { display: flex; flex-direction: column; gap: 6px; }
 .studio-field label { color: var(--ink2); font-size: 14px; font-weight: 600; }
 .studio-field input { width: 100%; }
+:is(.studio-field, .studio-compare, .studio-take) :is(select, input[type="text"]):not([aria-invalid="true"]) { border-color: var(--ink2); }
 .studio-form .controls { margin: 0; }
 
 /* Recording (assets/js/studio-page.ts): the round record button, its state in words as well as the shape of its mark, and the
