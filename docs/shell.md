@@ -109,6 +109,11 @@ holds audio. They are **not in the JSON backup**: "Back up my data" does not car
 them and "Restore from a file" leaves them alone. A recording export will come
 later.
 
+The Settings texts say the same: the hint under "Back up and restore" and the
+confirmation before a restore (`settingsBackupHint` and `restoreConfirm`) name the
+backing tracks and takes as staying on the device, outside the file, and say a
+restore does not touch them.
+
 ## Settings
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:

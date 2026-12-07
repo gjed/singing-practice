@@ -805,7 +805,7 @@ other = "Change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range, favourites, routines and saved exercises, in one file you can restore on another device. Restoring replaces what this device holds now."
+other = "Your language, colours, note names, range, favourites, routines and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file. Restoring replaces what this device holds now, but never the backing tracks or takes."
 
 [backupButton]
 other = "Back up my data"
@@ -820,7 +820,7 @@ other = "Backup downloaded as {name}."
 other = "The browser would not let this site read your check-in history, so no backup was made. Try again, or close the other tabs of this site first."
 
 [restoreConfirm]
-other = "Replace everything this site keeps on this device with the contents of this backup? What is stored now will be lost."
+other = "Replace what this site keeps on this device with the contents of this backup? What is stored now will be lost. Backing tracks and takes in the Studio are not part of the backup and will not be changed."
 
 [restoreDone]
 other = "Restored. Reloading the page."
