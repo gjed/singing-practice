@@ -544,7 +544,10 @@ a button for it.
   panel, and a checkbox in [Settings](shell.md#settings) keeps the same choice.
   Turning it on shows what it needs: headphones, wired or Bluetooth (without them
   the microphone hears the reference note from the speaker, and what it reads is
-  the player, not you), and a line saying that the audio is processed in the
+  the player, not you). With Bluetooth headphones the singer should use the
+  device's built-in microphone, or wired headphones: a Bluetooth headset's own
+  microphone makes it switch to the hands-free profile, which drops the piano to
+  call quality and changes the latency. It also shows a line saying that the audio is processed in the
   browser and is not stored or sent anywhere. Only then does a "Start the
   microphone" button ask the browser for the microphone, as sung: echo
   cancellation, noise suppression and automatic gain are off. The saved choice
