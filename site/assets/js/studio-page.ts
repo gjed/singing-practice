@@ -6,7 +6,7 @@ import { RecorderError, canPlay, canRecord, decode, measureLatency, newContext, 
 import type { Playback, Problem, Recording } from "./recorder";
 import { addTake, countByTrack, deleteTake, deleteTakesOf, exportName, listTakes, loadTake, newTake, nextName, renameTake } from "./take";
 import type { TakeInfo } from "./take";
-import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, formatDuration, formatSize, isAudioType, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
+import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
 import type { TrackInfo } from "./track";
 
 /*
@@ -50,16 +50,6 @@ const hasIndexedDB = (): boolean => {
     return false;
   }
 };
-
-/** What the browser says about the space the site uses and may use, or nothing for a browser without the Storage API. */
-async function estimateStorage(): Promise<{ usage?: number; quota?: number }> {
-  try {
-    const { usage, quota } = (await navigator.storage?.estimate?.()) ?? {};
-    return { ...(typeof usage === "number" ? { usage } : {}), ...(typeof quota === "number" ? { quota } : {}) };
-  } catch {
-    return {};
-  }
-}
 
 const countText = (count: number): string => t(count === 0 ? "studioTakeCountNone" : count === 1 ? "studioTakeCountOne" : "studioTakeCountMany", { n: count });
 
