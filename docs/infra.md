@@ -288,4 +288,6 @@ eu-central-1, us-east-1, us-west-2 or eu-west-1, and the account out of the sand
   the TXT record at Hetzner, read the aggregate reports for a while, then change `p=none` to `p=quarantine` at Hetzner
   (the output keeps showing `p=none`).
 - **The records are outputs and not resources**, because of the DNS host (above).
-- **A new `ses_domain` is a new identity**, with new DKIM tokens. Add the records again, and delete the old ones.
+- **A new `ses_domain` is a new identity**, with new DKIM tokens. Set `ses_sending_enabled = false` and apply before
+  you change it: the replacement deletes the identity the pool sends with. Add the records again, delete the old ones,
+  and set the flag again once SES has verified the new identity.
