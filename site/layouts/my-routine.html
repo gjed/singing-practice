@@ -6,10 +6,10 @@
     {{ $titles = merge $titles (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
   {{ end }}
   <div class="page">
-    <p class="page-nav"><a class="back" href="{{ "" | relLangURL }}?tab=routines">← {{ i18n "tab-routines" }}</a></p>
+    <p class="page-nav"><a class="back" href="{{ "library/" | relLangURL }}?tab=routines">← {{ i18n "tab-routines" }}</a></p>
     <article
       data-my-routine
-      data-library="{{ "" | relLangURL }}?tab=routines"
+      data-library="{{ "library/" | relLangURL }}?tab=routines"
       data-play="{{ "routines/mine/" | relLangURL }}"
     >
       <script type="application/json" data-titles>{{ $titles | jsonify | safeJS }}</script>
@@ -20,7 +20,7 @@
 
       <section class="empty" data-routine-missing hidden>
         <p>{{ i18n "routineNotFound" }}</p>
-        <p><a class="band-link" href="{{ "" | relLangURL }}?tab=routines">{{ i18n "tab-routines" }}</a></p>
+        <p><a class="band-link" href="{{ "library/" | relLangURL }}?tab=routines">{{ i18n "tab-routines" }}</a></p>
       </section>
 
       <div class="routine-body" data-routine-body hidden>

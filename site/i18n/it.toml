@@ -450,7 +450,7 @@ other = "Filtri attivi"
 [removeFilter]
 other = "Rimuovi il filtro {name}"
 
-# Le schede della libreria (site/layouts/home.html, site/assets/js/library.ts).
+# Le schede della libreria (site/layouts/library.html, site/assets/js/library.ts).
 
 [libraryViews]
 other = "Cosa mostrare"

@@ -39,7 +39,7 @@ describe.skipIf(!hasHugo)("library tile pictures", () => {
     mkdirSync(output, { recursive: true });
     const built = spawnSync("hugo", ["--source", "site", "--destination", output], { cwd: root, encoding: "utf8" });
     expect(built.status, built.stderr).toBe(0);
-    html = readFileSync(path.join(output, "en/index.html"), "utf8");
+    html = readFileSync(path.join(output, "en/library/index.html"), "utf8");
   }, 120_000);
 
   afterAll(() => rmSync(path.join(root, "site/test/.tmp-scratch"), { recursive: true, force: true }));

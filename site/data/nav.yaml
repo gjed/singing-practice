@@ -13,7 +13,7 @@
 #   icon: M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z
 - id: library
   titleKey: library
-  path: ""
+  path: library/
   icon: M4 4h5v16H4zM11 4h5v16h-5zM18 6l2 .5-3 14-2-.5z
 - id: plan
   titleKey: plan
