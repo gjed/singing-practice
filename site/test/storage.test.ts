@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
+import { PENDING_KEY, SESSION_KEY } from "../assets/js/auth";
 import { addCheckin, isCheckins, loadCheckins } from "../assets/js/checkin";
 import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
 import { slugOf } from "../assets/js/files";
@@ -564,6 +565,57 @@ describe("a restore", () => {
 
   it("can be checked without writing", () => {
     expect(checkBackup(file(), {}).ok).toBe(true);
+  });
+});
+
+describe("the sign-in session", () => {
+  const SESSION = JSON.stringify({ idToken: "id-secret", accessToken: "access-secret", refreshToken: "refresh-secret", expiresAt: 1 });
+  const kept = () => memory({ [SESSION_KEY]: SESSION, [PENDING_KEY]: "pending-secret" });
+
+  it("is not one of the keys, and no store reads or writes it", () => {
+    expect(Object.values(KEYS)).not.toContain(SESSION_KEY);
+    expect(Object.values(KEYS)).not.toContain(PENDING_KEY);
+    expect(STORES.map((store) => store.key)).not.toContain(SESSION_KEY);
+    expect(SESSION_KEY).not.toMatch(/^singing-practice\.[A-Za-z]+$/);
+  });
+
+  it("is not in a backup, whatever else the device holds", async () => {
+    const { storage, idb } = await device();
+    storage.setItem(SESSION_KEY, SESSION);
+    storage.setItem(PENDING_KEY, "pending-secret");
+    const text = JSON.stringify(await createBackup(new Date(), storage, idb));
+    for (const secret of ["id-secret", "access-secret", "refresh-secret", "pending-secret", SESSION_KEY, PENDING_KEY]) expect(text).not.toContain(secret);
+    expect(Object.keys(JSON.parse(text).data).sort()).toEqual([...STORES.map((store) => store.name), "checkins"].sort());
+  });
+
+  it("is not signed in by a restore, nor signed out by one", async () => {
+    const storage = kept();
+    storage.setItem(KEYS.mode, "light");
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(true);
+    expect(storage.map.get(SESSION_KEY)).toBe(SESSION);
+    expect(storage.map.get(PENDING_KEY)).toBe("pending-secret");
+    expect(storage.map.get(KEYS.mode)).toBe("dark");
+
+    const empty = kept();
+    expect((await applyBackup({}, empty)).ok).toBe(true);
+    expect(empty.map.get(SESSION_KEY)).toBe(SESSION);
+
+    const signedOut = memory({ [KEYS.mode]: "light" });
+    expect((await applyBackup({ mode: "dark" }, signedOut)).ok).toBe(true);
+    expect(signedOut.map.has(SESSION_KEY)).toBe(false);
+  });
+
+  it("is refused as a name in a backup file, under its key or under any name", () => {
+    for (const name of [SESSION_KEY, PENDING_KEY, "session", "auth", "tokens"]) {
+      const result = checkBackup(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: "2026-01-01T00:00:00Z", data: { [name]: SESSION } }));
+      expect(result, name).toMatchObject({ ok: false, error: "unknown-key" });
+    }
+  });
+
+  it("is not touched by a restore that fails to store a value", async () => {
+    const storage = memory({ [SESSION_KEY]: SESSION }, KEYS.mode);
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(false);
+    expect(storage.map.get(SESSION_KEY)).toBe(SESSION);
   });
 });
 
