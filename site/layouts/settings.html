@@ -104,8 +104,43 @@
           </div>
         </div>
         {{ end }}{{ end }}
+        {{- /* Only with the API's address and the region of the user pool (read from the managed login address, as assets/js/auth.ts does): the page script shows it when it can run it too. docs/privacy.md. */}}
+        {{- $region := "" }}{{ with findRESubmatch `^https://[a-z0-9-]+\.auth\.([a-z]{2}-[a-z]+-[0-9])\.amazoncognito\.com/*$` site.Params.auth.loginbaseurl 1 }}{{ $region = index (index . 0) 1 }}{{ end }}
+        {{- if and $syncing $region }}
+        <div class="delete-account" data-delete hidden>
+          <p class="controls">
+            <button type="button" class="button-secondary button-danger" data-delete-open aria-expanded="false" aria-controls="delete-step">{{ i18n "deleteOpen" }}</button>
+          </p>
+          <div id="delete-step" class="delete-step" role="group" aria-labelledby="delete-title" data-delete-step hidden>
+            <h3 id="delete-title">{{ i18n "deleteTitle" }}</h3>
+            <div id="delete-details">
+              <p>{{ i18n "deleteWillIntro" }}</p>
+              <ul>
+                {{- range seq 1 5 }}
+                <li>{{ i18n (printf "deleteWill%d" .) }}</li>
+                {{- end }}
+              </ul>
+              <p>{{ i18n "deleteWontIntro" }}</p>
+              <ul>
+                {{- range seq 1 4 }}
+                <li>{{ i18n (printf "deleteWont%d" .) }}</li>
+                {{- end }}
+              </ul>
+              {{- $link := printf `<a href="%s">%s</a>` ("privacy/" | relLangURL) (i18n "privacyLinkText") | safeHTML }}
+              <p class="hint">{{ i18n "deletePrivacyNote" (dict "Link" $link) | safeHTML }}</p>
+            </div>
+            <p class="controls">
+              <button type="button" class="button-secondary" data-delete-backup aria-describedby="delete-details">{{ i18n "syncChooseBackup" }}</button>
+            </p>
+            <p class="controls">
+              <button type="button" class="button-secondary" data-delete-cancel aria-describedby="delete-details">{{ i18n "deleteCancel" }}</button>
+              <button type="button" class="button-danger button-danger-final" data-delete-confirm aria-describedby="delete-details">{{ i18n "deleteConfirm" }}</button>
+            </p>
+          </div>
+        </div>
+        {{- end }}
       </div>
-      <p class="hint" role="status" data-account-status></p>
+      <p class="hint" role="status" tabindex="-1" data-account-status></p>
     </section>
     {{ end }}{{ end }}
 

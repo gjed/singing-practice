@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { keptLine, statusLine } from "../assets/js/account";
+import type { Outcome } from "../assets/js/delete-account";
+import { outcomeText, progressText, startDeleteView } from "../assets/js/delete-view";
+import type { Part, Parts } from "../assets/js/delete-view";
 import { translator } from "../assets/js/i18n";
 import { JUST_NOW_MS } from "../assets/js/sync";
 import type { SyncState, SyncStatus } from "../assets/js/sync";
@@ -82,5 +85,199 @@ describe("the Account section's markup", () => {
     const signedIn = settings.slice(settings.indexOf("data-account-in"), settings.indexOf("data-account-status"));
     expect(signedIn).toContain("data-sync-now");
     expect(signedIn).toMatch(/with site\.Params\.api[^]*if \.baseurl/);
+  });
+});
+
+/** The part of an element the delete view touches, with the focus kept in one place so the order of the focus can be read back. */
+function part(name: string, focus: string[]): Part & { clicks: (() => unknown)[]; text: string } {
+  const attributes = new Map<string, string>();
+  const element = {
+    name,
+    hidden: false,
+    clicks: [] as (() => unknown)[],
+    text: "",
+    get textContent() {
+      return element.text;
+    },
+    set textContent(value: string | null) {
+      element.text = value ?? "";
+    },
+    focus: () => void focus.push(name),
+    setAttribute: (key: string, value: string) => void attributes.set(key, value),
+    getAttribute: (key: string) => attributes.get(key) ?? null,
+    addEventListener: (_type: string, handler: () => unknown) => void element.clicks.push(handler),
+  };
+  return element as unknown as Part & { clicks: (() => unknown)[]; text: string };
+}
+
+function view(run: () => Promise<Outcome>, backup: () => Promise<string> = async () => "backup.json") {
+  const focus: string[] = [];
+  const parts = Object.fromEntries(["open", "step", "backup", "cancel", "confirm", "status"].map((name) => [name, part(name, focus)])) as unknown as Record<keyof Parts, ReturnType<typeof part>>;
+  parts.step.hidden = true;
+  const en = translator(strings("en"));
+  const handle = startDeleteView(parts, { deletion: { run }, t: en, backup });
+  const click = async (name: keyof Parts) => {
+    for (const handler of parts[name].clicks) await handler();
+  };
+  return { parts, focus, click, en, handle };
+}
+
+describe("the confirmation step of Delete my account", () => {
+  it("opens with the focus on Cancel, shows nothing yet that was deleted, and runs nothing", async () => {
+    const run = vi.fn(async (): Promise<Outcome> => ({ ok: true, deleted: 0, checked: true }));
+    const v = view(run);
+    await v.click("open");
+    expect(v.parts.step.hidden).toBe(false);
+    expect(v.parts.open.getAttribute("aria-expanded")).toBe("true");
+    expect(v.focus).toEqual(["cancel"]);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes the step, returns the focus to the button that opened it and clears the line", async () => {
+    const run = vi.fn(async (): Promise<Outcome> => ({ ok: true, deleted: 0, checked: true }));
+    const v = view(run);
+    await v.click("open");
+    v.parts.status.textContent = "something";
+    await v.click("cancel");
+    expect(v.parts.step.hidden).toBe(true);
+    expect(v.parts.open.getAttribute("aria-expanded")).toBe("false");
+    expect(v.focus).toEqual(["cancel", "open"]);
+    expect(v.parts.status.textContent).toBe("");
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("deletes only on the second, explicit action, and on success closes the step and puts the focus on the status line", async () => {
+    const v = view(async () => ({ ok: true, deleted: 9, checked: true }));
+    await v.click("open");
+    await v.click("confirm");
+    expect(v.parts.step.hidden).toBe(true);
+    expect(v.parts.status.textContent).toBe("Your account and everything in it were deleted. You are signed out on this device, and what is stored on this device is still here.");
+    expect(v.focus).toEqual(["cancel", "status"]);
+    // The buttons were not disabled, only marked, and are free again.
+    expect(v.parts.confirm.getAttribute("aria-disabled")).toBe("false");
+  });
+
+  it("ignores a click on a button while a run goes, which is marked aria-disabled and never disabled", async () => {
+    let finish: ((outcome: Outcome) => void) | undefined;
+    const run = vi.fn(() => new Promise<Outcome>((resolve) => void (finish = resolve)));
+    const v = view(run);
+    await v.click("open");
+    const first = v.click("confirm");
+    for (const name of ["open", "cancel", "backup", "confirm"] as const) expect(v.parts[name].getAttribute("aria-disabled")).toBe("true");
+    await v.click("confirm");
+    await v.click("cancel");
+    await v.click("backup");
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(v.parts.step.hidden).toBe(false);
+    finish?.({ ok: true, deleted: 0, checked: true });
+    await first;
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a failure keeps the step, changes the same button to Try again, and runs again without asking again", async () => {
+    const outcomes: Outcome[] = [{ ok: false, stage: "data", reason: "busy", deleted: 40 }, { ok: true, deleted: 80, checked: true }];
+    const run = vi.fn(async () => outcomes.shift() as Outcome);
+    const v = view(run);
+    await v.click("open");
+    await v.click("confirm");
+    expect(v.parts.step.hidden).toBe(false);
+    expect(v.parts.confirm.textContent).toBe("Try again");
+    expect(v.handle.retrying()).toBe(true);
+    expect(v.parts.status.textContent).toContain("Nothing was deleted from your sign-in account");
+    await v.click("confirm");
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(v.parts.step.hidden).toBe(true);
+  });
+
+  it("downloads a backup first on request and says so, or says it could not, and does not delete", async () => {
+    const run = vi.fn(async (): Promise<Outcome> => ({ ok: true, deleted: 0, checked: true }));
+    const ok = view(run, async () => "singing-practice-backup-2026-12-09.json");
+    await ok.click("backup");
+    expect(ok.parts.status.textContent).toContain("singing-practice-backup-2026-12-09.json");
+    const bad = view(run, async () => {
+      throw new Error("unreadable");
+    });
+    await bad.click("backup");
+    expect(bad.parts.status.textContent).toBe(bad.en("backupUnreadable"));
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the deletion says", () => {
+  const en = translator(strings("en"));
+  const it_ = translator(strings("it"));
+
+  it("counts what is gone as the data goes, and names the later steps", () => {
+    expect(progressText({ step: "suspending", deleted: 0 }, en)).toBe("Deleting your data…");
+    expect(progressText({ step: "data", deleted: 400 }, en)).toBe("Deleting your data… 400 items removed so far.");
+    expect(progressText({ step: "account", deleted: 400 }, en)).toBe("Deleting your sign-in account…");
+    expect(progressText({ step: "check", deleted: 400 }, en)).toBe("Checking that nothing is left…");
+    expect(progressText({ step: "data", deleted: 400 }, it_)).toBe("Elimino i tuoi dati… finora 400 elementi rimossi.");
+  });
+
+  it("says, for a failure of the data, that nothing was deleted from the sign-in account, and to try again", () => {
+    const text = outcomeText({ ok: false, stage: "data", reason: "busy", code: "unavailable", deleted: 12 }, en);
+    expect(text).toBe(
+      "Your data could not be deleted completely. Nothing was deleted from your sign-in account. Sync stays off on this page until you reload it. The service is busy. Code: unavailable. Try again.",
+    );
+  });
+
+  it("says, for a failure of the sign-in account after the data, exactly that, and never that the data is still there", () => {
+    const text = outcomeText({ ok: false, stage: "account", reason: "refused", code: "InvalidParameterException", deleted: 12 }, en);
+    expect(text).toBe(
+      "Your data is deleted, but your sign-in account could not be: it still exists, and it holds none of your data. The service refused the request. Code: InvalidParameterException. Try again.",
+    );
+    expect(text).not.toMatch(/nothing was deleted/i);
+  });
+
+  it("asks to sign in again when the session is gone, and adds a note when the last check could not run", () => {
+    expect(outcomeText({ ok: false, stage: "account", reason: "signedOut", code: "NotAuthorizedException", deleted: 1 }, en)).toMatch(/Sign in again and press Delete my account again\.$/);
+    expect(outcomeText({ ok: true, deleted: 1, checked: false }, en)).toMatch(/could not run\. If you published an exercise just before/);
+    expect(outcomeText({ ok: true, deleted: 1, checked: true }, en)).not.toContain("could not run");
+  });
+
+  it("is in Italian too", () => {
+    expect(outcomeText({ ok: false, stage: "data", reason: "unreachable", deleted: 0 }, it_)).toContain("Dal tuo account di accesso non è stato eliminato nulla.");
+    expect(outcomeText({ ok: true, deleted: 0, checked: true }, it_)).toMatch(/^Il tuo account e tutto ciò che conteneva sono stati eliminati/);
+  });
+
+  it.each(LANGUAGES)("has every string it uses in %s, with the same placeholders in both languages", (lang) => {
+    const own = strings(lang);
+    const english = strings("en");
+    const keys = Object.keys(english).filter((key) => key.startsWith("delete"));
+    expect(keys.length).toBeGreaterThan(25);
+    for (const key of keys) {
+      expect(own[key], `${lang} ${key}`).toBeTruthy();
+      expect([...(own[key] as string).matchAll(/\{+\s*\.?(\w+)\s*\}+/g)].map((match) => match[1]).sort(), key).toEqual(
+        [...(english[key] as string).matchAll(/\{+\s*\.?(\w+)\s*\}+/g)].map((match) => match[1]).sort(),
+      );
+    }
+  });
+});
+
+describe("the Delete my account markup", () => {
+  const settings = readFileSync(join(site, "layouts/settings.html"), "utf8");
+  const block = settings.slice(settings.indexOf("data-delete hidden"), settings.indexOf('<p class="hint" role="status" tabindex'));
+
+  it("is inside the signed-in part, and written only with the API's address and the region of the pool", () => {
+    const signedIn = settings.slice(settings.indexOf("data-account-in"), settings.indexOf("data-account-status"));
+    expect(signedIn).toContain("data-delete-open");
+    expect(settings).toContain("findRESubmatch");
+    expect(settings).toContain("amazoncognito");
+    expect(settings).toMatch(/if and \$syncing \$region/);
+  });
+
+  it("has a button that opens a step with a heading, what goes and what stays, a backup, Cancel before the destructive button, and one status line", () => {
+    expect(block).toContain('aria-expanded="false" aria-controls="delete-step"');
+    expect(block).toMatch(/id="delete-step"[^>]*role="group"[^>]*aria-labelledby="delete-title"[^>]*hidden/);
+    expect(block.indexOf("data-delete-cancel")).toBeGreaterThan(-1);
+    expect(block.indexOf("data-delete-cancel")).toBeLessThan(block.indexOf("data-delete-confirm"));
+    expect(settings).toMatch(/role="status" tabindex="-1" data-account-status/);
+    expect(block).not.toContain("role=\"status\"");
+    expect(block).not.toMatch(/\sdisabled\b/);
+  });
+
+  it("does not use window.confirm for the step", () => {
+    expect(readFileSync(join(site, "assets/js/delete-view.ts"), "utf8")).not.toContain("confirm(");
   });
 });

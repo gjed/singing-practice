@@ -2267,3 +2267,104 @@ other = "Sostituiscili con i dati dell'account"
 
 [syncReplaceConfirm]
 other = "Sostituire preferiti, routine, esercizi salvati, piano, estensione e check-in di questo dispositivo con quelli dell'account? Scarica prima un backup se vuoi conservarli."
+
+# Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
+
+[deleteOpen]
+other = "Elimina il mio account"
+
+[deleteTitle]
+other = "Eliminare il tuo account?"
+
+[deleteWillIntro]
+other = "Verranno eliminati:"
+
+[deleteWill1]
+other = "preferiti, routine, esercizi salvati, piano, estensione e check-in conservati nel tuo account;"
+
+[deleteWill2]
+other = "il tuo nome visibile;"
+
+[deleteWill3]
+other = "tutti gli esercizi che hai pubblicato, anche quelli nascosti;"
+
+[deleteWill4]
+other = "le segnalazioni che hai fatto;"
+
+[deleteWill5]
+other = "il tuo account di accesso e il suo indirizzo email. Se in seguito accedi di nuovo, inizi con un account nuovo e vuoto."
+
+[deleteWontIntro]
+other = "Non verranno eliminati:"
+
+[deleteWont1]
+other = "ciò che c'è su questo dispositivo: resta com'è quando esci, comprese registrazioni e basi, che non l'hanno mai lasciato;"
+
+[deleteWont2]
+other = "le copie che altre persone hanno salvato dalla galleria;"
+
+[deleteWont3]
+other = "i backup che hai scaricato;"
+
+[deleteWont4]
+other = "i backup puntuali della tabella che conserva il fornitore dell'hosting, che scadono dopo 35 giorni."
+
+[deletePrivacyNote]
+other = "La {{ .Link }} spiega cosa viene conservato e per quanto tempo, backup compresi."
+
+[deleteCancel]
+other = "Annulla"
+
+[deleteConfirm]
+other = "Elimina tutto e il mio account"
+
+[deleteRetry]
+other = "Riprova"
+
+[deleteProgressStart]
+other = "Elimino i tuoi dati…"
+
+[deleteProgressData]
+other = "Elimino i tuoi dati… finora {count} elementi rimossi."
+
+[deleteProgressAccount]
+other = "Elimino il tuo account di accesso…"
+
+[deleteProgressCheck]
+other = "Controllo che non sia rimasto nulla…"
+
+[deleteDone]
+other = "Il tuo account e tutto ciò che conteneva sono stati eliminati. Su questo dispositivo l'accesso è terminato, e ciò che è conservato su questo dispositivo è ancora qui."
+
+[deleteCheckFailed]
+other = "L'ultimo controllo di eventuali resti non è stato possibile. Se hai pubblicato un esercizio un attimo prima, scrivi a chi gestisce il sito: la pagina sulla privacy spiega come."
+
+[deleteFailData]
+other = "I tuoi dati non sono stati eliminati del tutto. Dal tuo account di accesso non è stato eliminato nulla. La sincronizzazione resta spenta in questa pagina finché non la ricarichi."
+
+[deleteFailAccount]
+other = "I tuoi dati sono stati eliminati, ma il tuo account di accesso no: esiste ancora e non contiene più nessuno dei tuoi dati."
+
+[deleteTryAgain]
+other = "Riprova."
+
+[deleteSignedOutAgain]
+other = "Su questo dispositivo l'accesso non è più valido. Accedi di nuovo e premi di nuovo «Elimina il mio account»."
+
+[deleteReasonUnreachable]
+other = "Il servizio non è raggiungibile."
+
+[deleteReasonBusy]
+other = "Il servizio è occupato."
+
+[deleteReasonRefused]
+other = "Il servizio ha rifiutato la richiesta."
+
+[deleteReasonOther]
+other = "Il servizio ha risposto in un modo che il sito non capisce."
+
+[deleteCode]
+other = "Codice: {code}."
+
+[privacyLinkText]
+other = "pagina sulla privacy"

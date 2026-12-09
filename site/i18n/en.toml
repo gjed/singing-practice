@@ -2272,3 +2272,104 @@ other = "Replace it with the account's data"
 
 [syncReplaceConfirm]
 other = "Replace the favourites, routines, saved exercises, plan, range and check-ins on this device with the ones in the account? Download a backup first if you want to keep them."
+
+# Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
+
+[deleteOpen]
+other = "Delete my account"
+
+[deleteTitle]
+other = "Delete your account?"
+
+[deleteWillIntro]
+other = "This deletes:"
+
+[deleteWill1]
+other = "the favourites, routines, saved exercises, plan, range and check-ins kept in your account;"
+
+[deleteWill2]
+other = "your display name;"
+
+[deleteWill3]
+other = "every exercise you published, hidden ones included;"
+
+[deleteWill4]
+other = "the reports you made;"
+
+[deleteWill5]
+other = "your sign-in account and its email address. If you sign in again later, you start a new, empty account."
+
+[deleteWontIntro]
+other = "This does not delete:"
+
+[deleteWont1]
+other = "anything on this device: it stays, as it does when you sign out, including recordings, takes and backing tracks, which never left it;"
+
+[deleteWont2]
+other = "copies other people saved from the gallery;"
+
+[deleteWont3]
+other = "backups you downloaded;"
+
+[deleteWont4]
+other = "the point-in-time backups of the table that the hosting provider keeps, which expire after 35 days."
+
+[deletePrivacyNote]
+other = "The {{ .Link }} says what is kept and for how long, backups included."
+
+[deleteCancel]
+other = "Cancel"
+
+[deleteConfirm]
+other = "Delete everything and my account"
+
+[deleteRetry]
+other = "Try again"
+
+[deleteProgressStart]
+other = "Deleting your data…"
+
+[deleteProgressData]
+other = "Deleting your data… {count} items removed so far."
+
+[deleteProgressAccount]
+other = "Deleting your sign-in account…"
+
+[deleteProgressCheck]
+other = "Checking that nothing is left…"
+
+[deleteDone]
+other = "Your account and everything in it were deleted. You are signed out on this device, and what is stored on this device is still here."
+
+[deleteCheckFailed]
+other = "The last check for anything left could not run. If you published an exercise just before, write to the maintainer: the privacy page says how."
+
+[deleteFailData]
+other = "Your data could not be deleted completely. Nothing was deleted from your sign-in account. Sync stays off on this page until you reload it."
+
+[deleteFailAccount]
+other = "Your data is deleted, but your sign-in account could not be: it still exists, and it holds none of your data."
+
+[deleteTryAgain]
+other = "Try again."
+
+[deleteSignedOutAgain]
+other = "You are no longer signed in on this device. Sign in again and press Delete my account again."
+
+[deleteReasonUnreachable]
+other = "The service could not be reached."
+
+[deleteReasonBusy]
+other = "The service is busy."
+
+[deleteReasonRefused]
+other = "The service refused the request."
+
+[deleteReasonOther]
+other = "The service answered in a way the site does not understand."
+
+[deleteCode]
+other = "Code: {code}."
+
+[privacyLinkText]
+other = "privacy page"
