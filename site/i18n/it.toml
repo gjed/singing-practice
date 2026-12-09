@@ -2205,3 +2205,65 @@ other = "Questo browser non supporta l'accesso sicuro. Usa un browser aggiornato
 
 [accountErrorGeneral]
 other = "Non è stato possibile avviare l'accesso. Riprova."
+
+# Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
+
+[syncSignInHint]
+other = "Quando accedi, preferiti, routine, esercizi salvati, piano, estensione e check-in vengono conservati anche nel tuo account, così li ritrovi sugli altri dispositivi. Le registrazioni e le altre impostazioni restano su questo dispositivo."
+
+[syncLocalHint]
+other = "Preferiti, le tue routine, gli esercizi salvati, il piano, l'estensione e i check-in ti seguono sugli altri dispositivi. Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
+
+[syncSyncing]
+other = "Sincronizzazione in corso…"
+
+[syncSynced]
+other = "Sincronizzato proprio ora"
+
+[syncSyncedAt]
+other = "Ultima sincronizzazione: {time}"
+
+[syncOffline]
+other = "Non sincronizzato: sei offline. Riproverà quando torni online."
+
+[syncBusy]
+other = "Non sincronizzato: il servizio è occupato. Riproverà a breve."
+
+[syncError]
+other = "Non sincronizzato: qualcosa è andato storto ({code}). Riproverà più tardi."
+
+[syncChooseStatus]
+other = "Non sincronizzato: scegli cosa fare con i dati di questo dispositivo."
+
+[syncNow]
+other = "Sincronizza ora"
+
+[syncKept]
+other = "Restano solo su questo dispositivo: {reasons}."
+
+[syncKeptTooLarge]
+other = "{count} troppo grandi per l'account"
+
+[syncKeptRefused]
+other = "{count} rifiutati dall'account"
+
+[syncKeptFull]
+other = "{count} oltre il limite dell'account"
+
+[syncSkipped]
+other = "{count} modifiche del tuo account non si sono potute usare."
+
+[syncChoose]
+other = "Hai effettuato l'accesso con un account diverso da quello con cui questo dispositivo si è sincronizzato l'ultima volta. Preferiti, routine, esercizi salvati, piano, estensione e check-in sono ancora qui e non è stato inviato né sostituito nulla. Che cosa ne facciamo?"
+
+[syncChooseMerge]
+other = "Aggiungi i dati di questo dispositivo all'account"
+
+[syncChooseBackup]
+other = "Scarica prima un backup di questo dispositivo"
+
+[syncChooseReplace]
+other = "Sostituiscili con i dati dell'account"
+
+[syncReplaceConfirm]
+other = "Sostituire preferiti, routine, esercizi salvati, piano, estensione e check-in di questo dispositivo con quelli dell'account? Scarica prima un backup se vuoi conservarli."
