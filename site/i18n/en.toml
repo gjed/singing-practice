@@ -2373,3 +2373,110 @@ other = "Code: {code}."
 
 [privacyLinkText]
 other = "privacy page"
+
+# The privacy page (layouts/privacy.html, docs/privacy.md) and the links to it. Each claim is checked against the sources in the table of docs/privacy.md.
+
+[privacyTitle]
+other = "Privacy"
+
+[privacyIntro]
+other = "What this site keeps about you, where, who can see it, and how to delete it. In short: signing in is optional, and without it nothing you do here leaves your device."
+
+[privacyDeviceTitle]
+other = "Without an account"
+
+[privacyDevice]
+other = "The site works without signing in. The library, the player, your recordings and backing tracks, your plan, range and check-ins, and your settings are stored in this browser, on this device, and are not sent anywhere. Audio from the microphone is processed in your browser and is not stored or sent. The site has no analytics, advertising or tracking code, and sets no cookies itself. It is served by GitHub Pages, which, like any web host, sees the requests made to it."
+
+[privacyHoldsTitle]
+other = "What an account holds"
+
+[privacyHoldsIntro]
+other = "Signing in is the only thing that sends anything away. An account holds:"
+
+[privacyHolds1]
+other = "your email address, kept by the sign-in service (an Amazon Cognito user pool), which also sends you the sign-in emails. The site's own data store never holds it, and it is never shown to anyone;"
+
+[privacyHolds2]
+other = "your favourites, routines, saved exercises, plan, range and check-ins, so that your devices share them. Recordings, backing tracks, language, appearance, note names and the microphone check stay on each device and never go to the account;"
+
+[privacyHolds3]
+other = "a display name, if you set one. It is public;"
+
+[privacyHolds4]
+other = "the exercises you publish, with their title and text. They are public;"
+
+[privacyHolds5]
+other = "the reports you make on other people's exercises (which exercise, one reason from a short list, and when), and counters of how many exercises you published and reports you made lately, which keep use within limits."
+
+[privacyLogs]
+other = "The service also writes short logs of each request: the time, the route, the answer and its size. They hold no IP address, no token and no user id, and are kept for 14 days."
+
+[privacySeesTitle]
+other = "Who can see what"
+
+[privacySees1]
+other = "Anyone can read a published exercise that is not hidden: its display name, title, text and date. Nothing else about you is shown."
+
+[privacySees2]
+other = "The owner of an exercise is not told who reported it: the exercise only holds a count of reports."
+
+[privacySees3]
+other = "Nothing is sold or shared. The maintainer can read the data store, which running the service needs."
+
+[privacyWhereTitle]
+other = "Where it runs"
+
+[privacyWhere]
+other = "The service runs on Amazon Web Services in Frankfurt (eu-central-1): Cognito for sign-in, DynamoDB for the data, API Gateway and Lambda for the API, and SES for the sign-in emails. The pages of the site are served by GitHub Pages."
+
+[privacyKeptTitle]
+other = "How long it is kept"
+
+[privacyKept]
+other = "Until you delete it. That includes the markers that tell your other devices that an item was deleted: they stay in your account until you delete the account."
+
+[privacyDeleteTitle]
+other = "Deleting it"
+
+[privacyDelete1]
+other = "Signed in, open {{ .Link }} and press Delete my account. It deletes your synced items, your display name, everything you published, the reports you made, and your sign-in account with your email address. If you sign in again later, you start a new, empty account."
+
+[privacyDelete2]
+other = "Everything on this device stays, as it does when you sign out. So do copies other people saved from the gallery and backups you downloaded."
+
+[privacyDelete3]
+other = "The data store keeps point-in-time backups for 35 days, so deleted rows can survive in Amazon's backups for up to 35 days. They are there to recover the service from a mistake or a failure, and they expire by themselves."
+
+[privacyDelete4]
+other = "If you close the page in the middle of a deletion, nothing is lost or broken: sign in again and press Delete my account again. The data is deleted first and the sign-in account last, so a deletion that stops halfway never leaves data you cannot reach."
+
+[privacyCopyTitle]
+other = "Taking a copy"
+
+[privacyCopy]
+other = "Back up and restore, in Settings, makes a file with the favourites, routines, saved exercises, plan, range, check-ins and settings of this device. Recordings and backing tracks are exported as a zip in the same page. If you are signed in, your account's synced items reach every device you sign in on: make the backup on one of them. Exercises you published are public, so anyone can copy their text."
+
+[privacyContactTitle]
+other = "Contact"
+
+[privacyContact]
+other = "The site is run by gjed. For a question about your data, or to ask for something you cannot do yourself, open an issue in the {{ .Link }}. Issues are public: do not put private information in them."
+
+[privacyContactLink]
+other = "project's issue tracker on GitHub"
+
+[accountPrivacy]
+other = "Signing in stores your email address, and your favourites, routines, saved exercises, plan, range and check-ins and anything you publish in your account. The {{ .Link }} says what is kept and how to delete it."
+
+[settingsPrivacy]
+other = "Privacy"
+
+[settingsPrivacyHint]
+other = "What the site keeps about you, who can see it and how to delete it."
+
+[settingsPrivacyLink]
+other = "Read the privacy page"
+
+[privacyFooterLink]
+other = "Privacy"

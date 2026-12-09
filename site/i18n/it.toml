@@ -2368,3 +2368,110 @@ other = "Codice: {code}."
 
 [privacyLinkText]
 other = "pagina sulla privacy"
+
+# The privacy page (layouts/privacy.html, docs/privacy.md) and the links to it. Each claim is checked against the sources in the table of docs/privacy.md.
+
+[privacyTitle]
+other = "Privacy"
+
+[privacyIntro]
+other = "Che cosa il sito conserva di te, dove, chi può vederlo e come eliminarlo. In breve: accedere è facoltativo e, senza accedere, niente di ciò che fai qui lascia il tuo dispositivo."
+
+[privacyDeviceTitle]
+other = "Senza un account"
+
+[privacyDevice]
+other = "Il sito funziona senza accedere. La libreria, il player, le tue registrazioni e basi, il tuo piano, l'estensione, i check-in e le impostazioni sono conservati in questo browser, su questo dispositivo, e non vengono inviati da nessuna parte. L'audio del microfono è elaborato nel tuo browser e non viene salvato né inviato. Il sito non ha codice di analisi, pubblicità o tracciamento e di per sé non imposta cookie. È servito da GitHub Pages che, come ogni host web, vede le richieste che gli arrivano."
+
+[privacyHoldsTitle]
+other = "Che cosa contiene un account"
+
+[privacyHoldsIntro]
+other = "Accedere è l'unica cosa che invia qualcosa altrove. Un account contiene:"
+
+[privacyHolds1]
+other = "il tuo indirizzo email, conservato dal servizio di accesso (un user pool di Amazon Cognito), che ti invia anche le email di accesso. L'archivio dati del sito non lo conserva mai e non viene mostrato a nessuno;"
+
+[privacyHolds2]
+other = "i tuoi preferiti, le routine, gli esercizi salvati, il piano, l'estensione e i check-in, così i tuoi dispositivi li condividono. Registrazioni, basi, lingua, aspetto, nomi delle note e controllo del microfono restano su ciascun dispositivo e non vanno mai nell'account;"
+
+[privacyHolds3]
+other = "un nome visibile, se ne imposti uno. È pubblico;"
+
+[privacyHolds4]
+other = "gli esercizi che pubblichi, con titolo e testo. Sono pubblici;"
+
+[privacyHolds5]
+other = "le segnalazioni che fai sugli esercizi di altri (quale esercizio, un motivo scelto da un breve elenco, e quando) e dei contatori di quanti esercizi hai pubblicato e quante segnalazioni hai fatto di recente, che tengono l'uso entro i limiti."
+
+[privacyLogs]
+other = "Il servizio scrive anche brevi log di ogni richiesta: l'ora, il percorso, la risposta e la sua dimensione. Non contengono indirizzi IP, token né identificativi dell'utente e sono conservati per 14 giorni."
+
+[privacySeesTitle]
+other = "Chi può vedere cosa"
+
+[privacySees1]
+other = "Chiunque può leggere un esercizio pubblicato che non sia nascosto: il nome visibile, il titolo, il testo e la data. Di te non viene mostrato nient'altro."
+
+[privacySees2]
+other = "Chi possiede un esercizio non viene a sapere chi lo ha segnalato: l'esercizio conserva solo il numero delle segnalazioni."
+
+[privacySees3]
+other = "Niente viene venduto o condiviso. Chi gestisce il sito può leggere l'archivio dati, cosa necessaria per far funzionare il servizio."
+
+[privacyWhereTitle]
+other = "Dove gira"
+
+[privacyWhere]
+other = "Il servizio gira su Amazon Web Services a Francoforte (eu-central-1): Cognito per l'accesso, DynamoDB per i dati, API Gateway e Lambda per l'API e SES per le email di accesso. Le pagine del sito sono servite da GitHub Pages."
+
+[privacyKeptTitle]
+other = "Per quanto tempo si conserva"
+
+[privacyKept]
+other = "Finché non lo elimini. Comprese le tracce che dicono agli altri tuoi dispositivi che un elemento è stato eliminato: restano nel tuo account finché non elimini l'account."
+
+[privacyDeleteTitle]
+other = "Eliminarlo"
+
+[privacyDelete1]
+other = "Dopo aver effettuato l'accesso, apri {{ .Link }} e premi «Elimina il mio account». Elimina gli elementi sincronizzati, il nome visibile, tutto ciò che hai pubblicato, le segnalazioni che hai fatto e il tuo account di accesso con il tuo indirizzo email. Se in seguito accedi di nuovo, inizi con un account nuovo e vuoto."
+
+[privacyDelete2]
+other = "Tutto ciò che è su questo dispositivo resta, come quando esci. Restano anche le copie che altre persone hanno salvato dalla galleria e i backup che hai scaricato."
+
+[privacyDelete3]
+other = "L'archivio dati conserva backup puntuali per 35 giorni, quindi le righe eliminate possono sopravvivere nei backup di Amazon fino a 35 giorni. Servono a ripristinare il servizio dopo un errore o un guasto e scadono da soli."
+
+[privacyDelete4]
+other = "Se chiudi la pagina nel mezzo di un'eliminazione, niente va perso né si rompe: accedi di nuovo e premi di nuovo «Elimina il mio account». I dati vengono eliminati per primi e l'account di accesso per ultimo, quindi un'eliminazione che si ferma a metà non lascia mai dati che non puoi raggiungere."
+
+[privacyCopyTitle]
+other = "Fare una copia"
+
+[privacyCopy]
+other = "«Backup e ripristino», nelle Impostazioni, crea un file con preferiti, routine, esercizi salvati, piano, estensione, check-in e impostazioni di questo dispositivo. Registrazioni e basi si esportano come zip nella stessa pagina. Se hai effettuato l'accesso, gli elementi sincronizzati del tuo account arrivano su ogni dispositivo in cui accedi: fai il backup su uno di quelli. Gli esercizi che hai pubblicato sono pubblici, quindi chiunque può copiarne il testo."
+
+[privacyContactTitle]
+other = "Contatti"
+
+[privacyContact]
+other = "Il sito è gestito da gjed. Per una domanda sui tuoi dati, o per chiedere qualcosa che non puoi fare da solo, apri una segnalazione nel {{ .Link }}. Le segnalazioni sono pubbliche: non metterci informazioni private."
+
+[privacyContactLink]
+other = "tracker del progetto su GitHub"
+
+[accountPrivacy]
+other = "Accedere conserva nel tuo account il tuo indirizzo email e i tuoi preferiti, routine, esercizi salvati, piano, estensione e check-in, e ciò che pubblichi. La {{ .Link }} spiega cosa viene conservato e come eliminarlo."
+
+[settingsPrivacy]
+other = "Privacy"
+
+[settingsPrivacyHint]
+other = "Che cosa il sito conserva di te, chi può vederlo e come eliminarlo."
+
+[settingsPrivacyLink]
+other = "Leggi la pagina sulla privacy"
+
+[privacyFooterLink]
+other = "Privacy"
