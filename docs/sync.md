@@ -142,6 +142,22 @@ change wins.
    newest changes come twice and the second time does nothing. A page of the answer is applied, then the cursor is saved.
 1. Save the record, tell the pages that a store was written (below), and set the status.
 
+### The first sync of a device: range and plan
+
+The first run of a record (a device's first sign-in, or after "Add this device's data to the account") sends what the device
+has before it pulls, which merges the lists: favourites, routines, saved exercises and check-ins from both sides end up on
+both. The range and the plan are different: each is one value, so there is nothing to merge, and an old range on a phone that
+signs in after the laptop must not overwrite the account's and then be copied to the laptop. So on a first run those two are
+held back while the account is read (a pull from the start comes first), and:
+
+- if the account holds a range or a plan, the device takes it, whatever the times, and sends nothing for it;
+- if the account holds none (it never had one, or its last one was deleted: a tombstone counts as none), the device's is sent
+  with the rest.
+
+If the account cannot be read, the device's values stay as they are and are decided at the next run. After the first run
+finishes the record is marked, and from then on a range or plan set on the device is a change like any other (last change
+wins, below).
+
 ### Retries
 
 A request that fails for a reason that passes is tried again after a wait, up to 5 times, and then the run ends and is tried
@@ -212,7 +228,8 @@ and the device holds data to sync:
    pulled from it.
 1. The Account section asks once what to do, in a short question with three buttons:
    - **Add this device's data to the account** (merge): the data goes up as the first sync of a new device does, and the
-     account's comes down; where both have an item the later change wins;
+     account's comes down; where both have the same favourite, routine or saved exercise the later change wins, and the range and
+     the plan are the account's if it has them ([above](#the-first-sync-of-a-device-range-and-plan));
    - **Download a backup of this device first**: the usual backup file (`createBackup`), available before choosing;
    - **Replace it with the account's data**: after a confirmation, this device's favourites, routines, saved exercises, plan,
      range and check-ins become the account's. The account is read in full before anything is written, so a failure leaves
