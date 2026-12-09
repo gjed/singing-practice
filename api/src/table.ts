@@ -8,6 +8,7 @@
  *   sk `PROFILE`              the public display name
  *   sk `ITEM#<kind>#<id>`     a synced item: `value` (JSON text), `updatedAt`, `deleted`, and its `cursor`
  *   sk `REPORT#<entry id>`    a report the user made on someone's entry: `reason`, `reportedAt`, `entryAt`
+ *   sk `RATE#<what>`          how much of a rate limit (src/rate.ts) the user has spent: `count`, `windowStart`
  *
  * A report is the reporter's own row, not a row of the entry: no route reads it, and delete-my-data finds it with the
  * rest of the partition (and takes the report back off the entry's count, `withdrawReport`). What the entry holds of its
@@ -87,6 +88,12 @@ export interface Table {
   delete(key: Key, options?: { ifOwner?: string; ifVisible?: boolean }): Promise<void>;
   /** Deletes the keys, whichever exist. */
   deleteMany(keys: readonly Key[]): Promise<void>;
+  /**
+   * Spends one of `limit` in the window of `key`'s row (`count`, `windowStart`): a window that has run `windowMs` is over and
+   * the next call starts a new one. Atomic, so calls that arrive together cannot spend more than `limit`. Answers 0 when it
+   * was spent, otherwise the milliseconds until the window ends (at least 1000).
+   */
+  take(key: Key, limit: number, windowMs: number, now: number): Promise<number>;
   /** Sets `displayName` of an entry that still exists. */
   setDisplayName(key: Key, displayName: string): Promise<void>;
   /**

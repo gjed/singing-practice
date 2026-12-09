@@ -101,6 +101,17 @@ export class FakeTable implements Table {
     for (const key of keys) this.rows.delete(idOf(key));
   }
 
+  async take(key: Key, limit: number, windowMs: number, now: number): Promise<number> {
+    const row = this.rows.get(idOf(key));
+    if (row && (row.windowStart as number) > now - windowMs) {
+      if ((row.count as number) >= limit) return Math.max(1000, (row.windowStart as number) + windowMs - now);
+      row.count = (row.count as number) + 1;
+      return 0;
+    }
+    this.rows.set(idOf(key), { ...key, windowStart: now, count: 1 });
+    return 0;
+  }
+
   async setDisplayName(key: Key, displayName: string): Promise<void> {
     const row = this.rows.get(idOf(key));
     if (row) row.displayName = displayName;

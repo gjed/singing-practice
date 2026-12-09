@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deleteAccountData } from "../src/account.js";
+import { RATE_LIMITS } from "../src/limits.js";
 import { createHandler } from "../src/router.js";
 import { ConditionFailed } from "../src/table.js";
 import type { Table } from "../src/table.js";
@@ -12,7 +13,8 @@ async function populate(api: Api, sub: string, name: string, items: number, entr
   for (let i = 0; i < items; i++) await putItem(api, sub, "checkins", `c${i}`, { i }, NOW + i);
   await api.call("DELETE /items/{kind}/{id}", { sub, path: { kind: "routines", id: "gone" }, query: { updatedAt: String(NOW) } });
   for (let i = 0; i < entries; i++) {
-    api.clock.now += 1000;
+    // An hour passes whenever the hourly publish allowance is spent.
+    api.clock.now += i > 0 && i % RATE_LIMITS.publish.count === 0 ? RATE_LIMITS.publish.windowMs : 1000;
     await api.call("POST /gallery", { sub, body: { text: vexTitled(`${name} ${i}`) } });
   }
 }
@@ -29,7 +31,7 @@ describe("DELETE /me", () => {
     expect(owned(api, ALICE).length).toBeGreaterThan(30);
     const response = await api.call("DELETE /me", { sub: ALICE });
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ deleted: 30 + 1 + 1 + 1 + 4, done: true });
+    expect(response.body).toEqual({ deleted: 30 + 1 + 1 + 1 + 1 + 4, done: true });
     expect(owned(api, ALICE)).toEqual([]);
     expect(api.table.dump()).toEqual([]);
   });
@@ -101,7 +103,7 @@ describe("DELETE /me", () => {
     }
     expect(done).toBe(true);
     expect(calls).toBeGreaterThan(1);
-    expect(total).toBe(60 + 1 + 1 + 1 + 5);
+    expect(total).toBe(60 + 1 + 1 + 1 + 1 + 5);
     expect(owned(api, ALICE)).toEqual([]);
   });
 
@@ -140,7 +142,7 @@ describe("DELETE /me", () => {
     const first = await deleteAccountData(api.table, ALICE);
     expect(first.done).toBe(true);
     expect(owned(api, ALICE)).toEqual([]);
-    expect(first.deleted).toBe(5);
+    expect(first.deleted).toBe(6);
   });
 
   it("pages past index rows that are already deleted, so entries after the first page are not left behind", async () => {

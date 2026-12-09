@@ -1,5 +1,6 @@
 import { badRequest, notFound } from "./http.js";
 import { MAX_WRITE_ATTEMPTS, REPORTS_TO_HIDE, REPORT_REASONS } from "./limits.js";
+import { spend } from "./rate.js";
 import { ConditionFailed, entryKey, reportKey } from "./table.js";
 import type { Item, Table } from "./table.js";
 
@@ -19,11 +20,15 @@ export function reasonOf(raw: unknown): string {
  * again and decides again. A restored entry is therefore never hidden by a report that read it before.
  */
 export async function reportEntry(table: Table, sub: string, id: string, reason: string, now: number): Promise<void> {
+  let spent = false;
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
     const entry = await table.get(entryKey(id), true);
     if (!entry || entry.status !== "visible" || entry.ownerSub === sub) throw notFound();
     const prior = await table.get(reportKey(sub, id), true);
     if (prior?.entryAt === entry.publishedAt) return;
+    // Once, however many times the write is tried again, and only for a report that is new: a repeat costs nothing.
+    if (!spent) await spend(table, sub, "report", now);
+    spent = true;
     const seen = typeof entry.reports === "number" ? entry.reports : 0;
     const report: Item = { ...reportKey(sub, id), entryId: id, entryAt: entry.publishedAt, reason, reportedAt: new Date(now).toISOString() };
     try {

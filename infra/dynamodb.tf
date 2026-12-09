@@ -29,7 +29,9 @@
 # text), and idle units bank for 5 minutes. The report route is one of the heavy ones, 1 a second, for that reason.
 #
 # Moderation needs nothing more of the table. A report is a row in the reporter's own partition (REPORT#<entry id>, so
-# delete-my-data finds it with the rest).
+# delete-my-data finds it with the rest). The per-account rate limits (api/src/rate.ts) are one small row each in the
+# same partition (RATE#publish, RATE#report), overwritten when its window ends: no old row piles up, so there is no time
+# to live to switch on, and no index to add.
 locals {
   dynamodb_capacity = {
     table   = { read = 13, write = 17 }
