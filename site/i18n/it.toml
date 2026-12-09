@@ -2715,6 +2715,9 @@ other = "L'archivio dati conserva backup puntuali per 35 giorni, quindi le righe
 [privacyDelete4]
 other = "Se chiudi la pagina nel mezzo di un'eliminazione, niente va perso né si rompe: accedi di nuovo e premi di nuovo «Elimina il mio account». I dati vengono eliminati per primi e l'account di accesso per ultimo, quindi un'eliminazione che si ferma a metà non lascia mai dati che non puoi raggiungere."
 
+[privacyDelete5]
+other = "Gli altri dispositivi su cui hai ancora effettuato l'accesso smettono di sincronizzare: per circa un'ora e un quarto dopo l'eliminazione il servizio rifiuta le loro modifiche ed escono dall'account. In quel periodo conserva un solo piccolo record, con soltanto il numero del tuo account e l'ora dell'eliminazione. L'archivio dati lo rimuove da solo subito dopo, di solito entro qualche ora e a volte entro uno o due giorni."
+
 [privacyCopyTitle]
 other = "Fare una copia"
 

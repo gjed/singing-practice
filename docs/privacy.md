@@ -17,6 +17,8 @@ It is a page to read, with no script: short sections in plain words, in English 
 - Who sees what: the public sees only the display name, title, text and date of a visible entry; a report names nobody.
 - Where it runs: AWS in `eu-central-1` (Cognito, DynamoDB, API Gateway, Lambda, SES), and GitHub Pages for the pages.
 - How long: until the visitor deletes it, tombstones included.
+- That other devices still signed in stop syncing for about an hour and a quarter after a deletion, and that the service keeps a
+  small record for that time (the account's number and the time of the deletion only).
 - How to delete it, what that removes and leaves, **that the table keeps point-in-time backups for 35 days** so deleted rows can
   survive in the provider's backups for that long, and that closing the page mid-deletion is recovered by signing in and
   pressing Delete again.
@@ -47,6 +49,7 @@ Every claim comes from a file. When one of these changes, revise the page in the
 | Runs in `eu-central-1` on Cognito, DynamoDB, API Gateway, Lambda, SES (_test_) | `region` in `infra/locals.tf`; `infra/*.tf`                                                        |
 | Pages are served by GitHub Pages                                               | `baseURL` in `site/hugo.toml`; the release workflow                                                |
 | Deleted rows survive in backups for up to 35 days (_test_)                     | `point_in_time_recovery` in `infra/dynamodb.tf`                                                    |
+| Other devices stop syncing for an hour and a quarter; the record kept (_test_) | [api.md](api.md#the-deleted-account-marker); `DELETED_MARKER_MS` in `api/src/limits.ts`; its `ttl` |
 | What Delete my account removes, in which order                                 | [api.md](api.md#delete-me); `site/assets/js/delete-account.ts`; below                              |
 | The backup file's contents; recordings as a zip                                | `createBackup` in `site/assets/js/storage.ts`; [shell.md](shell.md#settings)                       |
 | Where to reach the maintainer                                                  | The issues of the repository: `https://github.com/gjed/singing-practice/issues`                    |
@@ -90,6 +93,22 @@ for). The steps run in this order, and the order is the point:
    session's own broadcast; the sync record goes and the sync lock is released. The page stays, since the managed login session belongs to a user who is gone
    and the page has a sentence to show. Everything stored on the device stays, as after signing out.
 
+### Other devices after a deletion
+
+The user pool's access token works for up to an hour after the Cognito user is gone, and the API's authorizer cannot tell. So the
+first call of `DELETE /me` writes a **deleted-account marker** ([api.md](api.md#the-deleted-account-marker)), and from then on every
+route that writes answers `403 account_deleted` until the marker expires, which is an hour and a quarter after the last call. A
+device that is still signed in is signed out at its next write ([sync.md](sync.md#when-the-account-was-deleted-on-another-device)),
+and its stored data stays. Without the marker, such a device could store rows for an account nobody can sign in as again, which
+nobody could delete.
+
+The marker is one row in the account's partition with the account's id (a random number the user pool made, not the email address),
+the time of the deletion and the time it stops counting. The table's time to live removes it afterwards, within hours and
+sometimes a day or two later. It is the only thing the deletion leaves, the privacy page says so, and the point-in-time statement
+stays true as written: the marker is a row of the same table, so it too can sit in the 35 days of backups, like the rows deleted before it.
+If the deletion did not reach the user pool, the marker blocks the account's writes for up to that hour and a quarter; running the
+deletion again finishes it.
+
 ### Where the region comes from
 
 The user pool's API is at `cognito-idp.<region>.amazonaws.com`, and the site must know the region. It reads it from the managed login
@@ -124,5 +143,7 @@ pool saying the user is gone; `suspend()` first and no item write after it in th
 and the markup; `auth.test.ts` the region; `privacy.test.ts` the page, its links and the claims above.
 
 What they cannot prove is that nothing is left **in the table**: that is `api/test/account.test.ts` (every item, tombstone, counter,
-profile, report and gallery entry of the caller, hidden ones included, found every way). And the browser's call to the user pool, which
+profile, report and gallery entry of the caller, hidden ones included, found every way, and the marker that stays, with its
+expiry, that every write route refuses while it lasts and that no read route does). The `FakeApi` of the site's tests refuses an
+account's writes the same way, so the flow is also shown not to be refused by the marker its own first call wrote. And the browser's call to the user pool, which
 has to pass CORS, cannot be tried offline: after a release, delete a throwaway account against the real stack.
