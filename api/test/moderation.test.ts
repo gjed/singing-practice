@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hideEntry, restoreEntry } from "../src/moderation.js";
 import { MAX_WRITE_ATTEMPTS, REPORTS_TO_HIDE, REPORT_REASONS } from "../src/limits.js";
-import { ALICE, BOB, CAROL, DAVE, ERIN, NOW, VEX, setup, vexTitled } from "./harness.js";
+import { AFTER_MARKER_MS, ALICE, BOB, CAROL, DAVE, ERIN, NOW, VEX, dataRows, setup, vexTitled } from "./harness.js";
 
 type Api = ReturnType<typeof setup>;
 
@@ -285,7 +285,7 @@ describe("auto-hide", () => {
 });
 
 describe("delete-my-data after reports", () => {
-  const everything = (api: Api, sub: string) => JSON.stringify(api.table.dump().filter((row) => JSON.stringify(row).includes(sub)));
+  const everything = (api: Api, sub: string) => JSON.stringify(dataRows(api.table).filter((row) => JSON.stringify(row).includes(sub)));
 
   it("leaves nothing of an account that reported and was reported", async () => {
     const api = setup();
@@ -308,7 +308,7 @@ describe("delete-my-data after reports", () => {
 
     // What Bob and Carol reported about Alice's entry goes when they delete theirs, and nothing of them is left.
     for (const sub of [BOB, CAROL, DAVE]) expect((await api.call("DELETE /me", { sub })).body.done).toBe(true);
-    expect(api.table.dump()).toEqual([]);
+    expect(dataRows(api.table)).toEqual([]);
   });
 
   it("counts the rows it deletes, reports included", async () => {
@@ -324,6 +324,7 @@ describe("delete-my-data after reports", () => {
     for (let i = 0; i < REPORTS_TO_HIDE; i++) {
       expect((await report(api, BOB, entry.id)).status).toBe(204);
       await api.call("DELETE /me", { sub: BOB });
+      api.clock.now += AFTER_MARKER_MS;
       await named(api, BOB, "Bob");
     }
     expect(reports(api, entry.id)).toBe(0);
@@ -345,7 +346,7 @@ describe("delete-my-data after reports", () => {
     await report(api, CAROL, entry.id);
     await api.call("DELETE /me", { sub: ALICE });
     // Alice comes back and publishes the same text: the same id, a new entry with no reports.
-    api.clock.now += 60_000;
+    api.clock.now += AFTER_MARKER_MS;
     await named(api, ALICE, "Alice");
     const again = await publish(api, ALICE, VEX);
     expect(again.id).toBe(entry.id);
@@ -364,12 +365,12 @@ describe("delete-my-data after reports", () => {
     const entry = await alicesEntry(api);
     await report(api, BOB, entry.id);
     await api.call("DELETE /me", { sub: ALICE });
-    api.clock.now += 60_000;
+    api.clock.now += AFTER_MARKER_MS;
     await named(api, ALICE, "Alice");
     await publish(api, ALICE, VEX);
     expect((await report(api, BOB, entry.id)).status).toBe(204);
     expect(reports(api, entry.id)).toBe(1);
-    expect(reportRow(api, BOB, entry.id)?.entryAt).toBe(new Date(NOW + 60_000).toISOString());
+    expect(reportRow(api, BOB, entry.id)?.entryAt).toBe(new Date(NOW + AFTER_MARKER_MS).toISOString());
   });
 
   it("never touches another account's reports", async () => {
@@ -504,7 +505,7 @@ describe("hide and restore", () => {
     // A report made after the restore is taken off.
     await api.call("DELETE /me", { sub: ERIN });
     expect(reports(api, entry.id)).toBe(0);
-    expect(JSON.stringify(api.table.dump().filter((row) => row.pk === `USER#${BOB}`))).toBe("[]");
+    expect(JSON.stringify(dataRows(api.table).filter((row) => row.pk === `USER#${BOB}`))).toBe("[]");
   });
 
   it("leaves nothing of an account whose entry was hidden and restored, when the account is deleted", async () => {
@@ -515,6 +516,6 @@ describe("hide and restore", () => {
     await hideEntry(api.table, entry.id);
     expect((await api.call("DELETE /me", { sub: ALICE })).body.done).toBe(true);
     for (const sub of [BOB, CAROL, DAVE, ERIN]) await api.call("DELETE /me", { sub });
-    expect(api.table.dump()).toEqual([]);
+    expect(dataRows(api.table)).toEqual([]);
   });
 });

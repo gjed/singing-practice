@@ -63,6 +63,18 @@ export const MAX_REPORTED_ERRORS = 20;
 /** How many times a write re-reads and retries when another write of the same user got in first. */
 export const MAX_WRITE_ATTEMPTS = 5;
 
+/** How long the user pool's access token is valid: `access_token_validity` in infra/cognito.tf, 1 hour. */
+export const ACCESS_TOKEN_MS = 60 * 60 * 1000;
+
+/**
+ * How long the deleted-account marker (account.ts) lives after each `DELETE /me`: the token's lifetime plus 15 minutes. The
+ * token of another device that is still signed in works until it expires, and one issued just before the user pool call
+ * that ends the deletion lasts a full hour from then; the marker is written (and refreshed) before that call, which can
+ * come minutes after, through the site's retries. The margin also covers the clock of API Gateway and the Lambda
+ * differing a little. Past it the user pool refuses every token of the deleted user.
+ */
+export const DELETED_MARKER_MS = ACCESS_TOKEN_MS + 15 * 60 * 1000;
+
 /** The most rows one `DELETE /me` call removes. A call that stops here answers `done: false` and is called again. */
 export const MAX_DELETE_PER_CALL = 200;
 

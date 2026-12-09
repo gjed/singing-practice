@@ -1,4 +1,7 @@
+import { DELETED_MARKER_MS } from "../src/limits.js";
 import { createHandler } from "../src/router.js";
+import { DELETED_SK } from "../src/table.js";
+import type { Item } from "../src/table.js";
 import type { ApiEvent } from "../src/http.js";
 import { FakeTable } from "./fake-table.js";
 
@@ -9,6 +12,12 @@ export const BOB = "22222222-2222-4222-8222-222222222222";
 export const CAROL = "33333333-3333-4333-8333-333333333333";
 export const DAVE = "44444444-4444-4444-8444-444444444444";
 export const ERIN = "55555555-5555-4555-8555-555555555555";
+
+/** Long enough after a `DELETE /me` for the deleted-account marker to have expired: an account that writes again after it, as a test of data does. */
+export const AFTER_MARKER_MS = DELETED_MARKER_MS + 1000;
+
+/** What is in the table, without the deleted-account markers `DELETE /me` leaves: the rows that hold someone's data. */
+export const dataRows = (table: FakeTable): Item[] => table.dump().filter((row) => row.sk !== DELETED_SK);
 
 export const VEX = "{title: Scale up}\n{defaults: start=C3 end=G4 tempo=100 step=+1 direction=up}\n[I] 1 2 3 4 5\n";
 export const vexTitled = (title: string): string => VEX.replace("Scale up", title);

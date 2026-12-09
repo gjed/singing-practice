@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_GALLERY_PAGE, MAX_GALLERY_TEXT, MAX_PUBLISHED_PER_USER, RATE_LIMITS } from "../src/limits.js";
-import { ALICE, BOB, NOW, VEX, setup, vexTitled } from "./harness.js";
+import { ALICE, BOB, NOW, VEX, dataRows, setup, vexTitled } from "./harness.js";
 
 type Api = ReturnType<typeof setup>;
 
@@ -355,7 +355,7 @@ describe("DELETE /gallery/{id}", () => {
     expect(own.body.entries.map((e: { id: string; status: string }) => [e.id, e.status])).toEqual([[entry.id, "hidden"]]);
 
     expect((await api.call("DELETE /me", { sub: ALICE })).body.done).toBe(true);
-    expect(api.table.dump()).toEqual([]);
+    expect(dataRows(api.table)).toEqual([]);
   });
 
   it("counts a hidden entry among the published ones, which it keeps until the account's data is deleted", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RATE_LIMITS } from "../src/limits.js";
-import { ALICE, BOB, CAROL, VEX, setup, vexTitled } from "./harness.js";
+import { ALICE, BOB, CAROL, VEX, dataRows, setup, vexTitled } from "./harness.js";
 
 type Api = ReturnType<typeof setup>;
 
@@ -162,7 +162,7 @@ describe("delete-my-data and the limits", () => {
     expect(rateRows(api, BOB)).toHaveLength(2);
     expect((await api.call("DELETE /me", { sub: BOB })).body.done).toBe(true);
     expect(rateRows(api, BOB)).toEqual([]);
-    expect(api.table.dump().filter((row) => JSON.stringify(row).includes(BOB))).toEqual([]);
+    expect(dataRows(api.table).filter((row) => JSON.stringify(row).includes(BOB))).toEqual([]);
   });
 
   it("leaves nothing of an account that published, reported and was reported", async () => {
@@ -174,7 +174,7 @@ describe("delete-my-data and the limits", () => {
     await report(api, BOB, mine);
     await report(api, CAROL, mine);
     expect((await api.call("DELETE /me", { sub: ALICE })).body.done).toBe(true);
-    expect(api.table.dump().filter((row) => JSON.stringify(row).includes(ALICE))).toEqual([]);
+    expect(dataRows(api.table).filter((row) => JSON.stringify(row).includes(ALICE))).toEqual([]);
     expect(api.table.rows.get(`GAL#${id}\u0000ENTRY`)?.reports).toBe(0);
   });
 });

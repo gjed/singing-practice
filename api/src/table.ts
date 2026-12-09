@@ -6,9 +6,14 @@
  *
  *   sk `META`                 the user's change counter: `seq` (last cursor handed out) and `items` (how many items)
  *   sk `PROFILE`              the public display name
+ *   sk `DELETED`              the marker of a deleted account (account.ts, markDeleted): `deletedAt` (ms) and `expiresAt` (epoch SECONDS,
+ *                             the table's time to live attribute), kept while the user's access token can still be used
  *   sk `ITEM#<kind>#<id>`     a synced item: `value` (JSON text), `updatedAt`, `deleted`, and its `cursor`
  *   sk `REPORT#<entry id>`    a report the user made on someone's entry: `reason`, `reportedAt`, `entryAt`
  *   sk `RATE#<what>`          how much of a rate limit (src/rate.ts) the user has spent: `count`, `windowStart`
+ *
+ * The marker is the only row that has `expiresAt`, so the time to live (infra/dynamodb.tf) deletes nothing else. It has no
+ * `cursor`, so it is not in `by-cursor` and `GET /items` never lists it; delete-my-data leaves it.
  *
  * A report is the reporter's own row, not a row of the entry: no route reads it, and delete-my-data finds it with the
  * rest of the partition (and takes the report back off the entry's count, `withdrawReport`). What the entry holds of its
@@ -58,6 +63,7 @@ export class ConditionFailed extends Error {
 
 export const META_SK = "META";
 export const PROFILE_SK = "PROFILE";
+export const DELETED_SK = "DELETED";
 export const ENTRY_SK = "ENTRY";
 export const GALLERY_LIST = "GALLERY";
 
