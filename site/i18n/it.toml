@@ -2522,6 +2522,9 @@ other = "Grazie. La segnalazione è stata inviata."
 [galleryReportGone]
 other = "Questo esercizio non è più disponibile."
 
+[galleryReportOwn]
+other = "Questo esercizio è tuo, quindi non si può segnalare."
+
 [galleryReportLimited]
 other = "Hai raggiunto il numero di segnalazioni consentito per oggi. Riprova tra {wait}."
 
