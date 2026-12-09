@@ -68,4 +68,33 @@ describe("the Lambda bundle", () => {
     expect(JSON.parse(gone.body).done).toBe(true);
     expect(table.dump()).toEqual([]);
   });
+
+  it("runs a report and the hide of the third: through the bundle, not only the TypeScript", async () => {
+    const table = new FakeTable();
+    const handle = bundle.createHandler({ table, now: () => NOW });
+    const as = (sub: string) => ({ requestContext: { authorizer: { jwt: { claims: { sub } } } } });
+    const body = (value: unknown) => JSON.stringify(value);
+    const reporters = ["22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444"];
+
+    await handle({ routeKey: "PUT /profile", body: body({ displayName: "Alice" }), ...as(ALICE) });
+    const published = await handle({ routeKey: "POST /gallery", body: body({ text: VEX }), ...as(ALICE) });
+    const id = (JSON.parse(published.body) as { entry: { id: string } }).entry.id;
+    const report = (sub: string, reason: unknown = "spam") => handle({ routeKey: "POST /gallery/{id}/report", pathParameters: { id }, body: body({ reason }), ...as(sub) });
+
+    expect((await report(ALICE)).statusCode).toBe(404);
+    expect((await report(reporters[0] as string, "rude")).statusCode).toBe(400);
+    for (const sub of reporters.slice(0, 2)) expect((await report(sub)).statusCode).toBe(204);
+    expect((await report(reporters[1] as string)).statusCode).toBe(204);
+    expect(JSON.parse((await handle({ routeKey: "GET /gallery" })).body).entries).toHaveLength(1);
+
+    expect((await report(reporters[2] as string)).statusCode).toBe(204);
+    expect(JSON.parse((await handle({ routeKey: "GET /gallery" })).body).entries).toEqual([]);
+    expect((await handle({ routeKey: "GET /gallery/{id}", pathParameters: { id } })).statusCode).toBe(404);
+    expect(JSON.parse((await handle({ routeKey: "GET /gallery/mine", ...as(ALICE) })).body).entries[0].status).toBe("hidden");
+    expect((await handle({ routeKey: "DELETE /gallery/{id}", pathParameters: { id }, ...as(ALICE) })).statusCode).toBe(204);
+    expect(JSON.parse((await handle({ routeKey: "GET /gallery/mine", ...as(ALICE) })).body).entries).toHaveLength(1);
+
+    for (const sub of [ALICE, ...reporters]) await handle({ routeKey: "DELETE /me", ...as(sub) });
+    expect(table.dump()).toEqual([]);
+  });
 });
