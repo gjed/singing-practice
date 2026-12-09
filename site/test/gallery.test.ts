@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   DETAILS_MAX,
@@ -12,6 +15,10 @@ import {
   readReported,
 } from "../assets/js/gallery-client";
 import type { Entry, GalleryEnv } from "../assets/js/gallery-client";
+import { failureText, waitText } from "../assets/js/gallery-text";
+import { canOpen, dateText, entryTile } from "../assets/js/gallery-view";
+import type { Doc } from "../assets/js/gallery-view";
+import { translator } from "../assets/js/i18n";
 import { FakeApi, galleryPage, json, network, rateLimited, throttled, tokenFor, unavailable } from "./fake-api";
 
 const BASE = "https://api.test";
@@ -436,5 +443,172 @@ describe("reporting", () => {
     expect(readReported(memory({ [REPORTED_KEY]: JSON.stringify({ a: 1 }) }))).toEqual([]);
     expect(readReported(memory({ [REPORTED_KEY]: JSON.stringify(["ok1", 3, "no good!", "ok2"]) }))).toEqual(["ok1", "ok2"]);
     expect(readReported(undefined)).toEqual([]);
+  });
+});
+
+// ---- what the page shows ----------------------------------------------------------------------------------
+
+/** The strings of a language file, which are all `[key]` and `other = "text"`. */
+const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const strings = (lang: string): Record<string, string> =>
+  Object.fromEntries(
+    [...readFileSync(join(site, `i18n/${lang}.toml`), "utf8").matchAll(/^\[([\w-]+)\]\nother = "(.*)"$/gm)].map((match) => [match[1] as string, (match[2] as string).replace(/\\"/g, '"')]),
+  );
+const en = translator(strings("en"));
+
+/** A small stand-in for the elements the view builds: it records what was written, and refuses every way of writing HTML. */
+class El {
+  children: (El | string)[] = [];
+  className = "";
+  hidden = false;
+  href = "";
+  type = "";
+  dateTime = "";
+  readonly attributes = new Map<string, string>();
+  private text = "";
+  constructor(readonly tag: string) {}
+  get textContent(): string {
+    return this.text + this.children.map((child) => (typeof child === "string" ? child : child.textContent)).join("");
+  }
+  set textContent(value: string) {
+    this.children = [];
+    this.text = value;
+  }
+  set innerHTML(_value: string) {
+    throw new Error("innerHTML is never used on an entry");
+  }
+  set outerHTML(_value: string) {
+    throw new Error("outerHTML is never used on an entry");
+  }
+  insertAdjacentHTML(): void {
+    throw new Error("insertAdjacentHTML is never used on an entry");
+  }
+  append(...nodes: (El | string)[]): void {
+    this.children.push(...nodes);
+  }
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+  find(predicate: (element: El) => boolean): El[] {
+    return this.children.flatMap((child) => (typeof child === "string" ? [] : [...(predicate(child) ? [child] : []), ...child.find(predicate)]));
+  }
+}
+const doc = { createElement: (tag: string) => new El(tag) } as unknown as Doc;
+const tileOf = (entry: Entry, translate = en) => {
+  const tile = entryTile(doc, entry, translate, "en");
+  return { ...tile, item: tile.item as unknown as El, actions: tile.actions as unknown as El, open: tile.open as unknown as El | undefined, save: tile.save as unknown as El | undefined };
+};
+const ENTRY: Entry = { id: "abc123", displayName: "Alice Rossi", title: "Scale up", text: vex("Scale up"), publishedAt: "2026-12-07T12:00:00.000Z" };
+
+describe("an entry's tile", () => {
+  it("shows the title, the name, the date and the text, and offers to open it and to save it", () => {
+    const { item, open, save } = tileOf(ENTRY);
+    const text = item.textContent;
+    expect(text).toContain("Scale up");
+    expect(text).toContain("by Alice Rossi");
+    expect(text).toContain("Published Dec 7, 2026");
+    expect(text).toContain(ENTRY.text);
+    expect(open?.textContent).toBe("Open in editor");
+    expect(save?.textContent).toBe("Save to Made by me");
+    expect(open?.attributes.get("aria-label")).toBe("Open in editor: Scale up");
+    expect(save?.attributes.get("aria-label")).toBe("Save to Made by me: Scale up");
+    expect(open?.hidden).toBe(true);
+    expect(item.find((element) => element.tag === "time")[0]?.dateTime).toBe(ENTRY.publishedAt);
+  });
+
+  it("renders markup in a title, a name and a text as text, and builds nothing from it", () => {
+    const hostile = '<img src=x onerror=alert(1)><script>alert(2)</script>';
+    const { item } = tileOf({ ...ENTRY, title: hostile, displayName: `<b>${hostile}</b>`, text: `{title: ${hostile}}\n1 2 3\n${hostile}` });
+    const text = item.textContent;
+    expect(text).toContain(`by <b>${hostile}</b>`);
+    expect(text).toContain(`{title: ${hostile}}`);
+    expect(item.find((element) => element.tag === "h3")[0]?.textContent).toBe(hostile);
+    // Only the tags the view itself makes exist: nothing the strings said became an element.
+    const tags = new Set([item, ...item.find(() => true)].map((element) => element.tag));
+    expect([...tags].sort()).toEqual(["details", "div", "h3", "li", "p", "pre", "span", "summary", "time"]);
+  });
+
+  it("does the same for an entry that can be opened", () => {
+    const hostile = "<img src=x onerror=alert(1)>";
+    const entry = { ...ENTRY, title: hostile, displayName: hostile, text: vex(hostile) };
+    expect(canOpen(entry.text)).toBe(true);
+    const { item, open, save } = tileOf(entry);
+    expect(item.textContent).toContain(`by ${hostile}`);
+    expect(open?.attributes.get("aria-label")).toBe(`Open in editor: ${hostile}`);
+    expect(save?.attributes.get("aria-label")).toBe(`Save to Made by me: ${hostile}`);
+    const tags = new Set([item, ...item.find(() => true)].map((element) => element.tag));
+    expect([...tags].sort()).toEqual(["a", "button", "details", "div", "h3", "li", "p", "pre", "span", "summary", "time"]);
+  });
+
+  it("is built without innerHTML, outerHTML, insertAdjacentHTML or anything that evaluates, in the view and the page", () => {
+    for (const file of ["gallery-view.ts", "gallery-text.ts", "gallery.ts"]) {
+      const code = readFileSync(join(site, "assets/js", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+      expect(code, file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\b|new Function|createContextualFragment|DOMParser/);
+    }
+  });
+
+  it("lists an entry whose text does not parse as one that cannot be opened, with no Open and no Save", () => {
+    const { item, open, save } = tileOf({ ...ENTRY, text: "{title: Broken}\n1 3 @ 3\n" });
+    expect(open).toBeUndefined();
+    expect(save).toBeUndefined();
+    expect(item.textContent).toContain("This exercise cannot be opened.");
+    expect(item.find((element) => element.tag === "a" || element.tag === "button")).toEqual([]);
+  });
+
+  it("does not take raw Strudel as an exercise", () => {
+    expect(canOpen(vex("Fine"))).toBe(true);
+    expect(canOpen('note("c3 e3 g3").s("piano")')).toBe(false);
+    expect(canOpen("")).toBe(false);
+    expect(canOpen(`${vex("Big")}${"# padding\n".repeat(9000)}`)).toBe(false);
+  });
+
+  it("has words for an entry with no title or no name", () => {
+    const { item } = tileOf({ ...ENTRY, title: "", displayName: "" });
+    expect(item.textContent).toContain("Untitled");
+    expect(item.textContent).toContain("by a singer");
+  });
+
+  it("writes the date in the language of the page, and the API's own text when it cannot", () => {
+    expect(dateText("2026-12-07T12:00:00.000Z", "it")).toBe("7 dic 2026");
+    expect(dateText("2026-12-07T12:00:00.000Z", "en")).toBe("Dec 7, 2026");
+    expect(dateText("2026-12-07T12:00:00.000Z", "not a language tag!")).toBe("2026-12-07T12:00:00.000Z");
+  });
+});
+
+describe("the words for an answer", () => {
+  it("says each failure of a read in its own words", () => {
+    expect(failureText({ kind: "offline" }, en)).toBe("The gallery needs a connection. The rest of the site works offline.");
+    expect(failureText({ kind: "busy" }, en)).toBe("The gallery is busy. Try again in a moment.");
+    expect(failureText({ kind: "unavailable" }, en)).toBe("The gallery is not answering right now. Try again in a moment.");
+    expect(failureText({ kind: "off" }, en)).toBe("The community gallery is not available in this build.");
+    expect(failureText({ kind: "signedOut" }, en)).toBe("You are signed out. Sign in and try again.");
+    expect(failureText({ kind: "failed", status: 500, code: "internal" }, en)).toBe("The gallery could not be reached (internal). Try again later.");
+  });
+
+  it("says a wait in minutes and hours, rounded up, and never in seconds", () => {
+    expect(waitText(undefined, en)).toBe("a moment");
+    expect(waitText(30, en)).toBe("a moment");
+    expect(waitText(60, en)).toBe("about a minute");
+    expect(waitText(61, en)).toBe("about 2 minutes");
+    expect(waitText(3540, en)).toBe("about 59 minutes");
+    expect(waitText(3599, en)).toBe("about an hour");
+    expect(waitText(3600, en)).toBe("about an hour");
+    expect(waitText(5 * 3600 + 1, en)).toBe("about 6 hours");
+  });
+});
+
+describe("the strings of the gallery", () => {
+  it.each(["en", "it"])("have the same keys and placeholders in %s as in English", (lang) => {
+    const own = strings(lang);
+    const english = strings("en");
+    const keys = Object.keys(english).filter((key) => key.startsWith("gallery"));
+    expect(keys.length).toBeGreaterThan(30);
+    for (const key of keys) {
+      expect(own[key], `${lang} ${key}`).toBeTruthy();
+      expect([...(own[key] as string).matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort(), `${lang} ${key}`).toEqual(
+        [...(english[key] as string).matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort(),
+      );
+    }
+    expect(Object.keys(own).filter((key) => key.startsWith("gallery")).sort()).toEqual(keys.sort());
   });
 });

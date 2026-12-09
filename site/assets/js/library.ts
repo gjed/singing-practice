@@ -56,6 +56,8 @@ function start(bar: HTMLElement): void {
   const emptyRoutines = must<HTMLElement>(document, "[data-empty-routines]");
   const mineList = must<HTMLElement>(document, "[data-mine-list]");
   const emptyMine = must<HTMLElement>(document, "[data-empty-mine]");
+  // Only a build with the community gallery has it (layouts/library.html).
+  const mineGallery = document.querySelector<HTMLElement>("[data-mine-gallery]");
   const menus = [...bar.querySelectorAll<HTMLElement>("[data-group]")].map((element) => ({
     element,
     facet: element.dataset["group"] as FacetId,
@@ -143,6 +145,7 @@ function start(bar: HTMLElement): void {
     emptyRoutines.hidden = tab !== "routines" || ownRoutines.length > 0;
     mineList.hidden = tab !== "mine" || saved.length === 0;
     emptyMine.hidden = tab !== "mine" || saved.length > 0;
+    if (mineGallery) mineGallery.hidden = tab !== "mine";
     bar.hidden = !showsTiles || noFavourites;
     legend.hidden = !showsTiles;
     empty.hidden = !showsTiles || noFavourites || shown > 0;

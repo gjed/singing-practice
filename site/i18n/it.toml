@@ -2268,6 +2268,116 @@ other = "Sostituiscili con i dati dell'account"
 [syncReplaceConfirm]
 other = "Sostituire preferiti, routine, esercizi salvati, piano, estensione e check-in di questo dispositivo con quelli dell'account? Scarica prima un backup se vuoi conservarli."
 
+# Community gallery (site/assets/js/gallery.ts, gallery-view.ts, docs/gallery.md).
+
+[galleryTitle]
+other = "Galleria della community"
+
+[galleryKicker]
+other = "Condivisi da chi canta"
+
+[galleryLede]
+other = "Esercizi pubblicati da altre persone che cantano. Aprine uno nell'editor, oppure salvalo in Creati da me. Qui niente parte da solo."
+
+[galleryNewest]
+other = "Dal più recente"
+
+[galleryUnavailableBuild]
+other = "La galleria della community non è disponibile in questa versione."
+
+[galleryNeedsScript]
+other = "La galleria richiede JavaScript."
+
+[galleryMineHint]
+other = "Condividi con altri un esercizio che hai salvato, oppure cercane da salvare:"
+
+[galleryLoading]
+other = "Caricamento della galleria…"
+
+[galleryLoadingMore]
+other = "Caricamento di altri esercizi…"
+
+[galleryEmpty]
+other = "Non c'è ancora niente di pubblicato"
+
+[galleryOffline]
+other = "La galleria ha bisogno di una connessione. Il resto del sito funziona anche offline."
+
+[galleryRetry]
+other = "Riprova"
+
+[galleryMore]
+other = "Carica altri"
+
+[galleryShown]
+other = "{n} mostrati."
+
+[galleryAllShown]
+other = "{n} mostrati. Per ora sono tutti."
+
+[galleryBy]
+other = "di {name}"
+
+[galleryNoName]
+other = "di una persona che canta"
+
+[galleryUntitled]
+other = "Senza titolo"
+
+[galleryWhen]
+other = "Pubblicato il {date}"
+
+[galleryShowText]
+other = "Mostra il testo"
+
+[galleryOpen]
+other = "Apri nell'editor"
+
+[galleryOpenLabel]
+other = "Apri nell'editor: {title}"
+
+[gallerySave]
+other = "Salva in Creati da me"
+
+[gallerySaveLabel]
+other = "Salva in Creati da me: {title}"
+
+[gallerySaved]
+other = "Salvato in Creati da me: {title}"
+
+[gallerySaveFailed]
+other = "Non è stato possibile salvarlo su questo dispositivo."
+
+[galleryCannotOpen]
+other = "Questo esercizio non si può aprire."
+
+[galleryBusy]
+other = "La galleria è occupata. Riprova tra un momento."
+
+[galleryUnavailableNow]
+other = "La galleria non risponde in questo momento. Riprova tra un momento."
+
+[galleryFailed]
+other = "Non è stato possibile raggiungere la galleria ({code}). Riprova più tardi."
+
+[gallerySignedOutNow]
+other = "Non hai più effettuato l'accesso. Accedi e riprova."
+
+[galleryWaitSoon]
+other = "un momento"
+
+[galleryWaitMinute]
+other = "circa un minuto"
+
+[galleryWaitMinutes]
+other = "circa {n} minuti"
+
+[galleryWaitHour]
+other = "circa un'ora"
+
+[galleryWaitHours]
+other = "circa {n} ore"
+
 # Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
 
 [deleteOpen]
