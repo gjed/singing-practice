@@ -87,3 +87,30 @@ describe("what the privacy page says is true of the repository", () => {
     for (const file of files) expect(read(file), file).not.toMatch(bad);
   });
 });
+
+describe("the links to the privacy page", () => {
+  const link = /"privacy\/" \| relLangURL/;
+
+  it("is in the footer of every page, in the Account section above the sign-in button, and in Settings", () => {
+    expect(read("site/layouts/_partials/footer.html")).toMatch(link);
+    const settings = read("site/layouts/settings.html");
+    const out = settings.slice(settings.indexOf("data-account-out"), settings.indexOf("data-account-in"));
+    expect(out).toMatch(link);
+    expect(out.indexOf("accountPrivacy")).toBeLessThan(out.indexOf("data-account-sign-in"));
+    expect(out).toContain('aria-describedby="pref-account-hint pref-account-privacy');
+    expect(settings.slice(settings.indexOf('aria-labelledby="pref-privacy"'))).toMatch(link);
+  });
+
+  it("says in both languages what sign-in stores in one sentence and links the page in another, and is not a condition of signing in", () => {
+    for (const lang of LANGUAGES) {
+      const text = strings(lang)["accountPrivacy"] as string;
+      expect(text.match(/[.!?](\s|$)/g)?.length).toBe(2);
+      expect(text).toContain("{{ .Link }}");
+      expect(text).not.toMatch(/accept|accett/i);
+    }
+  });
+
+  it("goes with the footer on every layout that has one: the base layout includes it", () => {
+    expect(read("site/layouts/baseof.html")).toContain('partial "footer.html"');
+  });
+});
