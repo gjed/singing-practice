@@ -48,6 +48,12 @@ describe("the sync line of the Account section", () => {
     expect(statusLine(status("signedOut"), NOW, "en", en)).toBe("");
   });
 
+  it("says, when this device began a deletion that was not finished, to press Delete my account again, in both languages", () => {
+    const line = statusLine(status("finishDeletion"), NOW, "en", en);
+    expect(line).toBe("Not synced: the deletion of this account was not finished. Press Delete my account again to finish it.");
+    expect(statusLine(status("finishDeletion"), NOW, "it", translator(strings("it")))).toMatch(/Elimina il mio account/);
+  });
+
   it("says nothing when signed out, off or suspended", () => {
     for (const state of ["signedOut", "off", "suspended"] as const) expect(statusLine(status(state), NOW, "en", en)).toBe("");
   });

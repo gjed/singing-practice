@@ -129,6 +129,8 @@ function setup(options: Options = {}) {
   const sleeps: number[] = [];
   const progress: Progress[] = [];
   const tokens = { current: tokenFor(SUB) as string | undefined };
+  /** The device's "deletion under way" mark: whether it is set, and what the flow told it, with the calls to the API and steps so far. */
+  const mark = { on: false, events: [] as string[] };
   const env: DeleteEnv = {
     baseUrl: "baseUrl" in options ? options.baseUrl : BASE,
     region: "region" in options ? options.region : REGION,
@@ -140,11 +142,19 @@ function setup(options: Options = {}) {
       }),
     forget: () => void server.log.push({ what: "forget" }),
     signOut: () => void server.log.push({ what: "signOut" }),
+    beginDeleting: (token) => {
+      mark.on = true;
+      mark.events.push(`begin ${server.calls("me").length} ${subOf(token)}`);
+    },
+    endDeleting: () => {
+      mark.on = false;
+      mark.events.push(`end ${server.order().join(",")}`);
+    },
     fetch: options.fetch ?? server.fetch,
     sleep: async (ms) => void sleeps.push(ms),
     progress: (step) => void progress.push(step),
   };
-  return { server, env, sleeps, progress, tokens, deletion: createDeleteAccount(env) };
+  return { server, env, sleeps, progress, tokens, mark, deletion: createDeleteAccount(env) };
 }
 
 const failed = (outcome: Outcome) => {
@@ -385,6 +395,29 @@ describe("step 3 fails after step 2", () => {
     // The user pool, the check: no deletion of the data is asked for again before the user is, and the sync is not suspended twice.
     expect(t.server.log.slice(before).map((entry) => entry.what)).toEqual(["pool", "me", "signOut", "forget"]);
     expect(t.server.users.has(SUB)).toBe(false);
+  });
+
+  it("marks the device before its first DELETE /me, keeps the mark through a run that stops, and clears it after the sign-out and forget of a finished one", async () => {
+    const t = setup();
+    t.server.seedItems(250);
+    t.server.poolScript.push(() => poolFault("InvalidParameterException"));
+    await t.deletion.run();
+    expect(t.mark.on).toBe(true);
+    expect(t.mark.events[0]).toBe(`begin 0 ${SUB}`);
+    expect(t.mark.events.some((event) => event.startsWith("end"))).toBe(false);
+    await t.deletion.run();
+    expect(t.mark.on).toBe(false);
+    expect(t.mark.events.at(-1)).toMatch(/^end .*signOut,forget$/);
+  });
+
+  it("keeps the mark when the data step stops, and never marks a run that cannot start", async () => {
+    const stopped = setup();
+    stopped.server.meScript.push(() => json(400, { error: { code: "bad_request", message: "no" } }));
+    expect(failed(await stopped.deletion.run()).stage).toBe("data");
+    expect(stopped.mark.on).toBe(true);
+    const unavailable = setup({ baseUrl: undefined });
+    await unavailable.deletion.run();
+    expect(unavailable.mark.events).toEqual([]);
   });
 
   it("is never refused by the marker its own first call wrote: every DELETE /me answers, and a run again after a failure too", async () => {

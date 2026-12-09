@@ -11,14 +11,16 @@
  *    is over would leave data that nobody can reach or delete, so it is never done.
  * 4. One more `DELETE /me` loop, as the check that docs/api.md describes: the index that finds the published entries lags the table by a
  *    moment, and the token still works after the user is gone. Best effort: its failure is reported and is not fatal.
- * 5. Sign out on this device and `forget()` the sync record. What is stored on this device stays, as after any sign-out.
+ * 5. Sign out on this device and `forget()` the sync record. What is stored on this device stays, as after any sign-out. Only then is the
+ *    "deletion under way" mark of this device cleared: it is set before the first `DELETE /me` and stays through a run that stops, so a sync
+ *    that meets the API's refusal for this account (the marker of docs/api.md) knows it is this deletion's, and keeps the session for it.
  *
  * A failure stops the run and says where. Running again is always safe: `DELETE /me` can be repeated, and a run that already got
  * through step 2 starts at step 3, since a `DELETE /me` that finds nothing answers `done` at once and the data is not looked for again.
  */
 
 import { REGION, getAccessToken, readConfig, signOut } from "./auth";
-import { forget, readApiBase, suspend } from "./sync";
+import { clearDeleting, forget, markDeleting, readApiBase, suspend } from "./sync";
 
 /** The API's own rules for a wait: a `Retry-After` is honoured up to this long. */
 export const RETRY_AFTER_CAP_MS = 60_000;
@@ -67,6 +69,10 @@ export interface DeleteEnv {
   getAccessToken: () => Promise<string | undefined>;
   suspend: () => Promise<void>;
   forget: () => void;
+  /** Remembers on this device that the deletion of the account of `token` is under way (sync.ts `markDeleting`). Set before the first `DELETE /me`. */
+  beginDeleting: (token: string) => void;
+  /** Forgets it: the deletion went through. */
+  endDeleting: () => void;
   /** Ends the session on this device (auth.ts), without leaving the page: the page has more to say. */
   signOut: () => void;
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -138,6 +144,7 @@ export function createDeleteAccount(env: DeleteEnv) {
       if (requests++ >= MAX_REQUESTS) throw new Stop("busy", "too_many_requests");
       const token = await env.getAccessToken();
       if (token === undefined) throw new Stop("signedOut");
+      env.beginDeleting(token);
       let response: Response;
       try {
         response = await env.fetch(`${env.baseUrl}/me`, {
@@ -281,6 +288,7 @@ export function createDeleteAccount(env: DeleteEnv) {
         tell("signingOut");
         env.signOut();
         env.forget();
+        env.endDeleting();
         // This account is gone: a run after another sign-in, in another tab, is a new account's, and starts at its data.
         const total = deleted;
         dataGone = false;
@@ -304,6 +312,8 @@ export function pageDeletion(progress?: DeleteEnv["progress"]): DeleteAccount | 
     getAccessToken,
     suspend,
     forget,
+    beginDeleting: markDeleting,
+    endDeleting: clearDeleting,
     signOut: () => signOut({ stay: true }),
     fetch: (input, init) => fetch(input, init),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
