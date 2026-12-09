@@ -1,5 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Table } from "@singing-practice/api/table";
+import { adminCommand, openDynamoTable, TABLE_ENV } from "./admin.js";
 import { buildData, writeData } from "./build-data.js";
 import { buildMidi, DEFAULT_OUT, MIDI_ZIP, ZIP } from "./midi.js";
 import { checkContrast, CHROME_MIN, TEXT_MIN } from "./contrast.js";
@@ -10,6 +12,7 @@ const USAGE = `usage: vex lint [--root dir] [--format text|github] [path...]
        vex build-data [--root dir]
        vex midi [--root dir] [--out dir]
        vex contrast [--root dir] [--format text|github]
+       vex admin hide|restore <entry id> [--table name]
 
 Lints exercises/**/*.vex, collections/*.yaml and plans/*.yaml, or only the files given. A run over everything also
 checks that every key of site/i18n/*.toml is in every language file.
@@ -33,6 +36,14 @@ need ${TEXT_MIN}:1 (ink on the surfaces, accent-ink on the accent fill, accent-s
 a category's stroke on its tint needs ${CHROME_MIN}:1. It also fails when a category folder has no colours or the
 other way round.
 It prints findings like lint, the lowest ratios per palette and mode on stderr, and exits 1 on any finding.
+
+admin hide hides a gallery entry, as three reports do: it is in no public list or read, and its owner cannot bring it
+back. admin restore shows a hidden entry again, in its place in the publish order, with its count of reports back to 0
+(the accounts that reported it cannot report it again). The entry id is the \`id\` of the entry in the gallery. Both are
+safe to repeat and print one line: hidden, already hidden, restored, already visible, or no such entry (exit 1).
+They write to the DynamoDB table with your own AWS credentials, the SDK's default chain (AWS_PROFILE, AWS_REGION), not
+through the API. The table is --table or the environment variable ${TABLE_ENV}:
+  export ${TABLE_ENV}=$(tofu -chdir=infra output -raw table_name)
 `;
 
 export interface Io {
@@ -40,10 +51,18 @@ export interface Io {
   cwd: string;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
+  /** For `admin` only; the process's own by default. */
+  env?: Record<string, string | undefined>;
+  now?: () => number;
+  /** Opens the DynamoDB table `admin` changes; the real one with the caller's AWS credentials by default. */
+  openTable?: (name: string) => Promise<Table>;
 }
 
-/** Runs the CLI and returns its exit code. */
-export function run(argv: string[], io: Io): number {
+/**
+ * Runs the CLI and returns its exit code, or a promise of it for `admin`, which waits for AWS. The other commands answer
+ * at once and need no `await`.
+ */
+export function run(argv: string[], io: Io): number | Promise<number> {
   const [command, ...rest] = argv;
   let root = io.root;
   const at = rest.indexOf("--root");
@@ -51,6 +70,9 @@ export function run(argv: string[], io: Io): number {
     const dir = rest.splice(at, 2)[1];
     if (dir === undefined) rest.push("--root");
     else root = path.resolve(io.cwd, dir);
+  }
+  if (command === "admin") {
+    return adminCommand(rest, { env: io.env ?? process.env, now: io.now ?? Date.now, stdout: io.stdout, stderr: io.stderr, openTable: io.openTable ?? openDynamoTable }, USAGE);
   }
   if (command === "build-data") return buildDataCommand(root, rest, io);
   if (command === "midi") return midiCommand(root, rest, io);
@@ -133,7 +155,7 @@ function midiCommand(root: string, args: string[], io: Io): number {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = run(process.argv.slice(2), {
+  process.exitCode = await run(process.argv.slice(2), {
     root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
     cwd: process.cwd(),
     stdout: (text) => process.stdout.write(text),
