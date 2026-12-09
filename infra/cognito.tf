@@ -116,9 +116,15 @@ resource "aws_cognito_user_pool_client" "site" {
   logout_urls   = var.cognito_logout_urls
 
   # Managed login's choice-based sign-in is ALLOW_USER_AUTH, and it carries the password, email-code and passkey choices
-  # that sign_in_policy allows. Refresh keeps the user signed in. The direct password flows (ALLOW_USER_PASSWORD_AUTH,
-  # ALLOW_USER_SRP_AUTH) are for apps that build their own sign-in form and send the password themselves: not needed.
-  explicit_auth_flows = ["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+  # that sign_in_policy allows. The direct password flows (ALLOW_USER_PASSWORD_AUTH, ALLOW_USER_SRP_AUTH) are for apps
+  # that build their own sign-in form and send the password themselves: not needed.
+  #
+  # ALLOW_REFRESH_TOKEN_AUTH is left out on purpose: Cognito refuses it on a client with refresh token rotation (create
+  # fails with "ALLOW_REFRESH_TOKEN_AUTH is not a permitted ExplicitAuthFlow when refresh token rotation is enabled").
+  # The flow only enables the REFRESH_TOKEN_AUTH call of InitiateAuth, which the site never makes: it refreshes at the
+  # OAuth token endpoint (grant_type=refresh_token, site/assets/js/auth.ts), which works with rotation on and returns the
+  # new refresh token.
+  explicit_auth_flows = ["ALLOW_USER_AUTH"]
 
   # A sign-in with a wrong email answers the same as one with a right email and no account.
   prevent_user_existence_errors = "ENABLED"

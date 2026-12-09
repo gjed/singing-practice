@@ -343,8 +343,10 @@ A user signs in with a passkey, an email one-time code or a password, on the man
 allowed, and Cognito does not let a user pool drop it anyway. There are no social identity providers, and anyone can sign
 up with an email address, verified by a code.
 
-- The app client allows choice-based sign-in (`ALLOW_USER_AUTH`), which carries the three choices, and the token refresh.
-  It allows no direct password flow: that is for apps that build their own sign-in form.
+- The app client allows choice-based sign-in (`ALLOW_USER_AUTH`), which carries the three choices. It allows no direct
+  password flow: that is for apps that build their own sign-in form. It does not allow `ALLOW_REFRESH_TOKEN_AUTH`
+  either, which Cognito refuses on a client with refresh token rotation: the site refreshes at the OAuth token endpoint,
+  which needs no auth flow.
 - Passwords keep Cognito's default policy, and a forgotten one is reset by a code sent to the verified email address.
 - The passkey cannot be made the preferred first factor from here. The preferred challenge (`PREFERRED_CHALLENGE`) is a
   parameter of the sign-in API calls: the user pool, the app client and the managed login branding have no setting for
