@@ -278,14 +278,32 @@ as the end of the account on this device, and not as an error to retry:
   [A different account on the same device](#a-different-account-on-the-same-device), as it does on the device that did the deletion.
 - A read is not refused, so a device with nothing to send keeps showing "Synced" until its next write; what it reads is nothing.
 
-**A deletion that did not finish.** The API writes the marker on the deletion's first call, before the Cognito user is deleted. When the
-deletion then fails (the user pool refuses, the network goes, the page closes), the account still exists, empty, and the marker holds
-for up to an hour and a quarter after the last call. Every other device signs out at its next write, and the sentence says so. That
-is the right outcome: the account's data is already gone from the server, so nothing a device could write would be safe from the
-next pass of the deletion, and a signed-in device that carried on would meet the same refusal anyway. What the visitor does:
-press **Delete my account** again on the device that began it (the deletion is safe to repeat, and finishes), or, to keep the account,
-sign in again once the marker has expired. The record was dropped, so the device then sends everything it holds, as a new device,
-and the account has it all back. Signing in earlier works, and signs out again at the first write, with the same sentence.
+**A deletion that did not finish, on the device that began it.** The API writes the marker on the deletion's first call, before the
+Cognito user is deleted. When the deletion then stops (the page is closed, the user pool refuses, the network goes), the account still
+exists, empty, and the marker holds for up to an hour and a quarter after the last call. The device that began the deletion is
+still signed in, and must be able to press **Delete my account** again, so it is told apart: `delete-account.ts` writes the `sub` of
+the account to `singing-practice-device.deleting` in `localStorage` before its first `DELETE /me` (`markDeleting`), keeps it through
+a run that stops, and removes it (`clearDeleting`) only after the sign-out and `forget()` of a deletion that went through. It is not a
+backed-up key. When the refusal is for the account in that key:
+
+- the runs stop for this page, as `suspend()` does, and nothing more is sent until the page is reloaded (a reload tries once, is refused,
+  and stops again);
+- the session and the record stay, and the status is `finishDeletion`, which the Account section shows as "Not synced: the deletion of this
+  account was not finished. Press Delete my account again to finish it." (in Italian too);
+- pressing the button works as it always did: `suspend()` takes over, `DELETE /me` is never refused, and the run finishes the deletion
+  and clears the key. This is what the privacy page's "sign in again and press Delete my account again" relies on, also when the session had
+  ended: signing in again as that account finds the key and halts instead of signing out.
+
+**A deletion that did not finish, seen from another device.** A device with no key for the account (the key is for another account, or
+there is none) cannot tell a deletion that failed from one that went through. It signs out at its next write, as above, and the
+sentence says so. That is right either way: the account's data is already gone from the server, so nothing the device could write
+would be safe from the next pass of the deletion. The visitor presses **Delete my account** again on the device that began it, or, to
+keep the account, signs in again once the marker has expired. The record was dropped, so the device then sends everything it holds, as
+a new device, and the account has it all back. Signing in earlier works, and signs out again at the first write, with the same sentence.
+
+A key that is never cleared (a deletion abandoned for good) only makes this device stop its sync, with that status, if the account is
+ever deleted from elsewhere; pressing **Delete my account** finishes it, since a user pool that says the user is gone is success
+once `DELETE /me` is still answered ([privacy.md](privacy.md#when-something-fails)).
 
 ## For deleting an account ([#33](https://github.com/gjed/singing-practice/issues/33))
 

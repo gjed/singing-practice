@@ -107,7 +107,10 @@ the time of the deletion and the time it stops counting. The table's time to liv
 sometimes a day or two later. It is the only thing the deletion leaves, the privacy page says so, and the point-in-time statement
 stays true as written: the marker is a row of the same table, so it too can sit in the 35 days of backups, like the rows deleted before it.
 If the deletion did not reach the user pool, the marker blocks the account's writes for up to that hour and a quarter; running the
-deletion again finishes it.
+deletion again finishes it. The device that began the deletion remembers it (`singing-practice-device.deleting`, set before the first
+`DELETE /me` and cleared after the sign-out of a deletion that went through), so when its own sync meets the refusal it keeps the session and
+says to press Delete my account again, instead of signing out like the other devices: that is what lets the page's "sign in again and
+press Delete my account again" work within the hour and a quarter ([sync.md](sync.md#when-the-account-was-deleted-on-another-device)).
 
 ### Where the region comes from
 
