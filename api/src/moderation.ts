@@ -1,8 +1,9 @@
+import { isEntryId } from "./gallery.js";
 import { badRequest, notFound } from "./http.js";
 import { MAX_WRITE_ATTEMPTS, REPORTS_TO_HIDE, REPORT_REASONS } from "./limits.js";
 import { spend } from "./rate.js";
 import { ConditionFailed, entryKey, reportKey } from "./table.js";
-import type { Item, Table } from "./table.js";
+import type { Item, Moderated, Table } from "./table.js";
 
 export function reasonOf(raw: unknown): string {
   if (typeof raw !== "string" || !REPORT_REASONS.includes(raw)) throw badRequest(`reason must be one of: ${REPORT_REASONS.join(", ")}`);
@@ -39,4 +40,27 @@ export async function reportEntry(table: Table, sub: string, id: string, reason:
     }
   }
   throw new ConditionFailed();
+}
+
+/**
+ * Hides an entry whatever its reports, as the admin command does (`vex admin hide`): the same change a third report makes,
+ * so the entry is in no public list or read, and its owner sees it flagged `hidden` and cannot bring it back. An id that
+ * is not an entry id is an entry that is not there. Idempotent.
+ */
+export async function hideEntry(table: Table, id: string): Promise<Moderated> {
+  return isEntryId(id) ? table.hideEntry(entryKey(id)) : "missing";
+}
+
+/**
+ * Shows a hidden entry again (`vex admin restore`): visible, listed again at its own `publishedAt` (so in publish order, not
+ * at the top), and its count of reports back to 0 with the time of the restore. The reports already made stay as rows of
+ * their reporters, so those accounts cannot report this entry again, and it takes three other accounts to hide it again;
+ * a report that was being made while the entry was hidden finds the count moved and is decided again. Idempotent.
+ */
+export async function restoreEntry(table: Table, id: string, now: number): Promise<Moderated> {
+  if (!isEntryId(id)) return "missing";
+  const entry = await table.get(entryKey(id), true);
+  if (!entry) return "missing";
+  if (entry.status !== "hidden") return "unchanged";
+  return table.restoreEntry(entryKey(id), `${entry.publishedAt as string}#${id}`, new Date(now).toISOString());
 }
