@@ -2383,6 +2383,102 @@ other = "about an hour"
 [galleryWaitHours]
 other = "about {n} hours"
 
+[galleryMineHeading]
+other = "Published by me"
+
+[galleryMineEmpty]
+other = "You have not published anything yet. Publish a saved exercise from Made by me in the Library."
+
+[galleryPublish]
+other = "Publish to the community"
+
+[galleryPublishLabel]
+other = "Publish to the community: {title}"
+
+[galleryPublishTitle]
+other = "Publish to the community"
+
+[galleryPublishNotice]
+other = "This makes the exercise's text and title public, under your display name, to anyone. If three other people report it, it is hidden."
+
+[galleryPublishConfirm]
+other = "Publish"
+
+[galleryCancel]
+other = "Cancel"
+
+[galleryClose]
+other = "Close"
+
+[galleryPublishing]
+other = "Publishing…"
+
+[galleryPublishedDone]
+other = "Published to the community."
+
+[galleryAlready]
+other = "Already published."
+
+[galleryMarkPublished]
+other = "Published"
+
+[galleryMarkHidden]
+other = "Hidden: not shown to others"
+
+[galleryNameTitle]
+other = "Choose a display name"
+
+[galleryNameLabel]
+other = "Display name"
+
+[galleryNameHint]
+other = "Others see this name next to your exercises. 2 to 32 characters, starting with a letter or a number: letters, numbers, spaces, dots, underscores, apostrophes and hyphens. No @, so an email address cannot be used."
+
+[galleryNameSave]
+other = "Save name and publish"
+
+[galleryNameSaving]
+other = "Saving the name…"
+
+[galleryNameRefused]
+other = "That name is not allowed."
+
+[galleryInvalid]
+other = "This exercise has errors, so it cannot be published."
+
+[galleryMoreErrors]
+other = "And {n} more."
+
+[galleryLimit]
+other = "You already have {n} exercises published, which is the most an account keeps. Unpublish one to publish another."
+
+[galleryTooLarge]
+other = "This exercise is too long to publish: a published exercise holds up to {kb} KB of text."
+
+[galleryRateLimitedPublish]
+other = "You have published a lot in the last hour. Try again in {wait}."
+
+[galleryUnpublish]
+other = "Unpublish"
+
+[galleryUnpublishLabel]
+other = "Unpublish: {title}"
+
+[galleryUnpublishing]
+other = "Unpublishing…"
+
+[galleryUnpublished]
+other = "Unpublished."
+
+[galleryUnpublishGone]
+other = "It was already gone."
+
+[galleryHiddenNote]
+other = "Hidden: this entry is not shown to others. Unpublish will not remove it; only the maintainer can restore it."
+
+[galleryHiddenKept]
+other = "It is still hidden: unpublishing does not remove a hidden entry. Only the maintainer can restore it."
+
 # Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
 
 [deleteOpen]

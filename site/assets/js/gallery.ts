@@ -1,7 +1,9 @@
+import { onChange } from "./auth";
 import { gallery } from "./gallery-client";
 import type { Entry } from "./gallery-client";
-import { failureText } from "./gallery-text";
+import { failureText, unpublishText } from "./gallery-text";
 import { entryTile } from "./gallery-view";
+import type { Tile, TileOptions } from "./gallery-view";
 import { t } from "./i18n";
 import { shareLink } from "./share";
 import { saveMyExercise } from "./storage";
@@ -10,6 +12,9 @@ import { saveMyExercise } from "./storage";
  * The community gallery page (layouts/gallery.html, docs/gallery.md), present only when the build has the sign-in values and the API's
  * address. Anyone can browse it, signed in or not: the newest published exercises, 20 a page, with a Load more button. Each entry can be
  * opened in the editor (an ephemeral share link, so nothing is stored) or saved to Made by me; opening one never plays anything.
+ *
+ * Signed in, the page also lists what the account has published (`GET /gallery/mine`), each with Unpublish; an entry the maintainer or
+ * the reports hid is flagged as hidden, and says that unpublishing will not remove it. Anyone signed out sees none of it.
  *
  * Everything that happens is said in one live region (`role="status"`), which announces without taking the focus. A failed call leaves
  * the list as it was. Nothing here throws into the page: the client answers with values (gallery-client.ts).
@@ -30,6 +35,10 @@ function start(root: HTMLElement): void {
   const more = must<HTMLButtonElement>(root, "[data-gallery-more]");
   const retry = must<HTMLButtonElement>(root, "[data-gallery-retry]");
   const heading = must<HTMLElement>(root, "[data-gallery-heading]");
+  const mineSection = must<HTMLElement>(root, "[data-gallery-mine]");
+  const mineHeading = must<HTMLElement>(root, "[data-gallery-mine-heading]");
+  const mineList = must<HTMLElement>(root, "[data-gallery-mine-list]");
+  const mineEmpty = must<HTMLElement>(root, "[data-gallery-mine-empty]");
 
   let cursor: string | undefined;
   let loading = false;
@@ -45,24 +54,88 @@ function start(root: HTMLElement): void {
     if (document.activeElement === hiding) fallback.focus();
   };
 
-  const addTile = (entry: Entry): HTMLElement => {
-    const tile = entryTile(document, entry, t, lang);
-    if (tile.open) {
-      const open = tile.open;
+  const saved = (entry: Entry): void => {
+    const result = saveMyExercise(entry.text);
+    say(result.ok ? t("gallerySaved", { title: result.exercise.title }) : t("gallerySaveFailed"));
+  };
+
+  /** A tile with what every entry has: Open in editor (a share link made here, so nothing is stored) and Save to Made by me. */
+  const tileOf = (entry: Entry, options?: TileOptions): Tile => {
+    const tile = entryTile(document, entry, t, lang, options);
+    const open = tile.open;
+    if (open) {
       shareLink(editor, entry.text).then(
         (href) => {
           open.href = href;
           open.hidden = false;
         },
+        // A link that could not be made leaves the button hidden; the entry can still be saved.
         () => undefined,
       );
     }
-    tile.save?.addEventListener("click", () => {
-      const result = saveMyExercise(entry.text);
-      say(result.ok ? t("gallerySaved", { title: result.exercise.title }) : t("gallerySaveFailed"));
+    tile.save?.addEventListener("click", () => saved(entry));
+    return tile;
+  };
+
+  const addTile = (entry: Entry): HTMLElement => {
+    const { item } = tileOf(entry);
+    list.append(item);
+    return item;
+  };
+
+  // ---- Published by me
+
+  /** The caller's own entries as they are shown, newest first; a publish elsewhere in the session is not known to this page. */
+  let mine: Entry[] = [];
+
+  const paintMine = (): void => {
+    mineSection.hidden = !client.signedIn();
+    mineEmpty.hidden = mine.length > 0;
+    mineList.replaceChildren(...mine.map(mineTile));
+  };
+
+  /** Takes an entry off both lists, and puts the focus on the next one's control, or on the heading of the list that held it. */
+  const forget = (tile: HTMLElement, entry: Entry): void => {
+    const next = (tile.nextElementSibling ?? tile.previousElementSibling)?.querySelector<HTMLElement>("button, a[href]");
+    mine = mine.filter((own) => own.id !== entry.id);
+    tile.remove();
+    for (const shown of list.querySelectorAll(`[data-entry="${CSS.escape(entry.id)}"]`)) shown.remove();
+    mineEmpty.hidden = mine.length > 0;
+    (next ?? mineHeading).focus();
+  };
+
+  const mineTile = (entry: Entry): HTMLElement => {
+    const tile = tileOf(entry, { mine: true });
+    tile.unpublish?.addEventListener("click", async () => {
+      const button = tile.unpublish as HTMLButtonElement;
+      if (button.getAttribute("aria-disabled") === "true") return;
+      button.setAttribute("aria-disabled", "true");
+      say(t("galleryUnpublishing"));
+      const result = await client.unpublish(entry.id);
+      button.removeAttribute("aria-disabled");
+      say(unpublishText(result, entry.status === "hidden", t));
+      // A hidden entry stays where it is: the API answered 204 and kept it. Anything that was not answered leaves the list as it was.
+      if (result.kind === "gone" || (result.kind === "removed" && entry.status !== "hidden")) forget(tile.item, entry);
     });
-    list.append(tile.item);
     return tile.item;
+  };
+
+  const loadMine = async (): Promise<void> => {
+    if (!client.signedIn()) {
+      mine = [];
+      paintMine();
+      return;
+    }
+    const result = await client.mine();
+    // Failing quietly would hide a section that is the visitor's own: it says so, and keeps what it had.
+    if (result.kind !== "ok") {
+      mineSection.hidden = false;
+      say(failureText(result, t));
+      return;
+    }
+    // The index lags the table: an entry this page just published is not in the answer yet. This page publishes nothing, so nothing is merged.
+    mine = result.entries;
+    paintMine();
   };
 
   const load = async (): Promise<void> => {
@@ -104,6 +177,8 @@ function start(root: HTMLElement): void {
     if (!loading && list.children.length === 0 && !retry.hidden) void load();
   });
 
+  onChange(() => void loadMine());
+  void loadMine();
   void load();
 }
 

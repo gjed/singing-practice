@@ -26,7 +26,9 @@ import type { TabId } from "./tabs";
  *
  * The filters live in the URL hash and are read back on load, on back and forward, and when the hash is edited. The
  * active values are listed as removable chips under the bar. Nothing here evaluates text: values only ever select
- * elements or compare as strings, and a saved exercise's title is set as text.
+ * elements or compare as strings, and a saved exercise's title is set as text. In a build with the community gallery, a
+ * saved exercise also gets a Publish button while someone is signed in, from a script of its own that reads `data-mine-id`
+ * (gallery-publish.ts).
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -238,6 +240,7 @@ function start(bar: HTMLElement): void {
     chip.textContent = `${t("openInEditor")} ▸`;
     foot.append(chip);
     item.append(when, title, foot);
+    item.dataset["mineId"] = entry.id;
     return item;
   };
 
