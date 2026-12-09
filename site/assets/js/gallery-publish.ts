@@ -65,6 +65,8 @@ export function startPublishing(client: Gallery): void {
 
   /** Whether what the account has published has been read since the session last changed. Until it has, a tile shows neither a button nor a mark, so a published one never offers Publish for a moment. */
   let ready = false;
+  let wanted = false;
+  let loaded = false;
 
   const paint = ({ slot, entry }: (typeof slots)[number]): void => {
     if (!client.signedIn() || !ready) return slot.replaceChildren();
@@ -92,15 +94,24 @@ export function startPublishing(client: Gallery): void {
     }
   };
 
-  /** Reads what the account has published, and shows it. Signed out there is nothing to read. */
+  /**
+   * Reads what the account has published, and shows it. Signed out there is nothing to read. When the read fails the tiles stay as they
+   * are (blank until a read has worked), the failure is said in the tab, and the next time Made by me is shown it is read again.
+   */
   const refresh = async (): Promise<void> => {
     if (!client.signedIn()) {
       published.clear();
+      ready = true;
     } else {
       const result = await client.mine();
-      if (result.kind === "ok") for (const entry of result.entries) published.set(entry.text, entry);
+      if (result.kind === "ok") {
+        for (const entry of result.entries) published.set(entry.text, entry);
+        ready = true;
+      } else {
+        loaded = false;
+        say(failureText(result, t));
+      }
     }
-    ready = true;
     paintAll();
   };
 
@@ -230,9 +241,6 @@ export function startPublishing(client: Gallery): void {
     slots.push(known);
     paint(known);
   };
-
-  let wanted = false;
-  let loaded = false;
 
   /** Reads what the account has published, once and again when the session changes: only when Made by me is shown, so a visit to the Library that never opens it makes no call. */
   const load = (): void => {
