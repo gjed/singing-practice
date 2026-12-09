@@ -1,5 +1,7 @@
 import { AuthError, getSession, isConfigured, onChange, signIn, signOut } from "./auth";
 import type { Session } from "./auth";
+import { pageDeletion } from "./delete-account";
+import { progressText, startDeleteView } from "./delete-view";
 import { download } from "./files";
 import { t } from "./i18n";
 import { createBackup } from "./storage";
@@ -14,6 +16,9 @@ import type { SyncStatus } from "./sync";
  * When the build also has the API's address, signed in it shows the state of the sync (sync.ts, docs/sync.md) in one line that is a
  * live region, what stays on this device only and why, a "Sync now" button, and, when a different account signed in on a device that has
  * data, the question of what to do with it. None of it moves the focus.
+ *
+ * With the API's address and the user pool's region too it has "Delete my account", an inline confirmation and the same status line
+ * for its progress and result (delete-account.ts, delete-view.ts, docs/privacy.md).
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -65,6 +70,14 @@ export function keptLine(status: SyncStatus, t: Translate): string {
   ].filter((reason) => reason !== "");
   const parts = [reasons.length > 0 ? t("syncKept", { reasons: reasons.join(", ") }) : "", status.skipped > 0 ? t("syncSkipped", { count: status.skipped }) : ""];
   return parts.filter((part) => part !== "").join(" ");
+}
+
+/** Downloads a backup of this device's stores and resolves with the name of the file; throws when they cannot be read. */
+async function downloadBackup(): Promise<string> {
+  const date = new Date();
+  const name = `singing-practice-backup-${date.toISOString().slice(0, 10)}.json`;
+  download(name, `${JSON.stringify(await createBackup(date), null, 2)}\n`, "application/json");
+  return name;
 }
 
 /** How long a run goes on before the line says "Syncing…". */
@@ -120,11 +133,8 @@ function startSync(section: HTMLElement): void {
   });
   merge.addEventListener("click", () => void resolveAccount("merge"));
   backup.addEventListener("click", async () => {
-    const date = new Date();
-    const name = `singing-practice-backup-${date.toISOString().slice(0, 10)}.json`;
     try {
-      download(name, `${JSON.stringify(await createBackup(date), null, 2)}\n`, "application/json");
-      line.textContent = t("backupDone", { name });
+      line.textContent = t("backupDone", { name: await downloadBackup() });
     } catch {
       line.textContent = t("backupUnreadable");
     }
@@ -132,6 +142,37 @@ function startSync(section: HTMLElement): void {
   replace.addEventListener("click", () => {
     if (window.confirm(t("syncReplaceConfirm"))) void resolveAccount("replace");
   });
+}
+
+/**
+ * "Delete my account" (delete-account.ts, delete-view.ts), present only when the build has what it needs: the markup is not written
+ * without the API's address and the user pool's region, and a page that cannot do it (no region in the address) leaves it hidden.
+ */
+function startDelete(section: HTMLElement, status: HTMLElement): void {
+  const box = section.querySelector<HTMLElement>("[data-delete]");
+  if (!box) return;
+  let last: string | undefined;
+  const deletion = pageDeletion((progress) => {
+    // The count of items going up is not news each time: it is changed without being read out, and a new step is.
+    const quiet = last === progress.step;
+    last = progress.step;
+    if (quiet) status.setAttribute("aria-live", "off");
+    status.textContent = progressText(progress, t);
+    if (quiet) setTimeout(() => status.removeAttribute("aria-live"), 200);
+  });
+  if (!deletion) return;
+  box.hidden = false;
+  startDeleteView(
+    {
+      open: must<HTMLButtonElement>(box, "[data-delete-open]"),
+      step: must<HTMLElement>(box, "[data-delete-step]"),
+      backup: must<HTMLButtonElement>(box, "[data-delete-backup]"),
+      cancel: must<HTMLButtonElement>(box, "[data-delete-cancel]"),
+      confirm: must<HTMLButtonElement>(box, "[data-delete-confirm]"),
+      status,
+    },
+    { deletion, t, backup: downloadBackup },
+  );
 }
 
 function start(section: HTMLElement): void {
@@ -178,6 +219,7 @@ function start(section: HTMLElement): void {
   });
 
   startSync(section);
+  startDelete(section, status);
 
   // The browser's back button from the sign-in page restores this page as it was, with the button disabled.
   window.addEventListener("pageshow", (event) => {
