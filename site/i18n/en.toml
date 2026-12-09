@@ -2479,6 +2479,63 @@ other = "Hidden: this entry is not shown to others. Unpublish will not remove it
 [galleryHiddenKept]
 other = "It is still hidden: unpublishing does not remove a hidden entry. Only the maintainer can restore it."
 
+[galleryReport]
+other = "Report"
+
+[galleryReportLabel]
+other = "Report: {title}"
+
+[galleryReported]
+other = "Reported"
+
+[galleryReportedLabel]
+other = "Reported: {title}"
+
+[galleryReportTitle]
+other = "Report this exercise"
+
+[galleryReportTarget]
+other = "You are reporting: {title}"
+
+[galleryReportWhy]
+other = "Why are you reporting it?"
+
+[galleryReason-offensive]
+other = "Offensive or abusive"
+
+[galleryReason-spam]
+other = "Spam or advertising"
+
+[galleryReason-broken]
+other = "It does not work"
+
+[galleryReason-other]
+other = "Something else"
+
+[galleryReasonRequired]
+other = "Choose a reason first."
+
+[galleryReportSend]
+other = "Send report"
+
+[galleryReportSending]
+other = "Sending the report…"
+
+[galleryReportThanks]
+other = "Thanks. It was reported."
+
+[galleryReportGone]
+other = "This entry is no longer available."
+
+[galleryReportLimited]
+other = "You have reported as much as is allowed for today. Try again in {wait}."
+
+[galleryReportSignIn]
+other = "Sign in to report an entry."
+
+[gallerySignInFailed]
+other = "Signing in could not be started. Try again."
+
 # Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
 
 [deleteOpen]

@@ -1923,6 +1923,13 @@ button.tile-edit { background: transparent; cursor: pointer; }
 .gallery-field-error { min-height: 1.4em; font-size: 14px; font-weight: 600; }
 .gallery-form .gallery-status { min-height: 0; }
 
+/* Reporting: the four reasons are radio buttons, each a 44 px target with its words beside it. */
+.gallery-reasons { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; }
+.gallery-reasons legend { margin-bottom: 6px; padding: 0; font-weight: 700; }
+.gallery-reason { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.gallery-reason input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent-strong); }
+.gallery-reason:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; border-radius: var(--radius-sm); }
+
 /* ── Account deletion (Settings, Account section; assets/js/delete-view.ts) ─────────────────────────────
    No red: the palette is the singer's to choose, and a colour alone is no warning. The button that opens the step has a heavy
    border, the one that deletes is the page's ink turned over (ink on ground, so contrast is that of the text), and both say it in words. */
