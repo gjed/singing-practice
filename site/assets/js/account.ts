@@ -37,7 +37,7 @@ const problem = (error: unknown): string => {
 
 type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
 
-/** The one line of the sync status, in the page's language. Empty when there is nothing to say (signed out, off, suspended). */
+/** The one line of the sync status, in the page's language. Empty when there is nothing to say (signed out, off, suspended), except an account deleted on another device. */
 export function statusLine(status: SyncStatus, now: number, lang: string, t: Translate): string {
   switch (status.state) {
     case "syncing":
@@ -55,6 +55,8 @@ export function statusLine(status: SyncStatus, now: number, lang: string, t: Tra
       return t("syncError", { code: status.code ?? "error" });
     case "choose":
       return t("syncChooseStatus");
+    case "signedOut":
+      return status.code === "account_deleted" ? t("syncAccountDeleted") : "";
     default:
       return "";
   }
@@ -217,6 +219,12 @@ function start(section: HTMLElement): void {
     signOutButton.disabled = true;
     signOut();
   });
+
+  // Signed out because the account was deleted on another device: the sync box is hidden with the session, so it is said here.
+  if (isEnabled())
+    onStatus((sync) => {
+      if (sync.state === "signedOut" && sync.code === "account_deleted") status.textContent = statusLine(sync, Date.now(), document.documentElement.lang, t);
+    });
 
   startSync(section);
   startDelete(section, status);

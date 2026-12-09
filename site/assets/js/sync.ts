@@ -1,4 +1,4 @@
-import { getAccessToken, getSession, isConfigured, onChange } from "./auth";
+import { getAccessToken, getSession, isConfigured, onChange, signOut } from "./auth";
 import type { Keeper, Locks } from "./auth";
 import { CHANGED } from "./changed";
 import { isCheckins, readCheckins } from "./checkin";
@@ -273,6 +273,8 @@ export interface SyncEnv {
   signedIn: () => boolean;
   /** The access token for the API, or `undefined` when signed out (auth.ts). */
   getAccessToken: () => Promise<string | undefined>;
+  /** Ends the session on this device (auth.ts), without leaving the page: for an account that was deleted on another device. */
+  signOut: () => void;
   /** The device's `localStorage`. */
   storage: Keeper | undefined;
   /** The site's IndexedDB; the browser's when left out. */
@@ -308,7 +310,7 @@ export interface SyncStatus {
   kept: Kept;
   /** Pulled changes of the last run that were not written because their value is not one the store can hold. */
   skipped: number;
-  /** For `error`: the API's code, or `unreachable`, `storage`, `token`. */
+  /** For `error`: the API's code, or `unreachable`, `storage`, `token`. For `signedOut`: `account_deleted` when the account was deleted on another device. */
   code?: string;
 }
 
@@ -338,6 +340,8 @@ class Busy extends Error {
   }
 }
 class SignedOut extends Error {}
+/** The API refused a write with 403 `account_deleted`: the account was deleted (on another device) and its token is still valid for a while. */
+class AccountDeleted extends Error {}
 class Suspended extends Error {}
 class StorageFailure extends Error {}
 
@@ -424,6 +428,8 @@ export function createSync(env: SyncEnv) {
   let cancelDebounce: (() => void) | undefined;
   let cancelRetry: (() => void) | undefined;
   let failures = 0;
+  /** The account was deleted on another device and this page signed out for it: the status keeps saying so until the visitor signs in again. */
+  let accountDeleted = false;
 
   const set = (next: Partial<SyncStatus>): void => {
     status = { ...status, ...next };
@@ -455,6 +461,14 @@ export function createSync(env: SyncEnv) {
       return true;
     } catch {
       return false;
+    }
+  };
+
+  const dropRecord = (): void => {
+    try {
+      env.storage?.removeItem(RECORD_KEY);
+    } catch {
+      // Nothing was kept that could be removed.
     }
   };
 
@@ -602,6 +616,7 @@ export function createSync(env: SyncEnv) {
         continue;
       }
       const code = errorCode(parsed);
+      if (response.status === 403 && code === "account_deleted") throw new AccountDeleted();
       if (response.status === 400 || response.status === 413 || response.status === 422) throw new ApiError(response.status, code);
       throw new Failed(response.status === 401 ? "unauthorized" : code);
     }
@@ -948,11 +963,12 @@ export function createSync(env: SyncEnv) {
     const forced = forceNext;
     forceNext = false;
     if (suspended) return;
-    if (!env.signedIn()) return set({ state: "signedOut" });
+    if (!env.signedIn()) return signedOut();
+    accountDeleted = false;
     set({ state: "syncing" });
     const token = await env.getAccessToken();
     // A session that is stored but has no usable token is one that could not be refreshed just now (offline): it is tried again.
-    if (token === undefined) return env.signedIn() ? fail("offline", "token") : set({ state: "signedOut" });
+    if (token === undefined) return env.signedIn() ? fail("offline", "token") : signedOut();
     const sub = subOf(token);
     if (sub === undefined) return set({ state: "error", code: "token" });
     if (!env.online()) return fail("offline", "unreachable");
@@ -1012,12 +1028,35 @@ export function createSync(env: SyncEnv) {
       if (record) saveRecord(record);
       if (tally.touched.size > 0) env.announce([...tally.touched]);
       if (error instanceof Suspended) return set({ state: "suspended" });
-      if (error instanceof SignedOut) return env.signedIn() ? fail("offline", "token") : set({ state: "signedOut" });
+      if (error instanceof AccountDeleted) return deletedElsewhere();
+      if (error instanceof SignedOut) return env.signedIn() ? fail("offline", "token") : signedOut();
       if (error instanceof Unreachable) return fail("offline", "unreachable");
       if (error instanceof Busy) return fail("busy", error.code);
       if (error instanceof ApiError || error instanceof Failed) return fail("error", error.code);
       return fail("error", error instanceof StorageFailure ? "storage" : "internal");
     }
+  }
+
+  /** No session: the status says so, and why when the account was deleted on another device. */
+  function signedOut(): void {
+    set({ state: "signedOut", code: accountDeleted ? "account_deleted" : undefined });
+  }
+
+  /**
+   * The API said 403 `account_deleted`: the account's deletion began on another device, and this device's token is still good for the
+   * hour or so the API keeps the account refused. No retry, no further request: the runs stop, this device signs out (auth.ts, as after
+   * any sign-out: what is stored here stays) and forgets the record, as the device that deleted the account does, so the next sign-in
+   * is that of a new device. The status is set first, so a page that watches the session sees why it ended.
+   */
+  function deletedElsewhere(): void {
+    accountDeleted = true;
+    cancelDebounce?.();
+    cancelRetry?.();
+    failures = 0;
+    again = false;
+    signedOut();
+    dropRecord();
+    env.signOut();
   }
 
   /** A run that could not finish: say so, and try again after a wait that grows, unless the network coming back asks sooner. */
@@ -1140,11 +1179,7 @@ export function createSync(env: SyncEnv) {
     forget(): void {
       releaseLock?.();
       releaseLock = undefined;
-      try {
-        env.storage?.removeItem(RECORD_KEY);
-      } catch {
-        // Nothing was kept that could be removed.
-      }
+      dropRecord();
       set({ state: !enabled ? "off" : suspended ? "suspended" : env.signedIn() ? "idle" : "signedOut", kept: noKept(), skipped: 0, syncedAt: undefined, code: undefined });
     },
   };
@@ -1187,6 +1222,7 @@ function pageEnv(): SyncEnv {
     isConfigured,
     signedIn: () => getSession().signedIn,
     getAccessToken,
+    signOut: () => signOut({ stay: true }),
     storage: page ? attempt(() => localStorage) : undefined,
     fetch: (input, init) => fetch(input, init),
     now: () => Date.now(),

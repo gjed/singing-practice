@@ -1,4 +1,4 @@
-import { getAccessToken, getSession, isConfigured } from "./auth";
+import { getAccessToken, getSession, isConfigured, signOut } from "./auth";
 import type { Keeper } from "./auth";
 
 /*
@@ -13,6 +13,10 @@ import type { Keeper } from "./auth";
  * The API's two waits are handled here. A `503` carries a `Retry-After` and is tried again a few times. A `429` of the gateway has
  * none and is the route being called too fast by everyone together: it is answered as `busy`, with no loop. A `429` of the handler
  * (`rate_limited`) is the account's own allowance, with its wait in seconds, and is told to the visitor.
+ *
+ * A `403` with the code `account_deleted` (the account was deleted on another device, and its token is still valid for a while) is
+ * the signed-out state: this device signs out, and this page makes no further authenticated request. No retry, and no wording of its
+ * own: the page's signed-out wording applies.
  */
 
 /** Where the entries this device has reported are kept, in `localStorage`. Not a `singing-practice.` key on purpose: those are the backed-up ones (store-keys.ts). */
@@ -85,6 +89,8 @@ export interface GalleryEnv {
   signedIn: () => boolean;
   /** The access token for the API, or `undefined` when signed out (auth.ts). */
   getAccessToken: () => Promise<string | undefined>;
+  /** Ends the session on this device (auth.ts), without leaving the page: for an account that was deleted on another device. */
+  signOut: () => void;
   /** The device's `localStorage`, for the ids reported here. */
   device: Keeper | undefined;
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -134,6 +140,8 @@ export function readReported(storage: Pick<Keeper, "getItem"> | undefined): stri
 /** A gallery client over `env`. The page's own is `gallery()` below; a test makes one with a fake API. */
 export function createGallery(env: GalleryEnv) {
   const enabled = (): boolean => env.isConfigured() && env.baseUrl !== undefined;
+  /** The API said the account was deleted: nothing more is sent for it from this page. */
+  let accountDeleted = false;
 
   const retryAfterOf = (response: Response): number | undefined => {
     const header = Number(response.headers.get("retry-after"));
@@ -146,7 +154,7 @@ export function createGallery(env: GalleryEnv) {
    */
   async function call(method: string, path: string, options: { body?: unknown; auth: boolean }): Promise<Reply | Failure> {
     if (!enabled()) return { kind: "off" };
-    if (options.auth && !env.signedIn()) return { kind: "signedOut" };
+    if (options.auth && (accountDeleted || !env.signedIn())) return { kind: "signedOut" };
     if (!env.online()) return { kind: "offline" };
     let unauthorized = false;
     for (let attempt = 0; ; attempt++) {
@@ -182,6 +190,11 @@ export function createGallery(env: GalleryEnv) {
         if (unauthorized) return { kind: "signedOut" };
         unauthorized = true;
         continue;
+      }
+      if (response.status === 403 && code === "account_deleted" && options.auth) {
+        accountDeleted = true;
+        env.signOut();
+        return { kind: "signedOut" };
       }
       if (response.status === 429) return code === "rate_limited" ? { kind: "rate_limited", retryAfter: retryAfterOf(response) } : { kind: "busy" };
       if (response.status === 503) {
@@ -340,6 +353,7 @@ function pageEnv(): GalleryEnv {
     isConfigured,
     signedIn: () => getSession().signedIn,
     getAccessToken,
+    signOut: () => signOut({ stay: true }),
     device: page ? attempt(() => localStorage) : undefined,
     fetch: (input, init) => fetch(input, init),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

@@ -2232,6 +2232,9 @@ other = "Non sincronizzato: il servizio è occupato. Riproverà a breve."
 [syncError]
 other = "Non sincronizzato: qualcosa è andato storto ({code}). Riproverà più tardi."
 
+[syncAccountDeleted]
+other = "Questo account è stato eliminato su un altro dispositivo, quindi ora sei uscito da questo. Ciò che è salvato su questo dispositivo resta qui. Se l'eliminazione non è stata completata, potrai accedere di nuovo tra circa un'ora e un quarto."
+
 [syncChooseStatus]
 other = "Non sincronizzato: scegli cosa fare con i dati di questo dispositivo."
 

@@ -95,6 +95,8 @@ class Server {
   }
 
   private deleteMe(sub: string): Response {
+    // The API's marker (api/src/account.ts): written by the first call and by every one after it, it refuses the account's writes, never DELETE /me.
+    this.api.deleted.add(sub);
     const batch = this.rows(sub).slice(0, 200);
     for (const remove of batch) remove();
     const done = batch.length < 200;
@@ -385,6 +387,21 @@ describe("step 3 fails after step 2", () => {
     expect(t.server.users.has(SUB)).toBe(false);
   });
 
+  it("is never refused by the marker its own first call wrote: every DELETE /me answers, and a run again after a failure too", async () => {
+    const t = setup();
+    t.server.seedItems(300);
+    t.server.poolScript.push(() => poolFault("InvalidParameterException"));
+    await t.deletion.run();
+    // The API now refuses this account's writes, as it does for a device that is still signed in.
+    expect(t.server.api.deleted.has(SUB)).toBe(true);
+    const refused = await t.server.fetch("https://api.test/items/checkins/x", { method: "PUT", headers: { authorization: `Bearer ${tokenFor(SUB)}` }, body: JSON.stringify({ value: {}, updatedAt: 1 }) });
+    expect(refused.status).toBe(403);
+    const second = await t.deletion.run();
+    expect(second).toMatchObject({ ok: true, checked: true });
+    expect(t.server.calls("me").length).toBeGreaterThan(2);
+    expect(t.server.calls("items").filter((entry) => entry.method !== "GET")).toHaveLength(1);
+  });
+
   it("waits and tries again on the pool's moments of trouble, a 500 and a network failure", async () => {
     const t = setup();
     t.server.poolScript.push(
@@ -553,6 +570,7 @@ function tab(server: Server, browser: { storage: ReturnType<typeof memory>; idb:
     isConfigured: () => true,
     signedIn: () => true,
     getAccessToken: async () => tokenFor(SUB),
+    signOut: () => undefined,
     storage: browser.storage,
     idb: browser.idb,
     fetch: (input, init) => server.fetch(input, init),
