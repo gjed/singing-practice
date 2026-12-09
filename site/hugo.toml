@@ -33,14 +33,14 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
 # are, the site has no sign-in at all. Copy them from `tofu -chdir=infra output`: `loginBaseUrl` is managed_login_base_url
 # and `clientId` is app_client_id. Neither is secret, so they are committed here and the release build reads them from this file.
 [params.auth]
-  loginBaseUrl = ""
-  clientId = ""
+  loginBaseUrl = "https://gjed-singing-practice.auth.eu-central-1.amazoncognito.com"
+  clientId = "2n4ocsk00lqv68qjbgi2i85atu"
 
 # The base URL of the API (docs/api.md), `api_url` of `tofu -chdir=infra output`, with no trailing slash. Sync across devices
 # (docs/sync.md) reads it: while it is empty, or either value above is, the site does not sync and no page loads the sync script.
 # It is not secret, so it is committed here like the two above.
 [params.api]
-  baseUrl = ""
+  baseUrl = "https://27czkv0bi7.execute-api.eu-central-1.amazonaws.com"
 
 [minify.tdewolff.html]
   keepQuotes = true
