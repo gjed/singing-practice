@@ -2527,6 +2527,9 @@ other = "Thanks. It was reported."
 [galleryReportGone]
 other = "This entry is no longer available."
 
+[galleryReportOwn]
+other = "This is your own entry, so it cannot be reported."
+
 [galleryReportLimited]
 other = "You have reported as much as is allowed for today. Try again in {wait}."
 

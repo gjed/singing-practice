@@ -157,22 +157,38 @@ function start(root: HTMLElement): void {
     sending = true;
     reportStatus.textContent = t("galleryReportSending");
     const result = await client.report(current.entry.id, reason);
-    sending = false;
     if (result.kind === "reported") {
+      sending = false;
       closeReport();
       markReported(current.opener, current.entry.title === "" ? t("galleryUntitled") : current.entry.title, t);
       say(reportText(result, t));
       current.opener.focus();
     } else if (result.kind === "gone") {
+      // The API answers the same `404` for an entry that is gone and one that is the caller's own, and `owned` may not be known yet
+      // (GET /gallery/mine failed, or answered after the list): the account's own list is read again before anything is taken off.
+      const own = await client.mine();
+      sending = false;
+      if (own.kind !== "ok") {
+        reportStatus.textContent = failureText(own, t);
+        return;
+      }
+      setMine(own.entries);
       closeReport();
-      say(reportText(result, t));
-      dropPublic(current.entry.id);
+      if (owned.has(current.entry.id)) {
+        say(t("galleryReportOwn"));
+        (current.item.querySelector<HTMLElement>("summary") ?? heading).focus();
+      } else {
+        say(reportText(result, t));
+        dropPublic(current.entry.id);
+      }
     } else if (result.kind === "signedOut") {
+      sending = false;
       showReport(false);
       reportStatus.textContent = t("gallerySignedOutNow");
       reportSignInButton.focus();
     } else {
       // The dialog stays open with what happened and the choice as it was, so the visitor can try again or leave.
+      sending = false;
       reportStatus.textContent = reportText(result, t);
     }
   });
@@ -229,6 +245,16 @@ function start(root: HTMLElement): void {
     return tile.item;
   };
 
+  /** Takes the caller's own entries as they are now. The index lags the table: an entry this page just published is not in it yet, and this page publishes nothing, so nothing is merged. */
+  const setMine = (entries: Entry[]): void => {
+    mine = entries;
+    owned.clear();
+    for (const entry of mine) owned.add(entry.id);
+    // The public list may be on the page already: an entry that is yours loses its Report button.
+    for (const id of owned) publicTiles.get(id)?.report?.remove();
+    paintMine();
+  };
+
   const loadMine = async (): Promise<void> => {
     if (!client.signedIn()) {
       mine = [];
@@ -242,15 +268,7 @@ function start(root: HTMLElement): void {
       say(failureText(result, t));
       return;
     }
-    // The index lags the table: an entry this page just published is not in the answer yet. This page publishes nothing, so nothing is merged.
-    mine = result.entries;
-    owned.clear();
-    for (const entry of mine) owned.add(entry.id);
-    // The public list may be on the page already: an entry that is yours loses its Report button.
-    for (const id of owned) {
-      publicTiles.get(id)?.report?.remove();
-    }
-    paintMine();
+    setMine(result.entries);
   };
 
   const load = async (): Promise<void> => {
