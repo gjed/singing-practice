@@ -49,7 +49,8 @@ under `categories:` in `themes.yaml`, and the check fails without them.
 `make infra-check` checks the OpenTofu stack in `infra/`: format, validation without a backend, and the tests with a
 mock provider. It needs [OpenTofu](https://opentofu.org/docs/intro/install/) (the version in `.opentofu-version`
 or later) but no AWS credentials, and it is not part of `make all`. Run it before a PR that changes `infra/` or `api/`; the
-PR check runs it too. Planning and applying are the maintainer's, from the workstation: see [docs/infra.md](docs/infra.md).
+PR check runs it too, and comments the plan of the pull request. A push to `main` applies it from CI; the maintainer's
+workstation is for recovery: see [docs/infra.md](docs/infra.md).
 
 `make api-build` bundles the API's Lambda handler (`api/`, described in [docs/api.md](docs/api.md)) into `api/dist/index.mjs`.
 `make infra-check` runs it first, and so does the maintainer before a plan. `make all` type-checks and tests `api/` with the

@@ -156,4 +156,5 @@ None is secret. The site and the API copy them as literals.
 `make infra-check` from the repository root builds the API handler (`make api-build`), then runs `tofu fmt -check`,
 `init -backend=false`, `validate` and `test`. It needs no AWS credentials and never touches the state. The real `init`,
 `plan` and `apply` need `make api-build` first, MFA session credentials and the state passphrase: see
-[docs/infra.md](../docs/infra.md).
+[docs/infra.md](../docs/infra.md). CI does the same with scoped roles: it comments the plan on a pull request that changes
+the stack and applies a push to `main` that does, with the inputs from repository secrets and variables, listed there.
