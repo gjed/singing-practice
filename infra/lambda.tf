@@ -14,9 +14,14 @@ resource "aws_cloudwatch_log_group" "api_function" {
   tags              = local.tags_logs
 }
 
+# The CI apply role can create `singing-practice-*` roles only with this permissions boundary (homelab-aws). The boundary
+# allows exactly what the inline policy below grants: a new permission in the policy needs the same one in the boundary
+# in homelab-aws (an operator apply there), or the function silently loses it, because the effective permissions are the
+# intersection of the two.
 resource "aws_iam_role" "api" {
-  name = "singing-practice-api"
-  tags = local.tags_auth
+  name                 = "singing-practice-api"
+  tags                 = local.tags_auth
+  permissions_boundary = "arn:aws:iam::884725729277:policy/homelab-role-boundary-singing-practice"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
