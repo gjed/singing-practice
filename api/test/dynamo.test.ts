@@ -73,6 +73,18 @@ describe("the DynamoDB table", () => {
     expect(sent[0]?.input).toMatchObject({ ConditionExpression: "ownerSub = :o", ExpressionAttributeValues: { ":o": "sub" } });
   });
 
+  it("deletes an entry only while it is visible when asked to", async () => {
+    const { table, sent } = stub({}, {});
+    await table.delete({ pk: "GAL#a", sk: "ENTRY" }, { ifOwner: "sub", ifVisible: true });
+    await table.delete({ pk: "GAL#a", sk: "ENTRY" });
+    expect(sent[0]?.input).toMatchObject({
+      ConditionExpression: "ownerSub = :o AND #s = :v",
+      ExpressionAttributeNames: { "#s": "status" },
+      ExpressionAttributeValues: { ":o": "sub", ":v": "visible" },
+    });
+    expect(sent[1]?.input).not.toHaveProperty("ConditionExpression");
+  });
+
   it("commits the counter and the items in one transaction, the counter conditional on where it was", async () => {
     const { table, sent } = stub({}, {});
     await table.commit({ pk: "USER#a", from: 3, to: 5, addItems: 1 }, [{ pk: "USER#a", sk: "ITEM#range#_", cursor: 4 }, { pk: "USER#a", sk: "ITEM#mode#_", cursor: 5 }]);

@@ -79,13 +79,24 @@ export async function publishEntry(table: Table, sub: string, text: unknown, now
   return { entry: ownEntryOf(item), created: true };
 }
 
-/** Deletes the caller's entry. An entry that is not there and one that is someone else's answer the same: not found. */
+/**
+ * Deletes the caller's entry. An entry that is not there and one that is someone else's answer the same: not found.
+ * A hidden entry is not deleted, and the answer is the same as for one that was: the id is a hash of owner and text, so
+ * deleting it would let the owner publish the same text again as a new, visible entry and undo the hide. It stays hidden
+ * until the owner deletes the account data, and a republish finds it. The delete is conditional on the entry still being
+ * visible, so a hide that lands between the read and the delete is not undone either.
+ */
 export async function unpublishEntry(table: Table, sub: string, id: string): Promise<void> {
+  const entry = await table.get(entryKey(id), true);
+  if (entry?.ownerSub !== sub) throw notFound();
+  if (entry.status === "hidden") return;
   try {
-    await table.delete(entryKey(id), { ifOwner: sub });
+    await table.delete(entryKey(id), { ifOwner: sub, ifVisible: true });
   } catch (error) {
-    if (error instanceof ConditionFailed) throw notFound();
-    throw error;
+    if (!(error instanceof ConditionFailed)) throw error;
+    const now = await table.get(entryKey(id), true);
+    if (now?.ownerSub === sub && now.status === "hidden") return;
+    throw notFound();
   }
 }
 

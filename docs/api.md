@@ -229,7 +229,8 @@ read by anyone but its owner, who sees it flagged `hidden` in `GET /gallery/mine
 hold it), so that lane needs no table change.
 
 The id of an entry is a hash of its owner and its text. Publishing the same text again finds the entry, so a retry does not
-duplicate it, and a hidden entry is not shown again by publishing it again.
+duplicate it, and a hidden entry is not shown again by publishing it again: unpublishing a hidden entry leaves it in place
+(see `DELETE /gallery/{id}`), so publishing the same text finds it, still hidden.
 
 ### `GET /gallery` (public)
 
@@ -286,6 +287,10 @@ published may be missing for an instant: use the answer of `POST /gallery`.
 
 Unpublishes the caller's own entry: `204` with no body. `404` for an entry that is not the caller's, one that does not exist and
 one already deleted, so nothing says whether another account's entry is there.
+
+On a hidden entry it answers `204` and changes nothing: the entry stays, hidden, so that unpublishing and publishing the same
+text again cannot undo a hide. It still counts among the 50 an account keeps published, and `GET /gallery/mine` still lists
+it as `hidden`. Only [`DELETE /me`](#delete-me) removes it.
 
 ## Delete my data
 
