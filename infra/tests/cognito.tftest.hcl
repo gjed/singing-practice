@@ -120,8 +120,8 @@ run "app_client_is_a_public_code_grant_client" {
   }
 
   assert {
-    condition     = toset(aws_cognito_user_pool_client.site.explicit_auth_flows) == toset(["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]) && toset(aws_cognito_user_pool_client.site.supported_identity_providers) == toset(["COGNITO"])
-    error_message = "the client must allow choice-based sign-in and refresh only, with no direct password flow and no social provider"
+    condition     = toset(aws_cognito_user_pool_client.site.explicit_auth_flows) == toset(["ALLOW_USER_AUTH"]) && toset(aws_cognito_user_pool_client.site.supported_identity_providers) == toset(["COGNITO"])
+    error_message = "the client must allow choice-based sign-in only: no ALLOW_REFRESH_TOKEN_AUTH (Cognito refuses it with refresh token rotation), no direct password flow and no social provider"
   }
 
   assert {
