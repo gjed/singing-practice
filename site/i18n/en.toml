@@ -2210,3 +2210,65 @@ other = "This browser cannot do the secure sign-in. Use a current browser, on a 
 
 [accountErrorGeneral]
 other = "The sign-in could not start. Try again."
+
+# Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
+
+[syncSignInHint]
+other = "When you sign in, your favourites, routines, saved exercises, plan, range and check-ins are also kept in your account, so your other devices get them. Recordings and the other settings stay on this device."
+
+[syncLocalHint]
+other = "Favourites, your routines, saved exercises, plan, range and check-ins follow you to your other devices. Language, appearance, note names, the microphone check and recordings stay on each device."
+
+[syncSyncing]
+other = "Syncing…"
+
+[syncSynced]
+other = "Synced just now"
+
+[syncSyncedAt]
+other = "Last synced {time}"
+
+[syncOffline]
+other = "Not synced: offline. It will try again when you are back online."
+
+[syncBusy]
+other = "Not synced: the service is busy. It will try again shortly."
+
+[syncError]
+other = "Not synced: something went wrong ({code}). It will try again later."
+
+[syncChooseStatus]
+other = "Not synced: choose what to do with the data on this device."
+
+[syncNow]
+other = "Sync now"
+
+[syncKept]
+other = "Kept on this device only: {reasons}."
+
+[syncKeptTooLarge]
+other = "{count} too large for the account"
+
+[syncKeptRefused]
+other = "{count} refused by the account"
+
+[syncKeptFull]
+other = "{count} over the account's limit"
+
+[syncSkipped]
+other = "{count} changes from your account could not be used."
+
+[syncChoose]
+other = "You signed in with a different account than the one this device last synced with. Its favourites, routines, saved exercises, plan, range and check-ins are still here, and nothing has been sent or replaced. What should happen to them?"
+
+[syncChooseMerge]
+other = "Add this device's data to the account"
+
+[syncChooseBackup]
+other = "Download a backup of this device first"
+
+[syncChooseReplace]
+other = "Replace it with the account's data"
+
+[syncReplaceConfirm]
+other = "Replace the favourites, routines, saved exercises, plan, range and check-ins on this device with the ones in the account? Download a backup first if you want to keep them."

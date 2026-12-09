@@ -71,8 +71,13 @@
       <h2 id="pref-account" class="section-label">{{ i18n "settingsAccount" }}</h2>
       <div data-account-out>
         <p class="hint" id="pref-account-hint">{{ i18n "accountHint" }}</p>
+        {{- /* With the API's address, signing in also keeps the synced stores in the account: said before, not after. */}}
+        {{- $syncing := false }}{{ with site.Params.api }}{{ if .baseurl }}{{ $syncing = true }}{{ end }}{{ end }}
+        {{- if $syncing }}
+        <p class="hint" id="pref-account-sync-hint">{{ i18n "syncSignInHint" }}</p>
+        {{- end }}
         <p class="controls">
-          <button type="button" data-account-sign-in aria-describedby="pref-account-hint">{{ i18n "accountSignIn" }}</button>
+          <button type="button" data-account-sign-in aria-describedby="pref-account-hint{{ if $syncing }} pref-account-sync-hint{{ end }}">{{ i18n "accountSignIn" }}</button>
         </p>
       </div>
       <div data-account-in hidden>
@@ -80,6 +85,25 @@
         <p class="controls">
           <button type="button" class="button-secondary" data-account-sign-out>{{ i18n "accountSignOut" }}</button>
         </p>
+        {{- /* Only when the build has the API's address too (docs/sync.md): the line is a live region, so a change of it is read out without the focus moving. */}}
+        {{- with site.Params.api }}{{ if .baseurl }}
+        <div data-sync>
+          <p class="hint" id="sync-local-hint">{{ i18n "syncLocalHint" }}</p>
+          <p class="hint" role="status" data-sync-status></p>
+          <p class="hint" data-sync-kept hidden></p>
+          <p class="controls">
+            <button type="button" class="button-secondary" data-sync-now>{{ i18n "syncNow" }}</button>
+          </p>
+          <div data-sync-choose hidden>
+            <p id="sync-choose-text">{{ i18n "syncChoose" }}</p>
+            <p class="controls">
+              <button type="button" class="button-secondary" data-sync-merge aria-describedby="sync-choose-text">{{ i18n "syncChooseMerge" }}</button>
+              <button type="button" class="button-secondary" data-sync-backup aria-describedby="sync-choose-text">{{ i18n "syncChooseBackup" }}</button>
+              <button type="button" class="button-secondary" data-sync-replace aria-describedby="sync-choose-text">{{ i18n "syncChooseReplace" }}</button>
+            </p>
+          </div>
+        </div>
+        {{ end }}{{ end }}
       </div>
       <p class="hint" role="status" data-account-status></p>
     </section>

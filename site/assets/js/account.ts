@@ -1,11 +1,19 @@
 import { AuthError, getSession, isConfigured, onChange, signIn, signOut } from "./auth";
 import type { Session } from "./auth";
+import { download } from "./files";
 import { t } from "./i18n";
+import { createBackup } from "./storage";
+import { JUST_NOW_MS, getStatus, isEnabled, onStatus, resolveAccount, syncNow } from "./sync";
+import type { SyncStatus } from "./sync";
 
 /*
  * The Account section of the settings page (layouts/settings.html), present only when the build has the sign-in values. Signed out it
  * has a button to sign in; signed in it shows the address of the account and a button to sign out. The address is read from the id
  * token for display only (auth.ts). A change of the session, here or in another tab, is shown as it happens.
+ *
+ * When the build also has the API's address, signed in it shows the state of the sync (sync.ts, docs/sync.md) in one line that is a
+ * live region, what stays on this device only and why, a "Sync now" button, and, when a different account signed in on a device that has
+ * data, the question of what to do with it. None of it moves the focus.
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -21,6 +29,110 @@ const problem = (error: unknown): string => {
   }
   return t("accountErrorGeneral");
 };
+
+type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
+
+/** The one line of the sync status, in the page's language. Empty when there is nothing to say (signed out, off, suspended). */
+export function statusLine(status: SyncStatus, now: number, lang: string, t: Translate): string {
+  switch (status.state) {
+    case "syncing":
+    case "idle":
+      return t("syncSyncing");
+    case "synced":
+      return status.syncedAt === undefined || now - status.syncedAt < JUST_NOW_MS
+        ? t("syncSynced")
+        : t("syncSyncedAt", { time: new Date(status.syncedAt).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" }) });
+    case "offline":
+      return t("syncOffline");
+    case "busy":
+      return t("syncBusy");
+    case "error":
+      return t("syncError", { code: status.code ?? "error" });
+    case "choose":
+      return t("syncChooseStatus");
+    default:
+      return "";
+  }
+}
+
+/** What stays on this device only, and why; and the changes of the account that could not be used. Empty when there are none. */
+export function keptLine(status: SyncStatus, t: Translate): string {
+  const { tooLarge, refused, full } = status.kept;
+  const reasons = [
+    tooLarge > 0 ? t("syncKeptTooLarge", { count: tooLarge }) : "",
+    refused > 0 ? t("syncKeptRefused", { count: refused }) : "",
+    full > 0 ? t("syncKeptFull", { count: full }) : "",
+  ].filter((reason) => reason !== "");
+  const parts = [reasons.length > 0 ? t("syncKept", { reasons: reasons.join(", ") }) : "", status.skipped > 0 ? t("syncSkipped", { count: status.skipped }) : ""];
+  return parts.filter((part) => part !== "").join(" ");
+}
+
+/** How long a run goes on before the line says "Syncing…". */
+const SYNCING_SHOWN_AFTER_MS = 1500;
+
+function startSync(section: HTMLElement): void {
+  const box = section.querySelector<HTMLElement>("[data-sync]");
+  if (!box || !isEnabled()) return;
+  const line = must<HTMLElement>(box, "[data-sync-status]");
+  const kept = must<HTMLElement>(box, "[data-sync-kept]");
+  const now = must<HTMLButtonElement>(box, "[data-sync-now]");
+  const choose = must<HTMLElement>(box, "[data-sync-choose]");
+  const merge = must<HTMLButtonElement>(box, "[data-sync-merge]");
+  const backup = must<HTMLButtonElement>(box, "[data-sync-backup]");
+  const replace = must<HTMLButtonElement>(box, "[data-sync-replace]");
+  let refresh: ReturnType<typeof setTimeout> | undefined;
+
+  const show = (status: SyncStatus, how: "event" | "tick" | "late" = "event"): void => {
+    clearTimeout(refresh);
+    const working = status.state === "syncing" || status.state === "idle";
+    // Not `disabled`: a disabled button that has the focus drops it to the page.
+    now.setAttribute("aria-disabled", String(working || status.state === "choose"));
+    const asking = status.state === "choose";
+    // The focus is on a button of the question when it goes away (after the answer): it goes to the one that is left.
+    const focused = document.activeElement;
+    choose.hidden = !asking;
+    if (!asking && focused && choose.contains(focused)) now.focus();
+    // A run that ends in a moment is not worth a "Syncing…" that is read out and then replaced: it is said only when it lasts.
+    if (working && how === "event") {
+      refresh = setTimeout(() => show(getStatus(), "late"), SYNCING_SHOWN_AFTER_MS);
+      return;
+    }
+    const text = statusLine(status, Date.now(), document.documentElement.lang, t);
+    if (line.textContent !== text) {
+      // The line "Synced just now" turning into the time is a clock ticking, not news: it is changed without being read out.
+      if (how === "tick") line.setAttribute("aria-live", "off");
+      line.textContent = text;
+      if (how === "tick") setTimeout(() => line.removeAttribute("aria-live"), 200);
+    }
+    const note = keptLine(status, t);
+    kept.textContent = note;
+    kept.hidden = note === "";
+    if (status.state === "synced") refresh = setTimeout(() => show(getStatus(), "tick"), JUST_NOW_MS + 1000);
+  };
+
+  show(getStatus());
+  onStatus((status) => show(status));
+
+  now.addEventListener("click", () => {
+    if (now.getAttribute("aria-disabled") === "true") return;
+    line.textContent = t("syncSyncing");
+    void syncNow();
+  });
+  merge.addEventListener("click", () => void resolveAccount("merge"));
+  backup.addEventListener("click", async () => {
+    const date = new Date();
+    const name = `singing-practice-backup-${date.toISOString().slice(0, 10)}.json`;
+    try {
+      download(name, `${JSON.stringify(await createBackup(date), null, 2)}\n`, "application/json");
+      line.textContent = t("backupDone", { name });
+    } catch {
+      line.textContent = t("backupUnreadable");
+    }
+  });
+  replace.addEventListener("click", () => {
+    if (window.confirm(t("syncReplaceConfirm"))) void resolveAccount("replace");
+  });
+}
 
 function start(section: HTMLElement): void {
   const out = must<HTMLElement>(section, "[data-account-out]");
@@ -64,6 +176,8 @@ function start(section: HTMLElement): void {
     signOutButton.disabled = true;
     signOut();
   });
+
+  startSync(section);
 
   // The browser's back button from the sign-in page restores this page as it was, with the button disabled.
   window.addEventListener("pageshow", (event) => {
