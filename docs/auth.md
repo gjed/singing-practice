@@ -42,6 +42,16 @@ the two callback pages, which nothing links to.
 `tofu -chdir=infra output`, with no trailing slash). Sync across devices reads it ([sync.md](sync.md)): the build writes it into
 the page configuration next to the two values above, and only with them, and while it is empty the site does not sync.
 
+### The user pool's region
+
+Deleting an account calls the user pool's own API, `https://cognito-idp.<region>.amazonaws.com/`, so the site needs the pool's
+region. It is not a value of its own: `readConfig` takes it from `loginBaseUrl`, the managed login address of a prefix domain,
+`https://<prefix>.auth.<region>.amazoncognito.com`, and the stack has no custom domain ([cognito.tf](../infra/cognito.tf)). So it
+cannot drift from `local.region` in `infra/locals.tf`. It must look like a region (`^[a-z]{2}-[a-z]+-[0-9]$`). An address that carries
+none (a custom domain such as `https://auth.example.com`) leaves `region` undefined, and then the Account section has no
+**Delete my account** button and is otherwise unchanged. If the pool ever gets a custom domain, add a `region` value to
+`[params.auth]` and read it in `readConfig` before deriving one.
+
 ### URLs
 
 The build puts the paths of the page's own language, under the site's base path, into every page
@@ -182,7 +192,7 @@ import { getAccessToken, getSession, isConfigured, onChange, signIn, signOut } f
 | `getSession()`       | `{ signedIn, email?, expiresAt? }` from storage: instant, no network, never throws.                                                |
 | `getAccessToken()`   | The access token, refreshed first when it is within two minutes of its end, `undefined` when signed out.                           |
 | `signIn(returnTo?)`  | Goes to managed login, and back to `returnTo` (a path of this site; the current page by default).                                  |
-| `signOut()`          | Signs out here, revokes the token and ends the managed login session.                                                              |
+| `signOut(options?)`  | Signs out here, revokes the token and ends the managed login session. `{ stay: true }` does not leave the page for `/logout`.      |
 | `onChange(listener)` | Calls `listener(session)` when the session changes here, in another tab or by a refused refresh. Returns a function that stops it. |
 
 A request that needs the account does this:
@@ -217,10 +227,22 @@ the email-code sign-in works only once the emails go through SES.
 The tests need none of this: `npm test --workspace site` runs the PKCE test vector of RFC 7636, the code exchange and the
 refresh against a fake token endpoint, and the way back.
 
+## Deleting the account
+
+The Account section can delete the account: the data through `DELETE /me`, and then the Cognito user with the user pool's
+`DeleteUser`, called from the browser with the visitor's own **access token** (the scope `aws.cognito.signin.user.admin` the site
+asks for allows it; no server credential is involved). `DeleteUser` is a `POST` to `https://cognito-idp.<region>.amazonaws.com/` with
+`X-Amz-Target: AWSCognitoIdentityProviderService.DeleteUser`, `Content-Type: application/x-amz-json-1.1` and the body
+`{"AccessToken": "…"}`. The order of the steps, the failures and the tests are in [privacy.md](privacy.md#delete-my-account), and what
+the site tells a visitor about what it keeps is the privacy page, also described there.
+
+It ends with `signOut({ stay: true })`: the session is cleared and the refresh token revoked as usual, and the other tabs sign out
+through the same storage event, but the browser is not sent to `/logout`, so the page can say that the account is deleted. The managed login session in the browser belongs to a user who no longer exists. Whether the pool then asks for a normal sign-in is one of
+the two things to try once against the real stack, with the CORS of the `DeleteUser` call.
+
 ## What is not here
 
-The gallery and deleting an account are later issues, and they import the module above, as sync across devices already does
-([sync.md](sync.md)). The callback
+The gallery is a later issue, and imports the module above, as sync across devices already does ([sync.md](sync.md)). The callback
 pages are Hugo content (`site/content/auth-callback.md` with the URL `auth/callback/`) and are in the service worker's
 install list like every other page; the worker never handles an address that carries `code`, `state` or `error`
 (`decide` in `offline.ts`) and never sees the pool's own requests, which are cross-origin.

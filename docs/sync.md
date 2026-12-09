@@ -259,23 +259,27 @@ The button does not use `disabled` (a disabled button that has the focus drops i
 
 ## For deleting an account ([#33](https://github.com/gjed/singing-practice/issues/33))
 
-`sync.ts` exports two functions for that lane:
+`sync.ts` exports two functions for the deletion, which `delete-account.ts` calls ([privacy.md](privacy.md#delete-my-account) has the
+whole flow, its failures and its tests; the privacy page tells the visitor what a deletion removes and leaves):
 
 - **`suspend()`** stops the runs, cancels what is scheduled, **waits for the run in flight to end**, and from then on refuses
   every request to the API until the page is reloaded (`syncNow()` and the rest answer with the state `suspended`). With Web
   Locks it also takes the lock of the runs and never releases it, so no other tab of the device sends anything either; the lock
-  goes when the page does. Call it, wait for it, then call `DELETE /me` ([api.md](api.md#delete-me)): nothing writes after the
-  delete.
-- **`forget()`** clears this device's record, so the device is new to sync the next time. The data stays. Call it with the
-  sign-out that follows a deletion.
+  goes when the page does. The deletion calls it first, waits for it, and only then calls `DELETE /me` ([api.md](api.md#delete-me)):
+  nothing writes after the delete.
+- **`forget()`** clears this device's record, so the device is new to sync the next time. The data stays. The deletion calls it with
+  the sign-out that ends it.
 
 ```ts
 import { forget, suspend } from "./sync";
 
 await suspend(); // no write to the API from this device from here on
-// DELETE /me until done, delete the Cognito user, signOut()
+// DELETE /me until done, DeleteUser for the Cognito user, a last DELETE /me as the check, signOut({ stay: true })
 forget();
 ```
+
+A page that is suspended stays so until it is reloaded, also when the deletion fails: the line of the Account section says
+that sync stays off on this page until then.
 
 ## Trying it against the real stack
 
