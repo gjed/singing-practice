@@ -2345,7 +2345,7 @@ other = "Your account and everything in it were deleted. You are signed out on t
 other = "The last check for anything left could not run. If you published an exercise just before, write to the maintainer: the privacy page says how."
 
 [deleteFailData]
-other = "Your data could not be deleted completely. Nothing was deleted from your sign-in account. Sync stays off on this page until you reload it."
+other = "Your data could not be deleted completely. Nothing was deleted from your sign-in account. Sync stays off in every tab of this browser until you reload this page."
 
 [deleteFailAccount]
 other = "Your data is deleted, but your sign-in account could not be: it still exists, and it holds none of your data."

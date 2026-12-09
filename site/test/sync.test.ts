@@ -1423,6 +1423,24 @@ describe("suspend and forget, for deleting the account", () => {
     expect(api.calls).toHaveLength(0);
   });
 
+  it("lets go of the lock when the record is forgotten, so another tab can sync, and this one stays suspended", async () => {
+    const api = new FakeApi();
+    const first = device(api);
+    const other = device(api, { browser: first });
+    write(first, KEYS.favourites, ["warm-up/siren"]);
+    await first.sync.suspend();
+    let finished = false;
+    void other.sync.syncNow().then(() => void (finished = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(finished).toBe(false);
+    first.sync.forget();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(finished).toBe(true);
+    const calls = api.calls.length;
+    expect((await first.sync.syncNow()).state).toBe("suspended");
+    expect(api.calls).toHaveLength(calls);
+  });
+
   it("works without Web Locks too", async () => {
     const api = new FakeApi();
     const a = device(api, { locks: false });

@@ -70,7 +70,8 @@ clock, as `createAuth` and `createSync` are) and `delete-view.ts` (the button, t
 for). The steps run in this order, and the order is the point:
 
 1. **`suspend()`** the sync ([sync.md](sync.md#for-deleting-an-account-33)): nothing of this site writes after it, in this tab or
-   in another (the lock of the runs is held until the page goes). It is asked once per page: a second request for the lock would wait
+   in another (the lock of the runs is held until the page goes or, after a deletion that went through, until `forget()` releases it
+   in step 5, so a tab that signs in again as a new account can sync). It is asked once per page: a second request for the lock would wait
    behind the first for ever, so **Try again** does not suspend again. A success forgets that the data was deleted, so a later run on
    this page, for an account signed in afterwards, starts at its data.
 1. **`DELETE /me`** with the access token, repeated until `done` is `true` ([api.md](api.md#delete-me): at most 200 rows a
@@ -86,7 +87,7 @@ for). The steps run in this order, and the order is the point:
    table by a moment, so an entry published just before can be missed by the first pass, and the access token still works for an hour
    after the user is gone. Best effort: if it cannot run, the line says so and the deletion still ends.
 1. **`signOut({ stay: true })` and `forget()`.** The session ends on the device and the other tabs sign out through the
-   session's own broadcast; the sync record goes. The page stays, since the managed login session belongs to a user who is gone
+   session's own broadcast; the sync record goes and the sync lock is released. The page stays, since the managed login session belongs to a user who is gone
    and the page has a sentence to show. Everything stored on the device stays, as after signing out.
 
 ### Where the region comes from
@@ -99,8 +100,8 @@ fix then is a `region` value in `[params.auth]` that `readConfig` reads before i
 
 ### When something fails
 
-- **Step 2 fails** (or step 1): the sign-in account is untouched, and the line says so, and that sync stays off on this page until it
-  is reloaded. The same button now reads **Try again** and runs from step 2, which is safe by the API's design.
+- **Step 2 fails** (or step 1): the sign-in account is untouched, and the line says so, and that sync stays off in every tab of this
+  browser until this page is reloaded (the lock is still held). The same button now reads **Try again** and runs from step 2, which is safe by the API's design.
 - **Step 3 fails after step 2**, the worst case: the data is gone and the sign-in account remains. The line says exactly that, never
   that data is still there. **Try again** goes straight to step 3 (a `DELETE /me` that finds nothing answers `done` at once).
 - **The user pool says the user is gone** (`UserNotFoundException`, or `NotAuthorizedException` for a token revoked after an earlier
