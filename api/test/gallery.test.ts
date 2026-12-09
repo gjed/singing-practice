@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_GALLERY_PAGE, MAX_GALLERY_TEXT, MAX_PUBLISHED_PER_USER } from "../src/limits.js";
+import { MAX_GALLERY_PAGE, MAX_GALLERY_TEXT, MAX_PUBLISHED_PER_USER, RATE_LIMITS } from "../src/limits.js";
 import { ALICE, BOB, NOW, VEX, setup, vexTitled } from "./harness.js";
 
 type Api = ReturnType<typeof setup>;
@@ -13,6 +13,14 @@ async function publish(api: Api, sub: string, text: string) {
   const response = await api.call("POST /gallery", { sub, body: { text } });
   expect([200, 201]).toContain(response.status);
   return response.body.entry as { id: string; title: string; publishedAt: string };
+}
+
+/** Publishes `count` entries, letting an hour pass whenever the account's hourly allowance is spent. */
+async function publishMany(api: Api, sub: string, count: number, first = 0) {
+  for (let i = first; i < first + count; i++) {
+    if (i > 0 && i % RATE_LIMITS.publish.count === 0) api.clock.now += RATE_LIMITS.publish.windowMs;
+    await publish(api, sub, vexTitled(`T${i}`));
+  }
 }
 
 describe("PUT /profile and GET /profile", () => {
@@ -152,7 +160,7 @@ describe("POST /gallery", () => {
   it("keeps at most MAX_PUBLISHED_PER_USER entries per user", async () => {
     const api = setup();
     await named(api, ALICE, "Alice");
-    for (let i = 0; i < MAX_PUBLISHED_PER_USER; i++) await publish(api, ALICE, vexTitled(`T${i}`));
+    await publishMany(api, ALICE, MAX_PUBLISHED_PER_USER);
     const response = await api.call("POST /gallery", { sub: ALICE, body: { text: vexTitled("One more") } });
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("limit_reached");
@@ -358,7 +366,7 @@ describe("DELETE /gallery/{id}", () => {
     row.status = "hidden";
     delete row.listPK;
     delete row.listSK;
-    for (let i = 1; i < MAX_PUBLISHED_PER_USER; i++) await publish(api, ALICE, vexTitled(`T${i}`));
+    await publishMany(api, ALICE, MAX_PUBLISHED_PER_USER - 1, 1);
     expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: first.id } })).status).toBe(204);
     const response = await api.call("POST /gallery", { sub: ALICE, body: { text: vexTitled("One more") } });
     expect(response.body.error.code).toBe("limit_reached");

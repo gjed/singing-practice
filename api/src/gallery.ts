@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { HttpError, badRequest, notFound } from "./http.js";
 import { MAX_GALLERY_PAGE, MAX_GALLERY_TEXT, MAX_PUBLISHED_PER_USER } from "./limits.js";
+import { spend } from "./rate.js";
 import { ConditionFailed, ENTRY_SK, GALLERY_LIST, PROFILE_SK, entryKey, userPk } from "./table.js";
 import type { Item, Table } from "./table.js";
 import { vexTitle } from "./validate.js";
@@ -56,6 +57,7 @@ export async function publishEntry(table: Table, sub: string, text: unknown, now
   if (own.items.length >= MAX_PUBLISHED_PER_USER)
     throw new HttpError(422, "limit_reached", `an account keeps at most ${MAX_PUBLISHED_PER_USER} exercises published`);
 
+  await spend(table, sub, "publish", now);
   const publishedAt = new Date(now).toISOString();
   const item: Item = {
     ...entryKey(id),

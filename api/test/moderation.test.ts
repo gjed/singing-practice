@@ -314,7 +314,7 @@ describe("delete-my-data after reports", () => {
     const api = setup();
     const entry = await alicesEntry(api);
     await report(api, BOB, entry.id);
-    expect((await api.call("DELETE /me", { sub: BOB })).body).toEqual({ deleted: 2, done: true });
+    expect((await api.call("DELETE /me", { sub: BOB })).body).toEqual({ deleted: 3, done: true });
   });
 
   it("does not let an account report the same entry twice by deleting its data in between", async () => {

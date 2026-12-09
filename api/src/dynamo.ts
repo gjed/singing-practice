@@ -169,6 +169,36 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
       }
     },
 
+    async take(key, limit, windowMs, now) {
+      const names = { "#c": "count", "#w": "windowStart" };
+      const cutoff = now - windowMs;
+      const update = async (expression: string, condition: string, values: Record<string, unknown>): Promise<boolean> => {
+        try {
+          await client.send(
+            new UpdateCommand({
+              TableName,
+              Key: key,
+              UpdateExpression: expression,
+              ConditionExpression: condition,
+              ExpressionAttributeNames: names,
+              ExpressionAttributeValues: values,
+            }),
+          );
+          return true;
+        } catch (error) {
+          if (isCode(error, "ConditionalCheckFailedException")) return false;
+          throw error;
+        }
+      };
+      // Room in the window that is running: count one more. Each is one conditional write, so calls together cannot pass the limit.
+      if (await update("SET #c = #c + :one", "#w > :cutoff AND #c < :limit", { ":one": 1, ":cutoff": cutoff, ":limit": limit })) return 0;
+      // No window, or one that is over: this call starts the next.
+      if (await update("SET #w = :now, #c = :one", "attribute_not_exists(#w) OR #w <= :cutoff", { ":now": now, ":one": 1, ":cutoff": cutoff })) return 0;
+      const row = await client.send(new GetCommand({ TableName, Key: key, ConsistentRead: true }));
+      const start = typeof row.Item?.windowStart === "number" ? row.Item.windowStart : now;
+      return Math.max(1000, start + windowMs - now);
+    },
+
     async setDisplayName(key, displayName) {
       try {
         await client.send(

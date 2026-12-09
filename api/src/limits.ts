@@ -37,6 +37,18 @@ export const REPORTS_TO_HIDE = 3;
 /** Why an entry is reported. A fixed list, so that the table never holds text from a reporter. */
 export const REPORT_REASONS: readonly string[] = ["offensive", "spam", "broken", "other"];
 
+/**
+ * What one account may do in a window, over what the gateway's throttle (a route as a whole) can stop. Publishing: 20 an
+ * hour. A person fills the 50 an account keeps in three hours, and a script that publishes and unpublishes in a loop,
+ * each time as a new entry that costs three index writes, is held to 480 a day. Reporting: 10 a day. A person reports a
+ * few entries; an account that reports more is hunting, and a hide takes three accounts, so three accounts hide at most
+ * 10 entries a day between them.
+ */
+export const RATE_LIMITS = {
+  publish: { count: 20, windowMs: 60 * 60 * 1000 },
+  report: { count: 10, windowMs: 24 * 60 * 60 * 1000 },
+} as const;
+
 export const DEFAULT_CHANGES_PAGE = 50;
 export const MAX_CHANGES_PAGE = 100;
 export const DEFAULT_GALLERY_PAGE = 20;
