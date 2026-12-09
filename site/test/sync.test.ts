@@ -1,13 +1,17 @@
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PENDING_KEY, SESSION_KEY } from "../assets/js/auth";
 import type { Locks } from "../assets/js/auth";
 import { CHANGED, announceChange } from "../assets/js/changed";
 import { addCheckin, loadCheckins } from "../assets/js/checkin";
 import type { CheckinRecord } from "../assets/js/checkin";
+import { toggleFavourite } from "../assets/js/favourites";
+import { saveChoice } from "../assets/js/plan-choice";
 import { RANGE_CHANGED } from "../assets/js/range";
+import { createRoutine, updateRoutines } from "../assets/js/routines";
+import type { Weekday } from "../assets/js/schedule";
 import { STORES, KEYS, loadMyExercises } from "../assets/js/storage";
-import { applyBackup, createBackup } from "../assets/js/storage";
+import { applyBackup, createBackup, saveMyExercise } from "../assets/js/storage";
 import {
   BATCH,
   ITEM_RESERVE,
@@ -1190,9 +1194,48 @@ describe("when a run happens", () => {
     expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
   });
 
-  it("has a hook that the writers call, and says nothing where there is no page", () => {
+  it("has a hook that says nothing where there is no page", () => {
     expect(() => announceChange()).not.toThrow();
     expect(CHANGED).toBe("singing-practice:changed");
+  });
+
+  describe("is told by every writer of a store that syncs", () => {
+    afterEach(() => void vi.unstubAllGlobals());
+    const page = () => {
+      const target = new EventTarget();
+      const heard: string[] = [];
+      target.addEventListener(CHANGED, () => void heard.push("changed"));
+      vi.stubGlobal("document", target);
+      return heard;
+    };
+
+    it("when a favourite, a routine, a saved exercise, the plan or a check-in is written, and when a backup is restored", async () => {
+      const heard = page();
+      const storage = memory();
+      const idb = new IDBFactory();
+      expect(toggleFavourite("warm-up/siren", storage).ok).toBe(true);
+      expect(heard).toHaveLength(1);
+      expect(updateRoutines((all) => createRoutine(all, "Morning", "r1"), storage).ok).toBe(true);
+      expect(heard).toHaveLength(2);
+      expect(saveMyExercise(SIREN, new Date(), storage).ok).toBe(true);
+      expect(heard).toHaveLength(3);
+      expect(saveChoice({ ...CHOICE, days: [1, 3, 5, 0] as Weekday[] }, storage)).toBe(true);
+      expect(heard).toHaveLength(4);
+      expect(await addCheckin(session("2026-03-01T10:00:00.000Z"), storage, idb)).toBe(true);
+      expect(heard).toHaveLength(5);
+      expect((await applyBackup({ favourites: [] }, storage, idb)).ok).toBe(true);
+      expect(heard).toHaveLength(6);
+    });
+
+    it("but not when the write was refused", async () => {
+      const heard = page();
+      const storage = memory();
+      expect(toggleFavourite("not an id", storage).ok).toBe(false);
+      expect(saveMyExercise("{not exercise", new Date(), storage).ok).toBe(false);
+      expect(saveChoice({ plan: "x", start: "nonsense", days: [] as Weekday[] }, storage)).toBe(false);
+      expect(await addCheckin({ at: "yesterday" } as unknown as CheckinRecord, storage, new IDBFactory())).toBe(false);
+      expect(heard).toEqual([]);
+    });
   });
 });
 

@@ -1,4 +1,5 @@
 import { parse, parseNote } from "@singing-practice/engine";
+import { announceChange } from "./changed";
 import { isCheckins, readCheckins } from "./checkin";
 import { OBJECT_STORES, getAll, replaceAll } from "./db";
 import type { Factory } from "./db";
@@ -172,6 +173,7 @@ export function saveMyExercise(text: string, now: Date = new Date(), storage?: K
   } catch {
     return { ok: false, error: "storage" };
   }
+  announceChange();
   return { ok: true, exercise };
 }
 
@@ -324,6 +326,7 @@ export async function applyBackup(data: Record<string, unknown>, storage?: Keepe
     }
     return { ok: false, error: "storage" };
   }
+  announceChange();
   return { ok: true, data };
 }
 

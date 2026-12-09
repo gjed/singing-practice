@@ -26,6 +26,7 @@ import {
   saveMyExercise,
 } from "../assets/js/storage";
 import type { Store } from "../assets/js/storage";
+import { RECORD_KEY } from "../assets/js/sync";
 import { MODE_KEY, PALETTE_KEY } from "../assets/js/theme";
 import type { CheckinRecord } from "../assets/js/checkin";
 
@@ -616,6 +617,49 @@ describe("the sign-in session", () => {
     const storage = memory({ [SESSION_KEY]: SESSION }, KEYS.mode);
     expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(false);
     expect(storage.map.get(SESSION_KEY)).toBe(SESSION);
+  });
+});
+
+describe("the sync record", () => {
+  const RECORD = JSON.stringify({ version: 1, sub: "account-secret", cursor: 7, items: { "favourites/range_major-arpeggio": [1, "digest"] }, refused: {} });
+  const kept = () => memory({ [RECORD_KEY]: RECORD });
+
+  it("is a device-only key: not one of the keys, and no store reads or writes it", () => {
+    expect(Object.values(KEYS)).not.toContain(RECORD_KEY);
+    expect(STORES.map((store) => store.key)).not.toContain(RECORD_KEY);
+    expect(RECORD_KEY).toMatch(/^singing-practice-device\./);
+    expect(RECORD_KEY).not.toMatch(/^singing-practice\.[A-Za-z]+$/);
+  });
+
+  it("is not in a backup, whatever else the device holds", async () => {
+    const { storage, idb } = await device();
+    storage.setItem(RECORD_KEY, RECORD);
+    const text = JSON.stringify(await createBackup(new Date(), storage, idb));
+    for (const secret of ["account-secret", RECORD_KEY, "digest"]) expect(text).not.toContain(secret);
+  });
+
+  it("is neither written nor cleared by a restore, which the sync then finds as changes of the stores", async () => {
+    const storage = kept();
+    storage.setItem(KEYS.favourites, JSON.stringify(["range/major-arpeggio"]));
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(true);
+    expect(storage.map.get(RECORD_KEY)).toBe(RECORD);
+    expect(storage.map.has(KEYS.favourites)).toBe(false);
+    const empty = kept();
+    expect((await applyBackup({}, empty)).ok).toBe(true);
+    expect(empty.map.get(RECORD_KEY)).toBe(RECORD);
+  });
+
+  it("is refused as a name in a backup file", () => {
+    for (const name of [RECORD_KEY, "sync", "syncRecord"]) {
+      const result = checkBackup(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: "2026-01-01T00:00:00Z", data: { [name]: RECORD } }));
+      expect(result, name).toMatchObject({ ok: false, error: "unknown-key" });
+    }
+  });
+
+  it("is not touched by a restore that fails to store a value", async () => {
+    const storage = memory({ [RECORD_KEY]: RECORD }, KEYS.mode);
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(false);
+    expect(storage.map.get(RECORD_KEY)).toBe(RECORD);
   });
 });
 
