@@ -41,6 +41,13 @@ describe("the sync line of the Account section", () => {
     expect(line).not.toContain("{");
   });
 
+  it("says in plain words that the account was deleted on another device and this one is signed out, in both languages", () => {
+    const deleted = status("signedOut", { code: "account_deleted" });
+    expect(statusLine(deleted, NOW, "en", en)).toMatch(/^This account was deleted on another device, so this device is now signed out\. What is stored on this device is kept\./);
+    expect(statusLine(deleted, NOW, "it", translator(strings("it")))).toMatch(/^Questo account è stato eliminato su un altro dispositivo/);
+    expect(statusLine(status("signedOut"), NOW, "en", en)).toBe("");
+  });
+
   it("says nothing when signed out, off or suspended", () => {
     for (const state of ["signedOut", "off", "suspended"] as const) expect(statusLine(status(state), NOW, "en", en)).toBe("");
   });

@@ -116,6 +116,8 @@ export class FakeApi {
   readonly profiles = new Map<string, string>();
   /** Every gallery entry, hidden ones too, by id. */
   readonly entries = new Map<string, GalleryRecord>();
+  /** The accounts whose deletion began, as the API's marker has it (api/src/account.ts): their writes are refused with `403 account_deleted`, their reads answered. */
+  readonly deleted = new Set<string>();
   /** Whether an entry published from now on is missing from `GET /gallery/mine` until `settle`. */
   mineLags = false;
   /** The most entries an account keeps published (hidden ones included), the most it publishes an hour and reports a day. */
@@ -165,6 +167,7 @@ export class FakeApi {
     const scripted = this.script.shift()?.(call);
     if (scripted === network) throw new TypeError("Failed to fetch");
     if (scripted) return scripted;
+    if (sub !== undefined && this.deleted.has(sub) && this.writes(method, url.pathname)) return fault(403, "account_deleted", "this account was deleted, so nothing more can be written to it");
     const galleryAnswer = this.galleryRoute(method, url, body, sub);
     if (galleryAnswer) return galleryAnswer;
     if (sub === undefined) return json(401, { message: "Unauthorized" });
@@ -175,6 +178,12 @@ export class FakeApi {
       throw error;
     }
   };
+
+  /** The routes that write, which the API refuses for a deleted account; `DELETE /gallery/{id}` and `DELETE /me` are not among them. */
+  private writes = (method: string, path: string): boolean =>
+    (method === "PUT" || method === "DELETE" ? /^\/items\/[^/]+\/[^/]+$/.test(path) : false) ||
+    (method === "POST" && (path === "/items/batch" || path === "/gallery" || /^\/gallery\/[^/]+\/report$/.test(path))) ||
+    (method === "PUT" && path === "/profile");
 
   /** Entries become visible to `GET /gallery/mine`: the index caught up. */
   settle = (): void => {

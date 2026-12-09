@@ -29,7 +29,7 @@ import {
   subOf,
 } from "../assets/js/sync";
 import type { Sync, SyncEnv } from "../assets/js/sync";
-import { FakeApi, conflict, network, throttled, tokenFor, unavailable } from "./fake-api";
+import { FakeApi, conflict, fault, network, throttled, tokenFor, unavailable } from "./fake-api";
 
 const BASE = "https://api.test";
 const T0 = Date.parse("2026-12-09T10:00:00.000Z");
@@ -93,6 +93,8 @@ interface Browser {
 interface Device extends Browser {
   sync: Sync;
   state: { sub: string; signedIn: boolean; online: boolean };
+  /** How many times the sync ended the session on this device. */
+  signOuts: { count: number };
   sleeps: number[];
   timers: Timer[];
   announced: string[];
@@ -119,11 +121,16 @@ function device(api: FakeApi, options: Options = {}): Device {
   const timers: Timer[] = [];
   const announced: string[] = [];
   const watchers: (() => void)[] = [];
+  const signOuts = { count: 0 };
   const sync = createSync({
     baseUrl: "baseUrl" in options ? options.baseUrl : BASE,
     isConfigured: () => options.configured ?? true,
     signedIn: () => state.signedIn,
     getAccessToken: async () => (state.signedIn ? tokenFor(state.sub) : undefined),
+    signOut: () => {
+      signOuts.count += 1;
+      state.signedIn = false;
+    },
     storage: browser.storage,
     idb: browser.idb,
     fetch:
@@ -147,7 +154,7 @@ function device(api: FakeApi, options: Options = {}): Device {
     watch: (notify) => void watchers.push(notify),
     announce: (keys) => void announced.push(...keys),
   });
-  return { ...browser, sync, state, sleeps, timers, announced, watchers };
+  return { ...browser, sync, state, signOuts, sleeps, timers, announced, watchers };
 }
 
 const write = (d: Pick<Browser, "storage">, key: string, value: unknown): void => d.storage.setItem(key, JSON.stringify(value));
@@ -305,6 +312,7 @@ describe("a sync that is off", () => {
       isConfigured: () => true,
       signedIn: () => true,
       getAccessToken: async () => undefined,
+      signOut: () => undefined,
       storage: d.storage,
       idb: d.idb,
       fetch: api.fetch,
@@ -1470,5 +1478,138 @@ describe("what is shown", () => {
     expect(device(api).sync.getStatus().state).toBe("syncing");
     expect(device(api, { signedIn: false }).sync.getStatus().state).toBe("signedOut");
     expect(device(api, { configured: false }).sync.getStatus().state).toBe("off");
+  });
+});
+
+describe("an account deleted on another device", () => {
+  async function aliceSynced() {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r1")]);
+    await a.sync.syncNow();
+    return { api, a };
+  }
+  const writes = (api: FakeApi) => api.calls.filter((call) => call.method !== "GET");
+
+  it("is the signed-out state: one refused write, no retry, the device signed out and its data kept", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    const before = writes(api).length;
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("signedOut");
+    expect(status.code).toBe("account_deleted");
+    expect(writes(api).slice(before)).toHaveLength(1);
+    expect(a.signOuts.count).toBe(1);
+    expect(a.state.signedIn).toBe(false);
+    expect(a.sleeps).toEqual([]);
+    expect(a.timers.filter((timer) => !timer.cancelled && timer.ms >= 60_000)).toEqual([]);
+    expect(favourites(a)).toEqual(["warm-up/siren"]);
+    expect(read(a, KEYS.routines)).toEqual([routine("r1")]);
+  });
+
+  it("sends one request for a whole batch and does not send its items one at a time", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    write(a, KEYS.routines, [routine("r2")]);
+    const before = api.calls.length;
+    await a.sync.syncNow();
+    const sent = api.calls.slice(before).filter((call) => call.method !== "GET");
+    expect(sent.map((call) => `${call.method} ${call.path}`)).toEqual(["POST /items/batch"]);
+  });
+
+  it("makes no request at all afterwards, whatever asks: a change, the button, the network, a timer", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    const calls = api.calls.length;
+    write(a, KEYS.favourites, ["range/major-arpeggio"]);
+    await touch(a);
+    await a.sync.syncNow();
+    for (const timer of a.timers.filter((one) => !one.cancelled)) timer.callback();
+    for (const watcher of a.watchers) watcher();
+    await a.sync.syncNow();
+    expect(api.calls).toHaveLength(calls);
+    expect(a.sync.getStatus()).toMatchObject({ state: "signedOut", code: "account_deleted" });
+    expect(a.signOuts.count).toBe(1);
+  });
+
+  it("tells the listener the reason, before the session ends", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    const seen: string[] = [];
+    a.sync.onStatus((status) => void seen.push(`${status.state}:${status.code ?? ""}`));
+    await a.sync.syncNow();
+    expect(seen).toEqual(["syncing:", "signedOut:account_deleted"]);
+  });
+
+  it("forgets the record, so a new account signing in on this device gets what it holds without being asked", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    expect(a.storage.map.has(RECORD_KEY)).toBe(false);
+    a.state.sub = "bob";
+    a.state.signedIn = true;
+    later();
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.code).toBeUndefined();
+    expect(kindsOf(api, "bob")).toContain("favourites");
+    expect(favourites(a)).toEqual(["warm-up/siren"]);
+  });
+
+  it("lets the same account sync again once the API stops refusing it, and sends all of it again: a deletion that did not finish", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    // The partial deletion left the account empty on the server; the marker has since expired.
+    api.accounts.delete("alice");
+    api.deleted.delete("alice");
+    a.state.signedIn = true;
+    later();
+    const status = await a.sync.syncNow();
+    expect(status).toMatchObject({ state: "synced" });
+    expect(status.code).toBeUndefined();
+    expect(kindsOf(api)).toEqual(["favourites", "routines"]);
+  });
+
+  it("does not call a later plain sign-out a deletion", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    api.deleted.delete("alice");
+    a.state.signedIn = true;
+    later();
+    await a.sync.syncNow();
+    a.state.signedIn = false;
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("signedOut");
+    expect(status.code).toBeUndefined();
+  });
+
+  it("still reads: a device with nothing to send is not signed out by what the API holds", async () => {
+    const { api, a } = await aliceSynced();
+    api.deleted.add("alice");
+    later();
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(a.signOuts.count).toBe(0);
+  });
+
+  it("answers only a 403 with the code account_deleted that way: any other refusal is an error as before", async () => {
+    const { api, a } = await aliceSynced();
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    api.script.push(() => fault(403, "forbidden"));
+    const status = await a.sync.syncNow();
+    expect(status).toMatchObject({ state: "error", code: "forbidden" });
+    expect(a.signOuts.count).toBe(0);
+    expect(a.state.signedIn).toBe(true);
   });
 });

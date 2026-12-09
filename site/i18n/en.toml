@@ -2237,6 +2237,9 @@ other = "Not synced: the service is busy. It will try again shortly."
 [syncError]
 other = "Not synced: something went wrong ({code}). It will try again later."
 
+[syncAccountDeleted]
+other = "This account was deleted on another device, so this device is now signed out. What is stored on this device is kept. If that deletion did not finish, you can sign in again in about an hour and a quarter."
+
 [syncChooseStatus]
 other = "Not synced: choose what to do with the data on this device."
 

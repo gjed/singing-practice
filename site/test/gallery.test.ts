@@ -44,7 +44,7 @@ function setup(options: { user?: string; baseUrl?: string | undefined; configure
   api.publishedLimit = 1000;
   let clock = Date.parse("2026-12-09T10:00:00.000Z");
   api.clock = () => (clock += 1000);
-  const state = { user: "user" in options ? options.user : "alice", online: true };
+  const state = { user: "user" in options ? options.user : "alice", online: true, signOuts: 0 };
   const sleeps: number[] = [];
   const device = memory();
   const env: GalleryEnv = {
@@ -52,6 +52,10 @@ function setup(options: { user?: string; baseUrl?: string | undefined; configure
     isConfigured: () => options.configured ?? true,
     signedIn: () => state.user !== undefined,
     getAccessToken: async () => (state.user === undefined ? undefined : tokenFor(state.user)),
+    signOut: () => {
+      state.signOuts += 1;
+      state.user = undefined;
+    },
     device,
     fetch: (input, init) => api.fetch(input, init),
     sleep: async (ms) => void sleeps.push(ms),
@@ -229,6 +233,56 @@ describe("signed out", () => {
     api.script = [() => json(401, { message: "Unauthorized" }), () => json(401, { message: "Unauthorized" })];
     expect(await client.mine()).toEqual({ kind: "signedOut" });
     expect(api.calls).toHaveLength(2);
+  });
+});
+
+describe("an account deleted on another device", () => {
+  const writes = (api: FakeApi) => api.calls.filter((call) => call.method !== "GET");
+
+  it("answers signed out to each write, signs the device out, and tries each only once", async () => {
+    for (const write of [
+      (client: ReturnType<typeof setup>["client"]) => client.publish(vex("A")),
+      (client: ReturnType<typeof setup>["client"]) => client.setName("Alice"),
+      (client: ReturnType<typeof setup>["client"]) => client.report("A".repeat(22), "spam"),
+    ]) {
+      const { api, client, state } = setup();
+      api.deleted.add("alice");
+      expect(await write(client)).toEqual({ kind: "signedOut" });
+      expect(writes(api)).toHaveLength(1);
+      expect(state.signOuts).toBe(1);
+      expect(client.signedIn()).toBe(false);
+    }
+  });
+
+  it("makes no further authenticated request from the page, even if the session were still there", async () => {
+    const { api, client, state } = setup();
+    api.deleted.add("alice");
+    expect(await client.publish(vex("A"))).toEqual({ kind: "signedOut" });
+    const calls = api.calls.length;
+    // The page's session is shown signed out; a stale token would not help either: the client remembers.
+    state.user = "alice";
+    expect(await client.publish(vex("A"))).toEqual({ kind: "signedOut" });
+    expect(await client.mine()).toEqual({ kind: "signedOut" });
+    expect(await client.unpublish("x")).toEqual({ kind: "signedOut" });
+    expect(api.calls).toHaveLength(calls);
+    expect(state.signOuts).toBe(1);
+  });
+
+  it("does not sign out for a read, the public list, or removing an entry: the API answers those", async () => {
+    const { api, client, publishAs, state } = setup();
+    const entry = await publishAs("alice", "Mine");
+    api.deleted.add("alice");
+    expect((await client.mine()).kind).toBe("ok");
+    expect((await client.page()).kind).toBe("ok");
+    expect(await client.unpublish(entry.id)).toEqual({ kind: "removed" });
+    expect(state.signOuts).toBe(0);
+  });
+
+  it("does not take another 403 for it", async () => {
+    const { api, client, state } = setup();
+    api.script.push(() => json(403, { error: { code: "forbidden", message: "no" } }));
+    expect(await client.publish(vex("A"))).toEqual({ kind: "failed", status: 403, code: "forbidden" });
+    expect(state.signOuts).toBe(0);
   });
 });
 
