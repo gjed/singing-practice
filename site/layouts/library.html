@@ -150,7 +150,10 @@
   <p class="empty" data-empty-favourites hidden>{{ i18n "noFavourites" }}</p>
   <ul class="tiles" data-mine-list data-editor="{{ "editor/" | relLangURL }}" hidden></ul>
   {{ if $gallery }}
-  <p class="hint" data-mine-gallery hidden>{{ i18n "galleryMineHint" }} <a href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a></p>
+  <div class="gallery-mine-note" data-mine-gallery hidden>
+    <p class="hint">{{ i18n "galleryMineHint" }} <a href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a></p>
+    <p class="gallery-status" role="status" data-publish-status></p>
+  </div>
   {{ end }}
   <p class="empty" data-empty-mine hidden>
     {{ i18n "noMine" }}
@@ -161,7 +164,33 @@
     <button type="button" class="filter-clear" data-clear>{{ i18n "clearFilters" }}</button>
   </p>
   </div>
+  {{ if $gallery }}
+  {{- /* Publishing to the community (assets/js/gallery-publish.ts): the one sentence of what becomes public, and the display-name step. Opened only when there is a question to ask. */}}
+  <dialog class="gallery-dialog" aria-labelledby="publish-title" data-publish-dialog>
+    <form class="gallery-form" novalidate data-publish-form>
+      <h2 id="publish-title" data-publish-title>{{ i18n "galleryPublishTitle" }}</h2>
+      <p data-publish-notice>{{ i18n "galleryPublishNotice" }}</p>
+      <div class="gallery-field" data-publish-name-group hidden>
+        <label for="publish-name">{{ i18n "galleryNameLabel" }}</label>
+        <p class="hint" id="publish-name-hint">{{ i18n "galleryNameHint" }}</p>
+        <input type="text" id="publish-name" autocomplete="nickname" spellcheck="false" aria-describedby="publish-name-hint publish-name-error" data-publish-name>
+        <p class="gallery-field-error" id="publish-name-error" role="status" data-publish-name-error></p>
+      </div>
+      <p class="gallery-status" role="status" data-publish-dialog-status></p>
+      <div class="gallery-buttons">
+        <button type="submit" class="gallery-button gallery-primary" data-publish-go>{{ i18n "galleryPublishConfirm" }}</button>
+        <button type="button" class="gallery-button" data-publish-cancel>{{ i18n "galleryCancel" }}</button>
+      </div>
+    </form>
+  </dialog>
+  {{ end }}
   {{ with resources.Get "js/library.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+  {{ if $gallery }}
+  {{- /* After library.ts, which makes the tiles this decorates; a script of its own so a build without the gallery does not carry it. */}}
+  {{ with resources.Get "js/gallery-library.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
   {{ end }}
 {{ end }}

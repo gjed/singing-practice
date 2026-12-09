@@ -12,9 +12,15 @@
   </section>
   {{ if $on }}
   <div class="gallery" data-gallery data-editor="{{ "editor/" | relLangURL }}">
+    {{- /* Everything that happens on the page is said here, in one live region that announces without taking the focus. */}}
+    <p class="gallery-status" role="status" data-gallery-status></p>
+    <section class="gallery-section" aria-labelledby="gallery-mine" data-gallery-mine hidden>
+      <h2 id="gallery-mine" tabindex="-1" data-gallery-mine-heading>{{ i18n "galleryMineHeading" }}</h2>
+      <p class="description" data-gallery-mine-empty hidden>{{ i18n "galleryMineEmpty" }}</p>
+      <ul class="tiles" data-gallery-mine-list></ul>
+    </section>
     <section class="gallery-section" aria-labelledby="gallery-newest">
       <h2 id="gallery-newest" tabindex="-1" data-gallery-heading>{{ i18n "galleryNewest" }}</h2>
-      <p class="gallery-status" role="status" data-gallery-status></p>
       <noscript><p class="empty">{{ i18n "galleryNeedsScript" }}</p></noscript>
       <p class="gallery-buttons"><button type="button" class="gallery-button" data-gallery-retry hidden>{{ i18n "galleryRetry" }}</button></p>
       <ul class="tiles" data-gallery-list></ul>

@@ -1,4 +1,5 @@
-import type { Failure } from "./gallery-client";
+import { PUBLISH_LIMIT, PUBLISH_MAX_BYTES } from "./gallery-client";
+import type { Detail, Failure, Published, Removed } from "./gallery-client";
 
 /*
  * The words of the gallery page for an answer of the API, with no DOM and no engine, so the Library page can say what a publish came to
@@ -33,4 +34,43 @@ export function failureText(failure: Failure, t: Translate): string {
     default:
       return t("galleryBusy");
   }
+}
+
+/** How many of the parser's errors are written out; the rest are counted. */
+export const DETAILS_SHOWN = 3;
+
+/** The errors of a text that could not be published, in the editor's wording: "Line 4, column 5: unexpected "@"", the first few and a count of the rest. */
+export function detailsText(details: readonly Detail[], t: Translate): string {
+  const shown = details.slice(0, DETAILS_SHOWN).map((detail) => `${t("errorPlace", { line: detail.line, column: detail.column })} ${detail.message}`);
+  const rest = details.length - shown.length;
+  return [...shown, ...(rest > 0 ? [t("galleryMoreErrors", { n: rest })] : [])].join(" ");
+}
+
+/** What to tell the visitor of the answer to a publish. The display-name step is the page's, so `profile_required` has no words here. */
+export function publishText(result: Published | Failure, t: Translate): string {
+  switch (result.kind) {
+    case "published":
+      return t("galleryPublishedDone");
+    case "already":
+      return t("galleryAlready");
+    case "invalid_vex":
+      return `${t("galleryInvalid")} ${detailsText(result.details, t)}`.trim();
+    case "limit_reached":
+      return t("galleryLimit", { n: PUBLISH_LIMIT });
+    case "too_large":
+      return t("galleryTooLarge", { kb: PUBLISH_MAX_BYTES / 1024 });
+    case "rate_limited":
+      return t("galleryRateLimitedPublish", { wait: waitText(result.retryAfter, t) });
+    case "profile_required":
+      return t("galleryNameTitle");
+    default:
+      return failureText(result, t);
+  }
+}
+
+/** What to tell the owner of the answer to an unpublish. A hidden entry stays: the API answers `204` and keeps it, and the owner is told so, without a cause. */
+export function unpublishText(result: Removed | Failure, hidden: boolean, t: Translate): string {
+  if (result.kind === "removed") return hidden ? t("galleryHiddenKept") : t("galleryUnpublished");
+  if (result.kind === "gone") return t("galleryUnpublishGone");
+  return failureText(result, t);
 }

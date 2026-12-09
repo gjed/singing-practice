@@ -15,7 +15,7 @@ import {
   readReported,
 } from "../assets/js/gallery-client";
 import type { Entry, GalleryEnv } from "../assets/js/gallery-client";
-import { failureText, waitText } from "../assets/js/gallery-text";
+import { DETAILS_SHOWN, detailsText, failureText, publishText, unpublishText, waitText } from "../assets/js/gallery-text";
 import { canOpen, dateText, entryTile } from "../assets/js/gallery-view";
 import type { Doc } from "../assets/js/gallery-view";
 import { translator } from "../assets/js/i18n";
@@ -494,9 +494,16 @@ class El {
   }
 }
 const doc = { createElement: (tag: string) => new El(tag) } as unknown as Doc;
-const tileOf = (entry: Entry, translate = en) => {
-  const tile = entryTile(doc, entry, translate, "en");
-  return { ...tile, item: tile.item as unknown as El, actions: tile.actions as unknown as El, open: tile.open as unknown as El | undefined, save: tile.save as unknown as El | undefined };
+const tileOf = (entry: Entry, options: { mine?: boolean } = {}) => {
+  const tile = entryTile(doc, entry, en, "en", options);
+  return {
+    ...tile,
+    item: tile.item as unknown as El,
+    actions: tile.actions as unknown as El,
+    open: tile.open as unknown as El | undefined,
+    save: tile.save as unknown as El | undefined,
+    unpublish: tile.unpublish as unknown as El | undefined,
+  };
 };
 const ENTRY: Entry = { id: "abc123", displayName: "Alice Rossi", title: "Scale up", text: vex("Scale up"), publishedAt: "2026-12-07T12:00:00.000Z" };
 
@@ -541,7 +548,7 @@ describe("an entry's tile", () => {
   });
 
   it("is built without innerHTML, outerHTML, insertAdjacentHTML or anything that evaluates, in the view and the page", () => {
-    for (const file of ["gallery-view.ts", "gallery-text.ts", "gallery.ts"]) {
+    for (const file of ["gallery-view.ts", "gallery-text.ts", "gallery.ts", "gallery-publish.ts"]) {
       const code = readFileSync(join(site, "assets/js", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
       expect(code, file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\b|new Function|createContextualFragment|DOMParser/);
     }
@@ -575,6 +582,61 @@ describe("an entry's tile", () => {
   });
 });
 
+describe("the caller's own tile", () => {
+  it("has Unpublish, and the public tile has not", () => {
+    expect(tileOf(ENTRY).unpublish).toBeUndefined();
+    const own = tileOf({ ...ENTRY, status: "visible" }, { mine: true });
+    expect(own.unpublish?.textContent).toBe("Unpublish");
+    expect(own.unpublish?.attributes.get("aria-label")).toBe("Unpublish: Scale up");
+    expect(own.item.textContent).not.toMatch(/Hidden/);
+  });
+
+  it("says of a hidden entry that it is hidden, not shown to others, that Unpublish will not remove it and who can restore it, and nothing of why", () => {
+    const own = tileOf({ ...ENTRY, status: "hidden" }, { mine: true });
+    const note = own.item.find((element) => element.className === "gallery-hidden")[0]?.textContent;
+    expect(note).toBe("Hidden: this entry is not shown to others. Unpublish will not remove it; only the maintainer can restore it.");
+    expect(note).not.toMatch(/report|\d|because|reason/i);
+    expect(own.unpublish).toBeDefined();
+  });
+
+  it("is not offered to open when its text does not parse, but can still be unpublished", () => {
+    const own = tileOf({ ...ENTRY, status: "visible", text: "{title: Broken}\n1 3 @ 3\n" }, { mine: true });
+    expect(own.open).toBeUndefined();
+    expect(own.save).toBeUndefined();
+    expect(own.unpublish).toBeDefined();
+  });
+});
+
+describe("the words for a publish and an unpublish", () => {
+  it("says each answer of a publish plainly, with the numbers of the API's limits", () => {
+    const entry = { ...ENTRY, status: "visible" as const };
+    expect(publishText({ kind: "published", entry }, en)).toBe("Published to the community.");
+    expect(publishText({ kind: "already", entry }, en)).toBe("Already published.");
+    expect(publishText({ kind: "limit_reached" }, en)).toBe("You already have 50 exercises published, which is the most an account keeps. Unpublish one to publish another.");
+    expect(publishText({ kind: "too_large" }, en)).toBe("This exercise is too long to publish: a published exercise holds up to 16 KB of text.");
+    expect(publishText({ kind: "rate_limited", retryAfter: 1800 }, en)).toBe("You have published a lot in the last hour. Try again in about 30 minutes.");
+    expect(publishText({ kind: "rate_limited", retryAfter: undefined }, en)).toBe("You have published a lot in the last hour. Try again in a moment.");
+    expect(publishText({ kind: "offline" }, en)).toBe("The gallery needs a connection. The rest of the site works offline.");
+    expect(publishText({ kind: "busy" }, en)).toBe("The gallery is busy. Try again in a moment.");
+  });
+
+  it("gives each parser error as line and column in the editor's words, the first few and a count of the rest", () => {
+    const details = Array.from({ length: 5 }, (_, n) => ({ line: n + 1, column: 9, message: `unexpected "@" ${n}` }));
+    expect(detailsText(details.slice(0, 1), en)).toBe('Line 1, column 9: unexpected "@" 0');
+    expect(DETAILS_SHOWN).toBe(3);
+    expect(detailsText(details, en)).toBe('Line 1, column 9: unexpected "@" 0 Line 2, column 9: unexpected "@" 1 Line 3, column 9: unexpected "@" 2 And 2 more.');
+    expect(publishText({ kind: "invalid_vex", details: details.slice(0, 1) }, en)).toBe('This exercise has errors, so it cannot be published. Line 1, column 9: unexpected "@" 0');
+    expect(publishText({ kind: "invalid_vex", details: [] }, en)).toBe("This exercise has errors, so it cannot be published.");
+  });
+
+  it("tells an unpublish: gone, and a hidden entry that is still there without saying why it is hidden", () => {
+    expect(unpublishText({ kind: "removed" }, false, en)).toBe("Unpublished.");
+    expect(unpublishText({ kind: "removed" }, true, en)).toBe("It is still hidden: unpublishing does not remove a hidden entry. Only the maintainer can restore it.");
+    expect(unpublishText({ kind: "gone" }, false, en)).toBe("It was already gone.");
+    expect(unpublishText({ kind: "busy" }, false, en)).toBe("The gallery is busy. Try again in a moment.");
+  });
+});
+
 describe("the words for an answer", () => {
   it("says each failure of a read in its own words", () => {
     expect(failureText({ kind: "offline" }, en)).toBe("The gallery needs a connection. The rest of the site works offline.");
@@ -594,6 +656,21 @@ describe("the words for an answer", () => {
     expect(waitText(3599, en)).toBe("about an hour");
     expect(waitText(3600, en)).toBe("about an hour");
     expect(waitText(5 * 3600 + 1, en)).toBe("about 6 hours");
+  });
+});
+
+describe("what the Library page loads", () => {
+  it("has no engine in the words and none in the Library page's own script, so the Library does not carry the parser", () => {
+    const imports = (file: string): string[] =>
+      [...readFileSync(join(site, "assets/js", file), "utf8").matchAll(/^import [^;]*from "([^"]+)";/gm)].map((match) => match[1] as string);
+    for (const file of ["gallery-text.ts", "gallery-publish.ts", "gallery-library.ts", "library.ts"]) {
+      expect(imports(file), file).not.toContain("@singing-practice/engine");
+      expect(imports(file), file).not.toContain("./gallery-view");
+      expect(imports(file), file).not.toContain("./storage");
+      expect(imports(file), file).not.toContain("./share");
+    }
+    // library.ts has nothing of the gallery in it: a build without it loads none.
+    expect(imports("library.ts").filter((name) => name.startsWith("./gallery"))).toEqual([]);
   });
 });
 

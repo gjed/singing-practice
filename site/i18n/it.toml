@@ -2378,6 +2378,102 @@ other = "circa un'ora"
 [galleryWaitHours]
 other = "circa {n} ore"
 
+[galleryMineHeading]
+other = "Pubblicati da me"
+
+[galleryMineEmpty]
+other = "Non hai ancora pubblicato niente. Pubblica un esercizio salvato da Creati da me, nella Libreria."
+
+[galleryPublish]
+other = "Pubblica nella community"
+
+[galleryPublishLabel]
+other = "Pubblica nella community: {title}"
+
+[galleryPublishTitle]
+other = "Pubblica nella community"
+
+[galleryPublishNotice]
+other = "Così il testo e il titolo dell'esercizio diventano pubblici, con il tuo nome visibile, per chiunque. Se tre altre persone lo segnalano, viene nascosto."
+
+[galleryPublishConfirm]
+other = "Pubblica"
+
+[galleryCancel]
+other = "Annulla"
+
+[galleryClose]
+other = "Chiudi"
+
+[galleryPublishing]
+other = "Pubblicazione in corso…"
+
+[galleryPublishedDone]
+other = "Pubblicato nella community."
+
+[galleryAlready]
+other = "Già pubblicato."
+
+[galleryMarkPublished]
+other = "Pubblicato"
+
+[galleryMarkHidden]
+other = "Nascosto: gli altri non lo vedono"
+
+[galleryNameTitle]
+other = "Scegli un nome visibile"
+
+[galleryNameLabel]
+other = "Nome visibile"
+
+[galleryNameHint]
+other = "Gli altri vedono questo nome accanto ai tuoi esercizi. Da 2 a 32 caratteri, che iniziano con una lettera o un numero: lettere, numeri, spazi, punti, trattini bassi, apostrofi e trattini. Niente @, quindi non si può usare un indirizzo email."
+
+[galleryNameSave]
+other = "Salva il nome e pubblica"
+
+[galleryNameSaving]
+other = "Salvataggio del nome…"
+
+[galleryNameRefused]
+other = "Questo nome non è consentito."
+
+[galleryInvalid]
+other = "Questo esercizio contiene errori, quindi non si può pubblicare."
+
+[galleryMoreErrors]
+other = "E altri {n}."
+
+[galleryLimit]
+other = "Hai già {n} esercizi pubblicati, il massimo che un account può tenere. Annulla la pubblicazione di uno per pubblicarne un altro."
+
+[galleryTooLarge]
+other = "Questo esercizio è troppo lungo per essere pubblicato: un esercizio pubblicato contiene fino a {kb} KB di testo."
+
+[galleryRateLimitedPublish]
+other = "Hai pubblicato molto nell'ultima ora. Riprova tra {wait}."
+
+[galleryUnpublish]
+other = "Annulla la pubblicazione"
+
+[galleryUnpublishLabel]
+other = "Annulla la pubblicazione: {title}"
+
+[galleryUnpublishing]
+other = "Annullamento della pubblicazione…"
+
+[galleryUnpublished]
+other = "Pubblicazione annullata."
+
+[galleryUnpublishGone]
+other = "Non c'era più."
+
+[galleryHiddenNote]
+other = "Nascosto: questo esercizio non è visibile agli altri. Annullare la pubblicazione non lo rimuove; solo chi gestisce il sito può ripristinarlo."
+
+[galleryHiddenKept]
+other = "È ancora nascosto: annullare la pubblicazione non rimuove un esercizio nascosto. Solo chi gestisce il sito può ripristinarlo."
+
 # Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
 
 [deleteOpen]
