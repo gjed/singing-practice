@@ -564,6 +564,97 @@ describe("two devices of one account", () => {
   });
 });
 
+describe("a device's first sync and the values that are the whole of a store", () => {
+  const OLD = { start: "C3", end: "C4" };
+  const OLD_PLAN = { plan: "other-plan", start: "2026-01-05", days: [2, 4] };
+  const accountWith = (api: FakeApi, sub = "alice") => {
+    api.seed(sub, "range", "_", later(), RANGE);
+    api.seed(sub, "plan", "_", later(), CHOICE);
+    api.seed(sub, "favourites", "range_major-arpeggio", later(), "range/major-arpeggio");
+  };
+  const phone = (api: FakeApi, options: Options = {}) => {
+    const d = device(api, options);
+    write(d, KEYS.range, OLD);
+    write(d, KEYS.plan, OLD_PLAN);
+    write(d, KEYS.favourites, ["warm-up/siren"]);
+    return d;
+  };
+
+  it("takes the account's range and plan over the ones the device has, and leaves the account's as it was", async () => {
+    const api = new FakeApi();
+    accountWith(api);
+    const before = [api.item("alice", "range", "_"), api.item("alice", "plan", "_")];
+    const b = phone(api);
+    later();
+    expect((await b.sync.syncNow()).state).toBe("synced");
+    expect(read(b, KEYS.range)).toEqual(RANGE);
+    expect(read(b, KEYS.plan)).toEqual(CHOICE);
+    expect([api.item("alice", "range", "_"), api.item("alice", "plan", "_")]).toEqual(before);
+    expect(api.calls.some((call) => call.keys.some((key) => key === "range/_" || key === "plan/_"))).toBe(false);
+    // The lists still merge: each has the other's favourite, and the phone's went up.
+    expect([...(favourites(b) as string[])].sort()).toEqual(["range/major-arpeggio", "warm-up/siren"]);
+    expect(api.item("alice", "favourites", "warm-up_siren")?.value).toBe("warm-up/siren");
+    // The laptop, which had them, does not get the phone's.
+    const laptop = device(api);
+    await laptop.sync.syncNow();
+    expect(read(laptop, KEYS.range)).toEqual(RANGE);
+    expect(read(laptop, KEYS.plan)).toEqual(CHOICE);
+  });
+
+  it("sends its own when the account holds none, or only a deleted one", async () => {
+    const api = new FakeApi();
+    api.seed("alice", "favourites", "range_major-arpeggio", later(), "range/major-arpeggio");
+    api.seed("alice", "range", "_", later());
+    const b = phone(api);
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.range)).toEqual(OLD);
+    expect(api.item("alice", "range", "_")).toMatchObject({ deleted: false, value: OLD });
+    expect(api.item("alice", "plan", "_")?.value).toEqual(OLD_PLAN);
+  });
+
+  it("is only for a first sync: later, a range set here is sent like any change", async () => {
+    const api = new FakeApi();
+    accountWith(api);
+    const b = device(api);
+    await b.sync.syncNow();
+    later();
+    write(b, KEYS.range, OLD);
+    await b.sync.syncNow();
+    expect(api.item("alice", "range", "_")?.value).toEqual(OLD);
+  });
+
+  it("keeps the device's values when the account cannot be read, and decides at the next run", async () => {
+    const api = new FakeApi();
+    accountWith(api);
+    const b = phone(api);
+    for (let index = 0; index < 10; index++) api.script.push(() => network);
+    expect((await b.sync.syncNow()).state).toBe("offline");
+    expect(read(b, KEYS.range)).toEqual(OLD);
+    expect(api.calls.filter((call) => call.method !== "GET")).toEqual([]);
+    api.script.length = 0;
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.range)).toEqual(RANGE);
+    expect(api.item("alice", "range", "_")?.value).toEqual(RANGE);
+  });
+
+  it("is also the meaning of adding a device's data to a different account", async () => {
+    const api = new FakeApi();
+    const a = phone(api);
+    await a.sync.syncNow();
+    accountWith(api, "bob");
+    a.state.sub = "bob";
+    await a.sync.syncNow();
+    later();
+    expect((await a.sync.resolveAccount("merge")).state).toBe("synced");
+    expect(read(a, KEYS.range)).toEqual(RANGE);
+    expect(api.item("bob", "range", "_")?.value).toEqual(RANGE);
+    expect(favourites(a)).toEqual(["warm-up/siren", "range/major-arpeggio"]);
+    expect(api.item("bob", "favourites", "warm-up_siren")).toBeDefined();
+  });
+});
+
 describe("last change wins", () => {
   it("takes the later of two edits of one routine, on both devices", async () => {
     const api = new FakeApi();
@@ -615,6 +706,10 @@ describe("last change wins", () => {
   it("adopts what the account holds when it answers that a change was not applied", async () => {
     const api = new FakeApi();
     const a = device(api);
+    // Not the device's first sync, so the range is sent like any change.
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    later();
     write(a, KEYS.range, RANGE);
     // The same millisecond on another device that got there first: the API keeps its change and ours is not applied.
     api.seed("alice", "range", "_", clock.t, { start: "C3", end: "C4" });

@@ -228,6 +228,8 @@ interface SyncRecord {
   ask?: true;
   /** The visitor chose to replace this device's data with the account's: done on the next run. */
   replace?: true;
+  /** A first run of this record has finished: before it, a single value (range, plan) this device has yields to the one the account holds. */
+  synced?: true;
 }
 
 const freshRecord = (sub: string): SyncRecord => ({ version: 1, sub, cursor: 0, items: {}, refused: {} });
@@ -251,6 +253,9 @@ function isRecord(value: unknown): value is SyncRecord {
 }
 
 const keyOf = (kind: string, id: string): string => `${kind}/${id}`;
+
+/** The items that are the whole of a store. */
+const SINGLE_KEYS: readonly string[] = ["range", "plan"].map((kind) => keyOf(kind, SINGLE_ID));
 const splitKey = (key: string): [string, string] => {
   const at = key.indexOf("/");
   return [key.slice(0, at), key.slice(at + 1)];
@@ -728,10 +733,13 @@ export function createSync(env: SyncEnv) {
   };
 
   /** Writes pulled changes into the stores, each by last change wins, through the store's own check. Never throws. */
-  async function applyChanges(record: SyncRecord, changes: readonly Change[], adopt: Set<string>): Promise<Applied> {
+  async function applyChanges(record: SyncRecord, changes: readonly Change[], adopt: Set<string>, yielding: ReadonlySet<string>): Promise<Applied> {
     const out: Applied = { applied: 0, skipped: 0, deferred: false, touched: new Set() };
     for (const adapter of ADAPTERS) {
-      const mine = changes.filter((change) => change.kind === adapter.kind && wins(record, change, adopt));
+      // A value this device has and the account has too: the account's is taken whatever the times, and an account that deleted it holds none.
+      const mine = changes.filter(
+        (change) => change.kind === adapter.kind && (yielding.has(keyOf(change.kind, change.id)) ? !change.deleted : wins(record, change, adopt)),
+      );
       if (mine.length === 0) continue;
       const read = readStore(adapter.store);
       if (!read.ok) {
@@ -743,7 +751,7 @@ export function createSync(env: SyncEnv) {
       const done: [Change, string][] = [];
       for (const change of mine) {
         const entry = record.items[keyOf(change.kind, change.id)];
-        if (changedMeanwhile(adapter, current, change.id, entry)) continue;
+        if (!yielding.has(keyOf(change.kind, change.id)) && changedMeanwhile(adapter, current, change.id, entry)) continue;
         if (change.deleted) {
           if (current !== undefined) {
             const next = adapter.remove(current, change.id);
@@ -826,14 +834,14 @@ export function createSync(env: SyncEnv) {
     return { items: (answer["items"] as unknown[]).filter(isChange), cursor: answer["cursor"], more: answer["more"] };
   }
 
-  async function pull(record: SyncRecord, from: number, adopt: Set<string>, tally: Applied): Promise<void> {
+  async function pull(record: SyncRecord, from: number, adopt: Set<string>, tally: Applied, yielding: ReadonlySet<string> = new Set()): Promise<void> {
     let since = from;
     let blocked = false;
     let empty = 0;
     for (let first = true; ; first = false) {
       if (!first) await env.sleep(PAGE_PACE_MS);
       const got = await page(since);
-      const result = await applyChanges(record, got.items, adopt);
+      const result = await applyChanges(record, got.items, adopt, yielding);
       tally.applied += result.applied;
       tally.skipped += result.skipped;
       result.touched.forEach((key) => tally.touched.add(key));
@@ -908,6 +916,7 @@ export function createSync(env: SyncEnv) {
       throw new StorageFailure("replace");
     }
     record.items = items;
+    record.synced = true;
     record.refused = {};
     record.cursor = cursor;
     delete record.full;
@@ -968,9 +977,30 @@ export function createSync(env: SyncEnv) {
       } else {
         detect(record, snap);
         if (!saveRecord(record)) throw new StorageFailure("record");
+        // A first sync of a device: the range and the plan are single values, so what the device has must not overwrite what the account
+        // already holds (an old range on a phone that signs in after the laptop). They wait while the account is read; whatever it holds
+        // none of is sent with the rest.
+        const waiting = new Map<string, Entry>();
+        if (!record.synced) {
+          for (const key of SINGLE_KEYS) {
+            const entry = record.items[key];
+            if (entry?.[2] === 2) {
+              waiting.set(key, entry);
+              delete record.items[key];
+            }
+          }
+        }
+        if (waiting.size > 0) {
+          try {
+            await pull(record, record.cursor, adopt, tally, new Set(waiting.keys()));
+          } finally {
+            for (const [key, entry] of waiting) record.items[key] ??= entry;
+          }
+        }
         const pullFrom = { at: record.cursor };
         await push(record, snap, adopt, pullFrom);
         await pull(record, Math.max(0, pullFrom.at), adopt, tally);
+        record.synced = true;
       }
       saveRecord(record);
       if (tally.touched.size > 0) env.announce([...tally.touched]);
