@@ -11,7 +11,7 @@
 # the only part of this API with no free allowance that lasts. Lambda (1 million requests and 400,000 GB-seconds a
 # month) and DynamoDB (provisioned, dynamodb.tf) are free at this size; logs are a few MB a month under the 5 GB free.
 # So the throttle is the cost ceiling. HTTP API throttles each route on its own, so the most the API can bill is the sum
-# of the routes' rates: with the defaults (2 a second on the 8 plain routes, 1 on the 4 heavy ones) about 20 requests a
+# of the routes' rates: with the defaults (2 a second on the 8 plain routes, 1 on the 5 heavy ones) about 21 requests a
 # second, which sustained for a month would be well over 5 USD. It would take that flood to get there, and the budget
 # alerts at 80 percent of the limit (cost.tf) long before the month ends: lower api_throttle_rate then, or remove the
 # stage. A WAF would cap it harder and costs more than the API itself.
@@ -26,6 +26,7 @@ locals {
     "GET /profile"              = { public = false, heavy = false }
     "PUT /profile"              = { public = false, heavy = true }
     "POST /gallery"             = { public = false, heavy = true }
+    "POST /gallery/{id}/report" = { public = false, heavy = true }
     "GET /gallery/mine"         = { public = false, heavy = false }
     "DELETE /gallery/{id}"      = { public = false, heavy = false }
     "DELETE /me"                = { public = false, heavy = true }

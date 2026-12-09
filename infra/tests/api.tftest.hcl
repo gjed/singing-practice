@@ -41,8 +41,8 @@ run "every_route_but_the_public_gallery_reads_needs_the_token" {
   command = plan
 
   assert {
-    condition     = length(aws_apigatewayv2_route.main) == 12
-    error_message = "the API must have 12 routes"
+    condition     = length(aws_apigatewayv2_route.main) == 13
+    error_message = "the API must have 13 routes"
   }
 
   assert {
@@ -237,7 +237,7 @@ run "stage_is_throttled_by_default_and_per_route" {
   assert {
     condition = alltrue([
       for s in aws_apigatewayv2_stage.default.route_settings :
-      s.throttling_rate_limit == 1 && s.throttling_burst_limit == 2 if contains(["POST /items/batch", "PUT /profile", "POST /gallery", "DELETE /me"], s.route_key)
+      s.throttling_rate_limit == 1 && s.throttling_burst_limit == 2 if contains(["POST /items/batch", "PUT /profile", "POST /gallery", "POST /gallery/{id}/report", "DELETE /me"], s.route_key)
     ])
     error_message = "the heavy routes must be held to 1 a second with a burst of 2"
   }
@@ -413,6 +413,38 @@ run "indexes_are_the_ones_the_handlers_query" {
   assert {
     condition     = toset([for a in aws_dynamodb_table.main.attribute : a.name]) == toset(["pk", "sk", "cursor", "listPK", "listSK", "ownerSub", "publishedAt"])
     error_message = "the attributes must be exactly the key attributes of the table and its indexes"
+  }
+}
+
+# Reporting writes a row for the reporter and moves the count of the entry (and, on the third report, hides it) in one
+# transaction: PutItem and UpdateItem, which the role has, and DeleteItem when a report is taken back. It needs no index,
+# no attribute and no capacity of its own, so the table is the one the other tests assert.
+run "report_route_is_signed_in_heavy_and_needs_no_table_change" {
+  command = plan
+
+  assert {
+    condition     = aws_apigatewayv2_route.main["POST /gallery/{id}/report"].authorization_type == "JWT" && aws_apigatewayv2_route.main["POST /gallery/{id}/report"].authorizer_id == aws_apigatewayv2_authorizer.cognito.id
+    error_message = "reporting must need a token: the reporter is the account, and a report must not come from nobody"
+  }
+
+  assert {
+    condition = one([
+      for s in aws_apigatewayv2_stage.default.route_settings : s.throttling_rate_limit == 1 && s.throttling_burst_limit == 2 if s.route_key == "POST /gallery/{id}/report"
+    ])
+    error_message = "reporting must be held to 1 a second with a burst of 2: it writes the entry and both of its indexes"
+  }
+
+  assert {
+    condition = alltrue([
+      for action in ["dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"] :
+      contains(flatten([for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s.Action if s.Sid == "TableItems"]), action)
+    ])
+    error_message = "the role must allow the item writes of a report transaction on the table"
+  }
+
+  assert {
+    condition     = length(aws_dynamodb_table.main.ttl) == 0
+    error_message = "moderation needs no time to live: the rate-limit rows are overwritten, not left to expire (the indexes and the capacity are asserted below)"
   }
 }
 

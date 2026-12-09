@@ -118,6 +118,64 @@ describe("the DynamoDB table", () => {
     await expect(table.commit({ pk: "USER#a", from: 1, to: 2, addItems: 0 }, [])).rejects.toMatchObject({ name: "TransactionCanceledException" });
   });
 
+  const report = { pk: "USER#b", sk: "REPORT#e", entryId: "e", entryAt: "2026-12-07T12:00:00.000Z", reason: "spam", reportedAt: "2026-12-08T12:00:00.000Z" };
+  const transact = (command: { input: Record<string, unknown> } | undefined) =>
+    command?.input.TransactItems as { Put?: Record<string, unknown>; Update?: Record<string, unknown>; Delete?: Record<string, unknown> }[];
+
+  it("reports in one transaction: the reporter's row once, and the count of the entry from where it was read", async () => {
+    const { table, sent } = stub({}, {}, {});
+    await table.reportEntry(report, 0, false);
+    await table.reportEntry(report, 1, false);
+    await table.reportEntry(report, 2, true);
+    const [first, second, third] = sent.map(transact);
+    expect(first?.[0]?.Put).toMatchObject({ Item: report, ConditionExpression: "attribute_not_exists(pk) OR entryAt <> :at" });
+    expect(first?.[1]?.Update).toMatchObject({
+      Key: { pk: "GAL#e", sk: "ENTRY" },
+      UpdateExpression: "SET #r = :to",
+      ConditionExpression: "#s = :visible AND (attribute_not_exists(#r) OR #r = :seen)",
+      ExpressionAttributeValues: { ":to": 1, ":seen": 0, ":visible": "visible" },
+    });
+    expect(second?.[1]?.Update).toMatchObject({ ConditionExpression: "#s = :visible AND #r = :seen", ExpressionAttributeValues: { ":to": 2, ":seen": 1 } });
+    // The hide is in the same write as the count, and takes the entry out of the sparse index.
+    expect(third?.[1]?.Update).toMatchObject({ UpdateExpression: "SET #r = :to, #s = :hidden REMOVE listPK, listSK", ExpressionAttributeValues: { ":hidden": "hidden", ":to": 3 } });
+    expect(second?.[1]?.Update).not.toHaveProperty("ExpressionAttributeValues.:hidden");
+  });
+
+  it("turns a report that lost to another write into ConditionFailed, and a busy table into the error for 503", async () => {
+    const { table } = stub(
+      named("TransactionCanceledException", { CancellationReasons: [{ Code: "None" }, { Code: "ConditionalCheckFailed" }] }),
+      named("TransactionCanceledException", { CancellationReasons: [{ Code: "ThrottlingError" }, { Code: "None" }] }),
+    );
+    await expect(table.reportEntry(report, 0, false)).rejects.toBeInstanceOf(ConditionFailed);
+    await expect(table.reportEntry(report, 0, false)).rejects.toMatchObject({ name: "ProvisionedThroughputExceededException" });
+  });
+
+  it("takes a report back with the row and the count in one transaction, only for the entry the report was made on", async () => {
+    const { table, sent } = stub({});
+    await table.withdrawReport(report);
+    const [items] = sent.map(transact);
+    expect(items?.[0]?.Delete).toMatchObject({ Key: { pk: "USER#b", sk: "REPORT#e" } });
+    expect(items?.[1]?.Update).toMatchObject({
+      Key: { pk: "GAL#e", sk: "ENTRY" },
+      UpdateExpression: "SET #r = #r - :one",
+      ConditionExpression: "publishedAt = :at AND #r > :zero AND (attribute_not_exists(restoredAt) OR restoredAt < :reportedAt)",
+      ExpressionAttributeValues: { ":at": report.entryAt, ":reportedAt": report.reportedAt },
+    });
+  });
+
+  it("deletes the row alone when the entry's count does not hold the report", async () => {
+    const { table, sent } = stub(named("TransactionCanceledException", { CancellationReasons: [{ Code: "None" }, { Code: "ConditionalCheckFailed" }] }), {});
+    await table.withdrawReport(report);
+    expect(sent.map((command) => command.name)).toEqual(["TransactWriteCommand", "DeleteCommand"]);
+    expect(sent[1]?.input).toMatchObject({ Key: { pk: "USER#b", sk: "REPORT#e" } });
+  });
+
+  it("does not take a report back, or delete its row, while two transactions meet: the caller tries again", async () => {
+    const { table, sent } = stub(named("TransactionCanceledException", { CancellationReasons: [{ Code: "TransactionConflict" }, { Code: "None" }] }));
+    await expect(table.withdrawReport(report)).rejects.toBeInstanceOf(ConditionFailed);
+    expect(sent).toHaveLength(1);
+  });
+
   it("deletes in batches of 25 and asks again for what DynamoDB leaves unprocessed", async () => {
     const keys = Array.from({ length: 30 }, (_, i) => ({ pk: "p", sk: `s${i}` }));
     const leftover = { DeleteRequest: { Key: keys[0] } };

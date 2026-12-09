@@ -7,6 +7,11 @@
  *   sk `META`                 the user's change counter: `seq` (last cursor handed out) and `items` (how many items)
  *   sk `PROFILE`              the public display name
  *   sk `ITEM#<kind>#<id>`     a synced item: `value` (JSON text), `updatedAt`, `deleted`, and its `cursor`
+ *   sk `REPORT#<entry id>`    a report the user made on someone's entry: `reason`, `reportedAt`, `entryAt`
+ *
+ * A report is the reporter's own row, not a row of the entry: no route reads it, and delete-my-data finds it with the
+ * rest of the partition (and takes the report back off the entry's count, `withdrawReport`). What the entry holds of its
+ * reports is a number, `reports`, that names nobody; `restoredAt` is when an admin last restored it.
  *
  * A gallery entry is its own partition, `GAL#<id>` with sk `ENTRY`, because anyone reads it by id. It is found by
  * owner and by time through two global secondary indexes, so delete-my-data must sweep those as well as the partition:
@@ -55,7 +60,10 @@ export const PROFILE_SK = "PROFILE";
 export const ENTRY_SK = "ENTRY";
 export const GALLERY_LIST = "GALLERY";
 
+export const REPORT_PREFIX = "REPORT#";
+
 export const userPk = (sub: string): string => `USER#${sub}`;
+export const reportKey = (sub: string, entryId: string): Key => ({ pk: userPk(sub), sk: `${REPORT_PREFIX}${entryId}` });
 export const itemKey = (sub: string, kind: string, id: string): Key => ({ pk: userPk(sub), sk: `ITEM#${kind}#${id}` });
 export const entryKey = (id: string): Key => ({ pk: `GAL#${id}`, sk: ENTRY_SK });
 
@@ -81,6 +89,18 @@ export interface Table {
   deleteMany(keys: readonly Key[]): Promise<void>;
   /** Sets `displayName` of an entry that still exists. */
   setDisplayName(key: Key, displayName: string): Promise<void>;
+  /**
+   * One transaction: puts `report` (a `REPORT#` row with `entryId` and `entryAt`, the entry's `publishedAt`) and moves the
+   * `reports` count of that entry from `seen` to `seen + 1`; with `hide`, it also sets the entry `hidden` and takes its
+   * `listPK` and `listSK` away, in the same write. Throws ConditionFailed, and writes nothing, when the reporter already
+   * reported this entry, or the entry is gone or not visible, or its count is no longer `seen`.
+   */
+  reportEntry(report: Item, seen: number, hide: boolean): Promise<void>;
+  /**
+   * Deletes the `REPORT#` row `report` (as `reportEntry` wrote it) and takes it off the count of its entry when the entry
+   * is still the one it was made on and the count includes it, in one transaction. Otherwise the row is deleted alone.
+   */
+  withdrawReport(report: Item): Promise<void>;
   /**
    * Writes `puts` and moves the user's counter in one transaction, or writes nothing and throws ConditionFailed when
    * the counter is no longer `from`. A cursor is therefore handed out in the order the writes happen, which is what

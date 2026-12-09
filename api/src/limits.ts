@@ -26,6 +26,17 @@ export const MAX_ITEMS_PER_USER = 5000;
 /** The most exercises one user keeps published. */
 export const MAX_PUBLISHED_PER_USER = 50;
 
+/**
+ * The reports from distinct accounts that hide a gallery entry. One account cannot hide an entry, nor can two, so a hide
+ * takes three sign-ups (each needs a verified email address) and a mistake or a grudge of one or two accounts does
+ * not remove anyone's work; and three people agreeing is a real signal in a small gallery, where waiting for more would
+ * leave an offensive entry up. An admin restores a wrong hide (`vex admin restore`).
+ */
+export const REPORTS_TO_HIDE = 3;
+
+/** Why an entry is reported. A fixed list, so that the table never holds text from a reporter. */
+export const REPORT_REASONS: readonly string[] = ["offensive", "spam", "broken", "other"];
+
 export const DEFAULT_CHANGES_PAGE = 50;
 export const MAX_CHANGES_PAGE = 100;
 export const DEFAULT_GALLERY_PAGE = 20;

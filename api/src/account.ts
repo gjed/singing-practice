@@ -1,6 +1,6 @@
 import { MAX_DELETE_PER_CALL } from "./limits.js";
 import { renameEntries } from "./gallery.js";
-import { PROFILE_SK, userPk } from "./table.js";
+import { PROFILE_SK, REPORT_PREFIX, userPk } from "./table.js";
 import type { Item, Key, Table } from "./table.js";
 import { displayNameOf } from "./validate.js";
 
@@ -18,8 +18,11 @@ export async function writeProfile(table: Table, sub: string, rawName: unknown, 
 }
 
 /**
- * Deletes what the caller owns: every item, the profile, the counter, and every gallery entry. The entries are not in
- * the caller's partition, so they are found through the `owner` index; the rest is the partition. Each round deletes
+ * Deletes what the caller owns: every item, the profile, the counter, every gallery entry, and every report the caller
+ * made. The entries are not in the caller's partition, so they are found through the `owner` index; the rest is the
+ * partition, where the reports are too. A report is taken off the count of its entry first (`withdrawReport`), so that
+ * deleting the data leaves no trace in the count either, and cannot be used to report the same entry twice. The reports
+ * on the caller's own entries went with the entries: they are only a count on them. Each round deletes
  * what is there and looks again, and a round that finds nothing ends it with `done: true`. At most MAX_DELETE_PER_CALL rows
  * go per call, so a call that is cut off, or fails halfway, is simply made again: what is already gone is not looked for,
  * and nothing it did needs undoing. The `owner` index is read eventually consistent, so an entry published in the last
@@ -40,10 +43,16 @@ export async function deleteAccountData(table: Table, sub: string, limit: number
       startKey = published.lastKey;
     } while (entries.length === 0 && startKey);
     const owned = await table.queryUser(pk, "", { limit: 25, consistent: true });
-    const keys: Key[] = [...entries.filter((entry) => entry.ownerSub === sub), ...owned.items].map((item) => ({ pk: item.pk as string, sk: item.sk as string }));
-    if (keys.length === 0) return { deleted, done: true };
-    await table.deleteMany(keys);
-    deleted += keys.length;
+    const isReport = (item: Item): boolean => (item.sk as string).startsWith(REPORT_PREFIX);
+    const reports = owned.items.filter(isReport);
+    const keys: Key[] = [...entries.filter((entry) => entry.ownerSub === sub), ...owned.items.filter((item) => !isReport(item))].map((item) => ({
+      pk: item.pk as string,
+      sk: item.sk as string,
+    }));
+    if (keys.length === 0 && reports.length === 0) return { deleted, done: true };
+    for (const report of reports) await table.withdrawReport(report);
+    if (keys.length > 0) await table.deleteMany(keys);
+    deleted += keys.length + reports.length;
   }
   return { deleted, done: false };
 }

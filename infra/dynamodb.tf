@@ -1,7 +1,8 @@
 # The one table of the API: what each user syncs, their public name, and the gallery. The key layout and the access
 # patterns are in api/src/table.ts:
 #
-#   the user's partition   USER#<sub>   META, PROFILE, ITEM#<kind>#<id>   everything a user owns, one consistent query
+#   the user's partition   USER#<sub>   META, PROFILE, ITEM#<kind>#<id>,  everything a user owns, one consistent query
+#                                        REPORT#<entry id>
 #   by-cursor (local)      pk + cursor                                    GET /items: a user's changes since a cursor
 #   a gallery entry        GAL#<id>     ENTRY                             GET /gallery/{id}: read one by id
 #   gallery (global)       listPK + listSK                                GET /gallery: newest first, visible entries only
@@ -23,8 +24,12 @@
 #
 # The split below favours the table: the sync of a signed-in user (consistent reads of the change feed, one transaction
 # a write) is nearly all of the traffic. The gallery index serves the public list, which is read heavy; the owner index
-# serves the owner's list and delete-my-data, and both indexes are written only when an entry is published, renamed or
-# hidden. Each index write costs as much as the entry (up to 16 KiB of text), and idle units bank for 5 minutes.
+# serves the owner's list and delete-my-data, and both indexes are written only when an entry is published, renamed,
+# reported (its count of reports is on the entry) or hidden. Each index write costs as much as the entry (up to 16 KiB of
+# text), and idle units bank for 5 minutes. The report route is one of the heavy ones, 1 a second, for that reason.
+#
+# Moderation needs nothing more of the table. A report is a row in the reporter's own partition (REPORT#<entry id>, so
+# delete-my-data finds it with the rest).
 locals {
   dynamodb_capacity = {
     table   = { read = 13, write = 17 }

@@ -1,4 +1,4 @@
-import { ConditionFailed, META_SK } from "../src/table.js";
+import { ConditionFailed, META_SK, entryKey } from "../src/table.js";
 import type { Bump, Item, Key, Page, QueryOptions, Table } from "../src/table.js";
 
 const idOf = (key: Key): string => `${key.pk}\u0000${key.sk}`;
@@ -16,6 +16,8 @@ export class FakeTable implements Table {
   readonly rows = new Map<string, Item>();
   /** Runs inside `commit`, before its check: a test moves the counter here as another device would. */
   beforeCommit?: () => void;
+  /** Runs inside `reportEntry`, before its checks: a test lets another report in first here. */
+  beforeReport?: () => void;
   /** Runs inside `delete`, before its checks: a test hides an entry here as a report would, between the read and the delete. */
   beforeDelete?: () => void;
   commits = 0;
@@ -102,6 +104,30 @@ export class FakeTable implements Table {
   async setDisplayName(key: Key, displayName: string): Promise<void> {
     const row = this.rows.get(idOf(key));
     if (row) row.displayName = displayName;
+  }
+
+  async reportEntry(report: Item, seen: number, hide: boolean): Promise<void> {
+    this.beforeReport?.();
+    const existing = this.rows.get(idOf(report as unknown as Key));
+    if (existing && existing.entryAt === report.entryAt) throw new ConditionFailed();
+    const entry = this.rows.get(idOf(entryKey(report.entryId as string)));
+    if (!entry || entry.status !== "visible" || ((entry.reports as number | undefined) ?? 0) !== seen) throw new ConditionFailed();
+    this.rows.set(idOf(report as unknown as Key), clone(report));
+    entry.reports = seen + 1;
+    if (hide) {
+      entry.status = "hidden";
+      delete entry.listPK;
+      delete entry.listSK;
+    }
+  }
+
+  async withdrawReport(report: Item): Promise<void> {
+    const row = this.rows.get(idOf(report as unknown as Key));
+    const entry = this.rows.get(idOf(entryKey(report.entryId as string)));
+    if (row && entry && entry.publishedAt === report.entryAt && ((entry.reports as number | undefined) ?? 0) > 0) {
+      if (entry.restoredAt === undefined || (entry.restoredAt as string) < (report.reportedAt as string)) entry.reports = (entry.reports as number) - 1;
+    }
+    this.rows.delete(idOf(report as unknown as Key));
   }
 
   async commit(bump: Bump, puts: readonly Item[]): Promise<void> {
