@@ -352,6 +352,9 @@ jobs:
   deploy-site:
     name: Deploy site to GitHub Pages
     needs: site-build
+    # Without it the implicit success() skips this job whenever any job upstream of site-build was skipped, such as the
+    # apply on a push that changes no infrastructure, even though site-build itself succeeded.
+    if: ${{ !cancelled() && needs.site-build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
