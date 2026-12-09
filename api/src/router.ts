@@ -4,6 +4,7 @@ import { HttpError, callerOf, errorReply, intParam, jsonBody, noContent, notFoun
 import type { ApiEvent, ApiResult } from "./http.js";
 import { applyChanges, batchOf, changeFor, listChanges } from "./items.js";
 import { DEFAULT_CHANGES_PAGE, DEFAULT_GALLERY_PAGE, FUTURE_SKEW_MS, MAX_CHANGES_PAGE, MAX_GALLERY_PAGE } from "./limits.js";
+import { reasonOf, reportEntry } from "./moderation.js";
 import { ConditionFailed } from "./table.js";
 import type { Table } from "./table.js";
 import { idOf, kindOf, updatedAtOf } from "./validate.js";
@@ -68,6 +69,13 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
 
   "GET /gallery/mine": async (event, { table }) => reply(200, { entries: await ownEntries(table, callerOf(event)) }),
+
+  "POST /gallery/{id}/report": async (event, { table, now }) => {
+    const sub = callerOf(event);
+    const id = entryIdOf(event.pathParameters?.id);
+    await reportEntry(table, sub, id, reasonOf(jsonBody(event).reason), now());
+    return noContent();
+  },
 
   "DELETE /gallery/{id}": async (event, { table }) => {
     const sub = callerOf(event);
