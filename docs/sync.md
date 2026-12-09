@@ -169,6 +169,7 @@ again later (above). The wait is 1 s, doubling to 30 s, or what `Retry-After` sa
 | `409 conflict`                   | Tried again, as the API says.                                                |
 | A network failure, a timeout     | Tried again. When it never stops, the status is "offline".                   |
 | `401`                            | The token is asked for again, once. Still refused: the status is an error.   |
+| `403 account_deleted`            | **Not** tried again: the account was deleted. This device signs out, below.  |
 | `400`, `413`, `422` (any `code`) | **Not** tried again. The item is kept on the device and counted by its code. |
 
 ### Last change wins
@@ -248,7 +249,9 @@ under the address and the sign-out button, one status line (a live region: a cha
 does not move), the count of what stays on this device only and why, and a **Sync now** button:
 
 - "Syncing…", "Synced just now" (then "Last synced" with the time), "Not synced: offline", "Not synced: the service is
-  busy", "Not synced: something went wrong (`code`)", or "Not synced: choose what to do with the data on this device";
+  busy", "Not synced: something went wrong (`code`)", or "Not synced: choose what to do with the data on this device"; and,
+  when the account was deleted on another device, a sentence that says so (below), shown where the sign-in button is since
+  the session has ended;
 - "Kept on this device only: 2 too large for the account, 1 refused by the account, 4 over the account's limit", and the
   number of changes from the account that could not be used;
 - one sentence saying what never leaves the device: the language, appearance, note names, the microphone check and
@@ -256,6 +259,33 @@ does not move), the count of what stays on this device only and why, and a **Syn
 
 The button does not use `disabled` (a disabled button that has the focus drops it to the page): while a run is going it is
 `aria-disabled`. The strings are in `site/i18n/en.toml` and `it.toml`, under `sync…`.
+
+## When the account was deleted on another device
+
+Deleting an account ([api.md](api.md#the-deleted-account-marker)) leaves the access token of every other device valid for up to an
+hour, so the API marks the account and refuses its writes for that time with `403`, code `account_deleted`. `sync.ts` takes that
+as the end of the account on this device, and not as an error to retry:
+
+- The run ends. There is no retry, no backoff and no timer, and nothing else is sent from the page: a batch is not split into single
+  items, and a later change, the **Sync now** button or the network coming back finds the session gone and makes no request.
+- The status is `signedOut` with the code `account_deleted`, set **before** the session ends, so a page that watches the session sees why.
+  It is not an `error`. Account section says: "This account was deleted on another device, so this device is now signed out. What is
+  stored on this device is kept. If that deletion did not finish, you can sign in again in about an hour and a quarter." (in Italian too).
+- The device signs out through the auth module, as `delete-account.ts` does after a deletion (`signOut({ stay: true })`): the managed
+  login session is not left, the other tabs sign out through the session's broadcast. Everything stored on the device stays, as after any sign-out.
+- The sync record is dropped, as `forget()` does on the device that deleted the account. A visitor who signs up again, or signs
+  in as another account, starts as a new device: the device's data goes into that account without the question of
+  [A different account on the same device](#a-different-account-on-the-same-device), as it does on the device that did the deletion.
+- A read is not refused, so a device with nothing to send keeps showing "Synced" until its next write; what it reads is nothing.
+
+**A deletion that did not finish.** The API writes the marker on the deletion's first call, before the Cognito user is deleted. When the
+deletion then fails (the user pool refuses, the network goes, the page closes), the account still exists, empty, and the marker holds
+for up to an hour and a quarter after the last call. Every other device signs out at its next write, and the sentence says so. That
+is the right outcome: the account's data is already gone from the server, so nothing a device could write would be safe from the
+next pass of the deletion, and a signed-in device that carried on would meet the same refusal anyway. What the visitor does:
+press **Delete my account** again on the device that began it (the deletion is safe to repeat, and finishes), or, to keep the account,
+sign in again once the marker has expired. The record was dropped, so the device then sends everything it holds, as a new device,
+and the account has it all back. Signing in earlier works, and signs out again at the first write, with the same sentence.
 
 ## For deleting an account ([#33](https://github.com/gjed/singing-practice/issues/33))
 
@@ -301,5 +331,6 @@ last page, last change wins with an equal time losing, tombstones, batches of 25
 and the 429, 503 (with `Retry-After`) and 409 answers, and a network that fails. They cover the first sign-in in batches,
 the second device receiving everything, two devices that each added something before meeting, deletes, conflicts, what is
 skipped, the account limit, the retry rules, signed out and not configured making no call, a different account, the record
-not being in the backup, two tabs not interleaving, `suspend()` and `forget()`, and the item ids. `account.test.ts` covers
-the line the Account section shows.
+not being in the backup, two tabs not interleaving, `suspend()` and `forget()`, an account deleted on another device (one refused
+write, no retry, signed out, data kept, no further request, the record dropped), and the item ids. `account.test.ts` covers
+the line the Account section shows. The fake API refuses the writes of an account in its `deleted` set as the real one does.

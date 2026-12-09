@@ -45,6 +45,7 @@ An error is one shape, with a machine-readable `code`:
 | ------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 400    | `bad_request`      | A malformed body, parameter, kind, id, time or cursor, or a display name that is not allowed.                                          |
 | 401    | `unauthorized`     | No token (the gateway answers `{"message":"Unauthorized"}` before the handler is reached).                                             |
+| 403    | `account_deleted`  | The account's deletion has begun, and this write is one of the routes listed under [Delete my data](#delete-my-data).                  |
 | 404    | `not_found`        | No such entry, or it is not yours, or it is hidden and you are not its owner. A report of an entry that is yours, hidden or not there. |
 | 409    | `conflict`         | Another write of the same account kept getting in first (5 tries). Try again.                                                          |
 | 413    | `too_large`        | The body, a value or a `.vex` text is over its limit.                                                                                  |
@@ -374,14 +375,51 @@ The gallery entries are not stored with the account's other data, and are found 
 the table by a moment: an entry published in the instant before the call can be missed by it, and a call made after finds
 it. The site calls until `done`, deletes the Cognito user, and treats a call that follows as the check.
 
-The token stays valid until it expires (an hour), and the gateway cannot know the Cognito user is gone: a client that wrote
-after the delete would store data again for an account that no longer exists. The site stops writing before it calls this.
+### The deleted-account marker
+
+The user pool's access token stays valid until it expires (an hour), and the gateway's JWT authorizer cannot know the Cognito
+user is gone. A device that is still signed in could write after the deletion, and the rows would sit under a `sub` nobody can
+sign in as, so nobody could delete them. So the first thing `DELETE /me` does, before it deletes anything, is write a marker
+row in the account's partition (sort key `DELETED`): `deletedAt` (milliseconds) and `expiresAt` (epoch **seconds**, the table's
+time-to-live attribute). Every call of `DELETE /me` writes it again, so a deletion of many calls stays marked. It lasts the
+token's lifetime plus 15 minutes after the last call (`DELETED_MARKER_MS` in `api/src/limits.ts`), and the table's time to live
+then removes it: DynamoDB does that some hours later and sometimes a day or two later, so the API compares `expiresAt` with the
+time itself and does not take the row's presence for a marker once it has expired. The marker holds only the account's id and
+those two times. It is not a synced item: it has no cursor, so `GET /items` never lists it, and `DELETE /me` leaves it and
+does not count it, so a second call that finds nothing else still answers `{ "deleted": 0, "done": true }`.
+
+While the marker has not expired, the routes that **write** answer `403` with the code `account_deleted`, before they look at
+the request, and store nothing:
+
+- `PUT /items/{kind}/{id}`, `DELETE /items/{kind}/{id}` (it writes a tombstone) and `POST /items/batch`
+- `PUT /profile`
+- `POST /gallery` and `POST /gallery/{id}/report`
+
+```json
+{ "error": { "code": "account_deleted", "message": "this account was deleted, so nothing more can be written to it" } }
+```
+
+Not refused: the reads (`GET /items`, `GET /profile`, `GET /gallery/mine`, which answer what is left, which is nothing),
+`DELETE /gallery/{id}` (it only removes) and `DELETE /me` itself. A client takes the `403` as the end of the account: no retry.
+The site signs the device out, see [docs/sync.md](sync.md#when-the-account-was-deleted-on-another-device). `router.ts` says for
+each route whether it refuses, and `api/test/routes.test.ts` lists the rule of every route, so a new route has to decide.
+
+The check is one more strongly consistent read of the marker (1 read unit, 4 KB or less) in each write call. An eventually
+consistent read costs half but can miss a marker written an instant before, which is the write this stops, so it is not used.
+
+One race remains, and it is small. The check and the write are two calls, and the table's transaction cannot also check the
+marker's absence without a permission the API's role does not have (`dynamodb:ConditionCheckItem`: both the role in
+`infra/lambda.tf` and the permissions boundary in homelab-aws would need it).
+A write that passed the check a few milliseconds before the marker landed can still be stored after the deletion's last pass.
+It is bounded by the requests in flight at the instant of the deletion. The site narrows it: after it deletes the Cognito user it
+calls `DELETE /me` once more as a check, which finds and deletes such a row, so only a request still in flight after that
+check can leave one. The way to close it is that condition in the transaction.
 
 ## Where the data is kept
 
 One DynamoDB table, key `pk` + `sk`. Everything an account owns shares the partition `USER#<sub>`: its counter (`META`), its
-profile (`PROFILE`), its items (`ITEM#<kind>#<id>`), the reports it made (`REPORT#<entry id>`) and its rate-limit counts
-(`RATE#publish`, `RATE#report`), so one query finds all of it. A gallery entry is its own partition, `GAL#<id>`, so that anyone can
+profile (`PROFILE`), its items (`ITEM#<kind>#<id>`), the reports it made (`REPORT#<entry id>`), its rate-limit counts
+(`RATE#publish`, `RATE#report`) and, for about an hour after a deletion, its deleted-account marker (`DELETED`), so one query finds all of it. A gallery entry is its own partition, `GAL#<id>`, so that anyone can
 read it by id. The table's indexes serve the access patterns, which are the reason for the layout:
 
 | Access pattern                      | How                                                                                  |
