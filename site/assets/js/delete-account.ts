@@ -4,7 +4,8 @@
  *
  * The steps run in this order, and the order is the point:
  *
- * 1. `suspend()` the sync: nothing of this site writes to the API after it, in this tab or another.
+ * 1. `suspend()` the sync: nothing of this site writes to the API after it, in this tab or another. Once per page: the sync holds its
+ *    lock for good, and a second request for it would wait behind the first for ever, so a run that follows a failed one does not ask again.
  * 2. `DELETE /me` until it answers `done` (docs/api.md): every item, the profile, the reports and every published entry of the account.
  * 3. Only then, delete the Cognito user, with the user pool's own `DeleteUser` call and the visitor's access token. Doing it before step 2
  *    is over would leave data that nobody can reach or delete, so it is never done.
@@ -123,6 +124,8 @@ export function createDeleteAccount(env: DeleteEnv) {
   /** Step 2 ended with `done`: a run that starts now begins at step 3. */
   let dataGone = false;
   let running = false;
+  /** The page's one suspension, kept so that a later run does not ask for the sync's lock again. */
+  let suspension: Promise<void> | undefined;
 
   const tell = (step: Step): void => env.progress?.({ step, deleted });
 
@@ -251,8 +254,9 @@ export function createDeleteAccount(env: DeleteEnv) {
         try {
           tell("suspending");
           try {
-            await env.suspend();
+            await (suspension ??= env.suspend());
           } catch {
+            suspension = undefined;
             throw new Stop("unavailable", "suspend");
           }
           if (!dataGone) {
@@ -277,7 +281,11 @@ export function createDeleteAccount(env: DeleteEnv) {
         tell("signingOut");
         env.signOut();
         env.forget();
-        return { ok: true, deleted, checked };
+        // This account is gone: a run after another sign-in, in another tab, is a new account's, and starts at its data.
+        const total = deleted;
+        dataGone = false;
+        deleted = 0;
+        return { ok: true, deleted: total, checked };
       } finally {
         running = false;
       }

@@ -70,7 +70,9 @@ clock, as `createAuth` and `createSync` are) and `delete-view.ts` (the button, t
 for). The steps run in this order, and the order is the point:
 
 1. **`suspend()`** the sync ([sync.md](sync.md#for-deleting-an-account-33)): nothing of this site writes after it, in this tab or
-   in another (the lock of the runs is held until the page goes). If it was suspended already, it carries on.
+   in another (the lock of the runs is held until the page goes). It is asked once per page: a second request for the lock would wait
+   behind the first for ever, so **Try again** does not suspend again. A success forgets that the data was deleted, so a later run on
+   this page, for an account signed in afterwards, starts at its data.
 1. **`DELETE /me`** with the access token, repeated until `done` is `true` ([api.md](api.md#delete-me): at most 200 rows a
    call), with a pause of a second between calls (the route is held to one a second). A `429`, a `503` (with its `Retry-After`, up to
    a minute), a `409` and a network failure wait and go on, five in a row at most (a success starts the count again) and 120 requests
