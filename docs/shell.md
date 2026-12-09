@@ -516,8 +516,10 @@ without a track" again.
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the pitch check, the
-saved range, back up and restore, and export and import of recordings. All of it stays on the device. When the build has the
-sign-in values it also has an Account section ([auth.md](auth.md)); the sign-in session is not a setting and is not in the backup. The small things are in
+saved range, back up and restore, and export and import of recordings. All of it stays on the device unless the visitor
+signs in: when the build has the sign-in values it also has an Account section ([auth.md](auth.md)), which with the API's
+address also syncs the favourites, routines, saved exercises, plan, range and check-ins across devices and shows its state
+([sync.md](sync.md)). The sign-in session and the sync record are not settings and are not in the backup. The small things are in
 `localStorage`, where the pages read them synchronously at start:
 
 | Setting      | `localStorage` key                                                |

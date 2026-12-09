@@ -38,8 +38,9 @@ While either value is empty the site has **no sign-in at all**: the build writes
 settings page has no Account section and loads no sign-in script, and `isConfigured()` is `false`. The only trace is
 the two callback pages, which nothing links to.
 
-`[params.api] baseUrl` is reserved for the API ([#30](https://github.com/gjed/singing-practice/issues/30)). Nothing reads
-it yet.
+`[params.api] baseUrl` is the address of the API ([#30](https://github.com/gjed/singing-practice/issues/30), `api_url` of
+`tofu -chdir=infra output`, with no trailing slash). Sync across devices reads it ([sync.md](sync.md)): the build writes it into
+the page configuration next to the two values above, and only with them, and while it is empty the site does not sync.
 
 ### URLs
 
@@ -218,7 +219,8 @@ refresh against a fake token endpoint, and the way back.
 
 ## What is not here
 
-The API calls, sync, the gallery and deleting an account are later issues, and they import the module above. The callback
+The gallery and deleting an account are later issues, and they import the module above, as sync across devices already does
+([sync.md](sync.md)). The callback
 pages are Hugo content (`site/content/auth-callback.md` with the URL `auth/callback/`) and are in the service worker's
 install list like every other page; the worker never handles an address that carries `code`, `state` or `error`
 (`decide` in `offline.ts`) and never sees the pool's own requests, which are cross-origin.
