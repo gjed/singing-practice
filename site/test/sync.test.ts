@@ -1,0 +1,1296 @@
+import { IDBFactory } from "fake-indexeddb";
+import { describe, expect, it } from "vitest";
+import { PENDING_KEY, SESSION_KEY } from "../assets/js/auth";
+import type { Locks } from "../assets/js/auth";
+import { CHANGED, announceChange } from "../assets/js/changed";
+import { addCheckin, loadCheckins } from "../assets/js/checkin";
+import type { CheckinRecord } from "../assets/js/checkin";
+import { RANGE_CHANGED } from "../assets/js/range";
+import { STORES, KEYS, loadMyExercises } from "../assets/js/storage";
+import { applyBackup, createBackup } from "../assets/js/storage";
+import {
+  BATCH,
+  ITEM_RESERVE,
+  RANGE_EVENT,
+  RECORD_KEY,
+  SYNC_LOCK,
+  WATCHED_KEYS,
+  canonical,
+  checkinId,
+  createSync,
+  decodeItemId,
+  digest,
+  encodeItemId,
+  readApiBase,
+  subOf,
+} from "../assets/js/sync";
+import type { Sync, SyncEnv } from "../assets/js/sync";
+import { FakeApi, conflict, network, throttled, tokenFor, unavailable } from "./fake-api";
+
+const BASE = "https://api.test";
+const T0 = Date.parse("2026-12-09T10:00:00.000Z");
+
+const SIREN = "{title: Siren}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 3 5 3 | 1:2 r:2\n";
+const FIFTHS = "{title: Fifths}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 5 1 | 5:2 r:2\n";
+
+const RANGE = { start: "A2", end: "E4" };
+const CHOICE = { plan: "range-builder", start: "2026-03-02", days: [1, 3, 5, 0] };
+
+const exercise = (id: string, text = SIREN, title = "Siren") => ({ id, text, title, savedAt: "2026-03-01T10:00:00.000Z" });
+const routine = (id: string, title = "Morning") => ({ id, title, items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] });
+const session = (at: string, played = "warm-up/siren"): CheckinRecord => ({
+  at,
+  played,
+  rating: "comfortable",
+  items: [{ id: "warm-up/siren", tempo: 100, start: "C3", end: "C4", direction: "up", lowest: "C3", highest: "G4" }],
+});
+
+function memory(entries: Record<string, string> = {}) {
+  const map = new Map(Object.entries(entries));
+  const gets: string[] = [];
+  return {
+    map,
+    gets,
+    getItem: (key: string) => (gets.push(key), map.get(key) ?? null),
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+  };
+}
+
+/** A Web Locks stand-in: one holder per name at a time, the others queue in order. */
+function fakeLocks(): Locks {
+  const queues = new Map<string, Promise<unknown>>();
+  return {
+    request<T>(name: string, callback: () => Promise<T>): Promise<T> {
+      const turn = (queues.get(name) ?? Promise.resolve()).then(callback);
+      queues.set(
+        name,
+        turn.catch(() => undefined),
+      );
+      return turn;
+    },
+  };
+}
+
+const clock = { t: T0 };
+
+interface Timer {
+  callback: () => void;
+  ms: number;
+  cancelled: boolean;
+}
+
+interface Browser {
+  storage: ReturnType<typeof memory>;
+  idb: IDBFactory;
+  locks: Locks | undefined;
+}
+
+interface Device extends Browser {
+  sync: Sync;
+  state: { sub: string; signedIn: boolean; online: boolean };
+  sleeps: number[];
+  timers: Timer[];
+  announced: string[];
+  watchers: (() => void)[];
+}
+
+interface Options {
+  sub?: string;
+  baseUrl?: string | undefined;
+  configured?: boolean;
+  signedIn?: boolean;
+  browser?: Browser;
+  locks?: boolean;
+  tag?: string;
+  order?: string[];
+  fetch?: SyncEnv["fetch"];
+}
+
+/** A device: a browser with its storage and IndexedDB, and one tab of the site in it that syncs through `api`. */
+function device(api: FakeApi, options: Options = {}): Device {
+  const browser: Browser = options.browser ?? { storage: memory(), idb: new IDBFactory(), locks: options.locks === false ? undefined : fakeLocks() };
+  const state = { sub: options.sub ?? "alice", signedIn: options.signedIn ?? true, online: true };
+  const sleeps: number[] = [];
+  const timers: Timer[] = [];
+  const announced: string[] = [];
+  const watchers: (() => void)[] = [];
+  const sync = createSync({
+    baseUrl: "baseUrl" in options ? options.baseUrl : BASE,
+    isConfigured: () => options.configured ?? true,
+    signedIn: () => state.signedIn,
+    getAccessToken: async () => (state.signedIn ? tokenFor(state.sub) : undefined),
+    storage: browser.storage,
+    idb: browser.idb,
+    fetch:
+      options.fetch ??
+      ((input, init) => {
+        options.order?.push(options.tag ?? "");
+        return api.fetch(input, init);
+      }),
+    now: () => clock.t,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+      clock.t += ms;
+    },
+    timer: (callback, ms) => {
+      const timer = { callback, ms, cancelled: false };
+      timers.push(timer);
+      return () => void (timer.cancelled = true);
+    },
+    locks: browser.locks,
+    online: () => state.online,
+    watch: (notify) => void watchers.push(notify),
+    announce: (keys) => void announced.push(...keys),
+  });
+  return { ...browser, sync, state, sleeps, timers, announced, watchers };
+}
+
+const write = (d: Pick<Browser, "storage">, key: string, value: unknown): void => d.storage.setItem(key, JSON.stringify(value));
+const read = (d: Pick<Browser, "storage">, key: string): unknown => {
+  const raw = d.storage.map.get(key);
+  return raw === undefined ? undefined : JSON.parse(raw);
+};
+const favourites = (d: Browser): unknown => read(d, KEYS.favourites);
+const kindsOf = (api: FakeApi, sub = "alice"): string[] => [...new Set(api.all(sub).map((item) => item.kind))].sort();
+const later = (ms = 1000): number => (clock.t += ms);
+
+/** What the page does after a change: tells the sync, which looks after a pause, unlike the Sync now button. Resolves when that run has ended. */
+async function touch(d: Device): Promise<void> {
+  const done = new Promise<void>((resolve) => {
+    const stop = d.sync.onStatus((status) => {
+      if (status.state === "syncing") return;
+      stop();
+      resolve();
+    });
+  });
+  d.sync.notify();
+  d.timers.filter((timer) => !timer.cancelled && timer.ms === 2000).at(-1)?.callback();
+  await done;
+}
+
+const ids = (count: number, prefix = "cat"): string[] => Array.from({ length: count }, (_, index) => `${prefix}/exercise-${index}`);
+
+describe("item ids", () => {
+  it("write an exercise id into the API's alphabet and back", () => {
+    for (const id of ["range/major-arpeggio", "warm-up/siren", "a/b", "x1/y2-z3", "category-with-hyphens/slug-with-many-hyphens-1"]) {
+      const encoded = encodeItemId(id);
+      expect(encoded, id).toBeDefined();
+      expect(encoded).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+      expect(decodeItemId(encoded as string)).toBe(id);
+    }
+  });
+
+  it("round trip for every shape of exercise id, in a table of generated ones", () => {
+    const words = ["a", "z9", "siren", "5ths", "warm-up", "range-builder", "x-1-2"];
+    const seen = new Set<string>();
+    for (const category of words) {
+      for (const slug of words) {
+        const id = `${category}/${slug}`;
+        const encoded = encodeItemId(id) as string;
+        expect(decodeItemId(encoded)).toBe(id);
+        expect(encoded).not.toContain("/");
+        expect(encoded.length).toBeLessThanOrEqual(64);
+        seen.add(encoded);
+      }
+    }
+    // No two exercises share an item.
+    expect(seen.size).toBe(words.length * words.length);
+  });
+
+  it("have none for what is not an exercise id, or is too long for the API", () => {
+    for (const id of ["", "siren", "a/b/c", "A/b", "a/B", "a_b/c", "a//b", "/a", "a/", "a b/c", "é/é", `${"a".repeat(40)}/${"b".repeat(30)}`]) expect(encodeItemId(id), id).toBeUndefined();
+    expect(encodeItemId(`${"a".repeat(31)}/${"b".repeat(32)}`)).toHaveLength(64);
+    expect(encodeItemId(`${"a".repeat(32)}/${"b".repeat(32)}`)).toBeUndefined();
+  });
+
+  it("are decoded only when they are one an exercise makes", () => {
+    for (const id of ["nounderscore", "a_b_c", "A_b", "_", "a-_b", "a__b"]) expect(decodeItemId(id), id).toBeUndefined();
+  });
+
+  it("name a check-in from the time it ended and what was played", () => {
+    const base = session("2026-03-01T10:20:30.000Z");
+    const id = checkinId(base);
+    expect(id).toMatch(/^[0-9a-z]{22}$/);
+    expect(checkinId({ ...base })).toBe(id);
+    expect(checkinId({ ...base, rating: "easy", seconds: 4 } as CheckinRecord)).toBe(id);
+    expect(checkinId({ ...base, at: "2026-03-01T10:20:30.001Z" })).not.toBe(id);
+    expect(checkinId({ ...base, played: "warm-up/other" })).not.toBe(id);
+    const all = new Set<string>();
+    for (let minute = 0; minute < 2000; minute++) all.add(checkinId(session(new Date(T0 + minute * 60_000).toISOString(), minute % 2 ? "daily-warm-up" : "mine/r1")));
+    expect(all.size).toBe(2000);
+  });
+
+  it("do not depend on the order of an object's keys when a value is compared", () => {
+    expect(canonical({ b: 1, a: { d: 1, c: [{ y: 1, x: 2 }] } })).toBe(canonical({ a: { c: [{ x: 2, y: 1 }], d: 1 }, b: 1 }));
+    expect(digest({ a: 1, b: 2 })).toBe(digest({ b: 2, a: 1 }));
+    expect(digest({ a: 1 })).not.toBe(digest({ a: 2 }));
+    expect(digest("x")).toMatch(/^[0-9a-z]{11}$/);
+  });
+});
+
+describe("the account of a token", () => {
+  it("is its sub, read without checking", () => {
+    expect(subOf(tokenFor("abc-123"))).toBe("abc-123");
+    expect(subOf("nonsense")).toBeUndefined();
+    expect(subOf("a.b.c")).toBeUndefined();
+  });
+});
+
+describe("the API's address", () => {
+  const doc = (config: unknown) => ({ getElementById: () => ({ textContent: JSON.stringify(config) }) as HTMLElement });
+  it("is read from the page configuration, https only", () => {
+    expect(readApiBase(doc({ apiBaseUrl: "https://abc.execute-api.eu-central-1.amazonaws.com/" }))).toBe("https://abc.execute-api.eu-central-1.amazonaws.com");
+    expect(readApiBase(doc({ apiBaseUrl: "https://example.test/v1//" }))).toBe("https://example.test/v1");
+    expect(readApiBase(doc({ apiBaseUrl: "http://localhost:8787" }))).toBe("http://localhost:8787");
+    expect(readApiBase(doc({ apiBaseUrl: "http://example.test" }))).toBeUndefined();
+    expect(readApiBase(doc({ apiBaseUrl: "" }))).toBeUndefined();
+    expect(readApiBase(doc({ loginBaseUrl: "https://x.test" }))).toBeUndefined();
+    expect(readApiBase(doc({ apiBaseUrl: 3 }))).toBeUndefined();
+    expect(readApiBase({ getElementById: () => null })).toBeUndefined();
+  });
+
+  it("is the same event the range page fires", () => {
+    expect(RANGE_EVENT).toBe(RANGE_CHANGED);
+  });
+});
+
+describe("a sync that is off", () => {
+  const stuff = (d: Device) => {
+    write(d, KEYS.favourites, ["warm-up/siren"]);
+    d.storage.gets.length = 0;
+  };
+
+  it.each([
+    ["built without the API's address", { baseUrl: undefined }],
+    ["built with an empty address", { baseUrl: "" }],
+    ["built without the sign-in values", { configured: false }],
+  ])("reads nothing and calls nothing when %s", async (_name, options) => {
+    const api = new FakeApi();
+    const d = device(api, options);
+    stuff(d);
+    d.sync.start();
+    d.sync.notify();
+    expect(d.sync.isEnabled()).toBe(false);
+    expect((await d.sync.syncNow()).state).toBe("off");
+    await d.sync.resolveAccount("merge");
+    expect(api.calls).toHaveLength(0);
+    expect(d.storage.gets).toEqual([]);
+    expect(d.watchers).toHaveLength(0);
+    expect(d.timers).toHaveLength(0);
+    expect(d.storage.map.has(RECORD_KEY)).toBe(false);
+  });
+
+  it("reads and calls nothing when nobody is signed in", async () => {
+    const api = new FakeApi();
+    const d = device(api, { signedIn: false });
+    stuff(d);
+    expect((await d.sync.syncNow()).state).toBe("signedOut");
+    expect(api.calls).toHaveLength(0);
+    expect(d.storage.gets).toEqual([]);
+    expect(d.storage.map.has(RECORD_KEY)).toBe(false);
+  });
+
+  it("treats a session that has no token now as offline, and tries again", async () => {
+    const api = new FakeApi();
+    const d = device(api);
+    write(d, KEYS.favourites, ["warm-up/siren"]);
+    d.state.sub = "alice";
+    const unusable = createSync({
+      baseUrl: BASE,
+      isConfigured: () => true,
+      signedIn: () => true,
+      getAccessToken: async () => undefined,
+      storage: d.storage,
+      idb: d.idb,
+      fetch: api.fetch,
+      now: () => clock.t,
+      sleep: async () => undefined,
+      timer: (callback, ms) => (d.timers.push({ callback, ms, cancelled: false }), () => undefined),
+      locks: undefined,
+      online: () => true,
+      watch: () => undefined,
+      announce: () => undefined,
+    });
+    expect((await unusable.syncNow()).state).toBe("offline");
+    expect(api.calls).toHaveLength(0);
+    expect(d.timers.at(-1)?.ms).toBe(60_000);
+  });
+
+  it("makes no call while the device is offline", async () => {
+    const api = new FakeApi();
+    const d = device(api);
+    d.state.online = false;
+    write(d, KEYS.favourites, ["warm-up/siren"]);
+    expect((await d.sync.syncNow()).state).toBe("offline");
+    expect(api.calls).toHaveLength(0);
+  });
+});
+
+describe("the first sign-in of a device", () => {
+  it("sends what the device has in batches of at most 25, then pulls from the start and keeps the cursor", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ids(60));
+    write(a, KEYS.routines, [routine("r1"), routine("r2", "Evening")]);
+    write(a, KEYS.myExercises, [exercise("x1")]);
+    write(a, KEYS.range, RANGE);
+    write(a, KEYS.plan, CHOICE);
+    await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
+    await addCheckin(session("2026-03-02T10:00:00.000Z", "mine/r1"), a.storage, a.idb);
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    const posts = api.calls.filter((call) => call.method === "POST");
+    expect(posts.map((call) => call.keys.length)).toEqual([25, 25, 17]);
+    expect(Math.max(...posts.map((call) => call.keys.length))).toBeLessThanOrEqual(BATCH);
+    const pulls = api.calls.filter((call) => call.method === "GET");
+    expect(pulls[0]?.path).toBe("/items?since=0&limit=100");
+    expect(api.all("alice")).toHaveLength(60 + 2 + 1 + 1 + 1 + 2);
+    expect(kindsOf(api)).toEqual(["checkins", "favourites", "myExercises", "plan", "range", "routines"]);
+    const record = read(a, RECORD_KEY) as { cursor: number; sub: string };
+    expect(record.sub).toBe("alice");
+    expect(record.cursor).toBeGreaterThan(0);
+  });
+
+  it("sends the small stores before the check-ins, and each favourite, routine and exercise as an item of its own", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r1")]);
+    write(a, KEYS.myExercises, [exercise("x1"), exercise("x2", FIFTHS, "Fifths")]);
+    write(a, KEYS.range, RANGE);
+    write(a, KEYS.plan, CHOICE);
+    await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
+    await a.sync.syncNow();
+    const keys = api.calls.find((call) => call.method === "POST")?.keys ?? [];
+    expect(keys.at(-1)?.startsWith("checkins/")).toBe(true);
+    expect(keys).toEqual(expect.arrayContaining(["favourites/warm-up_siren", "favourites/range_major-arpeggio", "routines/r1", "myExercises/x1", "myExercises/x2", "range/_", "plan/_"]));
+    expect(api.item("alice", "favourites", "warm-up_siren")?.value).toBe("warm-up/siren");
+    expect(api.item("alice", "myExercises", "x2")?.value).toEqual(exercise("x2", FIFTHS, "Fifths"));
+    expect(api.item("alice", "range", "_")?.value).toEqual(RANGE);
+  });
+
+  it("keeps the language, mode, palette, note names and microphone check, and every device-only key, on the device", async () => {
+    const api = new FakeApi();
+    const secret = "refresh-secret-value";
+    const a = device(api);
+    a.storage.setItem(KEYS.language, "en");
+    a.storage.setItem(KEYS.mode, "dark");
+    a.storage.setItem(KEYS.palette, "default");
+    a.storage.setItem(KEYS.noteLabels, "letters");
+    a.storage.setItem(KEYS.pitchCheck, "true");
+    a.storage.setItem(SESSION_KEY, JSON.stringify({ idToken: secret, accessToken: secret, refreshToken: secret, expiresAt: 1 }));
+    a.storage.setItem(PENDING_KEY, secret);
+    a.storage.setItem("singing-practice-device.latency", "42");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    expect(kindsOf(api)).toEqual(["favourites"]);
+    expect(JSON.stringify(api.all("alice"))).not.toContain(secret);
+    expect(WATCHED_KEYS).not.toContain(KEYS.mode);
+    expect([...WATCHED_KEYS].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.plan, KEYS.range, KEYS.routines].sort());
+    expect(a.storage.gets).not.toContain(SESSION_KEY);
+    expect(a.storage.gets).not.toContain("singing-practice-device.latency");
+  });
+
+  it("is not repeated: a second run with nothing changed sends nothing", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ids(30));
+    await a.sync.syncNow();
+    const before = api.calls.length;
+    await a.sync.syncNow();
+    expect(api.calls.slice(before).every((call) => call.method === "GET")).toBe(true);
+    expect(api.calls.slice(before)[0]?.path).toMatch(/^\/items\?since=\d+&limit=100$/);
+    expect(api.calls.slice(before)[0]?.path).not.toBe("/items?since=0&limit=100");
+  });
+});
+
+describe("two devices of one account", () => {
+  async function pair() {
+    const api = new FakeApi();
+    const a = device(api);
+    const b = device(api);
+    return { api, a, b };
+  }
+
+  it("end with the same favourites, routines, saved exercises, range, plan and check-ins", async () => {
+    const { a, b } = await pair();
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r1"), routine("r2", "Evening")]);
+    write(a, KEYS.myExercises, [exercise("x1"), exercise("x2", FIFTHS, "Fifths")]);
+    write(a, KEYS.range, RANGE);
+    write(a, KEYS.plan, CHOICE);
+    await addCheckin(session("2026-03-02T10:00:00.000Z", "mine/r1"), a.storage, a.idb);
+    await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
+    await a.sync.syncNow();
+    later();
+    expect((await b.sync.syncNow()).state).toBe("synced");
+    expect(favourites(b)).toEqual(["warm-up/siren", "range/major-arpeggio"]);
+    expect(read(b, KEYS.routines)).toEqual([routine("r1"), routine("r2", "Evening")]);
+    expect(loadMyExercises(b.storage)).toEqual([exercise("x1"), exercise("x2", FIFTHS, "Fifths")]);
+    expect(read(b, KEYS.range)).toEqual(RANGE);
+    expect(read(b, KEYS.plan)).toEqual(CHOICE);
+    expect((await loadCheckins(b.storage, b.idb)).map((record) => record.at)).toEqual(["2026-03-01T10:00:00.000Z", "2026-03-02T10:00:00.000Z"]);
+    // What the pulled values are is what the stores accept, and the pages that show them are told.
+    for (const store of STORES.filter((one) => ["favourites", "routines", "myExercises", "range", "plan"].includes(one.name))) {
+      expect(store.check(read(b, store.key), {}), store.name).toBe(true);
+    }
+    expect([...new Set(b.announced)].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.plan, KEYS.range, KEYS.routines].sort());
+  });
+
+  it("do not send back what they just received", async () => {
+    const { api, a, b } = await pair();
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    write(a, KEYS.routines, [routine("r1")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    const before = api.calls.length;
+    later();
+    await b.sync.syncNow();
+    expect(api.calls.slice(before).filter((call) => call.method !== "GET")).toEqual([]);
+  });
+
+  it("that each added a favourite before they met both end with both", async () => {
+    const { a, b } = await pair();
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    write(b, KEYS.favourites, ["range/major-arpeggio"]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect([...(favourites(a) as string[])].sort()).toEqual(["range/major-arpeggio", "warm-up/siren"]);
+    expect([...(favourites(b) as string[])].sort()).toEqual(["range/major-arpeggio", "warm-up/siren"]);
+    // Each keeps its own order, and what arrives is added at the end.
+    expect(favourites(b)).toEqual(["range/major-arpeggio", "warm-up/siren"]);
+  });
+
+  it("that each saved an exercise or made a routine before they met both end with both", async () => {
+    const { a, b } = await pair();
+    write(a, KEYS.myExercises, [exercise("xa")]);
+    write(b, KEYS.myExercises, [exercise("xb", FIFTHS, "Fifths")]);
+    write(a, KEYS.routines, [routine("ra")]);
+    write(b, KEYS.routines, [routine("rb", "Evening")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    for (const d of [a, b]) {
+      expect(loadMyExercises(d.storage).map((one) => one.id).sort()).toEqual(["xa", "xb"]);
+      expect((read(d, KEYS.routines) as { id: string }[]).map((one) => one.id).sort()).toEqual(["ra", "rb"]);
+    }
+  });
+
+  it("that each made check-ins keep all of them, once, oldest first", async () => {
+    const { a, b } = await pair();
+    await addCheckin(session("2026-03-03T10:00:00.000Z"), a.storage, a.idb);
+    await addCheckin(session("2026-03-01T10:00:00.000Z"), b.storage, b.idb);
+    await addCheckin(session("2026-03-03T10:00:00.000Z"), b.storage, b.idb);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    for (const d of [a, b]) expect((await loadCheckins(d.storage, d.idb)).map((record) => record.at)).toEqual(["2026-03-01T10:00:00.000Z", "2026-03-03T10:00:00.000Z"]);
+  });
+
+  it("learn of a delete from a tombstone, and of an item coming back", async () => {
+    const { api, a, b } = await pair();
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r1"), routine("r2")]);
+    write(a, KEYS.myExercises, [exercise("x1")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    write(a, KEYS.favourites, ["range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r2")]);
+    write(a, KEYS.myExercises, []);
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "warm-up_siren")).toMatchObject({ deleted: true });
+    expect(api.item("alice", "favourites", "warm-up_siren")?.value).toBeUndefined();
+    later();
+    await b.sync.syncNow();
+    expect(favourites(b)).toEqual(["range/major-arpeggio"]);
+    expect(read(b, KEYS.routines)).toEqual([routine("r2")]);
+    expect(loadMyExercises(b.storage)).toEqual([]);
+    later();
+    write(b, KEYS.favourites, ["range/major-arpeggio", "warm-up/siren"]);
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect(favourites(a)).toEqual(["range/major-arpeggio", "warm-up/siren"]);
+  });
+
+  it("learn that the range or the plan was cleared", async () => {
+    const { a, b } = await pair();
+    write(a, KEYS.range, RANGE);
+    write(a, KEYS.plan, CHOICE);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.range)).toEqual(RANGE);
+    later();
+    a.storage.removeItem(KEYS.range);
+    a.storage.removeItem(KEYS.plan);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    expect(b.storage.map.has(KEYS.range)).toBe(false);
+    expect(b.storage.map.has(KEYS.plan)).toBe(false);
+  });
+
+  it("never delete a check-in from the account when one is gone from a device, and ignore a tombstone for one", async () => {
+    const { api, a, b } = await pair();
+    await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    const applied = await applyBackup({}, a.storage, a.idb);
+    expect(applied.ok).toBe(true);
+    await a.sync.syncNow();
+    expect(api.all("alice").every((item) => !item.deleted)).toBe(true);
+    api.seed("alice", "checkins", checkinId(session("2026-03-01T10:00:00.000Z")), later(10_000));
+    later();
+    await b.sync.syncNow();
+    expect(await loadCheckins(b.storage, b.idb)).toHaveLength(1);
+  });
+});
+
+describe("last change wins", () => {
+  it("takes the later of two edits of one routine, on both devices", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const b = device(api);
+    write(a, KEYS.routines, [routine("r1", "Morning")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    write(a, KEYS.routines, [routine("r1", "Morning, A's edit")]);
+    later(5000);
+    write(b, KEYS.routines, [routine("r1", "Morning, B's edit")]);
+    // B's edit is noticed later, so it is the last change; A's run comes first, as the check would.
+    await a.sync.syncNow();
+    later(5000);
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    for (const d of [a, b]) expect(read(d, KEYS.routines)).toEqual([routine("r1", "Morning, B's edit")]);
+  });
+
+  it.each([
+    ["as old as", 0],
+    ["older than", -5000],
+  ])("lets a pulled change that is %s the local one lose", async (_name, delta) => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.range, RANGE);
+    await a.sync.syncNow();
+    const rival = api.account("alice").items.get("range/_");
+    const stamped = rival?.updatedAt as number;
+    expect(stamped).toBeGreaterThan(0);
+    // The account now holds another value that its cursor puts after ours but whose time is not later: what a device with a slow clock leaves.
+    const account = api.account("alice");
+    account.seq += 1;
+    account.items.set("range/_", { ...(rival as object), updatedAt: stamped + delta, value: { start: "C3", end: "C4" }, cursor: account.seq } as never);
+    later();
+    await a.sync.syncNow();
+    expect(read(a, KEYS.range)).toEqual(RANGE);
+    // A later one wins.
+    account.seq += 1;
+    account.items.set("range/_", { ...(rival as object), updatedAt: stamped + 1, value: { start: "C3", end: "C4" }, cursor: account.seq } as never);
+    later();
+    await a.sync.syncNow();
+    expect(read(a, KEYS.range)).toEqual({ start: "C3", end: "C4" });
+  });
+
+  it("adopts what the account holds when it answers that a change was not applied", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.range, RANGE);
+    // The same millisecond on another device that got there first: the API keeps its change and ours is not applied.
+    api.seed("alice", "range", "_", clock.t, { start: "C3", end: "C4" });
+    await a.sync.syncNow();
+    expect(read(a, KEYS.range)).toEqual({ start: "C3", end: "C4" });
+    expect(api.item("alice", "range", "_")?.value).toEqual({ start: "C3", end: "C4" });
+  });
+
+  it("applies a delete made after what this device last saw, and keeps what it added meanwhile", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const b = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    write(a, KEYS.favourites, []);
+    await a.sync.syncNow();
+    later(5000);
+    write(b, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    // B has not seen the delete: it still holds the favourite, and adds another.
+    await b.sync.syncNow();
+    expect(favourites(b)).toEqual(["range/major-arpeggio"]);
+  });
+});
+
+describe("what comes from the account is checked", () => {
+  it("is skipped and counted when it is not a value its store can hold, and never thrown into the page", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    const t = later();
+    api.seed("alice", "favourites", "not-the-id", t, "range/major-arpeggio");
+    api.seed("alice", "favourites", "bad_id", t, "Not An Id");
+    api.seed("alice", "favourites", "a_b", t, 5);
+    api.seed("alice", "routines", "r9", t, { id: "r9", title: "", items: [] });
+    api.seed("alice", "routines", "r8", t, { id: "other", title: "x", items: [] });
+    api.seed("alice", "myExercises", "x9", t, { id: "x9", text: 3 });
+    api.seed("alice", "range", "_", t, { start: "G9", end: "C0" });
+    api.seed("alice", "plan", "_", t, "nonsense");
+    api.seed("alice", "checkins", "abcdefghijklmnopqrstuv", t, { at: "yesterday" });
+    api.seed("alice", "checkins", checkinId(session("2026-03-01T10:00:00.000Z")), t, session("2026-04-01T10:00:00.000Z"));
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.skipped).toBe(10);
+    expect(favourites(a)).toEqual(["warm-up/siren"]);
+    expect(a.storage.map.has(KEYS.routines)).toBe(false);
+    expect(a.storage.map.has(KEYS.range)).toBe(false);
+    expect(a.storage.map.has(KEYS.plan)).toBe(false);
+    expect(await loadCheckins(a.storage, a.idb)).toEqual([]);
+  });
+
+  it("is left alone when it is of a kind that stays on the device", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    a.storage.setItem(KEYS.mode, "light");
+    api.seed("alice", "mode", "_", later(), "dark");
+    api.seed("alice", "language", "_", later(), "it");
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(a.storage.map.get(KEYS.mode)).toBe("light");
+    expect(a.storage.map.has(KEYS.language)).toBe(false);
+  });
+
+  it("does not make a list pass the bounds of its store: the one that would is skipped", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    for (let index = 0; index < 52; index++) api.seed("alice", "routines", `r${index}`, t, routine(`r${index}`, `Routine ${index}`));
+    const status = await a.sync.syncNow();
+    expect((read(a, KEYS.routines) as unknown[]).length).toBe(50);
+    expect(status.skipped).toBe(2);
+  });
+
+  it("is not written over a store that cannot be read, and is asked for again", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    a.storage.setItem(KEYS.favourites, "{not json");
+    api.seed("alice", "favourites", "warm-up_siren", later(), "warm-up/siren");
+    api.seed("alice", "range", "_", later(), RANGE);
+    await a.sync.syncNow();
+    expect(a.storage.map.get(KEYS.favourites)).toBe("{not json");
+    expect(read(a, KEYS.range)).toEqual(RANGE);
+    // The cursor did not move past the change that could not be written, so a later run (after the text is repaired) gets it.
+    write(a, KEYS.favourites, []);
+    later();
+    await a.sync.syncNow();
+    expect(favourites(a)).toEqual(["warm-up/siren"]);
+  });
+
+  it("does not take away what a visitor added while a run was going", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    api.seed("alice", "favourites", "range_major-arpeggio", later(), "range/major-arpeggio");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    // The page's own write lands after the run has looked at the stores and before it applies what it pulled.
+    api.script.push(() => undefined, (call) => (call.method === "GET" ? (write(a, KEYS.favourites, ["warm-up/siren", "cat/added-meanwhile"]), undefined) : undefined));
+    await a.sync.syncNow();
+    expect(favourites(a)).toEqual(["warm-up/siren", "cat/added-meanwhile", "range/major-arpeggio"]);
+    later();
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "cat_added-meanwhile")?.value).toBe("cat/added-meanwhile");
+  });
+});
+
+describe("what the account would not take", () => {
+  it("keeps a value over 96 KiB on the device, says so, and never asks for it", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    // 40000 three-byte characters: under MAX_TEXT as characters, over the API's 96 KiB as JSON.
+    write(a, KEYS.myExercises, [exercise("big", `{title: Big}\n# ${"€".repeat(40_000)}\n`), exercise("x1")]);
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.kept).toEqual({ tooLarge: 1, refused: 0, full: 0 });
+    expect(api.item("alice", "myExercises", "big")).toBeUndefined();
+    expect(api.item("alice", "myExercises", "x1")).toBeDefined();
+    const before = api.calls.length;
+    await a.sync.syncNow();
+    expect(api.calls.slice(before).some((call) => call.keys.includes("myExercises/big"))).toBe(false);
+    expect((await a.sync.syncNow()).kept.tooLarge).toBe(1);
+  });
+
+  it("reports an exercise the API cannot parse by its code, sends the others, and does not ask again", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.myExercises, [exercise("good"), exercise("bad", "this is {not a valid exercise", "Bad"), exercise("alsogood", FIFTHS, "Fifths")]);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.kept).toEqual({ tooLarge: 0, refused: 1, full: 0 });
+    expect(api.item("alice", "myExercises", "good")).toBeDefined();
+    expect(api.item("alice", "myExercises", "alsogood")).toBeDefined();
+    expect(api.item("alice", "myExercises", "bad")).toBeUndefined();
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+    const before = api.calls.length;
+    later();
+    await touch(a);
+    expect(a.sync.getStatus().kept.refused).toBe(1);
+    expect(api.calls.slice(before).filter((call) => call.method !== "GET")).toEqual([]);
+    // An edit makes it worth trying again; so does Sync now.
+    write(a, KEYS.myExercises, [exercise("good"), exercise("bad", SIREN, "Bad"), exercise("alsogood", FIFTHS, "Fifths")]);
+    later();
+    const fixed = await a.sync.syncNow();
+    expect(fixed.kept.refused).toBe(0);
+    expect(api.item("alice", "myExercises", "bad")).toBeDefined();
+  });
+
+  it("reports what a clock that is days ahead makes the API refuse, and tries again only on Sync now", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    api.clock = () => clock.t - 3 * 24 * 60 * 60 * 1000;
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    const status = await a.sync.syncNow();
+    expect(status.kept.refused).toBe(2);
+    // A run that nobody asked for is the page noticing a change: it does not send what was refused again.
+    const before = api.calls.length;
+    await touch(a);
+    expect(api.calls.slice(before).filter((call) => call.method !== "GET")).toEqual([]);
+    expect(a.sync.getStatus().kept.refused).toBe(2);
+    api.clock = () => clock.t;
+    later();
+    expect((await a.sync.syncNow()).kept.refused).toBe(0);
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+  });
+
+  it("sends as many items as an account that is nearly full has room for, then keeps the rest on the device without looping", async () => {
+    const api = new FakeApi();
+    api.limit = 30;
+    const a = device(api);
+    write(a, KEYS.favourites, ids(40));
+    write(a, KEYS.routines, [routine("r1")]);
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(api.all("alice")).toHaveLength(30);
+    expect(status.kept.full).toBe(41 - 30);
+    expect(favourites(a)).toHaveLength(40);
+    expect(read(a, RECORD_KEY)).toMatchObject({ full: true });
+    // Nothing new is sent while it is full; what the account already has is still kept up to date.
+    const before = api.calls.length;
+    later();
+    write(a, KEYS.favourites, ids(40).filter((id) => id !== "cat/exercise-3"));
+    await touch(a);
+    const again = a.sync.getStatus();
+    expect(again.state).toBe("synced");
+    const sent = api.calls.slice(before).filter((call) => call.method !== "GET");
+    expect(sent.map((call) => call.keys).flat()).toEqual(["favourites/cat_exercise-3"]);
+    expect(api.item("alice", "favourites", "cat_exercise-3")?.deleted).toBe(true);
+    expect(again.kept.full).toBe(41 - 30);
+    // Sync now tries again what did not fit, once, and ends the same way.
+    const retried = await a.sync.syncNow();
+    expect(retried.state).toBe("synced");
+    expect(retried.kept.full).toBe(41 - 30);
+    expect(api.calls.length - before).toBeLessThan(120);
+  });
+
+  it("keeps room for the small stores: check-ins stop short of the account's limit, newest first", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    // The account already holds almost everything check-ins may take: three more would reach the reserve.
+    for (let index = 0; index < 5000 - ITEM_RESERVE - 3; index++) api.seed("alice", "favourites", `f${index}`, t);
+    await a.sync.syncNow();
+    for (const day of ["01", "02", "03", "04"]) await addCheckin(session(`2026-03-${day}T10:00:00.000Z`), a.storage, a.idb);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    later();
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+    const sent = api.all("alice").filter((item) => item.kind === "checkins");
+    expect(sent).toHaveLength(3);
+    expect(sent.some((item) => item.id === checkinId(session("2026-03-01T10:00:00.000Z")))).toBe(false);
+    expect(status.kept.full).toBe(1);
+  }, 30_000);
+
+  it("does not retry a 400, a 413 or a 422 within a run", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    api.script.push(() => new Response(JSON.stringify({ error: { code: "bad_request", message: "no" } }), { status: 400 }));
+    const status = await a.sync.syncNow();
+    expect(status.kept.refused).toBe(1);
+    expect(a.sleeps).toEqual([]);
+    expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+});
+
+describe("a request that fails for a reason that passes", () => {
+  const withFavourite = () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    return { api, a };
+  };
+
+  it("is tried again after a 429, with a wait", async () => {
+    const { api, a } = withFavourite();
+    api.script.push(() => throttled());
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(a.sleeps).toEqual([1000]);
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+  });
+
+  it("waits as long as a 503 says, to a cap", async () => {
+    const { api, a } = withFavourite();
+    api.script.push(() => unavailable("2"), () => unavailable("600"));
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(a.sleeps).toEqual([2000, 60_000]);
+  });
+
+  it("waits longer each time without a Retry-After, to a cap", async () => {
+    const { api, a } = withFavourite();
+    api.script.push(() => throttled(), () => throttled(), () => throttled(), () => throttled());
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(a.sleeps).toEqual([1000, 2000, 4000, 8000]);
+  });
+
+  it("is tried again after a network failure, then gives up for now and says it is offline", async () => {
+    const { api, a } = withFavourite();
+    api.script.push(() => network, () => network, () => network);
+    expect((await a.sync.syncNow()).state).toBe("synced");
+    expect(a.sleeps).toEqual([1000, 2000, 4000]);
+    const down = withFavourite();
+    for (let index = 0; index < 10; index++) down.api.script.push(() => network);
+    const status = await down.a.sync.syncNow();
+    expect(status).toMatchObject({ state: "offline", code: "unreachable" });
+    expect(down.a.sleeps).toEqual([1000, 2000, 4000, 8000]);
+    expect(down.api.calls).toHaveLength(5);
+    // It is tried again later, and then nothing was lost: what was not sent is sent.
+    expect(down.a.timers.at(-1)?.ms).toBe(60_000);
+    down.api.script.length = 0;
+    down.a.timers.at(-1)?.callback();
+    await down.a.sync.syncNow();
+    expect(down.api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+    expect(down.a.sync.getStatus().state).toBe("synced");
+  });
+
+  it("is tried again after a 409 conflict", async () => {
+    const { api, a } = withFavourite();
+    api.script.push(() => conflict());
+    expect((await a.sync.syncNow()).state).toBe("synced");
+    expect(a.sleeps).toEqual([1000]);
+  });
+
+  it("ends the run as busy when it never stops being throttled, keeps what was not sent, and waits longer to try again", async () => {
+    const { api, a } = withFavourite();
+    for (let index = 0; index < 20; index++) api.script.push(() => throttled());
+    const status = await a.sync.syncNow();
+    expect(status).toMatchObject({ state: "busy", code: "too_many_requests" });
+    expect(a.timers.at(-1)?.ms).toBe(60_000);
+    for (let index = 0; index < 20; index++) api.script.push(() => throttled());
+    await a.sync.syncNow();
+    expect(a.timers.at(-1)?.ms).toBe(120_000);
+    api.script.length = 0;
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+  });
+
+  it("asks the token source again after a 401, and stops with an error when it is still refused", async () => {
+    const { api, a } = withFavourite();
+    api.script.push(() => new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401 }));
+    expect((await a.sync.syncNow()).state).toBe("synced");
+    const refused = withFavourite();
+    refused.api.script.push(
+      () => new Response("{}", { status: 401 }),
+      () => new Response("{}", { status: 401 }),
+    );
+    expect((await refused.a.sync.syncNow()).state).toBe("error");
+  });
+
+  it("paces a long first sync below the heavy route's rate", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ids(80));
+    await a.sync.syncNow();
+    expect(a.sleeps.filter((ms) => ms === 1000)).toHaveLength(3);
+  });
+});
+
+describe("a different account on the same device", () => {
+  async function aliceSynced() {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r1")]);
+    await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
+    await a.sync.syncNow();
+    return { api, a };
+  }
+
+  it("is not silently merged into: the device's data stays, nothing is sent or pulled, and the visitor is asked", async () => {
+    const { api, a } = await aliceSynced();
+    api.seed("bob", "favourites", "cat_bobs", later(), "cat/bobs");
+    const before = api.calls.length;
+    a.state.sub = "bob";
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("choose");
+    expect(api.calls.length).toBe(before);
+    expect(favourites(a)).toEqual(["warm-up/siren", "range/major-arpeggio"]);
+    expect(api.all("bob").map((item) => item.id)).toEqual(["cat_bobs"]);
+    // It stays asked, run after run, and the record is the new account's.
+    await a.sync.syncNow();
+    expect(a.sync.getStatus().state).toBe("choose");
+    expect(api.calls.length).toBe(before);
+    expect(read(a, RECORD_KEY)).toMatchObject({ sub: "bob", ask: true, cursor: 0, items: {} });
+  });
+
+  it("is merged into when the visitor says so: the device's data goes to the account, and the account's comes here", async () => {
+    const { api, a } = await aliceSynced();
+    api.seed("bob", "favourites", "cat_bobs", later(), "cat/bobs");
+    a.state.sub = "bob";
+    await a.sync.syncNow();
+    const status = await a.sync.resolveAccount("merge");
+    expect(status.state).toBe("synced");
+    expect([...(favourites(a) as string[])].sort()).toEqual(["cat/bobs", "range/major-arpeggio", "warm-up/siren"]);
+    expect(api.all("bob").filter((item) => !item.deleted)).toHaveLength(1 + 2 + 1 + 1);
+    expect(api.all("alice").length).toBeGreaterThan(0);
+    expect(read(a, RECORD_KEY)).not.toHaveProperty("ask");
+  });
+
+  it("replaces what is here with the account's when the visitor says so, check-ins included", async () => {
+    const { api, a } = await aliceSynced();
+    const t = later();
+    api.seed("bob", "favourites", "cat_bobs", t, "cat/bobs");
+    api.seed("bob", "range", "_", t, RANGE);
+    api.seed("bob", "checkins", checkinId(session("2026-05-01T10:00:00.000Z")), t, session("2026-05-01T10:00:00.000Z"));
+    api.seed("bob", "routines", "gone", t);
+    a.state.sub = "bob";
+    await a.sync.syncNow();
+    const status = await a.sync.resolveAccount("replace");
+    expect(status.state).toBe("synced");
+    expect(favourites(a)).toEqual(["cat/bobs"]);
+    expect(read(a, KEYS.range)).toEqual(RANGE);
+    expect(a.storage.map.has(KEYS.routines)).toBe(false);
+    expect((await loadCheckins(a.storage, a.idb)).map((record) => record.at)).toEqual(["2026-05-01T10:00:00.000Z"]);
+    expect(api.all("bob").filter((item) => !item.deleted)).toHaveLength(3);
+    // Nothing of this device's went to the account, and the next run sends nothing.
+    expect(api.calls.filter((call) => call.sub === "bob" && call.method !== "GET")).toEqual([]);
+    later();
+    await a.sync.syncNow();
+    expect(api.calls.filter((call) => call.sub === "bob" && call.method !== "GET")).toEqual([]);
+  });
+
+  it("leaves the device as it was when the account cannot be read for the replace, and does it later", async () => {
+    const { api, a } = await aliceSynced();
+    api.seed("bob", "favourites", "cat_bobs", later(), "cat/bobs");
+    a.state.sub = "bob";
+    await a.sync.syncNow();
+    for (let index = 0; index < 10; index++) api.script.push(() => network);
+    const status = await a.sync.resolveAccount("replace");
+    expect(status.state).toBe("offline");
+    expect(favourites(a)).toEqual(["warm-up/siren", "range/major-arpeggio"]);
+    api.script.length = 0;
+    await a.sync.syncNow();
+    expect(favourites(a)).toEqual(["cat/bobs"]);
+  });
+
+  it("does not ask a device that has nothing to merge", async () => {
+    const api = new FakeApi();
+    api.seed("bob", "favourites", "cat_bobs", later(), "cat/bobs");
+    const a = device(api, { sub: "alice" });
+    // Nothing on the device and nothing in the account: a record of alice's, and no data.
+    await a.sync.syncNow();
+    a.state.sub = "bob";
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(favourites(a)).toEqual(["cat/bobs"]);
+  });
+
+  it("is not needed when the same account signs in again: nothing is uploaded a second time", async () => {
+    const { api, a } = await aliceSynced();
+    a.state.signedIn = false;
+    expect((await a.sync.syncNow()).state).toBe("signedOut");
+    expect(read(a, KEYS.favourites)).toEqual(["warm-up/siren", "range/major-arpeggio"]);
+    expect(a.storage.map.has(RECORD_KEY)).toBe(true);
+    const before = api.calls.length;
+    a.state.signedIn = true;
+    later();
+    await a.sync.syncNow();
+    expect(api.calls.slice(before).filter((call) => call.method !== "GET")).toEqual([]);
+    // What changed while signed out is sent.
+    a.state.signedIn = false;
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    a.state.signedIn = true;
+    later();
+    await a.sync.syncNow();
+    expect(api.calls.slice(before).filter((call) => call.method !== "GET").map((call) => call.keys)).toEqual([["favourites/range_major-arpeggio"]]);
+  });
+});
+
+describe("the sync record", () => {
+  it("is a device-only key: not a store, not in the backup, and a restore neither writes nor clears it", async () => {
+    expect(RECORD_KEY.startsWith("singing-practice-device.")).toBe(true);
+    expect(Object.values(KEYS)).not.toContain(RECORD_KEY);
+    expect(STORES.map((store) => store.key)).not.toContain(RECORD_KEY);
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    const record = a.storage.map.get(RECORD_KEY);
+    expect(record).toBeDefined();
+    const backup = JSON.stringify(await createBackup(new Date(), a.storage, a.idb));
+    expect(backup).not.toContain(RECORD_KEY);
+    expect(backup).not.toContain("warm-up_siren");
+    expect((await applyBackup({ mode: "dark" }, a.storage, a.idb)).ok).toBe(true);
+    expect(a.storage.map.get(RECORD_KEY)).toBe(record);
+  });
+
+  it("makes a restore a set of local changes: what the file lacks is deleted from the account, what it adds is sent", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const b = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    write(a, KEYS.routines, [routine("r1")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    const restored = await applyBackup({ favourites: ["range/major-arpeggio", "cat/from-the-file"], myExercises: [exercise("x1")] }, a.storage, a.idb);
+    expect(restored.ok).toBe(true);
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "warm-up_siren")?.deleted).toBe(true);
+    expect(api.item("alice", "routines", "r1")?.deleted).toBe(true);
+    expect(api.item("alice", "favourites", "cat_from-the-file")?.value).toBe("cat/from-the-file");
+    expect(api.item("alice", "myExercises", "x1")).toBeDefined();
+    later();
+    await b.sync.syncNow();
+    expect(favourites(b)).toEqual(["range/major-arpeggio", "cat/from-the-file"]);
+    expect(read(b, KEYS.routines)).toEqual([]);
+  });
+
+  it("makes an unreadable store a thing to leave alone: nothing in it is a delete", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    write(a, KEYS.routines, [routine("r1")]);
+    await a.sync.syncNow();
+    a.storage.setItem(KEYS.favourites, "{broken");
+    later();
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "warm-up_siren")?.deleted).toBe(false);
+    expect(a.storage.map.get(KEYS.favourites)).toBe("{broken");
+  });
+
+  it("is forgotten by forget(), and the data stays", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    a.sync.forget();
+    expect(a.storage.map.has(RECORD_KEY)).toBe(false);
+    expect(favourites(a)).toEqual(["warm-up/siren"]);
+    expect(a.sync.getStatus()).toMatchObject({ state: "idle", kept: { tooLarge: 0, refused: 0, full: 0 }, skipped: 0 });
+    // The device is new to the account again, so it is sent once more; the account keeps one item.
+    later();
+    await a.sync.syncNow();
+    expect(api.all("alice")).toHaveLength(1);
+  });
+});
+
+describe("two tabs", () => {
+  it("never run at the same time: one waits for the other's lock", async () => {
+    const api = new FakeApi();
+    const order: string[] = [];
+    const first = device(api, { tag: "a", order });
+    const second = device(api, { tag: "b", order, browser: first });
+    write(first, KEYS.favourites, ids(30));
+    await Promise.all([first.sync.syncNow(), second.sync.syncNow()]);
+    expect(order.length).toBeGreaterThanOrEqual(4);
+    expect(order.join("")).toMatch(/^(a+b+|b+a+)$/);
+    expect(api.all("alice")).toHaveLength(30);
+  });
+
+  it("still finish, and leave one copy of everything, without Web Locks", async () => {
+    const api = new FakeApi();
+    const first = device(api, { locks: false });
+    const second = device(api, { browser: first });
+    write(first, KEYS.favourites, ids(10));
+    await Promise.all([first.sync.syncNow(), second.sync.syncNow()]);
+    expect(api.all("alice")).toHaveLength(10);
+    expect(favourites(first)).toHaveLength(10);
+  });
+
+  it("run once in a tab however many times they are asked in a row", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    const runs = [a.sync.syncNow(), a.sync.syncNow(), a.sync.syncNow()];
+    await Promise.all(runs);
+    // One run and the one more it was asked for while it went: two pulls at most.
+    expect(api.calls.filter((call) => call.method === "GET").length).toBeLessThanOrEqual(2);
+    expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  it("see the check of the lock go through the one name", async () => {
+    const api = new FakeApi();
+    const names: string[] = [];
+    const base = fakeLocks();
+    const a = device(api, { browser: { storage: memory(), idb: new IDBFactory(), locks: { request: (name, callback) => (names.push(name), base.request(name, callback)) } } });
+    await a.sync.syncNow();
+    expect(names).toEqual([SYNC_LOCK]);
+    expect(SYNC_LOCK.startsWith("singing-practice-device.")).toBe(true);
+  });
+});
+
+describe("when a run happens", () => {
+  it("starts once: the first run follows the load, and the page's reasons to look again are registered", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    a.sync.start();
+    a.sync.start();
+    expect(a.watchers).toHaveLength(1);
+    expect(a.timers.map((timer) => timer.ms)).toEqual([800]);
+    expect(api.calls).toHaveLength(0);
+    a.timers[0]?.callback();
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+  });
+
+  it("looks once, after a pause, however many changes come in a row", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    a.sync.start();
+    const [notify] = a.watchers as [() => void];
+    notify();
+    notify();
+    notify();
+    const pending = a.timers.filter((timer) => !timer.cancelled && timer.ms === 2000);
+    expect(pending).toHaveLength(1);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    pending[0]?.callback();
+    await a.sync.syncNow();
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+  });
+
+  it("has a hook that the writers call, and says nothing where there is no page", () => {
+    expect(() => announceChange()).not.toThrow();
+    expect(CHANGED).toBe("singing-practice:changed");
+  });
+});
+
+describe("suspend and forget, for deleting the account", () => {
+  it("stops the runs and refuses every request until the page is reloaded", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    const before = api.calls.length;
+    await a.sync.suspend();
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    a.sync.notify();
+    expect((await a.sync.syncNow()).state).toBe("suspended");
+    await a.sync.resolveAccount("merge");
+    expect(api.calls).toHaveLength(before);
+    expect(a.timers.filter((timer) => !timer.cancelled && timer.ms === 2000)).toHaveLength(0);
+    expect(api.item("alice", "favourites", "range_major-arpeggio")).toBeUndefined();
+  });
+
+  it("waits for the run in flight, which ends before it sends anything more", async () => {
+    const api = new FakeApi();
+    let release: (() => void) | undefined;
+    let entered: (() => void) | undefined;
+    let first = true;
+    const gate = new Promise<void>((resolve) => void (release = resolve));
+    const reached = new Promise<void>((resolve) => void (entered = resolve));
+    const a = device(api, {
+      fetch: async (input, init) => {
+        if (first) {
+          first = false;
+          entered?.();
+          await gate;
+        }
+        return api.fetch(input, init);
+      },
+    });
+    write(a, KEYS.favourites, ids(60));
+    const run = a.sync.syncNow();
+    await reached;
+    let suspended = false;
+    const waiting = a.sync.suspend().then(() => void (suspended = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(suspended).toBe(false);
+    release?.();
+    await waiting;
+    await run;
+    expect(suspended).toBe(true);
+    expect(a.sync.getStatus().state).toBe("suspended");
+    // The one request that was in flight finished; the batches after it were never sent.
+    expect(api.calls.filter((call) => call.method !== "GET").length).toBeLessThanOrEqual(1);
+    expect(api.all("alice").length).toBeLessThanOrEqual(25);
+    const after = api.calls.length;
+    await a.sync.syncNow();
+    expect(api.calls).toHaveLength(after);
+  });
+
+  it("holds the lock of the runs, so no other tab of the device sends anything either", async () => {
+    const api = new FakeApi();
+    const first = device(api);
+    const other = device(api, { browser: first });
+    write(first, KEYS.favourites, ["warm-up/siren"]);
+    await first.sync.suspend();
+    let finished = false;
+    void other.sync.syncNow().then(() => void (finished = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(finished).toBe(false);
+    expect(api.calls).toHaveLength(0);
+  });
+
+  it("works without Web Locks too", async () => {
+    const api = new FakeApi();
+    const a = device(api, { locks: false });
+    await a.sync.suspend();
+    expect((await a.sync.syncNow()).state).toBe("suspended");
+    expect(api.calls).toHaveLength(0);
+  });
+});
+
+describe("what is shown", () => {
+  it("tells the listener each change of the status, and stops when it is told to", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const seen: string[] = [];
+    const stop = a.sync.onStatus((status) => void seen.push(status.state));
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    expect(seen).toEqual(["syncing", "synced"]);
+    expect(a.sync.getStatus().syncedAt).toBe(clock.t);
+    stop();
+    await a.sync.syncNow();
+    expect(seen).toEqual(["syncing", "synced"]);
+  });
+
+  it("starts as syncing when someone is signed in, and as signed out when nobody is", () => {
+    const api = new FakeApi();
+    expect(device(api).sync.getStatus().state).toBe("syncing");
+    expect(device(api, { signedIn: false }).sync.getStatus().state).toBe("signedOut");
+    expect(device(api, { configured: false }).sync.getStatus().state).toBe("off");
+  });
+});
