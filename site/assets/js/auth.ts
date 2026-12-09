@@ -36,6 +36,19 @@ export const RETRY_AFTER_MS = 30_000;
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
+/** The shape of an AWS region name, as the user pool's API address needs it: `eu-central-1`. */
+export const REGION = /^[a-z]{2}-[a-z]+-[0-9]$/;
+
+/**
+ * The region of the user pool, read from the managed login address `https://<prefix>.auth.<region>.amazoncognito.com` that the stack
+ * gives (infra/cognito.tf: a prefix domain, no custom one), or `undefined` for any other address. Deleting the account calls the
+ * pool's API at `cognito-idp.<region>.amazonaws.com`, the one thing the site needs the region for (docs/auth.md).
+ */
+export function regionOf(host: string): string | undefined {
+  const region = /^[a-z0-9-]+\.auth\.([a-z0-9-]+)\.amazoncognito\.com$/.exec(host)?.[1];
+  return region !== undefined && REGION.test(region) ? region : undefined;
+}
+
 /** What the build writes into every page when the sign-in values are set (layouts/_partials/auth-config.html). */
 export interface AuthConfig {
   /** The managed login base URL, `https://<prefix>.auth.<region>.amazoncognito.com`, with no trailing slash. */
@@ -52,6 +65,8 @@ export interface AuthConfig {
   basePath: string;
   /** The home page of this language, as a path: where a visit with no return path comes back to. */
   homePath: string;
+  /** The region of the user pool, from the managed login address; `undefined` for an address that does not carry one, and then the site cannot delete an account. */
+  region?: string | undefined;
 }
 
 /** The parts of a page this module reads: the JSON script of the configuration. */
@@ -80,6 +95,7 @@ export function readConfig(doc: ConfigHost, origin: string): AuthConfig | undefi
       signOutUrl: new URL(homePath, origin).href,
       basePath,
       homePath,
+      region: regionOf(base.hostname),
     };
   } catch {
     return undefined;
@@ -488,9 +504,11 @@ export function createAuth(env: Env) {
 
     /**
      * Forgets the session on this device, revokes its refresh token (best effort: the request outlives the page) and sends the
-     * browser to `/logout`, which ends the managed login session and lands on the site's sign-out page.
+     * browser to `/logout`, which ends the managed login session and lands on the site's sign-out page. With `stay` the browser is not
+     * sent: for the page that has something to say once the account is deleted (delete-account.ts), where the managed login session
+     * belongs to a user who no longer exists.
      */
-    signOut(): void {
+    signOut(options: SignOutOptions = {}): void {
       const stored = read();
       clear();
       retryAt = 0;
@@ -511,7 +529,7 @@ export function createAuth(env: Env) {
           // Not revoked: it still ends at its own expiry.
         }
       }
-      env.navigate(logoutUrl(config));
+      if (!options.stay) env.navigate(logoutUrl(config));
     },
 
     /** Calls `listener` when the session changes here or, through `localStorage`, in another tab. Returns the function that stops it. */
@@ -528,6 +546,11 @@ export function createAuth(env: Env) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+export interface SignOutOptions {
+  /** Do not leave the page for the managed login `/logout`. */
+  stay?: boolean;
+}
 
 const attempt = <T>(get: () => T): T | undefined => {
   try {
@@ -561,6 +584,6 @@ export const isConfigured = (): boolean => auth().isConfigured();
 export const getSession = (): Session => auth().getSession();
 export const getAccessToken = (): Promise<string | undefined> => auth().getAccessToken();
 export const signIn = (returnTo?: string): Promise<void> => auth().signIn(returnTo);
-export const signOut = (): void => auth().signOut();
+export const signOut = (options?: SignOutOptions): void => auth().signOut(options);
 export const completeSignIn = (search: string): Promise<CallbackResult> => auth().completeSignIn(search);
 export const onChange = (listener: (session: Session) => void): (() => void) => auth().onChange(listener);
