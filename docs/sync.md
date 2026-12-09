@@ -131,6 +131,9 @@ change wins.
    with a session is a refresh that could not happen (offline): the run ends as offline and tries again.
 1. Compare the stores with the record (above). Each difference is a pending change stamped with the time of the run, or with
    one more than the item's last time if that is later, so a change never carries a time older than the account's copy.
+   The record is saved before anything is sent. A device that cannot keep it (the browser's storage is full) ends the run with
+   an error and sends nothing, because the next run would find no record and send the whole device over what other devices
+   changed meanwhile.
 1. **Push.** The small stores first, then the check-ins newest first, in `POST /items/batch` of at most 25, one a second (the
    heavy route's rate). The first sign-in of a device is this: everything is new. If a batch is refused for one bad item,
    its items are sent one at a time, so the others get through, and each refused item is reported by its `code`.

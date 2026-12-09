@@ -1102,6 +1102,28 @@ describe("the sync record", () => {
     expect(a.storage.map.get(KEYS.favourites)).toBe("{broken");
   });
 
+  it("is kept before anything is sent: a device that cannot keep it ends the run with an error and sends nothing", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    write(a, KEYS.range, RANGE);
+    const set = a.storage.setItem;
+    a.storage.setItem = (key: string, value: string) => {
+      if (key === RECORD_KEY) throw new Error("quota");
+      set(key, value);
+    };
+    for (let run = 0; run < 3; run++) {
+      const status = await a.sync.syncNow();
+      expect(status).toMatchObject({ state: "error", code: "storage" });
+    }
+    expect(api.calls.filter((call) => call.method !== "GET")).toEqual([]);
+    // Once it can be kept, the device is sent as it was.
+    a.storage.setItem = set;
+    later();
+    expect((await a.sync.syncNow()).state).toBe("synced");
+    expect(api.item("alice", "favourites", "warm-up_siren")).toBeDefined();
+  });
+
   it("is forgotten by forget(), and the data stays", async () => {
     const api = new FakeApi();
     const a = device(api);
