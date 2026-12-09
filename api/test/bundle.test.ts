@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { buildApi } from "../build.js";
 import type { ApiEvent, ApiResult } from "../src/index.js";
 import { FakeTable } from "./fake-table.js";
-import { ALICE, NOW, VEX } from "./harness.js";
+import { ALICE, NOW, VEX, dataRows } from "./harness.js";
 
 const scratch = path.join(path.dirname(fileURLToPath(import.meta.url)), ".tmp-scratch", "bundle");
 const outfile = path.join(scratch, "index.mjs");
@@ -66,7 +66,7 @@ describe("the Lambda bundle", () => {
     expect(JSON.parse(changes.body).items).toHaveLength(1);
     const gone = await handle({ routeKey: "DELETE /me", ...claims });
     expect(JSON.parse(gone.body).done).toBe(true);
-    expect(table.dump()).toEqual([]);
+    expect(dataRows(table)).toEqual([]);
   });
 
   it("runs a report and the hide of the third: through the bundle, not only the TypeScript", async () => {
@@ -95,6 +95,6 @@ describe("the Lambda bundle", () => {
     expect(JSON.parse((await handle({ routeKey: "GET /gallery/mine", ...as(ALICE) })).body).entries).toHaveLength(1);
 
     for (const sub of [ALICE, ...reporters]) await handle({ routeKey: "DELETE /me", ...as(sub) });
-    expect(table.dump()).toEqual([]);
+    expect(dataRows(table)).toEqual([]);
   });
 });
