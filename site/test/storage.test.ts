@@ -7,6 +7,7 @@ import { PENDING_KEY, SESSION_KEY } from "../assets/js/auth";
 import { addCheckin, isCheckins, loadCheckins } from "../assets/js/checkin";
 import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
 import { slugOf } from "../assets/js/files";
+import { REPORTED_KEY } from "../assets/js/gallery-client";
 import { LABELS_KEY } from "../assets/js/labels";
 import { loadCheckWanted } from "../assets/js/pitch-setting";
 import { SAVED_RANGE_KEY } from "../assets/js/layers";
@@ -660,6 +661,50 @@ describe("the sync record", () => {
     const storage = memory({ [RECORD_KEY]: RECORD }, KEYS.mode);
     expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(false);
     expect(storage.map.get(RECORD_KEY)).toBe(RECORD);
+  });
+});
+
+describe("the ids reported in the gallery", () => {
+  const REPORTED = JSON.stringify(["entry-secret-1", "entry-secret-2"]);
+  const kept = () => memory({ [REPORTED_KEY]: REPORTED });
+
+  it("is a device-only key: not one of the keys, and no store reads or writes it", () => {
+    expect(Object.values(KEYS)).not.toContain(REPORTED_KEY);
+    expect(STORES.map((store) => store.key)).not.toContain(REPORTED_KEY);
+    expect(REPORTED_KEY).toMatch(/^singing-practice-device\./);
+    expect(REPORTED_KEY).not.toMatch(/^singing-practice\.[A-Za-z]+$/);
+  });
+
+  it("is not in a backup, whatever else the device holds", async () => {
+    const { storage, idb } = await device();
+    storage.setItem(REPORTED_KEY, REPORTED);
+    const text = JSON.stringify(await createBackup(new Date(), storage, idb));
+    for (const secret of ["entry-secret-1", "entry-secret-2", REPORTED_KEY]) expect(text).not.toContain(secret);
+    expect(Object.keys(JSON.parse(text).data).sort()).toEqual([...STORES.map((store) => store.name), "checkins"].sort());
+  });
+
+  it("is neither written nor cleared by a restore", async () => {
+    const storage = kept();
+    storage.setItem(KEYS.favourites, JSON.stringify(["range/major-arpeggio"]));
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(true);
+    expect(storage.map.get(REPORTED_KEY)).toBe(REPORTED);
+    expect(storage.map.has(KEYS.favourites)).toBe(false);
+    const empty = kept();
+    expect((await applyBackup({}, empty)).ok).toBe(true);
+    expect(empty.map.get(REPORTED_KEY)).toBe(REPORTED);
+  });
+
+  it("is refused as a name in a backup file", () => {
+    for (const name of [REPORTED_KEY, "reported", "gallery"]) {
+      const result = checkBackup(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: "2026-01-01T00:00:00Z", data: { [name]: REPORTED } }));
+      expect(result, name).toMatchObject({ ok: false, error: "unknown-key" });
+    }
+  });
+
+  it("is not touched by a restore that fails to store a value", async () => {
+    const storage = memory({ [REPORTED_KEY]: REPORTED }, KEYS.mode);
+    expect((await applyBackup({ mode: "dark" }, storage)).ok).toBe(false);
+    expect(storage.map.get(REPORTED_KEY)).toBe(REPORTED);
   });
 });
 
