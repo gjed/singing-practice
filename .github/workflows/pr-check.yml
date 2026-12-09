@@ -72,9 +72,10 @@ jobs:
             echo "contrast=false" >> "$GITHUB_OUTPUT"
           fi
 
-          # The OpenTofu stack, the API handler its Lambda function zips, the OpenTofu version it is pinned to and the Makefile that
-          # holds its infra-check recipe.
-          if echo "$CHANGED" | grep -qE '^(infra/|api/|Makefile$|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
+          # The OpenTofu stack, the API handler its Lambda function zips (bundled from api/, the parser in engine/ and the
+          # dependencies of the lockfile), the OpenTofu version it is pinned to and the Makefile that holds its recipes. The
+          # same list gates the apply in release.yml.
+          if echo "$CHANGED" | grep -qE '^(infra/|api/|engine/|package\.json$|package-lock\.json$|Makefile$|\.opentofu-version$|\.github/workflows/pr-check\.yml$)'; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
           else
             echo "infra=false" >> "$GITHUB_OUTPUT"
@@ -165,6 +166,185 @@ jobs:
         run: make infra-check
         env:
           TF_CLI_ARGS_init: -lockfile=readonly
+
+  # The real plan of the stack, as a comment on the pull request (docs/infra.md). The read-only plan role trusts only the
+  # OIDC subject of a `pull_request` event of this repository, so a fork cannot use it, and the job must never run on
+  # `pull_request_target`. The role is assumed directly: no `environment:`.
+  infra-plan:
+    name: Infra plan
+    needs: changes
+    if: ${{ needs.changes.outputs.infra == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # the OIDC token for the plan role
+      contents: read
+      pull-requests: write # the plan comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Fails before any role is assumed, naming what is missing. The secrets are in this step's env only, never on a
+      # command line. It writes the optional inputs the stack takes to a tfvars file, and every address and the
+      # passphrase to a list that masks them in the log and is cut out of the comment.
+      - name: Check the infrastructure inputs
+        env:
+          STATE_PASSPHRASE: ${{ secrets.STATE_PASSPHRASE }}
+          ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+          SES_SENDING_ENABLED: ${{ vars.SES_SENDING_ENABLED }}
+          SES_DMARC_REPORT_EMAIL: ${{ secrets.SES_DMARC_REPORT_EMAIL }}
+          SES_SOURCE_ARN: ${{ vars.SES_SOURCE_ARN }}
+          SES_FROM_EMAIL: ${{ secrets.SES_FROM_EMAIL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          fail=0
+          problem() { echo "::error::$1"; fail=1; }
+
+          [ -n "$STATE_PASSPHRASE" ] || problem "The secret STATE_PASSPHRASE is not set. Set it with: gh secret set STATE_PASSPHRASE -R $GITHUB_REPOSITORY"
+          if [ -z "$ALERT_EMAILS" ]; then
+            problem "The secret ALERT_EMAILS is not set. Set it to a JSON list with: gh secret set ALERT_EMAILS -R $GITHUB_REPOSITORY"
+          elif ! jq -e 'type == "array" and length > 0 and all(.[]; type == "string")' <<<"$ALERT_EMAILS" >/dev/null 2>&1; then
+            problem "The secret ALERT_EMAILS is not a non-empty JSON list of strings, for example [\"you@example.com\"]."
+          fi
+          case "$SES_SENDING_ENABLED" in
+            "" | true | false) ;;
+            *) problem "The variable SES_SENDING_ENABLED must be true or false." ;;
+          esac
+          [ "$fail" = 0 ] || exit 1
+
+          { printf '%s\n' "$STATE_PASSPHRASE" "$SES_DMARC_REPORT_EMAIL" "$SES_FROM_EMAIL"; jq -r '.[]' <<<"$ALERT_EMAILS"; } |
+            grep -v '^$' > "$RUNNER_TEMP/redact.txt"
+          while IFS= read -r secret; do echo "::add-mask::$secret"; done < "$RUNNER_TEMP/redact.txt"
+
+          jq -n '
+            { alert_emails: ($ENV.ALERT_EMAILS | fromjson) }
+            + (if $ENV.SES_SENDING_ENABLED != "" then { ses_sending_enabled: ($ENV.SES_SENDING_ENABLED == "true") } else {} end)
+            + (if $ENV.SES_DMARC_REPORT_EMAIL != "" then { ses_dmarc_report_email: $ENV.SES_DMARC_REPORT_EMAIL } else {} end)
+            + (if $ENV.SES_SOURCE_ARN != "" then { ses_source_arn: $ENV.SES_SOURCE_ARN } else {} end)
+            + (if $ENV.SES_FROM_EMAIL != "" then { ses_from_email: $ENV.SES_FROM_EMAIL } else {} end)
+          ' > "$RUNNER_TEMP/inputs.tfvars.json"
+
+          unset_names=""
+          for name in SES_SENDING_ENABLED SES_DMARC_REPORT_EMAIL SES_SOURCE_ARN SES_FROM_EMAIL; do
+            [ -n "${!name}" ] || unset_names="$unset_names $name"
+          done
+          if [ -n "$unset_names" ]; then
+            echo "Optional inputs not set, so the stack keeps their defaults:$unset_names" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # The Lambda function zips the handler, so it is built before the plan, as `make infra-check` does.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: make api-build
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: .opentofu-version
+          tofu_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::884725729277:role/homelab-ci-singing-practice-plan
+          aws-region: eu-central-1
+
+      # The backend assumes the state role from these credentials, as it does on the workstation. -lock=false: the plan
+      # role is read-only and a plan must not hold the state lock. The output goes to a file as well as to the log: the
+      # log is masked, and the next step cuts the file down for the comment.
+      - name: Plan
+        id: plan
+        env:
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: |
+          set -uo pipefail
+          status=0
+          {
+            tofu -chdir=infra init -input=false -lockfile=readonly &&
+              tofu -chdir=infra plan -lock=false -input=false -no-color -var-file="$RUNNER_TEMP/inputs.tfvars.json"
+          } > "$RUNNER_TEMP/plan.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/plan.txt"
+          exit "$status"
+
+      # One comment per pull request: created the first time, updated after, found by its hidden marker. It holds the
+      # summary line and the resource headers only, never an attribute, so no input can be in it; a failed plan puts the
+      # end of the error there. Everything is cut down and passed through the redact list of the first step.
+      - name: Comment the plan on the pull request
+        if: ${{ !cancelled() && (steps.plan.outcome == 'success' || steps.plan.outcome == 'failure') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          plan="$RUNNER_TEMP/plan.txt"
+          body="$RUNNER_TEMP/comment.md"
+          redact() {
+            awk 'NR == FNR { if (length($0) > 0) lit[++n] = $0; next }
+                 { for (i = 1; i <= n; i++) while ((p = index($0, lit[i])) > 0) $0 = substr($0, 1, p - 1) "***" substr($0, p + length(lit[i])); print }' \
+              "$RUNNER_TEMP/redact.txt" -
+          }
+
+          {
+            echo '<!-- tofu-plan -->'
+            echo '### OpenTofu plan'
+            echo
+            echo "Plan of this pull request merged into main (\`${HEAD_SHA:0:7}\`), with the read-only plan role: nothing was changed. [Full log]($RUN_URL)."
+            echo
+            if [ "$PLAN_OUTCOME" = failure ]; then
+              echo '**The plan failed.** The end of its output:'
+              echo
+              echo '````text'
+              tail -n 40 "$plan" | redact | cut -c1-300 | head -c 6000
+              echo '````'
+            elif grep -q '^No changes\.' "$plan"; then
+              echo 'No changes.'
+            else
+              if grep -q '^Plan:' "$plan"; then
+                echo "**$(grep -m 1 '^Plan:' "$plan")**"
+              else
+                echo '**Only outputs change.**'
+              fi
+              grep -E '^  # ' "$plan" | redact | cut -c1-200 > "$RUNNER_TEMP/resources.txt" || true
+              total=$(wc -l < "$RUNNER_TEMP/resources.txt")
+              if [ "$total" -gt 0 ]; then
+                echo
+                echo '```text'
+                head -n 100 "$RUNNER_TEMP/resources.txt"
+                echo '```'
+              fi
+              if [ "$total" -gt 100 ]; then
+                echo
+                echo "$((total - 100)) more resources: see the full log."
+              fi
+            fi
+          } > "$body"
+
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- tofu-plan -->"))) | .id')
+          id=$(printf '%s\n' "$ids" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@"$body" > /dev/null
+          fi
+
+  # A skip is visible: a pull request from a fork gets no secrets and no OIDC role, and a Dependabot run gets no secrets.
+  infra-plan-skipped:
+    name: Infra plan skipped
+    needs: changes
+    if: ${{ needs.changes.outputs.infra == 'true' && (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::The infrastructure plan was skipped: this run has no access to the secrets and the AWS role of the repository. The maintainer plans a pull request like this one by hand."
+          echo "The infrastructure plan was skipped: a pull request from a fork, or a Dependabot run, has no access to the secrets and the AWS role of the repository." >> "$GITHUB_STEP_SUMMARY"
 
   site-build:
     name: Site build
