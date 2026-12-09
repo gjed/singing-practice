@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hideEntry, restoreEntry } from "../src/moderation.js";
 import { MAX_WRITE_ATTEMPTS, REPORTS_TO_HIDE, REPORT_REASONS } from "../src/limits.js";
 import { ALICE, BOB, CAROL, DAVE, ERIN, NOW, VEX, setup, vexTitled } from "./harness.js";
 
@@ -380,5 +381,140 @@ describe("delete-my-data after reports", () => {
     await api.call("DELETE /me", { sub: BOB });
     expect(api.table.dump().filter((row) => row.pk === `USER#${CAROL}`)).toEqual(carols);
     expect(reports(api, entry.id)).toBe(1);
+  });
+});
+
+describe("hide and restore", () => {
+  it("hides an entry, whatever its reports, out of every public read and flagged for its owner", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    const other = await publish(api, BOB, vexTitled("Bob's"));
+    expect(await hideEntry(api.table, entry.id)).toBe("changed");
+    const row = entryRow(api, entry.id);
+    expect(row.status).toBe("hidden");
+    expect(row).not.toHaveProperty("listPK");
+    expect(row).not.toHaveProperty("listSK");
+    expect((await api.call("GET /gallery")).body.entries.map((e: { id: string }) => e.id)).toEqual([other.id]);
+    expect((await api.call("GET /gallery/{id}", { path: { id: entry.id } })).status).toBe(404);
+    expect((await api.call("GET /gallery/mine", { sub: ALICE })).body.entries[0]).toMatchObject({ id: entry.id, status: "hidden" });
+    expect(entryRow(api, other.id).status).toBe("visible");
+  });
+
+  it("is idempotent, and says when there is no such entry", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    expect(await hideEntry(api.table, entry.id)).toBe("changed");
+    const before = api.table.dump();
+    expect(await hideEntry(api.table, entry.id)).toBe("unchanged");
+    expect(api.table.dump()).toEqual(before);
+    expect(await hideEntry(api.table, "D".repeat(22))).toBe("missing");
+    expect(await hideEntry(api.table, "not an id")).toBe("missing");
+    expect(api.table.dump()).toEqual(before);
+  });
+
+  it("keeps an entry hidden by an admin hidden when its owner unpublishes and publishes it again", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    await hideEntry(api.table, entry.id);
+    expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: entry.id } })).status).toBe(204);
+    expect((await api.call("POST /gallery", { sub: ALICE, body: { text: VEX } })).body.entry.status).toBe("hidden");
+    expect((await api.call("GET /gallery")).body.entries).toEqual([]);
+  });
+
+  it("restores an entry at its own place in the publish order, and clears its count", async () => {
+    const api = setup();
+    for (const [sub, name] of [[ALICE, "Alice"], [BOB, "Bob"], [CAROL, "Carol"], [DAVE, "Dave"], [ERIN, "Erin"]] as const) await named(api, sub, name);
+    const first = await publish(api, ALICE, VEX);
+    api.clock.now += 1000;
+    const second = await publish(api, BOB, vexTitled("Second"));
+    for (const sub of [CAROL, DAVE, ERIN]) await report(api, sub, first.id);
+    expect(entryRow(api, first.id).status).toBe("hidden");
+
+    api.clock.now += 60_000;
+    expect(await restoreEntry(api.table, first.id, api.clock.now)).toBe("changed");
+    expect(entryRow(api, first.id)).toMatchObject({
+      status: "visible",
+      listPK: "GALLERY",
+      listSK: `${first.publishedAt}#${first.id}`,
+      reports: 0,
+      restoredAt: new Date(api.clock.now).toISOString(),
+    });
+    expect((await api.call("GET /gallery")).body.entries.map((e: { id: string }) => e.id)).toEqual([second.id, first.id]);
+    expect((await api.call("GET /gallery/{id}", { path: { id: first.id } })).status).toBe(200);
+    expect((await api.call("GET /gallery/mine", { sub: ALICE })).body.entries[0].status).toBe("visible");
+  });
+
+  it("is idempotent, and does not touch a visible entry or one that is not there", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    await report(api, BOB, entry.id);
+    const before = api.table.dump();
+    expect(await restoreEntry(api.table, entry.id, NOW)).toBe("unchanged");
+    expect(api.table.dump()).toEqual(before);
+    await hideEntry(api.table, entry.id);
+    expect(await restoreEntry(api.table, entry.id, NOW)).toBe("changed");
+    const restored = api.table.dump();
+    expect(await restoreEntry(api.table, entry.id, NOW + 5000)).toBe("unchanged");
+    expect(api.table.dump()).toEqual(restored);
+    expect(await restoreEntry(api.table, "D".repeat(22), NOW)).toBe("missing");
+    expect(await restoreEntry(api.table, "../x", NOW)).toBe("missing");
+  });
+
+  it("is not hidden again by one report, and the earlier reporters cannot report it again", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    for (const sub of [BOB, CAROL, DAVE]) await report(api, sub, entry.id);
+    api.clock.now += 1000;
+    await restoreEntry(api.table, entry.id, api.clock.now);
+
+    // The earlier reporters' rows stay: they are answered 204 and change nothing.
+    for (const sub of [BOB, CAROL, DAVE]) expect((await report(api, sub, entry.id)).status).toBe(204);
+    expect(reports(api, entry.id)).toBe(0);
+
+    api.clock.now += 1000;
+    expect((await report(api, ERIN, entry.id)).status).toBe(204);
+    expect(entryRow(api, entry.id)).toMatchObject({ status: "visible", reports: 1 });
+  });
+
+  it("is hidden again by three other accounts", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    const others = ["66666666-6666-4666-8666-666666666666", "77777777-7777-4777-8777-777777777777", "88888888-8888-4888-8888-888888888888"];
+    for (const sub of [BOB, CAROL, DAVE]) await report(api, sub, entry.id);
+    api.clock.now += 1000;
+    await restoreEntry(api.table, entry.id, api.clock.now);
+    api.clock.now += 1000;
+    for (const sub of others) {
+      await named(api, sub, "Other");
+      await report(api, sub, entry.id);
+    }
+    expect(entryRow(api, entry.id).status).toBe("hidden");
+  });
+
+  it("does not take a report made before the restore off the new count when its account deletes its data", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    for (const sub of [BOB, CAROL, DAVE]) await report(api, sub, entry.id);
+    api.clock.now += 1000;
+    await restoreEntry(api.table, entry.id, api.clock.now);
+    api.clock.now += 1000;
+    await report(api, ERIN, entry.id);
+    await api.call("DELETE /me", { sub: BOB });
+    expect(reports(api, entry.id)).toBe(1);
+    // A report made after the restore is taken off.
+    await api.call("DELETE /me", { sub: ERIN });
+    expect(reports(api, entry.id)).toBe(0);
+    expect(JSON.stringify(api.table.dump().filter((row) => row.pk === `USER#${BOB}`))).toBe("[]");
+  });
+
+  it("leaves nothing of an account whose entry was hidden and restored, when the account is deleted", async () => {
+    const api = setup();
+    const entry = await alicesEntry(api);
+    for (const sub of [BOB, CAROL, DAVE]) await report(api, sub, entry.id);
+    await restoreEntry(api.table, entry.id, NOW + 1000);
+    await hideEntry(api.table, entry.id);
+    expect((await api.call("DELETE /me", { sub: ALICE })).body.done).toBe(true);
+    for (const sub of [BOB, CAROL, DAVE, ERIN]) await api.call("DELETE /me", { sub });
+    expect(api.table.dump()).toEqual([]);
   });
 });

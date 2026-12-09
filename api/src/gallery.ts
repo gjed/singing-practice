@@ -39,6 +39,8 @@ const entryId = (sub: string, text: string): string => createHash("sha256").upda
 const ENTRY_ID = /^[A-Za-z0-9_-]{22}$/;
 const LIST_SK = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{12}Z#[A-Za-z0-9_-]{22}$/;
 
+export const isEntryId = (raw: string): boolean => ENTRY_ID.test(raw);
+
 export function entryIdOf(raw: string | undefined): string {
   if (raw === undefined || !ENTRY_ID.test(raw)) throw notFound();
   return raw;

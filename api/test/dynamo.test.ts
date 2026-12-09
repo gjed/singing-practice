@@ -212,6 +212,48 @@ describe("the DynamoDB table", () => {
     await expect(table.take({ pk: "USER#a", sk: "RATE#publish" }, 20, 3_600_000, 10_000_000)).rejects.toMatchObject({ name: "ProvisionedThroughputExceededException" });
   });
 
+  const entry = { pk: "GAL#e", sk: "ENTRY" };
+
+  it("hides an entry with the change a third report makes: hidden, and out of the sparse index", async () => {
+    const { table, sent } = stub({});
+    expect(await table.hideEntry(entry)).toBe("changed");
+    expect(sent[0]?.input).toMatchObject({
+      Key: entry,
+      UpdateExpression: "SET #s = :hidden REMOVE listPK, listSK",
+      ConditionExpression: "attribute_exists(pk) AND #s <> :hidden",
+      ExpressionAttributeNames: { "#s": "status" },
+      ExpressionAttributeValues: { ":hidden": "hidden" },
+    });
+  });
+
+  it("restores an entry into the index at its own place, with its count back to 0", async () => {
+    const { table, sent } = stub({});
+    expect(await table.restoreEntry(entry, "2026-12-07T12:00:00.000Z#e", "2026-12-09T08:00:00.000Z")).toBe("changed");
+    expect(sent[0]?.input).toMatchObject({
+      Key: entry,
+      UpdateExpression: "SET #s = :visible, listPK = :list, listSK = :listSK, #r = :zero, restoredAt = :at",
+      ConditionExpression: "attribute_exists(pk) AND #s = :hidden",
+      ExpressionAttributeNames: { "#s": "status", "#r": "reports" },
+      ExpressionAttributeValues: { ":list": "GALLERY", ":listSK": "2026-12-07T12:00:00.000Z#e", ":zero": 0, ":at": "2026-12-09T08:00:00.000Z" },
+    });
+  });
+
+  it.each([
+    ["an entry that is already as asked", { Item: entry }, "unchanged"],
+    ["an entry that is not there", {}, "missing"],
+  ])("tells %s from a failed condition", async (_why, row, answer) => {
+    const refused = named("ConditionalCheckFailedException");
+    const { table, sent } = stub(refused, row, refused, row);
+    expect(await table.hideEntry(entry)).toBe(answer);
+    expect(await table.restoreEntry(entry, "x#e", "t")).toBe(answer);
+    expect(sent[1]).toMatchObject({ name: "GetCommand", input: { ConsistentRead: true } });
+  });
+
+  it("lets another failure of a hide through", async () => {
+    const { table } = stub(named("AccessDeniedException"));
+    await expect(table.hideEntry(entry)).rejects.toMatchObject({ name: "AccessDeniedException" });
+  });
+
   it("deletes in batches of 25 and asks again for what DynamoDB leaves unprocessed", async () => {
     const keys = Array.from({ length: 30 }, (_, i) => ({ pk: "p", sk: `s${i}` }));
     const leftover = { DeleteRequest: { Key: keys[0] } };

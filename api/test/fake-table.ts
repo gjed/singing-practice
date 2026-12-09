@@ -1,8 +1,15 @@
-import { ConditionFailed, META_SK, entryKey } from "../src/table.js";
-import type { Bump, Item, Key, Page, QueryOptions, Table } from "../src/table.js";
+import { ConditionFailed, GALLERY_LIST, META_SK, entryKey } from "../src/table.js";
+import type { Bump, Item, Key, Moderated, Page, QueryOptions, Table } from "../src/table.js";
 
 const idOf = (key: Key): string => `${key.pk}\u0000${key.sk}`;
 const clone = <T>(value: T): T => structuredClone(value);
+
+/** What hiding does to a row: the same as src/dynamo.ts, for the hide of an admin and the hide of the third report. */
+function hideRow(entry: Item): void {
+  entry.status = "hidden";
+  delete entry.listPK;
+  delete entry.listSK;
+}
 
 type Sort = (item: Item) => string | number;
 
@@ -125,11 +132,23 @@ export class FakeTable implements Table {
     if (!entry || entry.status !== "visible" || ((entry.reports as number | undefined) ?? 0) !== seen) throw new ConditionFailed();
     this.rows.set(idOf(report as unknown as Key), clone(report));
     entry.reports = seen + 1;
-    if (hide) {
-      entry.status = "hidden";
-      delete entry.listPK;
-      delete entry.listSK;
-    }
+    if (hide) hideRow(entry);
+  }
+
+  async hideEntry(key: Key): Promise<Moderated> {
+    const entry = this.rows.get(idOf(key));
+    if (!entry) return "missing";
+    if (entry.status === "hidden") return "unchanged";
+    hideRow(entry);
+    return "changed";
+  }
+
+  async restoreEntry(key: Key, listSK: string, restoredAt: string): Promise<Moderated> {
+    const entry = this.rows.get(idOf(key));
+    if (!entry) return "missing";
+    if (entry.status !== "hidden") return "unchanged";
+    Object.assign(entry, { status: "visible", listPK: GALLERY_LIST, listSK, reports: 0, restoredAt });
+    return "changed";
   }
 
   async withdrawReport(report: Item): Promise<void> {

@@ -68,6 +68,9 @@ export const reportKey = (sub: string, entryId: string): Key => ({ pk: userPk(su
 export const itemKey = (sub: string, kind: string, id: string): Key => ({ pk: userPk(sub), sk: `ITEM#${kind}#${id}` });
 export const entryKey = (id: string): Key => ({ pk: `GAL#${id}`, sk: ENTRY_SK });
 
+/** What hiding or restoring an entry did. */
+export type Moderated = "changed" | "unchanged" | "missing";
+
 export interface Table {
   get(key: Key, consistent?: boolean): Promise<Item | undefined>;
   /** The items that exist, in no particular order. */
@@ -103,6 +106,17 @@ export interface Table {
    * reported this entry, or the entry is gone or not visible, or its count is no longer `seen`.
    */
   reportEntry(report: Item, seen: number, hide: boolean): Promise<void>;
+  /**
+   * Hides an entry: `status` `hidden`, and `listPK` and `listSK` taken away, so the public index no longer holds it. The
+   * same change `reportEntry` makes with `hide`. `unchanged` when it already was, `missing` when there is no such entry.
+   */
+  hideEntry(key: Key): Promise<Moderated>;
+  /**
+   * Shows a hidden entry again: `status` `visible`, `listPK` and `listSK` (`listSK` given) put back, its count of reports
+   * back to 0 and `restoredAt` set, so that reports made before do not count. `unchanged` when it was not hidden, `missing`
+   * when there is no such entry.
+   */
+  restoreEntry(key: Key, listSK: string, restoredAt: string): Promise<Moderated>;
   /**
    * Deletes the `REPORT#` row `report` (as `reportEntry` wrote it) and takes it off the count of its entry when the entry
    * is still the one it was made on and the count includes it, in one transaction. Otherwise the row is deleted alone.

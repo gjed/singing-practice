@@ -10,7 +10,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import type { BatchGetCommandOutput, BatchWriteCommandOutput, DynamoDBDocumentClient, QueryCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ConditionFailed, GALLERY_LIST, META_SK, entryKey } from "./table.js";
-import type { Bump, Item, Key, Page, QueryOptions, Table } from "./table.js";
+import type { Bump, Item, Key, Moderated, Page, QueryOptions, Table } from "./table.js";
 
 /** The index names of infra/dynamodb.tf. */
 const BY_CURSOR = "by-cursor";
@@ -44,6 +44,10 @@ function transactionError(error: unknown): unknown {
   return error;
 }
 
+/** What hiding an entry sets and removes: in one place for the admin's hide and for the report that is the third, so they cannot differ. */
+const SET_HIDDEN = "#s = :hidden";
+const REMOVE_FROM_LIST = "REMOVE listPK, listSK";
+
 export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): Table {
   async function query(input: Omit<QueryCommandInput, "TableName">, options: QueryOptions): Promise<Page> {
     const result = await client.send(
@@ -56,6 +60,26 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
       }),
     );
     return { items: result.Items ?? [], ...(result.LastEvaluatedKey ? { lastKey: result.LastEvaluatedKey } : {}) };
+  }
+
+  /** One conditional update of an entry's status. A failed condition is an entry that is missing, or already as asked. */
+  async function changeStatus(
+    key: Key,
+    update: {
+      UpdateExpression: string;
+      ConditionExpression: string;
+      ExpressionAttributeNames: Record<string, string>;
+      ExpressionAttributeValues: Record<string, unknown>;
+    },
+  ): Promise<Moderated> {
+    try {
+      await client.send(new UpdateCommand({ TableName, Key: key, ...update }));
+      return "changed";
+    } catch (error) {
+      if (!isCode(error, "ConditionalCheckFailedException")) throw error;
+      const row = await client.send(new GetCommand({ TableName, Key: key, ConsistentRead: true }));
+      return row.Item ? "unchanged" : "missing";
+    }
   }
 
   return {
@@ -254,7 +278,7 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
                 Update: {
                   TableName,
                   Key: entryKey(report.entryId as string),
-                  UpdateExpression: hide ? "SET #r = :to, #s = :hidden REMOVE listPK, listSK" : "SET #r = :to",
+                  UpdateExpression: hide ? `SET #r = :to, ${SET_HIDDEN} ${REMOVE_FROM_LIST}` : "SET #r = :to",
                   // Still visible, and the count is where the caller read it: two reports that read the same count cannot both win.
                   ConditionExpression: seen === 0 ? "#s = :visible AND (attribute_not_exists(#r) OR #r = :seen)" : "#s = :visible AND #r = :seen",
                   ExpressionAttributeNames: names,
@@ -267,6 +291,24 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
       } catch (error) {
         throw transactionError(error);
       }
+    },
+
+    async hideEntry(key) {
+      return changeStatus(key, {
+        UpdateExpression: `SET ${SET_HIDDEN} ${REMOVE_FROM_LIST}`,
+        ConditionExpression: "attribute_exists(pk) AND #s <> :hidden",
+        ExpressionAttributeNames: { "#s": "status" },
+        ExpressionAttributeValues: { ":hidden": "hidden" },
+      });
+    },
+
+    async restoreEntry(key, listSK, restoredAt) {
+      return changeStatus(key, {
+        UpdateExpression: "SET #s = :visible, listPK = :list, listSK = :listSK, #r = :zero, restoredAt = :at",
+        ConditionExpression: "attribute_exists(pk) AND #s = :hidden",
+        ExpressionAttributeNames: { "#s": "status", "#r": "reports" },
+        ExpressionAttributeValues: { ":visible": "visible", ":hidden": "hidden", ":list": GALLERY_LIST, ":listSK": listSK, ":zero": 0, ":at": restoredAt },
+      });
     },
 
     async withdrawReport(report) {
