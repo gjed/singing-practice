@@ -45,11 +45,22 @@ export interface Tile {
   save: HTMLButtonElement | undefined;
   /** Unpublish: only on the caller's own entries. */
   unpublish: HTMLButtonElement | undefined;
+  /** Report: on every entry that is not the caller's own. */
+  report: HTMLButtonElement | undefined;
 }
 
 export interface TileOptions {
   /** The caller's own entry: it has Unpublish, and a hidden one says so. */
   mine?: boolean;
+  /** An entry this device has reported already: its button says so. */
+  reported?: boolean;
+}
+
+/** Makes a Report button say "Reported" for this device. The button stays focusable (`aria-disabled`, not `disabled`), so the focus is not lost. */
+export function markReported(button: HTMLElement, title: string, t: Translate): void {
+  button.textContent = t("galleryReported");
+  button.setAttribute("aria-label", t("galleryReportedLabel", { title }));
+  button.setAttribute("aria-disabled", "true");
 }
 
 /**
@@ -71,7 +82,7 @@ export function entryTile(doc: Doc, entry: Entry, t: Translate, lang: string, op
   text.append(make(doc, "summary", undefined, t("galleryShowText")), make(doc, "pre", undefined, entry.text));
 
   const actions = make(doc, "div", "tile-foot gallery-actions");
-  const tile: Tile = { item, actions, open: undefined, save: undefined, unpublish: undefined };
+  const tile: Tile = { item, actions, open: undefined, save: undefined, unpublish: undefined, report: undefined };
   item.append(label, make(doc, "h3", "gallery-title", title), text);
   if (canOpen(entry.text)) {
     const open = make(doc, "a", "gallery-button", t("galleryOpen")) as HTMLAnchorElement;
@@ -86,7 +97,14 @@ export function entryTile(doc: Doc, entry: Entry, t: Translate, lang: string, op
   } else {
     item.append(make(doc, "p", "description", t("galleryCannotOpen")));
   }
-  if (options.mine) {
+  if (!options.mine) {
+    const report = make(doc, "button", "gallery-button", t("galleryReport")) as HTMLButtonElement;
+    report.type = "button";
+    report.setAttribute("aria-label", t("galleryReportLabel", { title }));
+    if (options.reported) markReported(report, title, t);
+    actions.append(report);
+    tile.report = report;
+  } else {
     if (entry.status === "hidden") item.append(make(doc, "p", "gallery-hidden", t("galleryHiddenNote")));
     const unpublish = make(doc, "button", "gallery-button", t("galleryUnpublish")) as HTMLButtonElement;
     unpublish.type = "button";

@@ -1,5 +1,5 @@
 import { PUBLISH_LIMIT, PUBLISH_MAX_BYTES } from "./gallery-client";
-import type { Detail, Failure, Published, Removed } from "./gallery-client";
+import type { Detail, Failure, Published, Removed, Reported } from "./gallery-client";
 
 /*
  * The words of the gallery page for an answer of the API, with no DOM and no engine, so the Library page can say what a publish came to
@@ -73,4 +73,20 @@ export function unpublishText(result: Removed | Failure, hidden: boolean, t: Tra
   if (result.kind === "removed") return hidden ? t("galleryHiddenKept") : t("galleryUnpublished");
   if (result.kind === "gone") return t("galleryUnpublishGone");
   return failureText(result, t);
+}
+
+/** What to tell the visitor of the answer to a report. It never says whether the report hid the entry: the API does not say, and nothing here guesses. */
+export function reportText(result: Reported | Failure, t: Translate): string {
+  switch (result.kind) {
+    case "reported":
+      return t("galleryReportThanks");
+    case "gone":
+      return t("galleryReportGone");
+    case "rate_limited":
+      return t("galleryReportLimited", { wait: waitText(result.retryAfter, t) });
+    case "signedOut":
+      return t("galleryReportSignIn");
+    default:
+      return failureText(result, t);
+  }
 }

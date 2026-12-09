@@ -1,8 +1,8 @@
-import { onChange } from "./auth";
-import { gallery } from "./gallery-client";
-import type { Entry } from "./gallery-client";
-import { failureText, unpublishText } from "./gallery-text";
-import { entryTile } from "./gallery-view";
+import { AuthError, onChange, signIn } from "./auth";
+import { REASONS, gallery } from "./gallery-client";
+import type { Entry, Reason } from "./gallery-client";
+import { failureText, reportText, unpublishText } from "./gallery-text";
+import { entryTile, markReported } from "./gallery-view";
 import type { Tile, TileOptions } from "./gallery-view";
 import { t } from "./i18n";
 import { shareLink } from "./share";
@@ -15,6 +15,10 @@ import { saveMyExercise } from "./storage";
  *
  * Signed in, the page also lists what the account has published (`GET /gallery/mine`), each with Unpublish; an entry the maintainer or
  * the reports hid is flagged as hidden, and says that unpublishing will not remove it. Anyone signed out sees none of it.
+ *
+ * Signed in, each entry that is not the visitor's own has Report: a small dialog with the four reasons and no free text. Signed out it
+ * asks to sign in, and comes back to this page. The page never says whether a report hid an entry. The ids reported on this device are
+ * kept only so the button can say "Reported" (gallery-client.ts); the API stays the authority and takes a repeat as a no-op.
  *
  * Everything that happens is said in one live region (`role="status"`), which announces without taking the focus. A failed call leaves
  * the list as it was. Nothing here throws into the page: the client answers with values (gallery-client.ts).
@@ -39,6 +43,16 @@ function start(root: HTMLElement): void {
   const mineHeading = must<HTMLElement>(root, "[data-gallery-mine-heading]");
   const mineList = must<HTMLElement>(root, "[data-gallery-mine-list]");
   const mineEmpty = must<HTMLElement>(root, "[data-gallery-mine-empty]");
+  const reportDialog = must<HTMLDialogElement>(document, "[data-report-dialog]");
+  const reportForm = must<HTMLFormElement>(reportDialog, "[data-report-form]");
+  const reportTarget = must<HTMLElement>(reportDialog, "[data-report-target]");
+  const reportChoice = must<HTMLElement>(reportDialog, "[data-report-choice]");
+  const reportSignIn = must<HTMLElement>(reportDialog, "[data-report-signin]");
+  const reportStatus = must<HTMLElement>(reportDialog, "[data-report-status]");
+  const reportSend = must<HTMLButtonElement>(reportDialog, "[data-report-send]");
+  const reportSignInButton = must<HTMLButtonElement>(reportDialog, "[data-report-signin-button]");
+  const reportCancel = must<HTMLButtonElement>(reportDialog, "[data-report-cancel]");
+  const radios = [...reportDialog.querySelectorAll<HTMLInputElement>("input[name=reason]")];
 
   let cursor: string | undefined;
   let loading = false;
@@ -77,11 +91,106 @@ function start(root: HTMLElement): void {
     return tile;
   };
 
+  /** The ids of the caller's own entries, from `GET /gallery/mine`: an entry that is yours cannot be reported, so it has no Report button. */
+  const owned = new Set<string>();
+  const publicTiles = new Map<string, Tile>();
+
   const addTile = (entry: Entry): HTMLElement => {
-    const { item } = tileOf(entry);
+    const tile = tileOf(entry, { reported: client.reported().has(entry.id) });
+    const { item, report } = tile;
+    if (owned.has(entry.id)) report?.remove();
+    else report?.addEventListener("click", () => void reportEntry(entry, report, item));
+    publicTiles.set(entry.id, tile);
     list.append(item);
     return item;
   };
+
+  /** Takes an entry that is no longer there off the public list, and puts the focus on the next entry's control or on the heading. */
+  const dropPublic = (id: string): void => {
+    const item = publicTiles.get(id)?.item;
+    publicTiles.delete(id);
+    if (!item) return;
+    const next = (item.nextElementSibling ?? item.previousElementSibling)?.querySelector<HTMLElement>("summary, button, a[href]");
+    const focused = item.contains(document.activeElement);
+    item.remove();
+    if (focused) (next ?? heading).focus();
+  };
+
+  // ---- Report
+
+  let reporting: { entry: Entry; opener: HTMLElement; item: HTMLElement } | undefined;
+  let sending = false;
+
+  const showReport = (signedIn: boolean): void => {
+    reportChoice.hidden = !signedIn;
+    reportSignIn.hidden = signedIn;
+    reportSend.hidden = !signedIn;
+    reportSignInButton.hidden = signedIn;
+  };
+
+  const reportEntry = (entry: Entry, opener: HTMLElement, item: HTMLElement): void => {
+    if (opener.getAttribute("aria-disabled") === "true" || sending) return;
+    reporting = { entry, opener, item };
+    reportTarget.textContent = t("galleryReportTarget", { title: entry.title === "" ? t("galleryUntitled") : entry.title });
+    reportStatus.textContent = "";
+    for (const radio of radios) radio.checked = false;
+    const signedIn = client.signedIn();
+    showReport(signedIn);
+    reportDialog.showModal();
+    (signedIn ? (radios[0] ?? reportCancel) : reportSignInButton).focus();
+  };
+
+  const closeReport = (): void => {
+    if (reportDialog.open) reportDialog.close();
+  };
+
+  reportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const current = reporting;
+    if (!current || sending) return;
+    const reason = radios.find((radio) => radio.checked)?.value as Reason | undefined;
+    if (reason === undefined || !REASONS.includes(reason)) {
+      reportStatus.textContent = t("galleryReasonRequired");
+      radios[0]?.focus();
+      return;
+    }
+    sending = true;
+    reportStatus.textContent = t("galleryReportSending");
+    const result = await client.report(current.entry.id, reason);
+    sending = false;
+    if (result.kind === "reported") {
+      closeReport();
+      markReported(current.opener, current.entry.title === "" ? t("galleryUntitled") : current.entry.title, t);
+      say(reportText(result, t));
+      current.opener.focus();
+    } else if (result.kind === "gone") {
+      closeReport();
+      say(reportText(result, t));
+      dropPublic(current.entry.id);
+    } else if (result.kind === "signedOut") {
+      showReport(false);
+      reportStatus.textContent = t("gallerySignedOutNow");
+      reportSignInButton.focus();
+    } else {
+      // The dialog stays open with what happened and the choice as it was, so the visitor can try again or leave.
+      reportStatus.textContent = reportText(result, t);
+    }
+  });
+  reportCancel.addEventListener("click", closeReport);
+  reportSignInButton.addEventListener("click", async () => {
+    reportSignInButton.setAttribute("aria-disabled", "true");
+    try {
+      // Back to this page, with its query: nothing of what is open now is kept.
+      await signIn(`${location.pathname}${location.search}`);
+    } catch (error) {
+      reportSignInButton.removeAttribute("aria-disabled");
+      reportStatus.textContent = error instanceof AuthError && error.reason === "unconfigured" ? t("galleryUnavailableBuild") : t("gallerySignInFailed");
+    }
+  });
+  // Escape closes it, and the focus goes back to the button that opened it (the entry may be gone).
+  reportDialog.addEventListener("close", () => {
+    if (reporting && reporting.opener.isConnected && document.activeElement !== reporting.opener) reporting.opener.focus();
+  });
 
   // ---- Published by me
 
@@ -135,6 +244,12 @@ function start(root: HTMLElement): void {
     }
     // The index lags the table: an entry this page just published is not in the answer yet. This page publishes nothing, so nothing is merged.
     mine = result.entries;
+    owned.clear();
+    for (const entry of mine) owned.add(entry.id);
+    // The public list may be on the page already: an entry that is yours loses its Report button.
+    for (const id of owned) {
+      publicTiles.get(id)?.report?.remove();
+    }
     paintMine();
   };
 

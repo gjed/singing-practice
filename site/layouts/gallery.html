@@ -27,6 +27,26 @@
       <p class="gallery-buttons"><button type="button" class="gallery-button" data-gallery-more hidden>{{ i18n "galleryMore" }}</button></p>
     </section>
   </div>
+  {{- /* Reporting an entry (assets/js/gallery.ts): the four fixed reasons and nothing typed, or, signed out, the way to sign in. */}}
+  <dialog class="gallery-dialog" aria-labelledby="report-title" data-report-dialog>
+    <form class="gallery-form" novalidate data-report-form>
+      <h2 id="report-title">{{ i18n "galleryReportTitle" }}</h2>
+      <p class="hint" data-report-target></p>
+      <fieldset class="gallery-reasons" data-report-choice>
+        <legend>{{ i18n "galleryReportWhy" }}</legend>
+        {{ range slice "offensive" "spam" "broken" "other" }}
+        <label class="gallery-reason"><input type="radio" name="reason" value="{{ . }}"><span>{{ i18n (printf "galleryReason-%s" .) }}</span></label>
+        {{ end }}
+      </fieldset>
+      <p data-report-signin hidden>{{ i18n "galleryReportSignIn" }}</p>
+      <p class="gallery-status" role="status" data-report-status></p>
+      <div class="gallery-buttons">
+        <button type="submit" class="gallery-button gallery-primary" data-report-send>{{ i18n "galleryReportSend" }}</button>
+        <button type="button" class="gallery-button gallery-primary" data-report-signin-button hidden>{{ i18n "accountSignIn" }}</button>
+        <button type="button" class="gallery-button" data-report-cancel>{{ i18n "galleryCancel" }}</button>
+      </div>
+    </form>
+  </dialog>
   {{ with resources.Get "js/gallery.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
   {{ end }}

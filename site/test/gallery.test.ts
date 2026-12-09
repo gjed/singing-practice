@@ -15,7 +15,7 @@ import {
   readReported,
 } from "../assets/js/gallery-client";
 import type { Entry, GalleryEnv } from "../assets/js/gallery-client";
-import { DETAILS_SHOWN, detailsText, failureText, publishText, unpublishText, waitText } from "../assets/js/gallery-text";
+import { DETAILS_SHOWN, detailsText, failureText, publishText, reportText, unpublishText, waitText } from "../assets/js/gallery-text";
 import { canOpen, dateText, entryTile } from "../assets/js/gallery-view";
 import type { Doc } from "../assets/js/gallery-view";
 import { translator } from "../assets/js/i18n";
@@ -494,7 +494,7 @@ class El {
   }
 }
 const doc = { createElement: (tag: string) => new El(tag) } as unknown as Doc;
-const tileOf = (entry: Entry, options: { mine?: boolean } = {}) => {
+const tileOf = (entry: Entry, options: { mine?: boolean; reported?: boolean } = {}) => {
   const tile = entryTile(doc, entry, en, "en", options);
   return {
     ...tile,
@@ -503,6 +503,7 @@ const tileOf = (entry: Entry, options: { mine?: boolean } = {}) => {
     open: tile.open as unknown as El | undefined,
     save: tile.save as unknown as El | undefined,
     unpublish: tile.unpublish as unknown as El | undefined,
+    report: tile.report as unknown as El | undefined,
   };
 };
 const ENTRY: Entry = { id: "abc123", displayName: "Alice Rossi", title: "Scale up", text: vex("Scale up"), publishedAt: "2026-12-07T12:00:00.000Z" };
@@ -532,7 +533,7 @@ describe("an entry's tile", () => {
     expect(item.find((element) => element.tag === "h3")[0]?.textContent).toBe(hostile);
     // Only the tags the view itself makes exist: nothing the strings said became an element.
     const tags = new Set([item, ...item.find(() => true)].map((element) => element.tag));
-    expect([...tags].sort()).toEqual(["details", "div", "h3", "li", "p", "pre", "span", "summary", "time"]);
+    expect([...tags].sort()).toEqual(["button", "details", "div", "h3", "li", "p", "pre", "span", "summary", "time"]);
   });
 
   it("does the same for an entry that can be opened", () => {
@@ -547,7 +548,7 @@ describe("an entry's tile", () => {
     expect([...tags].sort()).toEqual(["a", "button", "details", "div", "h3", "li", "p", "pre", "span", "summary", "time"]);
   });
 
-  it("is built without innerHTML, outerHTML, insertAdjacentHTML or anything that evaluates, in the view and the page", () => {
+  it("is built without innerHTML, outerHTML, insertAdjacentHTML or anything that evaluates, in the view, the words and both pages", () => {
     for (const file of ["gallery-view.ts", "gallery-text.ts", "gallery.ts", "gallery-publish.ts"]) {
       const code = readFileSync(join(site, "assets/js", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
       expect(code, file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\b|new Function|createContextualFragment|DOMParser/);
@@ -559,7 +560,7 @@ describe("an entry's tile", () => {
     expect(open).toBeUndefined();
     expect(save).toBeUndefined();
     expect(item.textContent).toContain("This exercise cannot be opened.");
-    expect(item.find((element) => element.tag === "a" || element.tag === "button")).toEqual([]);
+    expect(item.find((element) => element.tag === "a" || element.tag === "button").map((element) => element.textContent)).toEqual(["Report"]);
   });
 
   it("does not take raw Strudel as an exercise", () => {
@@ -579,6 +580,49 @@ describe("an entry's tile", () => {
     expect(dateText("2026-12-07T12:00:00.000Z", "it")).toBe("7 dic 2026");
     expect(dateText("2026-12-07T12:00:00.000Z", "en")).toBe("Dec 7, 2026");
     expect(dateText("2026-12-07T12:00:00.000Z", "not a language tag!")).toBe("2026-12-07T12:00:00.000Z");
+  });
+});
+
+describe("an entry's Report button", () => {
+  it("is on every entry that is not the caller's own, named for the entry", () => {
+    const { report } = tileOf(ENTRY);
+    expect(report?.textContent).toBe("Report");
+    expect(report?.attributes.get("aria-label")).toBe("Report: Scale up");
+    expect(report?.attributes.has("aria-disabled")).toBe(false);
+  });
+
+  it("is not on the caller's own entry", () => {
+    expect(tileOf({ ...ENTRY, status: "visible" }, { mine: true }).report).toBeUndefined();
+  });
+
+  it("says Reported, still reachable by keyboard, for an entry this device reported", () => {
+    const { report } = tileOf(ENTRY, { reported: true });
+    expect(report?.textContent).toBe("Reported");
+    expect(report?.attributes.get("aria-label")).toBe("Reported: Scale up");
+    expect(report?.attributes.get("aria-disabled")).toBe("true");
+    expect(report?.attributes.has("disabled")).toBe(false);
+  });
+
+  it("is built over exactly the four reasons the API takes, each with its words in both languages", () => {
+    const layout = readFileSync(join(site, "layouts/gallery.html"), "utf8");
+    const listed = /range slice ((?:"[a-z]+"\s*)+)\}\}/.exec(layout)?.[1]?.match(/"([a-z]+)"/g)?.map((word) => word.slice(1, -1));
+    expect(listed).toEqual([...REASONS]);
+    expect(layout).not.toMatch(/<textarea|type="text"/);
+    for (const lang of ["en", "it"]) for (const reason of REASONS) expect(strings(lang)[`galleryReason-${reason}`], `${lang} ${reason}`).toBeTruthy();
+  });
+});
+
+describe("the words for a report", () => {
+  it("thanks the reporter, and never says whether the entry was hidden", () => {
+    expect(reportText({ kind: "reported" }, en)).toBe("Thanks. It was reported.");
+    for (const key of ["galleryReportThanks", "galleryReportGone", "galleryReportLimited"]) for (const lang of ["en", "it"]) expect(strings(lang)[key], `${lang} ${key}`).not.toMatch(/hid|nascost/i);
+  });
+
+  it("says an entry that cannot be reported is no longer available, and a limit with its wait", () => {
+    expect(reportText({ kind: "gone" }, en)).toBe("This entry is no longer available.");
+    expect(reportText({ kind: "rate_limited", retryAfter: 7200 }, en)).toBe("You have reported as much as is allowed for today. Try again in about 2 hours.");
+    expect(reportText({ kind: "signedOut" }, en)).toBe("Sign in to report an entry.");
+    expect(reportText({ kind: "unavailable" }, en)).toBe("The gallery is not answering right now. Try again in a moment.");
   });
 });
 

@@ -2474,6 +2474,63 @@ other = "Nascosto: questo esercizio non è visibile agli altri. Annullare la pub
 [galleryHiddenKept]
 other = "È ancora nascosto: annullare la pubblicazione non rimuove un esercizio nascosto. Solo chi gestisce il sito può ripristinarlo."
 
+[galleryReport]
+other = "Segnala"
+
+[galleryReportLabel]
+other = "Segnala: {title}"
+
+[galleryReported]
+other = "Segnalato"
+
+[galleryReportedLabel]
+other = "Segnalato: {title}"
+
+[galleryReportTitle]
+other = "Segnala questo esercizio"
+
+[galleryReportTarget]
+other = "Stai segnalando: {title}"
+
+[galleryReportWhy]
+other = "Perché lo segnali?"
+
+[galleryReason-offensive]
+other = "Offensivo o abusivo"
+
+[galleryReason-spam]
+other = "Spam o pubblicità"
+
+[galleryReason-broken]
+other = "Non funziona"
+
+[galleryReason-other]
+other = "Altro"
+
+[galleryReasonRequired]
+other = "Scegli prima un motivo."
+
+[galleryReportSend]
+other = "Invia la segnalazione"
+
+[galleryReportSending]
+other = "Invio della segnalazione…"
+
+[galleryReportThanks]
+other = "Grazie. La segnalazione è stata inviata."
+
+[galleryReportGone]
+other = "Questo esercizio non è più disponibile."
+
+[galleryReportLimited]
+other = "Hai raggiunto il numero di segnalazioni consentito per oggi. Riprova tra {wait}."
+
+[galleryReportSignIn]
+other = "Accedi per segnalare un esercizio."
+
+[gallerySignInFailed]
+other = "Non è stato possibile avviare l'accesso. Riprova."
+
 # Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
 
 [deleteOpen]
