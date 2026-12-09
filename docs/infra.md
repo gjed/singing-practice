@@ -135,9 +135,10 @@ the repository, in the shell with the credentials ("Credentials" above):
    in `engine/`: a plan with a stale file deploys the stale handler, and one with no file fails with
    `could not archive missing file`.
 1. `tofu -chdir=infra init`, then `tofu -chdir=infra plan -out=infra.tfplan`. The first plan after this change must show
-   **23 to add, 0 to change, 0 to destroy**: the table, the two log groups, the role and its policy, the function, the HTTP
-   API, its authorizer, integration, 12 routes and stage, and the permission that lets the API invoke the function. A plan
-   that changes or destroys the user pool, its domain or its client is wrong: stop.
+   **24 to add, 0 to change, 0 to destroy**: the table, the two log groups, the role and its policy, the function, the HTTP
+   API, its authorizer, integration, 13 routes and stage, and the permission that lets the API invoke the function. A plan
+   that changes or destroys the user pool, its domain or its client is wrong: stop. (For a stack that already has the API
+   of an earlier version, see "Moderation" below: the plan is smaller.)
 1. `tofu -chdir=infra apply infra.tfplan`, without running `make api-build` between the plan and the apply: the zip is read
    again at apply.
 1. `tofu -chdir=infra plan` again. It must show no changes.
@@ -170,13 +171,47 @@ The API is built to stay inside the 5 USD budget of `cost.tf`:
 - Lambda is far below its free allowance. The logs are a few MB a month, kept `api_log_retention_days` (14) days, and carry
   no IP address, token or user id.
 - An HTTP API request costs about 1.1 USD per million after the free allowance. The throttle is the ceiling: `api_throttle_rate`
-  (2 a second) and `api_throttle_burst` (5) on every route, and 1 and 2 on the four heavy ones. Each route is throttled on its
-  own, so the most the API can bill is the sum of the routes, about 20 requests a second; sustained for a month that is well
+  (2 a second) and `api_throttle_burst` (5) on every route, and 1 and 2 on the five heavy ones. Each route is throttled on its
+  own, so the most the API can bill is the sum of the routes, about 21 requests a second; sustained for a month that is well
   over 5 USD. It would take a flood to get there, and the budget alerts at 80 percent of the limit long before the month
   ends. Lower the two variables, or remove the stage, if it happens.
 - Point-in-time recovery is on, with 35 days of history: it costs about 0.2 USD a GB a month, so cents for this table. To
   restore, use the console or `aws dynamodb restore-table-to-point-in-time` into a new table, and copy what is needed.
   The table has deletion protection: switch it off in the console before a destroy.
+
+### Moderation: the report route and `vex admin`
+
+Reporting and hiding gallery entries ([docs/api.md](api.md), "Moderation") add one route and a new handler, and nothing
+else: no table, index, attribute or capacity changes, no time to live, and the role keeps the DynamoDB actions it has (a
+report is a transaction of `PutItem` and `UpdateItem`). On a stack that already has the API, with the steps above:
+
+1. `make api-build`, then `tofu -chdir=infra plan -out=infra.tfplan`. The plan must show **1 to add, 2 to change, 0 to
+   destroy**: the new route `aws_apigatewayv2_route.main["POST /gallery/{id}/report"]` to add; to change in place,
+   `aws_apigatewayv2_stage.default` (a throttle setting for the new route) and `aws_lambda_function.api` (its code, the
+   `source_code_hash`). Nothing is replaced. A plan that touches the table, the role or the user pool is wrong: stop.
+1. `tofu -chdir=infra apply infra.tfplan`, then `tofu -chdir=infra plan` again: no changes.
+
+#### Hide and restore an entry
+
+`vex admin hide <entry id>` and `vex admin restore <entry id>` are the maintainer's tool. They are not an API route and use
+no Cognito role: the command talks to the DynamoDB table directly, with **your own AWS credentials** (the SDK's default
+chain, so `AWS_PROFILE` and `AWS_REGION` work as they do for the AWS CLI). The profile needs `dynamodb:GetItem` and
+`dynamodb:UpdateItem` on the table. The table name is `--table`, or the environment variable `SINGING_PRACTICE_TABLE`:
+
+```sh
+export AWS_PROFILE=<your profile> AWS_REGION=eu-central-1
+export SINGING_PRACTICE_TABLE=$(tofu -chdir=infra output -raw table_name)
+npm run --silent vex -- admin hide Zr3mK0p2VbQw9xYhL4tNcA
+# hidden Zr3mK0p2VbQw9xYhL4tNcA
+npm run --silent vex -- admin restore Zr3mK0p2VbQw9xYhL4tNcA
+# restored Zr3mK0p2VbQw9xYhL4tNcA
+```
+
+The id is the `id` of an entry in the gallery (the site shows it, and `GET /gallery` returns it). Each command prints one line:
+`hidden`, `already hidden`, `restored`, `already visible` (both are safe to repeat), or `no such entry` on the error output with
+exit code 1. Exit code 1 too for a missing table name and for credentials AWS refuses, with a message that says what to
+set. Hiding is the same change a third report makes. Restoring lists the entry again at its own place in the publish order
+and sets its count of reports to 0: the accounts that reported it cannot report it again.
 
 ## Sign-in methods
 
