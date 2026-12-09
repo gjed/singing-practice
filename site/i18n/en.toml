@@ -2720,6 +2720,9 @@ other = "The data store keeps point-in-time backups for 35 days, so deleted rows
 [privacyDelete4]
 other = "If you close the page in the middle of a deletion, nothing is lost or broken: sign in again and press Delete my account again. The data is deleted first and the sign-in account last, so a deletion that stops halfway never leaves data you cannot reach."
 
+[privacyDelete5]
+other = "Your other devices that are still signed in stop syncing: for about an hour and a quarter after a deletion the service refuses their changes, and they sign out. During that time it keeps one small record with only your account's number and the time of the deletion. The data store removes it by itself soon after, usually within hours and sometimes a day or two later."
+
 [privacyCopyTitle]
 other = "Taking a copy"
 

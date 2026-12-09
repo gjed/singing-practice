@@ -61,6 +61,14 @@ describe("what the privacy page says is true of the repository", () => {
     expect(table).toContain("last 35 days");
   });
 
+  it("refuses a deleted account's writes for an hour and a quarter and lets the table expire the marker", () => {
+    const limits = read("api/src/limits.ts");
+    expect(limits).toMatch(/ACCESS_TOKEN_MS = 60 \* 60 \* 1000/);
+    expect(limits).toMatch(/DELETED_MARKER_MS = ACCESS_TOKEN_MS \+ 15 \* 60 \* 1000/);
+    expect(read("infra/cognito.tf")).toMatch(/access_token_validity\s*=\s*1\b/);
+    expect(read("infra/dynamodb.tf")).toMatch(/ttl\s*{\s*attribute_name\s*=\s*"expiresAt"\s*enabled\s*=\s*true/);
+  });
+
   it("keeps the API's logs for 14 days by default, and logs no IP address, token or user id", () => {
     expect(read("infra/variables.tf")).toMatch(/variable "api_log_retention_days"[^]*?default\s*=\s*14/);
     const gateway = read("infra/apigateway.tf");

@@ -44,7 +44,7 @@
     <section class="pref" aria-labelledby="privacy-delete">
       <h2 id="privacy-delete" class="section-label">{{ i18n "privacyDeleteTitle" }}</h2>
       <p>{{ i18n "privacyDelete1" (dict "Link" $settings) | safeHTML }}</p>
-      {{- range seq 2 4 }}
+      {{- range seq 2 5 }}
       <p>{{ i18n (printf "privacyDelete%d" .) }}</p>
       {{- end }}
     </section>
