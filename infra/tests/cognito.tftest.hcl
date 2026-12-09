@@ -53,7 +53,7 @@ run "forgotten_passwords_are_reset_by_email" {
   }
 }
 
-run "passkeys_are_bound_to_the_managed_login_host_and_verify_the_user" {
+run "passkeys_verify_the_user" {
   command = plan
 
   assert {
@@ -62,18 +62,8 @@ run "passkeys_are_bound_to_the_managed_login_host_and_verify_the_user" {
   }
 
   assert {
-    condition     = aws_cognito_user_pool.main.web_authn_configuration[0].relying_party_id == "gjed-singing-practice.auth.eu-central-1.amazoncognito.com"
-    error_message = "the relying party id must be the managed login host"
-  }
-
-}
-
-run "relying_party_id_is_the_host_of_the_user_pool_domain" {
-  command = plan
-
-  assert {
-    condition     = aws_cognito_user_pool.main.web_authn_configuration[0].relying_party_id == "${aws_cognito_user_pool_domain.main.domain}.auth.eu-central-1.amazoncognito.com"
-    error_message = "the relying party id must be the host of the user pool domain"
+    condition     = aws_cognito_user_pool.main.web_authn_configuration[0].relying_party_id == null
+    error_message = "the relying party id must be left to Cognito, which defaults it to the prefix domain: setting it fails on create"
   }
 }
 
@@ -285,20 +275,6 @@ run "non_https_logout_url_fails" {
   }
 
   expect_failures = [var.cognito_logout_urls]
-}
-
-run "custom_domain_prefix_is_the_relying_party_id" {
-  command = plan
-
-  variables {
-    cognito_domain_prefix = "other-prefix"
-  }
-
-  assert {
-    condition     = aws_cognito_user_pool.main.web_authn_configuration[0].relying_party_id == "other-prefix.auth.eu-central-1.amazoncognito.com"
-    error_message = "the relying party id must follow the domain prefix"
-  }
-
 }
 
 run "custom_callback_and_logout_urls_are_used" {

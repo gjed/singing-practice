@@ -376,10 +376,12 @@ together.
 ## Passkeys and the domain
 
 The passkey relying party id is the managed login host, `<prefix>.auth.eu-central-1.amazoncognito.com`, and user
-verification is required. A passkey is bound to that host: it works nowhere else, and registering it needs a first
-sign-in. If a custom domain (for example `auth.<your domain>`) is added later, managed login must use it as the relying
-party id, and every passkey registered on the prefix host stops working, so users register again. Changing
-`cognito_domain_prefix` does the same. Settle the domain before the site has users, or accept that they re-register.
+verification is required. The stack does not set the relying party id: Cognito defaults it to the pool's prefix domain,
+and setting it explicitly fails when the pool is first created, because the domain resource comes after the pool. A
+passkey is bound to that host: it works nowhere else, and registering it needs a first sign-in. If a custom domain (for
+example `auth.<your domain>`) is added later, managed login must use it as the relying party id, set in the same change,
+and every passkey registered on the prefix host stops working, so users register again. Changing `cognito_domain_prefix`
+does the same. Settle the domain before the site has users, or accept that they re-register.
 
 ## Sending sign-in emails from pernigo.dev
 
