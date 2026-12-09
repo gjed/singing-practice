@@ -71,13 +71,16 @@
       <h2 id="pref-account" class="section-label">{{ i18n "settingsAccount" }}</h2>
       <div data-account-out>
         <p class="hint" id="pref-account-hint">{{ i18n "accountHint" }}</p>
+        {{- /* One sentence on what signing in stores, with the way to read the rest: said before signing in, not after. */}}
+        {{- $privacy := printf `<a href="%s">%s</a>` ("privacy/" | relLangURL) (i18n "privacyLinkText") | safeHTML }}
+        <p class="hint" id="pref-account-privacy">{{ i18n "accountPrivacy" (dict "Link" $privacy) | safeHTML }}</p>
         {{- /* With the API's address, signing in also keeps the synced stores in the account: said before, not after. */}}
         {{- $syncing := false }}{{ with site.Params.api }}{{ if .baseurl }}{{ $syncing = true }}{{ end }}{{ end }}
         {{- if $syncing }}
         <p class="hint" id="pref-account-sync-hint">{{ i18n "syncSignInHint" }}</p>
         {{- end }}
         <p class="controls">
-          <button type="button" data-account-sign-in aria-describedby="pref-account-hint{{ if $syncing }} pref-account-sync-hint{{ end }}">{{ i18n "accountSignIn" }}</button>
+          <button type="button" data-account-sign-in aria-describedby="pref-account-hint pref-account-privacy{{ if $syncing }} pref-account-sync-hint{{ end }}">{{ i18n "accountSignIn" }}</button>
         </p>
       </div>
       <div data-account-in hidden>
@@ -143,6 +146,12 @@
       <p class="hint" role="status" tabindex="-1" data-account-status></p>
     </section>
     {{ end }}{{ end }}
+
+    <section class="pref" aria-labelledby="pref-privacy">
+      <h2 id="pref-privacy" class="section-label">{{ i18n "settingsPrivacy" }}</h2>
+      <p class="hint">{{ i18n "settingsPrivacyHint" }}</p>
+      <p><a class="band-link" href="{{ "privacy/" | relLangURL }}">{{ i18n "settingsPrivacyLink" }}</a></p>
+    </section>
 
     <div class="pref-credit">{{ partial "made-by.html" . }}</div>
   </div>

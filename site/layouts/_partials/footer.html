@@ -1,9 +1,10 @@
-{{/* Shown on every page: the piano samples need this credit wherever they can play (see static/samples/piano/ATTRIBUTION.md). The release version comes from HUGO_RELEASE_VERSION, set only by the release workflow; a local build shows none. The gjed credit is in the sidebar and on the settings page (made-by.html). */}}
+{{/* Shown on every page: the piano samples need this credit wherever they can play (see static/samples/piano/ATTRIBUTION.md), and the privacy page is linked wherever a visitor may wonder what the site keeps (docs/privacy.md). The release version comes from HUGO_RELEASE_VERSION, set only by the release workflow; a local build shows none. The gjed credit is in the sidebar and on the settings page (made-by.html). */}}
 {{ $piano := printf `<a href="https://archive.org/details/SalamanderGrandPianoV3" rel="noopener">%s</a>` (i18n "pianoName") | safeHTML }}
 {{ $licence := printf `<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">%s</a>` (i18n "pianoLicence") | safeHTML }}
 <footer>
   <div class="credits">
     <p>{{ i18n "pianoCredit" (dict "Piano" $piano "Licence" $licence) | safeHTML }}</p>
+    <p class="privacy-link"><a href="{{ "privacy/" | relLangURL }}">{{ i18n "privacyFooterLink" }}</a></p>
     {{ with getenv "HUGO_RELEASE_VERSION" }}<p class="version">{{ . }}</p>{{ end }}
   </div>
 </footer>
