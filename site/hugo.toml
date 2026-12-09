@@ -36,7 +36,9 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
   loginBaseUrl = ""
   clientId = ""
 
-# The base URL of the API, for the pages that call it. Nothing reads it yet.
+# The base URL of the API (docs/api.md), `api_url` of `tofu -chdir=infra output`, with no trailing slash. Sync across devices
+# (docs/sync.md) reads it: while it is empty, or either value above is, the site does not sync and no page loads the sync script.
+# It is not secret, so it is committed here like the two above.
 [params.api]
   baseUrl = ""
 
