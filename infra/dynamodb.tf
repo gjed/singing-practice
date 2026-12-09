@@ -2,7 +2,7 @@
 # patterns are in api/src/table.ts:
 #
 #   the user's partition   USER#<sub>   META, PROFILE, ITEM#<kind>#<id>,  everything a user owns, one consistent query
-#                                        REPORT#<entry id>
+#                                        REPORT#<entry id>, DELETED
 #   by-cursor (local)      pk + cursor                                    GET /items: a user's changes since a cursor
 #   a gallery entry        GAL#<id>     ENTRY                             GET /gallery/{id}: read one by id
 #   gallery (global)       listPK + listSK                                GET /gallery: newest first, visible entries only
@@ -30,8 +30,12 @@
 #
 # Moderation needs nothing more of the table. A report is a row in the reporter's own partition (REPORT#<entry id>, so
 # delete-my-data finds it with the rest). The per-account rate limits (api/src/rate.ts) are one small row each in the
-# same partition (RATE#publish, RATE#report), overwritten when its window ends: no old row piles up, so there is no time
-# to live to switch on, and no index to add.
+# same partition (RATE#publish, RATE#report), overwritten when its window ends: no old row piles up, so those rows have no
+# time to live, and there is no index to add.
+#
+# The one time to live is for the deleted-account marker (DELETED, written by DELETE /me): `expiresAt`, in epoch seconds, is
+# on that row only. DynamoDB removes an expired row at no write cost, usually within hours and sometimes a day or two after,
+# so the API compares the expiry itself and treats the row as a marker only until then. Nothing else has `expiresAt`.
 locals {
   dynamodb_capacity = {
     table   = { read = 13, write = 17 }
@@ -58,6 +62,12 @@ resource "aws_dynamodb_table" "main" {
   # worth it for the only server copy of the users' data.
   point_in_time_recovery {
     enabled = true
+  }
+
+  # Expires the deleted-account marker (api/src/account.ts). An attribute that is not a key is not declared here.
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
   }
 
   attribute {
