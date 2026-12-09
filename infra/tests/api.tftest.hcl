@@ -555,6 +555,15 @@ run "role_has_only_the_table_actions_on_the_table_and_its_indexes" {
   }
 }
 
+run "role_has_the_permissions_boundary_the_ci_apply_role_requires" {
+  command = plan
+
+  assert {
+    condition     = aws_iam_role.api.permissions_boundary == "arn:aws:iam::884725729277:policy/homelab-role-boundary-singing-practice"
+    error_message = "the role must have the singing-practice permissions boundary of homelab-aws: without it the CI apply cannot create the role"
+  }
+}
+
 run "everything_is_tagged_with_component_and_criticality" {
   command = plan
 
