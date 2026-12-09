@@ -358,7 +358,7 @@ describe("step 2 fails or has to wait", () => {
     expect(second).toMatchObject({ ok: true });
     expect(t.server.left(SUB)).toBe(0);
     expect(t.server.users.has(SUB)).toBe(false);
-    expect(t.server.order().filter((what) => what === "suspend")).toHaveLength(2);
+    expect(t.server.order().filter((what) => what === "suspend")).toHaveLength(1);
     expect(t.server.order().slice(-2)).toEqual(["signOut", "forget"]);
   });
 });
@@ -380,8 +380,8 @@ describe("step 3 fails after step 2", () => {
     const before = t.server.log.length;
     const second = await t.deletion.run();
     expect(second).toMatchObject({ ok: true, deleted: 300 });
-    // Suspend again (harmless), the user pool, the check: no deletion of the data is asked for again before the user is.
-    expect(t.server.log.slice(before).map((entry) => entry.what)).toEqual(["suspend", "pool", "me", "signOut", "forget"]);
+    // The user pool, the check: no deletion of the data is asked for again before the user is, and the sync is not suspended twice.
+    expect(t.server.log.slice(before).map((entry) => entry.what)).toEqual(["pool", "me", "signOut", "forget"]);
     expect(t.server.users.has(SUB)).toBe(false);
   });
 
@@ -633,5 +633,60 @@ describe("nothing writes after the sync is suspended, in this tab or another", (
     expect(browser.storage.map.has(RECORD_KEY)).toBe(false);
     // What is on the device stays.
     expect(browser.storage.map.get(KEYS.favourites)).toBe(JSON.stringify(["warm-up/siren"]));
+  });
+});
+
+describe("Try again with a sync that holds its lock for good", () => {
+  it("does not suspend twice: a second request for the lock would never be answered, so a run after a failed one completes", async () => {
+    const server = new Server();
+    server.seedItems(5);
+    const browser = { storage: memory(), idb: new IDBFactory(), locks: fakeLocks() };
+    const a = tab(server, browser);
+    browser.storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren"]));
+    await a.sync.syncNow();
+    let suspends = 0;
+    const t = setup({
+      server,
+      suspend: () => {
+        suspends++;
+        return a.sync.suspend();
+      },
+    });
+    server.poolScript.push(() => poolFault("InvalidParameterException"));
+    expect(failed(await t.deletion.run())).toMatchObject({ stage: "account" });
+    const second = await t.deletion.run();
+    expect(second.ok).toBe(true);
+    expect(suspends).toBe(1);
+    expect(server.users.has(SUB)).toBe(false);
+  });
+
+  it("asks again after a suspend that failed", async () => {
+    const server = new Server();
+    let calls = 0;
+    const t = setup({
+      server,
+      suspend: async () => {
+        if (calls++ === 0) throw new Error("no lock");
+      },
+    });
+    expect(failed(await t.deletion.run())).toMatchObject({ stage: "data", reason: "unavailable", code: "suspend" });
+    expect((await t.deletion.run()).ok).toBe(true);
+    expect(calls).toBe(2);
+  });
+
+  it("starts a run after a success at the data of the account it is for: another sign-in on the page is a new account", async () => {
+    const t = setup();
+    t.server.seedItems(3);
+    expect((await t.deletion.run()).ok).toBe(true);
+    expect(t.deletion.dataGone()).toBe(false);
+    expect(t.deletion.deleted()).toBe(0);
+    // Another tab signs in again: a new user, with data of its own.
+    t.server.users.add(SUB);
+    t.server.seedItems(4);
+    const before = t.server.log.length;
+    expect(await t.deletion.run()).toMatchObject({ ok: true, deleted: 4 });
+    const order = t.server.log.slice(before).map((entry) => entry.what);
+    expect(order.indexOf("me")).toBeLessThan(order.indexOf("pool"));
+    expect(t.server.left(SUB)).toBe(0);
   });
 });
