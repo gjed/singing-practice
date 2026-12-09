@@ -1,26 +1,141 @@
 # Infrastructure
 
 How to run the OpenTofu stack in `infra/`. The stack, its inputs and its tags are described in
-[infra/README.md](../infra/README.md). The state bucket, the state role and the MFA session workflow belong to
+[infra/README.md](../infra/README.md). The state bucket, the state role, the CI roles and the MFA session workflow belong to
 [gjed/homelab-aws](https://github.com/gjed/homelab-aws): this repository copies their names as literals and never reads
 their state.
 
-The maintainer plans and applies from the workstation, with MFA. CI only checks the stack (`make infra-check`, the
-Infra job of the PR check). Planning and applying from CI, with scoped roles, is tracked in
-[#204](https://github.com/gjed/singing-practice/issues/204).
+CI plans every pull request that touches the stack, and applies a push to `main` that does ([CI](#ci) below). The
+Infra job of the PR check still only checks the stack offline (`make infra-check`). The maintainer's workstation, with MFA,
+stays the way to plan and apply by hand, and to recover when CI is down.
 
 ## Prerequisite in homelab-aws
 
-The backend assumes the state role `homelab-tfstate-singing-practice-infra`, and CI will later use the entry role
-`homelab-ci-singing-practice`. Neither exists until homelab-aws has:
+The backend assumes the state role `homelab-tfstate-singing-practice-infra`, and CI assumes the plan role
+`homelab-ci-singing-practice-plan` or the apply role `homelab-ci-singing-practice-apply` ([CI](#ci)). None exists until
+homelab-aws has:
 
 - an entry `"singing-practice/infra"` in `consumer_roles` in `stacks/aws-bootstrap/terraform.tfvars`, with a description
 - the repository id `1474079316` for `singing-practice` in `github_repo_ids` in `stacks/aws-bootstrap/locals.tf`
   (`gh api repos/gjed/singing-practice --jq .id`)
 
-The repository is new to CI there, so the change creates its entry role, and that is an operator apply: follow
+The repository is new to CI there, so the change creates its CI roles, and that is an operator apply: follow
 "Operator applies" in homelab-aws's `docs/conventions.md` (disable the apply workflow, merge, apply from the
 workstation, plan again until it shows no changes, enable the workflow).
+
+## CI
+
+A pull request that changes `infra/`, `api/`, `engine/`, `package.json`, `package-lock.json`, `Makefile`,
+`.opentofu-version` or the PR check workflow gets a plan comment. A push to `main` that changes the same paths (or
+`release.yml`) applies the stack after the checks of the release workflow and before the site is built. The paths are the
+ones the Lambda function is built from: its bundle takes the handler in `api/`, the parser in `engine/` and the
+dependencies of the lockfile.
+
+### The plan comment
+
+The `Infra plan` job of the PR check plans the pull request merged into `main`, with the read-only role
+`homelab-ci-singing-practice-plan` and without the state lock (`-lock=false`). It runs only for pull requests from this
+repository: a fork gets no secrets and no AWS role, and the job says so in a skipped `Infra plan skipped` job. It posts one
+comment, created the first time and updated on every push to the pull request.
+
+How to read it:
+
+- `No changes.` is a plan with nothing to do.
+- `Plan: 1 to add, 1 to change, 0 to destroy.` and under it one line for each resource: `will be created`, `will be updated in-place`, `must be replaced` (destroyed and created again), `will be destroyed`, and `has changed` for a
+  difference found at refresh, which someone made outside OpenTofu.
+- The comment holds no attribute value, so it never shows what changes inside a resource. A list longer than 100 resources
+  is cut, with the number left. The full plan is in the log of the run (the link in the comment), in the `Plan` step.
+- A plan that fails says so, with the end of the error. Anything the inputs below set is replaced by `***` in it.
+
+Stop on a replacement or a destroy of the user pool, its domain, its client or the table, and on any change that the
+pull request does not explain. A plan for a pull request that changes only docs or the site does not run.
+
+The first run must show no changes. If it shows any, the CI inputs differ from the workstation's: compare them before you
+merge anything under `infra/` or `api/`.
+
+### The apply
+
+The `Apply the infrastructure` job of the release workflow assumes `homelab-ci-singing-practice-apply`, which trusts
+pushes to `main` only. It plans, then applies that saved plan (the plan file is encrypted by the stack's plan encryption),
+and puts the plan's summary in the job summary. It never applies without a plan, and never with `-lock=false`.
+
+- It checks out the pushed commit, not whatever `main` is by now. Runs of the release workflow queue one at a time in push
+  order, so each push applies what it carried, and the tag semantic-release makes is on that same commit.
+- Two applies cannot overlap: the `release` concurrency group of the workflow queues runs, and the state lock
+  (`use_lockfile` in the backend) keeps a run apart from an apply on the workstation. If the state changes between the
+  plan and the apply, OpenTofu refuses the stale plan.
+- The site build waits for it, and runs only if the apply succeeded or was not needed. A failed or cancelled apply leaves
+  a stack that is partly changed (the state records what was done, and the next plan continues from there) and no site
+  deployed. A release can already exist then, because semantic-release runs before the apply.
+- A push that changes none of the paths above applies nothing. A manual run of the workflow does the same unless `apply_infra`
+  is on. When two pushes land while a run is pending, GitHub cancels the pending run, and the range of the newest push may
+  no longer cover the cancelled one: the next plan comment shows the difference, and a manual run with `apply_infra` applies it.
+- A re-run of an old run is refused once its commit is no longer the tip of `main`, because it would plan from old code and
+  undo newer changes. Run the workflow from `main` with `apply_infra` instead.
+
+After a failed apply, fix the cause and push again, or re-run the failed run while its commit is still the tip of `main`,
+or run the workflow manually with `apply_infra`. When the apply is green and the site was not built, run the workflow
+manually without `apply_infra`: it rebuilds the site from the latest tag. A run killed half way can leave the state lock
+(`terraform.tfstate.tflock` in the state bucket): remove it from the workstation with `tofu -chdir=infra force-unlock`.
+
+### Roles
+
+| Role                                | Trusts                                                             | Can                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `homelab-ci-singing-practice-plan`  | pull requests of this repository (`pull_request` event, not forks) | read the stack's resources, and the state through the state role                  |
+| `homelab-ci-singing-practice-apply` | pushes to `main` of this repository                                | change the stack's resources, scoped by service and the `singing-practice*` names |
+
+Each role is trusted by the GitHub OIDC provider for one exact subject, so the jobs have no `environment:`, and each asks
+for `id-token: write` on the job and not on the workflow. The state role stays in `infra/versions.tf`, so the backend is
+the same locally and in CI. Do not use the older entry role `homelab-ci-singing-practice`: it can only assume the state
+role.
+
+The Lambda role of the stack (`singing-practice-api`) has the permissions boundary
+`homelab-role-boundary-singing-practice`, which the apply role requires to create or change a role. The boundary allows
+exactly what the role's inline policy in `infra/lambda.tf` grants. A new permission in the policy needs the same one in the
+boundary in homelab-aws, which is an operator apply there, or the Lambda silently does not get it.
+
+### Secrets and variables
+
+The stack takes more than the passphrase, and a plan or an apply with other inputs than the workstation's would plan to
+undo them (for example, to point the user pool back at the Cognito default sender). The repository holds them as follows.
+Before it assumes a role, each job fails with a message naming the first missing required input and the command that sets
+it. An unset optional input keeps the stack's default, and the job summary lists the ones that are unset. Addresses are
+secrets, because the repository is public, and the job masks them in the log.
+
+| Name                     | Kind     | Required | Stack variable           | Where the value comes from                                                          |
+| ------------------------ | -------- | -------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `STATE_PASSPHRASE`       | secret   | yes      | `state_passphrase`       | The escrowed passphrase of homelab-aws, the same as `TF_VAR_state_passphrase` below |
+| `ALERT_EMAILS`           | secret   | yes      | `alert_emails`           | A JSON list, the same as `TF_VAR_alert_emails` below                                |
+| `SES_SENDING_ENABLED`    | variable | no       | `ses_sending_enabled`    | `true` or `false`, as on the workstation                                            |
+| `SES_DMARC_REPORT_EMAIL` | secret   | no       | `ses_dmarc_report_email` | The address, as on the workstation                                                  |
+| `SES_SOURCE_ARN`         | variable | no       | `ses_source_arn`         | The ARN, if the stack uses an identity it does not manage                           |
+| `SES_FROM_EMAIL`         | secret   | no       | `ses_from_email`         | The address, if the stack uses an identity it does not manage                       |
+
+Set each one from the workstation. The values never go in a command line or a file of the repository:
+
+```sh
+# in a checkout of homelab-aws, the escrowed passphrase
+sops decrypt --extract '["state_passphrase"]' secrets/state.sops.yaml | gh secret set STATE_PASSPHRASE -R gjed/singing-practice
+gh secret set ALERT_EMAILS -R gjed/singing-practice
+gh secret set SES_DMARC_REPORT_EMAIL -R gjed/singing-practice
+gh secret set SES_FROM_EMAIL -R gjed/singing-practice
+gh variable set SES_SENDING_ENABLED -R gjed/singing-practice
+gh variable set SES_SOURCE_ARN -R gjed/singing-practice
+```
+
+Each command asks for the value on the terminal, or reads it from the standard input. Set only the optional ones the
+workstation sets: keep them the same, and change them in both places together. Every other variable of the stack
+(the Cognito, DNS, SES domain and API ones) keeps its default in `infra/variables.tf`, and is changed there in a pull
+request, not through a secret or an environment variable: a `TF_VAR_` for one of them on the workstation would make CI
+plan to undo it.
+
+### When a run is denied
+
+The policies of the two roles were derived from the stack's source and the AWS provider's calls, not from a debug plan. If
+a plan or an apply fails with `AccessDenied` (or `not authorized to perform`), paste the denied action, from the log of
+the failed step, in a comment on [#204](https://github.com/gjed/singing-practice/issues/204): it becomes one operator apply
+in homelab-aws that adds the action to the role. Do not widen anything from this repository.
 
 ## Credentials
 

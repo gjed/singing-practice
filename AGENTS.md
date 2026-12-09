@@ -67,8 +67,9 @@ Strudel blocks are ever allowed, it is only in library files reviewed by PR.
 ## OpenTofu
 
 The stack in `infra/` is checked with `make infra-check`, which needs no AWS credentials. Never run `tofu apply`.
-Never run `tofu init` or `tofu plan` against the real backend. Stop after `make infra-check` passes: the maintainer
-plans and applies from the workstation with MFA (`docs/infra.md`).
+Never run `tofu init` or `tofu plan` against the real backend. Stop after `make infra-check` passes: CI plans the pull
+request and applies a push to `main` with scoped roles, and the maintainer plans and applies from the workstation with
+MFA only to recover (`docs/infra.md`).
 
 ## Commit and PR conventions
 
