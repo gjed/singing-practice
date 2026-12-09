@@ -519,7 +519,11 @@ language, the accent and the colour mode, plus the note names, the pitch check, 
 saved range, back up and restore, and export and import of recordings. All of it stays on the device unless the visitor
 signs in: when the build has the sign-in values it also has an Account section ([auth.md](auth.md)), which with the API's
 address also syncs the favourites, routines, saved exercises, plan, range and check-ins across devices and shows its state
-([sync.md](sync.md)). The sign-in session and the sync record are not settings and are not in the backup. The small things are in
+([sync.md](sync.md)); with the API's address and the user pool's region it also has **Delete my account**, an inline confirmation that
+deletes the account's data and the sign-in account and leaves what is on the device ([privacy.md](privacy.md#delete-my-account)). A
+Privacy section links the privacy page (`site/content/privacy.md`, `layouts/privacy.html`: what the site keeps, who can see it, where
+it runs, how to delete or copy it and how to reach the maintainer, in both languages), which the footer of every page links too.
+The sign-in session and the sync record are not settings and are not in the backup. The small things are in
 `localStorage`, where the pages read them synchronously at start:
 
 | Setting      | `localStorage` key                                                |
