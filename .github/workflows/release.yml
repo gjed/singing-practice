@@ -5,10 +5,19 @@ name: Release
 # Only a push that publishes a release builds the site and deploys it to GitHub
 # Pages. A manual run skips semantic-release and rebuilds and redeploys the site
 # from the latest v* tag, for a release whose site build or deploy failed.
+#
+# A push that changes the infrastructure (the same paths as the plan of pr-check.yml) also applies the OpenTofu stack in
+# infra/ after the checks, before the site is built, and the site is built only if that apply succeeded or was not
+# needed (docs/infra.md). A manual run applies it only when asked to.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      apply_infra:
+        description: Also plan and apply the infrastructure stack from this run (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,12 +66,203 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Judged from the pushed range, as pr-check.yml judges a pull request. Known ceiling: when a third push arrives
+  # while a run is pending, GitHub cancels the pending run, and the range of the newest push no longer covers it. The
+  # next pull request's plan shows the difference, and a manual run with apply_infra applies it.
+  infra-changes:
+    name: Detect infrastructure changes
+    runs-on: ubuntu-latest
+    outputs:
+      apply: ${{ steps.filter.outputs.apply }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the pushed range needs the commit before it
+          persist-credentials: false
+
+      - name: Match the pushed files against the infrastructure paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          APPLY_INPUT: ${{ inputs.apply_infra }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          apply=false
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$APPLY_INPUT" = true ]; then apply=true; fi
+          elif CHANGED=$(git diff --name-only --no-renames "$BEFORE" "$GITHUB_SHA" 2>/dev/null); then
+            echo "Changed files:"
+            echo "$CHANGED"
+            if grep -qE '^(infra/|api/|engine/|package\.json$|package-lock\.json$|Makefile$|\.opentofu-version$|\.github/workflows/release\.yml$)' <<<"$CHANGED"; then apply=true; fi
+          else
+            # A new branch or a rewritten history: the range is unknown, so plan and apply.
+            apply=true
+          fi
+          echo "apply=$apply" >> "$GITHUB_OUTPUT"
+
+  # Applies the commit that was pushed (the checkout default), not whatever main is by now: runs are serialised in push
+  # order by the release concurrency group, so each push applies what it carried, and the tag of semantic-release is on
+  # the same commit (.releaserc.json makes no release commit). The state lock (use_lockfile) keeps this apart from a
+  # workstation apply and a manual run; the group keeps two runs of this workflow apart. The lock is never turned off.
+  # The saved plan is refused if the state moved since it was made.
+  apply-infra:
+    name: Apply the infrastructure
+    needs: [release, infra-changes]
+    # A skipped release job (manual run) does not skip this one: !cancelled() lets it run, and the condition decides.
+    if: ${{ !cancelled() && needs.infra-changes.outputs.apply == 'true' && contains(fromJSON('["success", "skipped"]'), needs.release.result) }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # the OIDC token for the apply role
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The apply role trusts main only. A re-run of an old run would plan from old code and roll the infrastructure back,
+      # so a re-run is accepted only while its commit is still the tip of main.
+      - name: Check the run may apply
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::The infrastructure is applied from main only."
+            exit 1
+          fi
+          if [ "$RUN_ATTEMPT" != 1 ]; then
+            git fetch --no-tags --depth=1 origin main
+            if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+              echo "::error::This is a re-run of a push that is no longer the tip of main, and applying it would roll the infrastructure back. Run the workflow from main with apply_infra on instead."
+              exit 1
+            fi
+          fi
+
+      - name: Check the infrastructure inputs
+        env:
+          STATE_PASSPHRASE: ${{ secrets.STATE_PASSPHRASE }}
+          ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+          SES_SENDING_ENABLED: ${{ vars.SES_SENDING_ENABLED }}
+          SES_DMARC_REPORT_EMAIL: ${{ secrets.SES_DMARC_REPORT_EMAIL }}
+          SES_SOURCE_ARN: ${{ vars.SES_SOURCE_ARN }}
+          SES_FROM_EMAIL: ${{ secrets.SES_FROM_EMAIL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          fail=0
+          problem() { echo "::error::$1"; fail=1; }
+
+          [ -n "$STATE_PASSPHRASE" ] || problem "The secret STATE_PASSPHRASE is not set. Set it with: gh secret set STATE_PASSPHRASE -R $GITHUB_REPOSITORY"
+          if [ -z "$ALERT_EMAILS" ]; then
+            problem "The secret ALERT_EMAILS is not set. Set it to a JSON list with: gh secret set ALERT_EMAILS -R $GITHUB_REPOSITORY"
+          elif ! jq -e 'type == "array" and length > 0 and all(.[]; type == "string")' <<<"$ALERT_EMAILS" >/dev/null 2>&1; then
+            problem "The secret ALERT_EMAILS is not a non-empty JSON list of strings, for example [\"you@example.com\"]."
+          fi
+          case "$SES_SENDING_ENABLED" in
+            "" | true | false) ;;
+            *) problem "The variable SES_SENDING_ENABLED must be true or false." ;;
+          esac
+          [ "$fail" = 0 ] || exit 1
+
+          { printf '%s\n' "$STATE_PASSPHRASE" "$SES_DMARC_REPORT_EMAIL" "$SES_FROM_EMAIL"; jq -r '.[]' <<<"$ALERT_EMAILS"; } |
+            grep -v '^$' > "$RUNNER_TEMP/redact.txt"
+          while IFS= read -r secret; do echo "::add-mask::$secret"; done < "$RUNNER_TEMP/redact.txt"
+
+          jq -n '
+            { alert_emails: ($ENV.ALERT_EMAILS | fromjson) }
+            + (if $ENV.SES_SENDING_ENABLED != "" then { ses_sending_enabled: ($ENV.SES_SENDING_ENABLED == "true") } else {} end)
+            + (if $ENV.SES_DMARC_REPORT_EMAIL != "" then { ses_dmarc_report_email: $ENV.SES_DMARC_REPORT_EMAIL } else {} end)
+            + (if $ENV.SES_SOURCE_ARN != "" then { ses_source_arn: $ENV.SES_SOURCE_ARN } else {} end)
+            + (if $ENV.SES_FROM_EMAIL != "" then { ses_from_email: $ENV.SES_FROM_EMAIL } else {} end)
+          ' > "$RUNNER_TEMP/inputs.tfvars.json"
+
+          unset_names=""
+          for name in SES_SENDING_ENABLED SES_DMARC_REPORT_EMAIL SES_SOURCE_ARN SES_FROM_EMAIL; do
+            [ -n "${!name}" ] || unset_names="$unset_names $name"
+          done
+          if [ -n "$unset_names" ]; then
+            echo "Optional inputs not set, so the stack keeps their defaults:$unset_names" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # The Lambda function zips the handler, so it is built before the plan.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: make api-build
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version_file: .opentofu-version
+          tofu_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::884725729277:role/homelab-ci-singing-practice-apply
+          aws-region: eu-central-1
+
+      # Always plan first and apply that saved plan: what is applied is what was planned. The plan file is encrypted by
+      # the stack's plan encryption.
+      - name: Plan
+        env:
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra init -input=false -lockfile=readonly
+          tofu -chdir=infra plan -input=false -no-color -out="$RUNNER_TEMP/infra.tfplan" -var-file="$RUNNER_TEMP/inputs.tfvars.json" | tee "$RUNNER_TEMP/plan.txt"
+
+      # The summary line and the resource headers, never an attribute, passed through the redact list.
+      - name: Summarise the plan
+        run: |
+          set -eu
+          plan="$RUNNER_TEMP/plan.txt"
+          redact() {
+            awk 'NR == FNR { if (length($0) > 0) lit[++n] = $0; next }
+                 { for (i = 1; i <= n; i++) while ((p = index($0, lit[i])) > 0) $0 = substr($0, 1, p - 1) "***" substr($0, p + length(lit[i])); print }' \
+              "$RUNNER_TEMP/redact.txt" -
+          }
+          {
+            echo '### OpenTofu plan, applied next'
+            echo
+            if grep -q '^No changes\.' "$plan"; then
+              echo 'No changes.'
+            else
+              if grep -q '^Plan:' "$plan"; then
+                echo "**$(grep -m 1 '^Plan:' "$plan")**"
+              else
+                echo '**Only outputs change.**'
+              fi
+              echo
+              echo '```text'
+              grep -E '^  # ' "$plan" | redact | cut -c1-200 | head -n 100 || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply the plan
+        env:
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra apply -input=false -no-color "$RUNNER_TEMP/infra.tfplan" | tee "$RUNNER_TEMP/apply.txt"
+          grep '^Apply complete' "$RUNNER_TEMP/apply.txt" >> "$GITHUB_STEP_SUMMARY" || true
+
   site-build:
     name: Build the site
-    needs: release
-    # A skipped release job (manual run) does not skip this one: !cancelled()
-    # lets it run, and the condition decides.
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release.outputs.published == 'true') }}
+    needs: [release, infra-changes, apply-infra]
+    # A skipped release job (manual run) does not skip this one: !cancelled() lets it run, and the condition decides.
+    # It never builds against a stack that a failed or cancelled apply left half done: the apply job must have
+    # succeeded, or been skipped because the push changed nothing it applies.
+    if: >-
+      ${{ !cancelled()
+      && needs.infra-changes.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.release.result)
+      && (needs.apply-infra.result == 'success' || (needs.apply-infra.result == 'skipped' && needs.infra-changes.outputs.apply != 'true'))
+      && (github.event_name == 'workflow_dispatch' || needs.release.outputs.published == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
