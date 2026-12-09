@@ -3,7 +3,8 @@
 The HTTP API behind sign-in: synced items for [#31](https://github.com/gjed/singing-practice/issues/31), the community
 gallery for [#32](https://github.com/gjed/singing-practice/issues/32) and delete my data for
 [#33](https://github.com/gjed/singing-practice/issues/33). The code is in `api/`, the infrastructure in
-[infra/](../infra/README.md), and how to build and deploy it is in [docs/infra.md](infra.md).
+[infra/](../infra/README.md), and how to build and deploy it is in [docs/infra.md](infra.md). The site's side of the gallery is
+described in [docs/gallery.md](gallery.md).
 
 Examples use `$API` for the base URL (the `api_url` output, with no trailing slash) and `$TOKEN` for an access token.
 

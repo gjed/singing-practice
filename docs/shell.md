@@ -714,6 +714,10 @@ the home page became Today, so a link every page used to have to "the library"
 Progress and player empty states, End session) points at `library/`, and the root
 means Today. The Library item of the nav is marked on this page.
 
+The community gallery is a page of its own below the Library, linked from its intro
+and from Made by me, in builds that have the sign-in values and the API's address:
+see [gallery.md](gallery.md).
+
 A bookmark or a shared link from before that, to the root with a tab in the query
 (`/?tab=routines`) or filters in the hash (`/#focus=warm-up`), still opens the
 library with them: the script in the page head that picks the language
