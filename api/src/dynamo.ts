@@ -215,9 +215,12 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
         }
       };
       // Room in the window that is running: count one more. Each is one conditional write, so calls together cannot pass the limit.
-      if (await update("SET #c = #c + :one", "#w > :cutoff AND #c < :limit", { ":one": 1, ":cutoff": cutoff, ":limit": limit })) return 0;
-      // No window, or one that is over: this call starts the next.
-      if (await update("SET #w = :now, #c = :one", "attribute_not_exists(#w) OR #w <= :cutoff", { ":now": now, ":one": 1, ":cutoff": cutoff })) return 0;
+      // A second round counts a call that lost the start of a window to another call, in the window that call started.
+      for (let round = 0; round < 2; round++) {
+        if (await update("SET #c = #c + :one", "#w > :cutoff AND #c < :limit", { ":one": 1, ":cutoff": cutoff, ":limit": limit })) return 0;
+        // No window, or one that is over: this call starts the next.
+        if (await update("SET #w = :now, #c = :one", "attribute_not_exists(#w) OR #w <= :cutoff", { ":now": now, ":one": 1, ":cutoff": cutoff })) return 0;
+      }
       const row = await client.send(new GetCommand({ TableName, Key: key, ConsistentRead: true }));
       const start = typeof row.Item?.windowStart === "number" ? row.Item.windowStart : now;
       return Math.max(1000, start + windowMs - now);

@@ -198,16 +198,24 @@ describe("the DynamoDB table", () => {
     });
   });
 
+  it("counts a call that lost the start of a window to another call, rather than answering a full window", async () => {
+    const refused = named("ConditionalCheckFailedException");
+    const { table, sent } = stub(refused, refused, {});
+    expect(await table.take({ pk: "USER#a", sk: "RATE#publish" }, 20, 3_600_000, 10_000_000)).toBe(0);
+    expect(sent.map((command) => command.name)).toEqual(["UpdateCommand", "UpdateCommand", "UpdateCommand"]);
+    expect(sent[2]?.input).toMatchObject({ UpdateExpression: "SET #c = #c + :one" });
+  });
+
   it("answers how long is left of the window when both writes are refused", async () => {
     const refused = named("ConditionalCheckFailedException");
-    const { table, sent } = stub(refused, refused, { Item: { windowStart: 9_000_000 } });
+    const { table, sent } = stub(refused, refused, refused, refused, { Item: { windowStart: 9_000_000 } });
     expect(await table.take({ pk: "USER#a", sk: "RATE#publish" }, 20, 3_600_000, 10_000_000)).toBe(2_600_000);
-    expect(sent[2]).toMatchObject({ name: "GetCommand", input: { ConsistentRead: true } });
+    expect(sent[4]).toMatchObject({ name: "GetCommand", input: { ConsistentRead: true } });
   });
 
   it("waits at least a second, and lets another failure through", async () => {
     const refused = named("ConditionalCheckFailedException");
-    const { table } = stub(refused, refused, { Item: { windowStart: 6_400_500 } }, named("ProvisionedThroughputExceededException"));
+    const { table } = stub(refused, refused, refused, refused, { Item: { windowStart: 6_400_500 } }, named("ProvisionedThroughputExceededException"));
     expect(await table.take({ pk: "USER#a", sk: "RATE#publish" }, 20, 3_600_000, 10_000_000)).toBe(1000);
     await expect(table.take({ pk: "USER#a", sk: "RATE#publish" }, 20, 3_600_000, 10_000_000)).rejects.toMatchObject({ name: "ProvisionedThroughputExceededException" });
   });
