@@ -1882,3 +1882,9 @@ output { font-size: 14px; font-weight: 600; }
 .delete-step p, .delete-step ul { margin: 0; }
 .delete-step ul { padding-inline-start: 1.25em; }
 .delete-step li + li { margin-top: 4px; }
+
+/* ── The privacy page (layouts/privacy.html): a page to read, in lines of a readable length ─────────── */
+
+.privacy .pref p, .privacy .pref ul { max-width: 62ch; margin: 0; }
+.privacy .pref ul { padding-inline-start: 1.25em; }
+.privacy .pref li + li { margin-top: 6px; }

@@ -1,0 +1,64 @@
+{{- /* What the site keeps about a visitor (docs/privacy.md, which lists the source of every claim). The text is in site/i18n/<lang>.toml like the rest of the site's text, so both languages are the same page. No script: it is a page to read. */ -}}
+{{ define "main" }}
+  {{ $settings := printf `<a href="%s">%s</a>` ("settings/" | relLangURL) (i18n "settingsTitle") | safeHTML }}
+  {{ $issues := printf `<a href="https://github.com/gjed/singing-practice/issues" rel="noopener">%s</a>` (i18n "privacyContactLink") | safeHTML }}
+  <div class="page privacy">
+    <header class="player-head">
+      <h1>{{ i18n "privacyTitle" }}</h1>
+      <p class="description">{{ i18n "privacyIntro" }}</p>
+    </header>
+
+    <section class="pref" aria-labelledby="privacy-device">
+      <h2 id="privacy-device" class="section-label">{{ i18n "privacyDeviceTitle" }}</h2>
+      <p>{{ i18n "privacyDevice" }}</p>
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-holds">
+      <h2 id="privacy-holds" class="section-label">{{ i18n "privacyHoldsTitle" }}</h2>
+      <p>{{ i18n "privacyHoldsIntro" }}</p>
+      <ul>
+        {{- range seq 1 5 }}
+        <li>{{ i18n (printf "privacyHolds%d" .) }}</li>
+        {{- end }}
+      </ul>
+      <p>{{ i18n "privacyLogs" }}</p>
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-sees">
+      <h2 id="privacy-sees" class="section-label">{{ i18n "privacySeesTitle" }}</h2>
+      {{- range seq 1 3 }}
+      <p>{{ i18n (printf "privacySees%d" .) }}</p>
+      {{- end }}
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-where">
+      <h2 id="privacy-where" class="section-label">{{ i18n "privacyWhereTitle" }}</h2>
+      <p>{{ i18n "privacyWhere" }}</p>
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-kept">
+      <h2 id="privacy-kept" class="section-label">{{ i18n "privacyKeptTitle" }}</h2>
+      <p>{{ i18n "privacyKept" }}</p>
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-delete">
+      <h2 id="privacy-delete" class="section-label">{{ i18n "privacyDeleteTitle" }}</h2>
+      <p>{{ i18n "privacyDelete1" (dict "Link" $settings) | safeHTML }}</p>
+      {{- range seq 2 4 }}
+      <p>{{ i18n (printf "privacyDelete%d" .) }}</p>
+      {{- end }}
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-copy">
+      <h2 id="privacy-copy" class="section-label">{{ i18n "privacyCopyTitle" }}</h2>
+      <p>{{ i18n "privacyCopy" }}</p>
+    </section>
+
+    <section class="pref" aria-labelledby="privacy-contact">
+      <h2 id="privacy-contact" class="section-label">{{ i18n "privacyContactTitle" }}</h2>
+      <p>{{ i18n "privacyContact" (dict "Link" $issues) | safeHTML }}</p>
+    </section>
+
+    <div class="pref-credit">{{ partial "made-by.html" . }}</div>
+  </div>
+{{ end }}

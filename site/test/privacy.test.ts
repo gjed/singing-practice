@@ -1,0 +1,89 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const root = join(site, "..");
+const read = (path: string): string => readFileSync(join(root, path), "utf8");
+
+const strings = (lang: string): Record<string, string> =>
+  Object.fromEntries([...read(`site/i18n/${lang}.toml`).matchAll(/^\[(\w+)\]\nother = "(.*)"$/gm)].map((match) => [match[1] as string, (match[2] as string).replace(/\\"/g, '"')]));
+
+const LANGUAGES = ["en", "it"] as const;
+const layout = read("site/layouts/privacy.html");
+
+/** Every key the layout reads, with the numbered ones (`printf "privacyHolds%d"` over a `seq`) written out. */
+function keysUsed(): string[] {
+  const keys = new Set([...layout.matchAll(/i18n "(\w+)"/g)].map((match) => match[1] as string));
+  for (const match of layout.matchAll(/range seq (\d+) (\d+)[^]*?printf "(\w+)%d"/g)) {
+    for (let n = Number(match[1]); n <= Number(match[2]); n++) keys.add(`${match[3]}${n}`);
+  }
+  return [...keys].filter((key) => key.startsWith("privacy") || key === "settingsTitle");
+}
+
+describe("the privacy page", () => {
+  it("is a page of the site, in the settings tab, with the layout that reads its text", () => {
+    const page = read("site/content/privacy.md");
+    expect(page).toMatch(/^layout: privacy$/m);
+    expect(page).toMatch(/^nav: settings$/m);
+    expect(page).toMatch(/^titleKey: privacyTitle$/m);
+    expect(page).toMatch(/^\s+render: always$/m);
+  });
+
+  it.each(LANGUAGES)("has all its text in %s, with the same placeholders as English", (lang) => {
+    const own = strings(lang);
+    const english = strings("en");
+    const keys = keysUsed();
+    expect(keys.length).toBeGreaterThan(25);
+    for (const key of keys) {
+      expect(own[key], `${lang} ${key}`).toBeTruthy();
+      const names = (text: string) => [...text.matchAll(/\{\{\s*\.(\w+)\s*\}\}/g)].map((match) => match[1]).sort();
+      expect(names(own[key] as string), key).toEqual(names(english[key] as string));
+    }
+  });
+
+  it.each(LANGUAGES)("says in %s what is kept, for how long and where, and links the way to delete it and to reach the maintainer", (lang) => {
+    const text = Object.entries(strings(lang))
+      .filter(([key]) => key.startsWith("privacy"))
+      .map(([, value]) => value)
+      .join("\n");
+    for (const fact of ["35", "14", "eu-central-1", "GitHub Pages", "Cognito", "DynamoDB", "SES", "gjed"]) expect(text, fact).toContain(fact);
+    expect(layout).toContain('href="https://github.com/gjed/singing-practice/issues"');
+    expect(layout).toContain('"settings/" | relLangURL');
+  });
+});
+
+describe("what the privacy page says is true of the repository", () => {
+  it("keeps the table's point-in-time backups for 35 days", () => {
+    const table = read("infra/dynamodb.tf");
+    expect(table).toMatch(/point_in_time_recovery\s*{\s*enabled\s*=\s*true/);
+    expect(table).toContain("last 35 days");
+  });
+
+  it("keeps the API's logs for 14 days by default, and logs no IP address, token or user id", () => {
+    expect(read("infra/variables.tf")).toMatch(/variable "api_log_retention_days"[^]*?default\s*=\s*14/);
+    const gateway = read("infra/apigateway.tf");
+    const format = gateway.slice(gateway.indexOf("format = jsonencode"));
+    for (const field of ["sourceIp", "identity", "authorizer.claims", "queryString", "Authorization"]) expect(format.slice(0, format.indexOf("})")), field).not.toContain(field);
+  });
+
+  it("runs in eu-central-1", () => {
+    expect(read("infra/locals.tf")).toMatch(/region\s*=\s*"eu-central-1"/);
+  });
+
+  it("has no analytics, advertising, tracking or cookies in the pages and scripts", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(path);
+        else if (/\.(html|ts|js)$/.test(entry.name)) files.push(path);
+      }
+    };
+    walk("site/layouts");
+    walk("site/assets/js");
+    const bad = /\b(gtag|google-analytics|googletagmanager|plausible|umami|fathom|matomo|sentry|document\.cookie|hotjar|mixpanel|segment\.com)\b/i;
+    for (const file of files) expect(read(file), file).not.toMatch(bad);
+  });
+});
