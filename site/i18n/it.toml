@@ -2381,7 +2381,7 @@ other = "Che cosa il sito conserva di te, dove, chi può vederlo e come eliminar
 other = "Senza un account"
 
 [privacyDevice]
-other = "Il sito funziona senza accedere. La libreria, il player, le tue registrazioni e basi, il tuo piano, l'estensione, i check-in e le impostazioni sono conservati in questo browser, su questo dispositivo, e non vengono inviati da nessuna parte. L'audio del microfono è elaborato nel tuo browser e non viene salvato né inviato. Il sito non ha codice di analisi, pubblicità o tracciamento e di per sé non imposta cookie. È servito da GitHub Pages che, come ogni host web, vede le richieste che gli arrivano."
+other = "Il sito funziona senza accedere. La libreria, il player, le tue registrazioni e basi, il tuo piano, l'estensione, i check-in e le impostazioni sono conservati in questo browser, su questo dispositivo, e non vengono inviati da nessuna parte. L'audio del microfono è elaborato nel tuo browser e non viene mai inviato; viene salvato, solo su questo dispositivo, quando fai una registrazione. Il sito non ha codice di analisi, pubblicità o tracciamento e di per sé non imposta cookie. È servito da GitHub Pages che, come ogni host web, vede le richieste che gli arrivano."
 
 [privacyHoldsTitle]
 other = "Che cosa contiene un account"

@@ -2386,7 +2386,7 @@ other = "What this site keeps about you, where, who can see it, and how to delet
 other = "Without an account"
 
 [privacyDevice]
-other = "The site works without signing in. The library, the player, your recordings and backing tracks, your plan, range and check-ins, and your settings are stored in this browser, on this device, and are not sent anywhere. Audio from the microphone is processed in your browser and is not stored or sent. The site has no analytics, advertising or tracking code, and sets no cookies itself. It is served by GitHub Pages, which, like any web host, sees the requests made to it."
+other = "The site works without signing in. The library, the player, your recordings and backing tracks, your plan, range and check-ins, and your settings are stored in this browser, on this device, and are not sent anywhere. Audio from the microphone is processed in your browser and is never sent; it is stored, on this device only, when you record a take. The site has no analytics, advertising or tracking code, and sets no cookies itself. It is served by GitHub Pages, which, like any web host, sees the requests made to it."
 
 [privacyHoldsTitle]
 other = "What an account holds"
