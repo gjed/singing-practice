@@ -441,10 +441,23 @@ run "report_route_is_signed_in_heavy_and_needs_no_table_change" {
     ])
     error_message = "the role must allow the item writes of a report transaction on the table"
   }
+}
+
+# The deleted-account marker (api/src/account.ts) is the one row with `expiresAt`, in epoch seconds. DynamoDB deletes it
+# after the expiry, at no write cost, usually within hours; the API compares the expiry itself, so the late deletion is
+# harmless. Enabling a time to live on an existing table is an UpdateTimeToLive call at the next apply. `expiresAt` is not
+# a key or an index key, so it is not a declared attribute (the test above lists the declared ones).
+run "table_expires_the_deleted_account_marker_by_expiresAt" {
+  command = plan
 
   assert {
-    condition     = length(aws_dynamodb_table.main.ttl) == 0
-    error_message = "moderation needs no time to live: the rate-limit rows are overwritten, not left to expire (the indexes and the capacity are asserted below)"
+    condition     = length(aws_dynamodb_table.main.ttl) == 1 && one(aws_dynamodb_table.main.ttl).attribute_name == "expiresAt" && one(aws_dynamodb_table.main.ttl).enabled == true
+    error_message = "the table must expire rows by their `expiresAt` attribute, which the API writes in epoch seconds"
+  }
+
+  assert {
+    condition     = !contains([for a in aws_dynamodb_table.main.attribute : a.name], "expiresAt")
+    error_message = "expiresAt is not a key: it must not be a declared attribute"
   }
 }
 
