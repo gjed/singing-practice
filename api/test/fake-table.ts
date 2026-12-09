@@ -16,6 +16,8 @@ export class FakeTable implements Table {
   readonly rows = new Map<string, Item>();
   /** Runs inside `commit`, before its check: a test moves the counter here as another device would. */
   beforeCommit?: () => void;
+  /** Runs inside `delete`, before its checks: a test hides an entry here as a report would, between the read and the delete. */
+  beforeDelete?: () => void;
   commits = 0;
   /** Global secondary index reads answer from this frozen copy of the rows when set: a lagging index. */
   lagIndexes?: Item[];
@@ -85,9 +87,11 @@ export class FakeTable implements Table {
     this.rows.set(idOf(item as unknown as Key), clone(item));
   }
 
-  async delete(key: Key, options?: { ifOwner?: string }): Promise<void> {
+  async delete(key: Key, options?: { ifOwner?: string; ifVisible?: boolean }): Promise<void> {
+    this.beforeDelete?.();
     const row = this.rows.get(idOf(key));
     if (options?.ifOwner !== undefined && row?.ownerSub !== options.ifOwner) throw new ConditionFailed();
+    if (options?.ifVisible && row?.status !== "visible") throw new ConditionFailed();
     this.rows.delete(idOf(key));
   }
 

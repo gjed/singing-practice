@@ -312,11 +312,69 @@ describe("DELETE /gallery/{id}", () => {
     expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: entry.id } })).status).toBe(404);
   });
 
-  it("lets the owner unpublish a hidden entry", async () => {
+  it("answers 204 for a hidden entry and leaves it where it is", async () => {
     const api = setup();
     await named(api, ALICE, "Alice");
     const entry = await publish(api, ALICE, VEX);
-    api.table.rows.get(`GAL#${entry.id}\u0000ENTRY`)!.status = "hidden";
+    const key = `GAL#${entry.id}\u0000ENTRY`;
+    const row = api.table.rows.get(key)!;
+    row.status = "hidden";
+    delete row.listPK;
+    delete row.listSK;
+    const before = structuredClone(row);
     expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: entry.id } })).status).toBe(204);
+    expect(api.table.rows.get(key)).toEqual(before);
+    expect((await api.call("DELETE /gallery/{id}", { sub: BOB, path: { id: entry.id } })).status).toBe(404);
+  });
+
+  it("keeps a hidden entry hidden through unpublish and republish, and delete-my-data still removes it", async () => {
+    const api = setup();
+    await named(api, ALICE, "Alice");
+    const entry = await publish(api, ALICE, VEX);
+    const row = api.table.rows.get(`GAL#${entry.id}\u0000ENTRY`)!;
+    row.status = "hidden";
+    delete row.listPK;
+    delete row.listSK;
+
+    expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: entry.id } })).status).toBe(204);
+    const again = await api.call("POST /gallery", { sub: ALICE, body: { text: VEX } });
+    expect(again.status).toBe(200);
+    expect(again.body.entry).toMatchObject({ id: entry.id, status: "hidden" });
+
+    expect((await api.call("GET /gallery")).body.entries).toEqual([]);
+    expect((await api.call("GET /gallery/{id}", { path: { id: entry.id } })).status).toBe(404);
+    const own = await api.call("GET /gallery/mine", { sub: ALICE });
+    expect(own.body.entries.map((e: { id: string; status: string }) => [e.id, e.status])).toEqual([[entry.id, "hidden"]]);
+
+    expect((await api.call("DELETE /me", { sub: ALICE })).body.done).toBe(true);
+    expect(api.table.dump()).toEqual([]);
+  });
+
+  it("counts a hidden entry among the published ones, which it keeps until the account's data is deleted", async () => {
+    const api = setup();
+    await named(api, ALICE, "Alice");
+    const first = await publish(api, ALICE, vexTitled("T0"));
+    const row = api.table.rows.get(`GAL#${first.id}\u0000ENTRY`)!;
+    row.status = "hidden";
+    delete row.listPK;
+    delete row.listSK;
+    for (let i = 1; i < MAX_PUBLISHED_PER_USER; i++) await publish(api, ALICE, vexTitled(`T${i}`));
+    expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: first.id } })).status).toBe(204);
+    const response = await api.call("POST /gallery", { sub: ALICE, body: { text: vexTitled("One more") } });
+    expect(response.body.error.code).toBe("limit_reached");
+  });
+
+  it("does not delete an entry that is hidden between the read and the delete", async () => {
+    const api = setup();
+    await named(api, ALICE, "Alice");
+    const entry = await publish(api, ALICE, VEX);
+    const row = api.table.rows.get(`GAL#${entry.id}\u0000ENTRY`)!;
+    api.table.beforeDelete = () => {
+      row.status = "hidden";
+      delete row.listPK;
+      delete row.listSK;
+    };
+    expect((await api.call("DELETE /gallery/{id}", { sub: ALICE, path: { id: entry.id } })).status).toBe(204);
+    expect(api.table.rows.get(`GAL#${entry.id}\u0000ENTRY`)).toMatchObject({ status: "hidden" });
   });
 });

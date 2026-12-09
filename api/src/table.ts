@@ -72,8 +72,11 @@ export interface Table {
   /** The entries `ownerSub` published, newest first. */
   queryOwner(ownerSub: string, options: QueryOptions): Promise<Page>;
   put(item: Item, options?: { ifAbsent?: boolean }): Promise<void>;
-  /** Deletes the item. With `ifOwner`, only an item whose `ownerSub` is that; throws ConditionFailed otherwise or when absent. */
-  delete(key: Key, options?: { ifOwner?: string }): Promise<void>;
+  /**
+   * Deletes the item. With `ifOwner`, only an item whose `ownerSub` is that; with `ifVisible`, only one whose `status` is
+   * `visible`. Throws ConditionFailed when a condition does not hold or the item is absent.
+   */
+  delete(key: Key, options?: { ifOwner?: string; ifVisible?: boolean }): Promise<void>;
   /** Deletes the keys, whichever exist. */
   deleteMany(keys: readonly Key[]): Promise<void>;
   /** Sets `displayName` of an entry that still exists. */

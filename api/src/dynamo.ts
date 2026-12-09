@@ -111,12 +111,30 @@ export function dynamoTable(client: DynamoDBDocumentClient, TableName: string): 
     },
 
     async delete(key, options) {
+      const conditions: string[] = [];
+      const names: Record<string, string> = {};
+      const values: Record<string, unknown> = {};
+      if (options?.ifOwner) {
+        conditions.push("ownerSub = :o");
+        values[":o"] = options.ifOwner;
+      }
+      if (options?.ifVisible) {
+        conditions.push("#s = :v");
+        names["#s"] = "status";
+        values[":v"] = "visible";
+      }
       try {
         await client.send(
           new DeleteCommand({
             TableName,
             Key: key,
-            ...(options?.ifOwner ? { ConditionExpression: "ownerSub = :o", ExpressionAttributeValues: { ":o": options.ifOwner } } : {}),
+            ...(conditions.length > 0
+              ? {
+                  ConditionExpression: conditions.join(" AND "),
+                  ...(Object.keys(names).length > 0 ? { ExpressionAttributeNames: names } : {}),
+                  ExpressionAttributeValues: values,
+                }
+              : {}),
           }),
         );
       } catch (error) {
