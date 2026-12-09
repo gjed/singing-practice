@@ -1,0 +1,30 @@
+{{- /* The community gallery, at gallery/ (assets/js/gallery.ts, docs/gallery.md). It is below the Library in the nav (`nav: library`, `navDeep: true`) and has no item of its own. Without the build-time values (layouts/_partials/gallery-enabled.html) it says it is not available, and loads no script. */ -}}
+{{ define "main" }}
+  {{ $on := partial "gallery-enabled.html" . }}
+  <section class="band">
+    <p class="kicker">{{ i18n "galleryKicker" }}</p>
+    <h1>{{ i18n "galleryTitle" }}</h1>
+    {{ if $on }}<p class="lede">{{ i18n "galleryLede" }}</p>{{ end }}
+    <p class="band-links">
+      <a class="band-link" href="{{ "library/" | relLangURL }}">{{ i18n "library" }}</a>
+      {{ if $on }}<a class="band-link" href="{{ "library/" | relLangURL }}?tab=mine">{{ i18n "tab-mine" }}</a>{{ end }}
+    </p>
+  </section>
+  {{ if $on }}
+  <div class="gallery" data-gallery data-editor="{{ "editor/" | relLangURL }}">
+    <section class="gallery-section" aria-labelledby="gallery-newest">
+      <h2 id="gallery-newest" tabindex="-1" data-gallery-heading>{{ i18n "galleryNewest" }}</h2>
+      <p class="gallery-status" role="status" data-gallery-status></p>
+      <noscript><p class="empty">{{ i18n "galleryNeedsScript" }}</p></noscript>
+      <p class="gallery-buttons"><button type="button" class="gallery-button" data-gallery-retry hidden>{{ i18n "galleryRetry" }}</button></p>
+      <ul class="tiles" data-gallery-list></ul>
+      <p class="gallery-buttons"><button type="button" class="gallery-button" data-gallery-more hidden>{{ i18n "galleryMore" }}</button></p>
+    </section>
+  </div>
+  {{ with resources.Get "js/gallery.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+  <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+  {{ end }}
+  {{ else }}
+  <p class="empty">{{ i18n "galleryUnavailableBuild" }}</p>
+  {{ end }}
+{{ end }}

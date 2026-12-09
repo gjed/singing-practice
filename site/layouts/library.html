@@ -1,6 +1,8 @@
 {{- /* The Library page, at library/ (assets/js/library.ts): the intro band, the tabs (`?tab=`), the filters (the hash), the legend and the tiles of every exercise and routine. It was the home page; the home page is Today now, and a link to the root that carries a tab or a filter is sent here (assets/js/old-link.ts). */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
+  {{- /* The community gallery is linked only when the build has the sign-in values and the API's address (docs/gallery.md). */}}
+  {{ $gallery := partial "gallery-enabled.html" . }}
   <section class="band">
     <p class="kicker">{{ i18n "heroKicker" }}</p>
     <h1>{{ i18n "heroTitle" }}</h1>
@@ -8,6 +10,7 @@
     <p class="band-links">
       <a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
       <a class="band-link" href="{{ "editor/" | relLangURL }}">{{ i18n "editor" }}</a>
+      {{ if $gallery }}<a class="band-link" href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a>{{ end }}
     </p>
   </section>
   <div class="lib-tabs" role="tablist" aria-label="{{ i18n "libraryViews" }}" data-tabs hidden>
@@ -146,6 +149,9 @@
   <ul class="tiles" data-favourites-list hidden></ul>
   <p class="empty" data-empty-favourites hidden>{{ i18n "noFavourites" }}</p>
   <ul class="tiles" data-mine-list data-editor="{{ "editor/" | relLangURL }}" hidden></ul>
+  {{ if $gallery }}
+  <p class="hint" data-mine-gallery hidden>{{ i18n "galleryMineHint" }} <a href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a></p>
+  {{ end }}
   <p class="empty" data-empty-mine hidden>
     {{ i18n "noMine" }}
     <a class="band-link" href="{{ "editor/" | relLangURL }}">{{ i18n "editor" }}</a>

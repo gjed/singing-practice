@@ -1,0 +1,4 @@
+{{- /* Whether the build has what the community gallery needs (docs/gallery.md): the sign-in values and the API's address, the same three build-time values as sync (docs/sync.md). Without them the Library page links nowhere, Made by me has no Publish button and the gallery page says it is not available. Returns a bool. */ -}}
+{{- $on := false -}}
+{{- with site.Params.auth }}{{ if and .loginbaseurl .clientid (site.Params.api).baseurl }}{{ $on = true }}{{ end }}{{ end -}}
+{{- return $on -}}

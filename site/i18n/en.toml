@@ -2273,6 +2273,116 @@ other = "Replace it with the account's data"
 [syncReplaceConfirm]
 other = "Replace the favourites, routines, saved exercises, plan, range and check-ins on this device with the ones in the account? Download a backup first if you want to keep them."
 
+# Community gallery (site/assets/js/gallery.ts, gallery-view.ts, docs/gallery.md).
+
+[galleryTitle]
+other = "Community gallery"
+
+[galleryKicker]
+other = "Shared by singers"
+
+[galleryLede]
+other = "Exercises that other singers published. Open one in the editor, or save it to Made by me. Nothing here plays by itself."
+
+[galleryNewest]
+other = "Newest first"
+
+[galleryUnavailableBuild]
+other = "The community gallery is not available in this build."
+
+[galleryNeedsScript]
+other = "The gallery needs JavaScript."
+
+[galleryMineHint]
+other = "Share an exercise you saved with other singers, or look for ones to save:"
+
+[galleryLoading]
+other = "Loading the gallery…"
+
+[galleryLoadingMore]
+other = "Loading more…"
+
+[galleryEmpty]
+other = "Nothing published yet"
+
+[galleryOffline]
+other = "The gallery needs a connection. The rest of the site works offline."
+
+[galleryRetry]
+other = "Try again"
+
+[galleryMore]
+other = "Load more"
+
+[galleryShown]
+other = "{n} shown."
+
+[galleryAllShown]
+other = "{n} shown. That is everything for now."
+
+[galleryBy]
+other = "by {name}"
+
+[galleryNoName]
+other = "by a singer"
+
+[galleryUntitled]
+other = "Untitled"
+
+[galleryWhen]
+other = "Published {date}"
+
+[galleryShowText]
+other = "Show the text"
+
+[galleryOpen]
+other = "Open in editor"
+
+[galleryOpenLabel]
+other = "Open in editor: {title}"
+
+[gallerySave]
+other = "Save to Made by me"
+
+[gallerySaveLabel]
+other = "Save to Made by me: {title}"
+
+[gallerySaved]
+other = "Saved to Made by me: {title}"
+
+[gallerySaveFailed]
+other = "It could not be saved on this device."
+
+[galleryCannotOpen]
+other = "This exercise cannot be opened."
+
+[galleryBusy]
+other = "The gallery is busy. Try again in a moment."
+
+[galleryUnavailableNow]
+other = "The gallery is not answering right now. Try again in a moment."
+
+[galleryFailed]
+other = "The gallery could not be reached ({code}). Try again later."
+
+[gallerySignedOutNow]
+other = "You are signed out. Sign in and try again."
+
+[galleryWaitSoon]
+other = "a moment"
+
+[galleryWaitMinute]
+other = "about a minute"
+
+[galleryWaitMinutes]
+other = "about {n} minutes"
+
+[galleryWaitHour]
+other = "about an hour"
+
+[galleryWaitHours]
+other = "about {n} hours"
+
 # Deleting the account, in the Account section of the settings page (assets/js/delete-account.ts, delete-view.ts, layouts/settings.html).
 
 [deleteOpen]
