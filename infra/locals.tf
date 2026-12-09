@@ -66,10 +66,6 @@ locals {
   # The browser origins the API's CORS allows. The local one is dropped when its variable is null.
   api_cors_origins = compact([var.api_site_origin, var.api_local_origin])
 
-  # The managed login host. The user pool needs it as the passkey relying party id before the domain resource exists
-  # (the domain needs the pool), so it is built here and not read from the domain.
-  cognito_domain_host = "${var.cognito_domain_prefix}.auth.${local.region}.amazoncognito.com"
-
   # Email goes through SES when the flag is on (the identity of ses.tf sends), or when both variables are set (an identity
   # that the stack does not manage; variables.tf validates that they come together and that the flag is off then).
   ses_enabled = var.ses_sending_enabled || (var.ses_source_arn != null && var.ses_from_email != null)

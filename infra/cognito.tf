@@ -48,12 +48,12 @@ resource "aws_cognito_user_pool" "main" {
     allowed_first_auth_factors = ["PASSWORD", "EMAIL_OTP", "WEB_AUTHN"]
   }
 
-  # The relying party id is the host passkeys are bound to. It is the managed login host (the prefix domain below),
-  # which is what Cognito defaults to, but written down so that a later custom domain does not silently change it.
+  # The relying party id is left to Cognito's default, the pool's prefix domain (the managed login host). Setting the
+  # prefix domain explicitly fails on create: the domain resource below needs the pool, so it does not exist yet and
+  # Cognito refuses the id. A later custom domain needs the relying party set to it in the same change.
   # User verification is required: a passkey that does not check the user (PIN, fingerprint, face) is just a file on
   # the device, and the site has nothing else behind the account.
   web_authn_configuration {
-    relying_party_id  = local.cognito_domain_host
     user_verification = "required"
   }
 
