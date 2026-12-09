@@ -14,6 +14,7 @@ import {
   emailOf,
   logoutUrl,
   readConfig,
+  regionOf,
   safeReturnPath,
 } from "../assets/js/auth";
 import type { Env, Locks } from "../assets/js/auth";
@@ -255,7 +256,33 @@ describe("the configuration", () => {
       signOutUrl: `${ORIGIN}${BASE}`,
       basePath: BASE,
       homePath: BASE,
+      region: "eu-central-1",
     });
+  });
+
+  it("has the user pool's region from the managed login address, and none from an address that does not carry one", () => {
+    expect(regionOf("pool.auth.eu-central-1.amazoncognito.com")).toBe("eu-central-1");
+    expect(regionOf("my-pool-2.auth.us-east-2.amazoncognito.com")).toBe("us-east-2");
+    expect(read(configJson("it", { loginBaseUrl: "https://pool.auth.us-west-2.amazoncognito.com" }))?.region).toBe("us-west-2");
+    for (const host of [
+      "auth.example.com",
+      "example.invalid",
+      "pool.auth.eu-central.amazoncognito.com",
+      "pool.auth.EU-CENTRAL-1.amazoncognito.com",
+      "pool.auth.eu-central-1.amazoncognito.com.example.com",
+      "evil.example/.auth.eu-central-1.amazoncognito.com",
+      "pool.auth.eu-1.amazoncognito.com",
+      "pool.auth..amazoncognito.com",
+      "",
+    ])
+      expect(regionOf(host), host).toBeUndefined();
+  });
+
+  it("keeps the rest of the configuration when the address has no region: only the deletion of the account needs it", () => {
+    const custom = read(configJson("it", { loginBaseUrl: "https://auth.example.com" }));
+    expect(custom?.clientId).toBe(CLIENT);
+    expect(custom?.loginBaseUrl).toBe("https://auth.example.com");
+    expect(custom?.region).toBeUndefined();
   });
 
   it("is none when the page carries none, or when what it carries cannot work", () => {
@@ -635,6 +662,15 @@ describe("signing out", () => {
     expect(w.cognito.live.has("refresh-1")).toBe(false);
 
     expect(w.navigations).toEqual([`${LOGIN}/logout?client_id=${CLIENT}&logout_uri=${encodeURIComponent(`${ORIGIN}${BASE}en/`)}`]);
+  });
+
+  it("can stay on the page: the session ends here and is revoked, and the browser is not sent to /logout", async () => {
+    const w = world();
+    const t = await signedIn(w);
+    t.auth.signOut({ stay: true });
+    expect(t.auth.getSession()).toEqual({ signedIn: false });
+    expect(w.cognito.live.has("refresh-1")).toBe(false);
+    expect(w.navigations).toEqual([]);
   });
 
   it("lands on the home page of the page's language, the exact URLs the app client lists", () => {
