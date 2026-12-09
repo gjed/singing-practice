@@ -1,5 +1,6 @@
 import { formatNote, parseNote } from "@singing-practice/engine";
 import type { Direction, Event, Settings } from "@singing-practice/engine";
+import { announceChange } from "./changed";
 import { OBJECT_STORES, add, getAll, modify } from "./db";
 import type { Factory } from "./db";
 import { LIBRARY_ID } from "./submit";
@@ -240,6 +241,7 @@ export async function addCheckin(record: CheckinRecord, storage?: Legacy, idb?: 
   await migrateCheckins(storage, idb);
   try {
     await add(OBJECT_STORES.checkins, record, idb);
+    announceChange();
     return true;
   } catch {
     return false;

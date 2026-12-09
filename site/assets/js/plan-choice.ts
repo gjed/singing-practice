@@ -1,3 +1,4 @@
+import { announceChange } from "./changed";
 import { parseDay } from "./schedule";
 import type { Choice, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
@@ -93,6 +94,7 @@ export function saveChoice(choice: Choice, storage?: Pick<Storage, "setItem">): 
   if (!isChoice(choice)) return false;
   try {
     (storage ?? localStorage).setItem(KEYS.plan, JSON.stringify({ plan: choice.plan, start: choice.start, days: sorted(choice.days) }));
+    announceChange();
     return true;
   } catch {
     return false;

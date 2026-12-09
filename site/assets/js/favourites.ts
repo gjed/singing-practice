@@ -1,3 +1,4 @@
+import { announceChange } from "./changed";
 import { LIBRARY_ID } from "./submit";
 import { KEYS } from "./store-keys";
 
@@ -60,6 +61,7 @@ export function toggleFavourite(id: string, storage?: Keeper): ToggleResult {
   } catch {
     return { ok: false };
   }
+  announceChange();
   return { ok: true, ids: next, starred };
 }
 

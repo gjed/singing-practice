@@ -1,3 +1,4 @@
+import { announceChange } from "./changed";
 import { KEYS } from "./store-keys";
 import { LIBRARY_ID } from "./submit";
 
@@ -198,6 +199,7 @@ export function updateRoutines(change: (routines: UserRoutine[]) => Change, stor
   } catch {
     return { ok: false, error: "storage" };
   }
+  announceChange();
   return changed;
 }
 
