@@ -167,12 +167,40 @@ jobs:
         env:
           TF_CLI_ARGS_init: -lockfile=readonly
 
+  # Builds the API handler for the plan, in a job with no secret and no OIDC token: `npm ci` runs the install scripts of
+  # every dependency, which a Renovate pull request can change.
+  api-bundle:
+    name: API bundle
+    needs: changes
+    if: ${{ needs.changes.outputs.infra == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: make api-build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-bundle
+          path: api/dist/index.mjs
+          retention-days: 1
+          if-no-files-found: error
+
   # The real plan of the stack, as a comment on the pull request (docs/infra.md). The read-only plan role trusts only the
   # OIDC subject of a `pull_request` event of this repository, so a fork cannot use it, and the job must never run on
   # `pull_request_target`. The role is assumed directly: no `environment:`.
   infra-plan:
     name: Infra plan
-    needs: changes
+    needs: [changes, api-bundle]
     if: ${{ needs.changes.outputs.infra == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     permissions:
@@ -233,15 +261,12 @@ jobs:
             echo "Optional inputs not set, so the stack keeps their defaults:$unset_names" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # The Lambda function zips the handler, so it is built before the plan, as `make infra-check` does.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # The handler the Lambda function zips, built by the api-bundle job: no dependency's install script runs in this job,
+      # which holds the passphrase and can request an OIDC token.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      - run: make api-build
+          name: api-bundle
+          path: api/dist
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:

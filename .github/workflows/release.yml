@@ -101,6 +101,34 @@ jobs:
           fi
           echo "apply=$apply" >> "$GITHUB_OUTPUT"
 
+  # Builds the API handler for the apply, in a job with no secret and no OIDC token: `npm ci` runs the install scripts of
+  # every dependency. Built from the pushed commit, like the apply that uses it.
+  api-bundle:
+    name: API bundle
+    needs: infra-changes
+    if: ${{ needs.infra-changes.outputs.apply == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: make api-build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-bundle
+          path: api/dist/index.mjs
+          retention-days: 1
+          if-no-files-found: error
+
   # Applies the commit that was pushed (the checkout default), not whatever main is by now: runs are serialised in push
   # order by the release concurrency group, so each push applies what it carried, and the tag of semantic-release is on
   # the same commit (.releaserc.json makes no release commit). The state lock (use_lockfile) keeps this apart from a
@@ -108,9 +136,9 @@ jobs:
   # The saved plan is refused if the state moved since it was made.
   apply-infra:
     name: Apply the infrastructure
-    needs: [release, infra-changes]
+    needs: [release, infra-changes, api-bundle]
     # A skipped release job (manual run) does not skip this one: !cancelled() lets it run, and the condition decides.
-    if: ${{ !cancelled() && needs.infra-changes.outputs.apply == 'true' && contains(fromJSON('["success", "skipped"]'), needs.release.result) }}
+    if: ${{ !cancelled() && needs.infra-changes.outputs.apply == 'true' && needs.api-bundle.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.release.result) }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write # the OIDC token for the apply role
@@ -185,15 +213,12 @@ jobs:
             echo "Optional inputs not set, so the stack keeps their defaults:$unset_names" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # The Lambda function zips the handler, so it is built before the plan.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # The handler the Lambda function zips, built by the api-bundle job: no dependency's install script runs in this job,
+      # which holds the passphrase and can request an OIDC token.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      - run: make api-build
+          name: api-bundle
+          path: api/dist
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:

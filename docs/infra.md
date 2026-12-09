@@ -29,7 +29,8 @@ A pull request that changes `infra/`, `api/`, `engine/`, `package.json`, `packag
 `.opentofu-version` or the PR check workflow gets a plan comment. A push to `main` that changes the same paths (or
 `release.yml`) applies the stack after the checks of the release workflow and before the site is built. The paths are the
 ones the Lambda function is built from: its bundle takes the handler in `api/`, the parser in `engine/` and the
-dependencies of the lockfile.
+dependencies of the lockfile. The bundle is built by a separate `API bundle` job that has no secret and no OIDC token, and
+passed to the job that has them as an artifact, so no dependency's install script runs where the passphrase is.
 
 ### The plan comment
 
