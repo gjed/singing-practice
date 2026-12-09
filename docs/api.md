@@ -40,19 +40,20 @@ An error is one shape, with a machine-readable `code`:
 { "error": { "code": "bad_request", "message": "since must be a whole number from 0 to 9007199254740991" } }
 ```
 
-| Status | `code`             | When                                                                                          |
-| ------ | ------------------ | --------------------------------------------------------------------------------------------- |
-| 400    | `bad_request`      | A malformed body, parameter, kind, id, time or cursor, or a display name that is not allowed. |
-| 401    | `unauthorized`     | No token (the gateway answers `{"message":"Unauthorized"}` before the handler is reached).    |
-| 404    | `not_found`        | No such entry, or it is not yours, or it is hidden and you are not its owner.                 |
-| 409    | `conflict`         | Another write of the same account kept getting in first (5 tries). Try again.                 |
-| 413    | `too_large`        | The body, a value or a `.vex` text is over its limit.                                         |
-| 422    | `invalid_vex`      | The `.vex` text has errors. `details` lists them, see below.                                  |
-| 422    | `profile_required` | Publishing needs a display name first.                                                        |
-| 422    | `limit_reached`    | The account has the most items or published exercises it may keep.                            |
-| 429    | none               | Throttled by the gateway: `{"message":"Too Many Requests"}`. Wait and try again.              |
-| 503    | `unavailable`      | The table is out of capacity. Has `Retry-After: 2`. Try again shortly.                        |
-| 500    | `internal`         | Anything else. The message says nothing about the cause.                                      |
+| Status | `code`             | When                                                                                                                                   |
+| ------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `bad_request`      | A malformed body, parameter, kind, id, time or cursor, or a display name that is not allowed.                                          |
+| 401    | `unauthorized`     | No token (the gateway answers `{"message":"Unauthorized"}` before the handler is reached).                                             |
+| 404    | `not_found`        | No such entry, or it is not yours, or it is hidden and you are not its owner. A report of an entry that is yours, hidden or not there. |
+| 409    | `conflict`         | Another write of the same account kept getting in first (5 tries). Try again.                                                          |
+| 413    | `too_large`        | The body, a value or a `.vex` text is over its limit.                                                                                  |
+| 422    | `invalid_vex`      | The `.vex` text has errors. `details` lists them, see below.                                                                           |
+| 422    | `profile_required` | Publishing needs a display name first.                                                                                                 |
+| 422    | `limit_reached`    | The account has the most items or published exercises it may keep.                                                                     |
+| 429    | `rate_limited`     | The account did this too often: too many published in an hour or reports in a day. `Retry-After`.                                      |
+| 429    | none               | Throttled by the gateway: `{"message":"Too Many Requests"}`. Wait and try again.                                                       |
+| 503    | `unavailable`      | The table is out of capacity. Has `Retry-After: 2`. Try again shortly.                                                                 |
+| 500    | `internal`         | Anything else. The message says nothing about the cause.                                                                               |
 
 A `.vex` text that does not parse is `422`, with the parser's errors in `details`, each with a line and a column (1-based,
 as `vex lint` reports them) and at most 20 of them:
@@ -67,7 +68,9 @@ as `vex lint` reports them) and at most 20 of them:
 }
 ```
 
-A `429` or a `503` is not a failure of the request: the site retries after a wait.
+A `429` or a `503` is not a failure of the request: the site retries after a wait. The `429` of the handler (`rate_limited`) has
+the error shape above and a `Retry-After` in seconds: how long until the account's window ends. The gateway's own `429` has
+neither, and is the route being called too fast by everyone together.
 
 ## Limits
 
@@ -79,14 +82,23 @@ A `429` or a `503` is not a failure of the request: the site retries after a wai
 | Items in one batch                           | 25                                                                       |
 | Items one account keeps (tombstones counted) | 5000                                                                     |
 | `.vex` text of a published exercise          | 16 KiB, and it must parse                                                |
-| Exercises one account keeps published        | 50                                                                       |
+| Exercises one account keeps published        | 50, hidden ones included                                                 |
+| Exercises one account publishes an hour      | 20 (`429 rate_limited`)                                                  |
+| Reports one account makes a day              | 10 (`429 rate_limited`)                                                  |
+| Reports from distinct accounts that hide     | 3                                                                        |
 | Display name                                 | 2 to 32 characters                                                       |
 | A page of changes                            | 1 to 100, default 50                                                     |
 | A page of the gallery                        | 1 to 50, default 20                                                      |
 | Request rate                                 | 2 a second a route, burst 5; 1 and 2 on the heavy ones (set in `infra/`) |
 
-The heavy routes, held to 1 a second, are `POST /items/batch`, `PUT /profile`, `POST /gallery` and `DELETE /me`. The rate is
-for the route as a whole, not per user: the gateway cannot tell callers apart, and many users share it.
+The heavy routes, held to 1 a second, are `POST /items/batch`, `PUT /profile`, `POST /gallery`, `POST /gallery/{id}/report`
+and `DELETE /me`. The rate is for the route as a whole, not per user: the gateway cannot tell callers apart, and many users
+share it. What one account may do is limited by the handler, not the gateway: 20 exercises published an hour and 10
+reports a day. Each is counted in a **fixed window** that starts at the account's first call after the last window ended, so
+at the turn of a window an account can spend two windows' worth in quick succession. A call that is over answers `429 rate_limited` with `Retry-After` set to the seconds left of the window. A call that changes nothing costs nothing: publishing
+text that is already published, a refused request, a report that is repeated or of an entry that cannot be reported. Unpublishing does not
+give an allowance back, so publishing and unpublishing in a loop is held to 20 an hour as well. The counts are one small row
+for each account and limit, overwritten when the next window starts, and deleted with the rest of the account's data.
 
 ## Items: sync
 
@@ -224,9 +236,8 @@ Names are not unique. This API does not look for names that imitate another's.
 ## Gallery
 
 An entry is a published `.vex` exercise. Its `status` is `visible` or `hidden`. A hidden entry is in no list and cannot be
-read by anyone but its owner, who sees it flagged `hidden` in `GET /gallery/mine`. This lane sets nothing hidden;
-[#32](https://github.com/gjed/singing-practice/issues/32) does (a hidden entry has no `listPK`, so the public index does not
-hold it), so that lane needs no table change.
+read by anyone but its owner, who sees it flagged `hidden` in `GET /gallery/mine`. An entry is hidden by reports (see
+[Moderation](#moderation)) or by the maintainer; a hidden entry has no `listPK`, so the public index does not hold it.
 
 The id of an entry is a hash of its owner and its text. Publishing the same text again finds the entry, so a retry does not
 duplicate it, and a hidden entry is not shown again by publishing it again: unpublishing a hidden entry leaves it in place
@@ -283,6 +294,22 @@ The caller's entries, newest first, hidden ones included and flagged: `{ "entrie
 the only read that returns a hidden entry. The list is read from an index that lags the table by a moment, so an entry just
 published may be missing for an instant: use the answer of `POST /gallery`.
 
+### `POST /gallery/{id}/report`
+
+Reports an entry. Body: `{ "reason": "offensive" }`, the reason one of `offensive`, `spam`, `broken` and `other`: there is no
+free text, so the table never holds text from a reporter. Answers `204` with no body. Needs a token.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"reason":"spam"}' "$API/gallery/Zr3mK0p2VbQw9xYhL4tNcA/report"
+```
+
+A visible entry of someone else is reported. `404` for an entry that is the caller's own, one that is hidden, one that does
+not exist and an id that is malformed, with one answer for all of them, so nothing says whether an entry exists or is hidden. `400` for
+a reason that is not on the list (checked before the entry is looked up). A second report of the same entry by the same
+account is `204` and changes nothing: it does not count twice, and does not use up the day's allowance. `429 rate_limited`
+after 10 reports in a day. A report that arrives as the entry is hidden by others is `404`, as the hidden entry is.
+
 ### `DELETE /gallery/{id}`
 
 Unpublishes the caller's own entry: `204` with no body. `404` for an entry that is not the caller's, one that does not exist and
@@ -292,11 +319,41 @@ On a hidden entry it answers `204` and changes nothing: the entry stays, hidden,
 text again cannot undo a hide. It still counts among the 50 an account keeps published, and `GET /gallery/mine` still lists
 it as `hidden`. Only [`DELETE /me`](#delete-me) removes it.
 
+## Moderation
+
+How an entry leaves the gallery, end to end:
+
+1. A signed-in account reports a visible entry that is not its own, with a reason (`POST /gallery/{id}/report`). A report is
+   a row in the **reporter's own** data, `REPORT#<entry id>`, with the reason, the time and when the entry was published. No
+   route reads it: not the owner, not the reporter, not a list. The entry holds only a number, `reports`, that names nobody.
+1. The write that records a report also moves that count by one, from the value it read, in one transaction. When the
+   count reaches **3**, the same write sets the entry `hidden` and takes `listPK` and `listSK` away, so the public index no
+   longer holds it. Two reports that arrive together cannot both count the same place: the one that finds the count moved reads
+   again and decides again, so the entry is hidden once, by the third, and a report that comes after it is `404`.
+1. A hidden entry is in no public list, read, page of the cursor or count. Its owner sees it in `GET /gallery/mine` with
+   `status: "hidden"` and nothing else: not how many reports, not why, not by whom. The owner cannot bring it back:
+   unpublishing it changes nothing (`204`), and publishing the same text again finds the hidden entry.
+1. The maintainer restores a wrong hide with `vex admin restore <entry id>` ([docs/infra.md](infra.md)), and hides an entry
+   without waiting for reports with `vex admin hide <entry id>`. Restoring shows the entry again at its own place in the
+   publish order (not at the top) and sets its count to 0. The reports already made stay with their reporters, so **those
+   accounts cannot report that entry again**: it takes three other accounts to hide it again, and a few accounts cannot
+   hide an entry again and again by reporting it each time it is restored.
+
+Three is the number because a single account, two that agree, or a mistake cannot take anyone's work out of the gallery, a hide
+takes three sign-ups (each needs a verified email address) and a report allowance of 10 a day, while a small gallery
+that waited for more would leave an offensive entry up. It is a constant, `REPORTS_TO_HIDE` in `api/src/limits.ts`.
+
+Delete-my-data ([below](#delete-me)) leaves no report of the account behind: it takes each report the account made off the
+count of its entry first, and deletes its row. Deleting the data is therefore not a way to report an entry twice: the count
+stays the number of rows that exist. The reports on the account's own entries are only a count on the entries, deleted with
+them. A report taken back from an entry that is already hidden does not show it again.
+
 ## Delete my data
 
 ### `DELETE /me`
 
-Deletes every item (tombstones included), the profile and every gallery entry of the caller, hidden ones too. It does **not**
+Deletes every item (tombstones included), the profile, the rate-limit counts, the reports the caller made on other entries
+(each taken off the count of its entry) and every gallery entry of the caller, hidden ones too. It does **not**
 delete the Cognito user: the site does that afterwards, with the user's own access token and the scope
 `aws.cognito.signin.user.admin` ([#33](https://github.com/gjed/singing-practice/issues/33)).
 
@@ -322,7 +379,8 @@ after the delete would store data again for an account that no longer exists. Th
 ## Where the data is kept
 
 One DynamoDB table, key `pk` + `sk`. Everything an account owns shares the partition `USER#<sub>`: its counter (`META`), its
-profile (`PROFILE`) and its items (`ITEM#<kind>#<id>`). A gallery entry is its own partition, `GAL#<id>`, so that anyone can
+profile (`PROFILE`), its items (`ITEM#<kind>#<id>`), the reports it made (`REPORT#<entry id>`) and its rate-limit counts
+(`RATE#publish`, `RATE#report`), so one query finds all of it. A gallery entry is its own partition, `GAL#<id>`, so that anyone can
 read it by id. The table's indexes serve the access patterns, which are the reason for the layout:
 
 | Access pattern                      | How                                                                                  |

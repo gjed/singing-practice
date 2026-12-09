@@ -55,6 +55,10 @@ PR check runs it too. Planning and applying are the maintainer's, from the works
 `make infra-check` runs it first, and so does the maintainer before a plan. `make all` type-checks and tests `api/` with the
 rest and does not need OpenTofu.
 
+`npm run --silent vex -- admin hide|restore <entry id>` hides or restores a gallery entry. It is the maintainer's tool, for
+the real table with their own AWS credentials (it needs none for the tests, which use an in-memory table): see
+[docs/infra.md](docs/infra.md).
+
 ## Building and previewing the site
 
 `make site` builds the Hugo site into `site/public`. `make site-serve` serves it at
