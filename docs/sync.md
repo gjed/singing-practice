@@ -1,0 +1,279 @@
+# Sync across devices
+
+A visitor who is signed in ([auth.md](auth.md)) finds the same favourites, routines, saved exercises, plan, range and
+check-ins on every device they use ([#31](https://github.com/gjed/singing-practice/issues/31)). The data goes through the
+items routes of the API ([api.md](api.md)). The code is `site/assets/js/sync.ts`; the Account section of the settings page
+(`account.ts`) shows its state. Everything is background work: a page never waits for it, and a page opened offline or
+signed out behaves as it did before.
+
+## Turning it on
+
+Sync needs three build-time values, all in `site/hugo.toml`, all from `tofu -chdir=infra output` and none secret:
+
+```toml
+[params.auth]
+  loginBaseUrl = ""   # managed_login_base_url
+  clientId = ""       # app_client_id
+
+[params.api]
+  baseUrl = ""        # api_url, with no trailing slash
+```
+
+While any of the three is empty the site does not sync: no page loads `sync.js`, the Account section has no sync part, and
+nothing is read from storage or sent anywhere. With the two sign-in values only, the site signs in and does not sync. The
+API's address is written into the page configuration next to the sign-in values (`layouts/_partials/auth-config.html`) and
+is only accepted when it is `https` (or `http` for `localhost`), so a token is never sent in the clear.
+
+Locally, Hugo reads the values from the environment, which leaves the file alone:
+
+```sh
+HUGO_PARAMS_AUTH_LOGINBASEURL=<managed_login_base_url> HUGO_PARAMS_AUTH_CLIENTID=<app_client_id> \
+HUGO_PARAMS_API_BASEURL=<api_url> make site-serve
+```
+
+The gateway allows browser calls from `http://localhost:1313` and from the site's address ([api.md](api.md#auth)), so a
+local server can sync with the real stack.
+
+## What syncs, and what does not
+
+| Store (`storage.ts`)                                                | Kind                    | Items                                                    | Syncs |
+| ------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------- | ----- |
+| `favourites`                                                        | `favourites`            | one per favourite, id is the exercise id with `/` as `_` | yes   |
+| `routines`                                                          | `routines`              | one per routine, its own id                              | yes   |
+| `myExercises`                                                       | `myExercises`           | one per saved exercise, its own id, the value as stored  | yes   |
+| `range`                                                             | `range`                 | one item, id `_`                                         | yes   |
+| `plan`                                                              | `plan`                  | one item, id `_`                                         | yes   |
+| check-ins (IndexedDB)                                               | `checkins`              | one per check-in, id from the record (below)             | yes   |
+| `language`, `mode`, `palette`, `noteLabels`                         | (the API has the kinds) | none                                                     | no    |
+| `pitchCheck`                                                        | (the API has the kind)  | none                                                     | no    |
+| recordings, takes, backing tracks                                   | none                    | none                                                     | no    |
+| the sign-in session and every other `singing-practice-device.*` key | none                    | none                                                     | no    |
+
+The settings that describe a device stay on it on purpose: a phone and a laptop may have different languages and
+appearance, and the microphone check is about one device's microphone. Recordings are large and personal, so they are not
+synced (a later opt-in, if ever). The sign-in session and every `singing-practice-device.*` key (the latency measurement,
+the sync record) never enter an item.
+
+### How a store is cut into items
+
+A list whose elements have an identity is cut per element, so that two devices that each added something before they met
+end up with both, and not with one overwriting the other:
+
+- **Favourites.** The value of an item is the exercise id (`"range/major-arpeggio"`). The item's id is that exercise id
+  with its one `/` written as `_` (`range_major-arpeggio`): an exercise id is lowercase words joined by hyphens, a slash and
+  another, so it has no `_` of its own and the writing can be undone. The API's ids are 1 to 64 letters, numbers, `-` and
+  `_`: an exercise id too long for that is kept on the device (and counted, below).
+- **Routines and saved exercises.** The item's id is the element's own `id`, which already uses the API's alphabet (a
+  routine's id is lowercase words, a saved exercise's is letters, numbers, `-` and `_`, up to 64). The value is the element
+  as stored: for a saved exercise its `id`, `text`, `title` and `savedAt`.
+- **Range and plan.** One value each, one item with the id `_`.
+- **Check-ins.** A check-in has no id and is never changed, so the id is made from what names it: 22 characters from two
+  hashes of its `at` and its `played`. The same record on two devices is therefore one item. Two sessions that ended in the
+  same millisecond on the same routine are the same session.
+
+The value of an item is at most 96 KiB as JSON and a saved exercise's text at most 64 KiB (`MAX_TEXT`). A value over 96 KiB
+is kept on the device, counted in the Account section ("too large") and never sent. A saved exercise whose text the API
+cannot parse (a parser that has since changed) is refused with `422 invalid_vex`: it is kept on the device, counted
+("refused") and not sent again until it changes or the visitor presses **Sync now**.
+
+## The record of what was synced
+
+Sync keeps one device-only key, `singing-practice-device.sync`, in `localStorage`. It is not in `STORES` or `KEYS`, so it is
+never in a backup, a restore neither writes nor clears it, and no store reads it; `storage.test.ts` checks that, as it does
+for the session. It holds:
+
+- the `sub` of the account it is of (read from the access token, for this comparison only: no API route returns it);
+- the cursor of the last pull;
+- for every item, `[updatedAt, digest, pending]`: when it last changed, a digest of its value (empty for a deleted item), and
+  whether the change is still to be sent (1) or the account does not have the item yet (2);
+- the items the account refused, with the digest they were refused at and the `code`;
+- flags: the account is full, a different account is waiting for a choice, a replace is waiting to run.
+
+It is the answer to "what did this item look like when it last synced". It is not secret, and it is about 100 bytes an
+item.
+
+## How a change is noticed
+
+There is no single place the site writes: each page has its own writer. Nothing was rewritten for sync. Instead, on every
+run the stores are compared with the record, and **a difference is a local change at the time of the run**. An element that
+is gone is a delete (a tombstone). A restore from a backup file is therefore a set of local changes, and syncs as one: what
+the file lacks is deleted from the account, what it adds is sent. A store whose text cannot be read is left alone, never read
+as "everything deleted", and nothing is written into it.
+
+Check-ins are the exception: they are only ever added. One that is gone from a device (a restore) is not deleted from the
+account, and a tombstone for one is ignored, so a restore on one device cannot erase the history on the others.
+
+A run happens:
+
+- **on load**, about 0.8 s after a page opens, when signed in;
+- **after the page's own writes**: the writers of the synced stores call `announceChange()` (`changed.ts`) after a successful
+  write, and the range page fires its own event; sync looks 2 s later, once for any number of writes in a row. This is a hint,
+  not the mechanism: a write that does not announce itself is found by the next run;
+- **after a write in another tab** (the `storage` event, for the keys of the synced stores);
+- **when the tab is shown again**, **when the network is back** and **when the session changes** (sign-in or sign-out in
+  another tab);
+- **after a run that could not finish**, after 1 minute, doubling to 15 minutes; the network coming back asks sooner;
+- when the visitor presses **Sync now**.
+
+There is no poll. A light poll while visible would cost battery for the one case the hint already covers, the page's own
+writes; the hint is why the stores' writers were touched at all. The other side of that: a change made on another device is
+fetched at the moments above, so a page left open and visible shows it when the tab is shown again, on the next write, or
+when **Sync now** is pressed.
+
+Runs are serialised across tabs with a [Web Lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) named
+`singing-practice-device.sync`, and one tab runs at most one at a time (a request that arrives meanwhile asks for one more
+run after it, once). Without `navigator.locks` runs go unlocked, which is safe: the same change sent twice is a no-op by last
+change wins.
+
+## What a run does
+
+1. `getAccessToken()` (never the id token). `undefined` with no session is signed out: nothing is read or sent. `undefined`
+   with a session is a refresh that could not happen (offline): the run ends as offline and tries again.
+1. Compare the stores with the record (above). Each difference is a pending change stamped with the time of the run, or with
+   one more than the item's last time if that is later, so a change never carries a time older than the account's copy.
+1. **Push.** The small stores first, then the check-ins newest first, in `POST /items/batch` of at most 25, one a second (the
+   heavy route's rate). The first sign-in of a device is this: everything is new. If a batch is refused for one bad item,
+   its items are sent one at a time, so the others get through, and each refused item is reported by its `code`.
+1. **Pull.** `GET /items?since=<cursor>&limit=100` until `more` is false. The first sign-in pulls from 0. The cursor kept is
+   the one the page returned, which trails the newest change by up to 25 (see [api.md](api.md#get-items)), so the same
+   newest changes come twice and the second time does nothing. A page of the answer is applied, then the cursor is saved.
+1. Save the record, tell the pages that a store was written (below), and set the status.
+
+### Retries
+
+A request that fails for a reason that passes is tried again after a wait, up to 5 times, and then the run ends and is tried
+again later (above). The wait is 1 s, doubling to 30 s, or what `Retry-After` says (capped at a minute) for a `503`:
+
+| Answer                           | What happens                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `429`, `503`, any other `5xx`    | Tried again after the wait. When it never stops, the status is "busy".       |
+| `409 conflict`                   | Tried again, as the API says.                                                |
+| A network failure, a timeout     | Tried again. When it never stops, the status is "offline".                   |
+| `401`                            | The token is asked for again, once. Still refused: the status is an error.   |
+| `400`, `413`, `422` (any `code`) | **Not** tried again. The item is kept on the device and counted by its code. |
+
+### Last change wins
+
+A pulled change is applied when its `updatedAt` is above the item's `updatedAt` in the record, and ignored when it is equal or
+below. A change this device sent that the API answers `"applied": false` for is the account's to keep: the run asks for it
+again from just before its cursor and adopts it. A delete is a change like another, so a delete after what the device last saw
+wins, and an edit made later brings the item back.
+
+Two things worth knowing about the times:
+
+- The time of a change is the time a run **noticed** it, not the time it was made. A change made offline is noticed when the
+  page next runs, so it can win over an edit another device made meanwhile. The page's own writes are noticed 2 s later, which
+  makes this a small window in practice.
+- The times are the device's clock. The API refuses a change more than a day ahead of its own clock (`400`); such items are
+  kept on the device and counted as refused until the clock is right and the visitor presses **Sync now**.
+
+A pulled change is never applied over something the visitor changed while the run was going: if the store holds a change the
+record has not seen, the pulled change waits for the next run, which finds the visitor's change first.
+
+### What is written into the stores
+
+A pulled value is checked with the store's own validator (`Store.check`: `isFavourites`, `isRoutines`, `isMyExercises`,
+the range and the plan, and `isCheckins` for a check-in), and for the item's own shape: a favourite's value must be the
+exercise id its item id stands for, a routine's or a saved exercise's `id` must be the item's id. A value that fails is
+**skipped and counted**, never written and never thrown into the page. A list that would pass its bounds (more than 50
+routines) skips the change that would. A change that cannot be written (a store whose text cannot be read, a full disk) is
+asked for again: the cursor does not move past it.
+
+A pulled change is an ordinary write into the store. Favourites and routines arriving from the account are added at the end
+of the list, in the order they reached the account, and a routine that exists keeps its place. Check-ins are merged into the
+history and ordered by when they ended.
+
+The pages that show a store find out in one of two ways. After a run writes into the stores, the page gets a `storage` event
+for each key, as if another tab had written it, and **Today**, **Settings** and the range card of the shell follow at once.
+The other pages (**Library**, **Plan**, **Progress**, the routine page and the editor's saved exercises) read the stores when
+they open, so they show a pulled change on the next visit or reload. Another tab of the same device gets the real `storage`
+event, so it follows like any other.
+
+## The limit of the account
+
+An account keeps at most 5000 items, tombstones included. At the limit the API answers `422 limit_reached` and refuses the
+whole batch, so the batch is sent again one item at a time: what the account has room for is stored, and then the account is
+marked full on this device. While it is full, items the account does not have yet are not sent (those it already has still
+are), each one is counted in the Account section ("over the account's limit"), and nothing is deleted or retried in a loop.
+**Sync now** clears the mark and tries once more. Because a tombstone counts, deleting does not make room.
+
+Check-ins are the one thing that can grow without bound, so they stop 300 items short of the limit, as far as this device
+knows, which keeps room for the favourites and routines made later.
+
+## A different account on the same device
+
+The record remembers which account it is of. When a different account signs in on a device whose record is of another one,
+and the device holds data to sync:
+
+1. The device's data is **kept as it is**, and a fresh record is started: nothing is sent to the account and nothing is
+   pulled from it.
+1. The Account section asks once what to do, in a short question with three buttons:
+   - **Add this device's data to the account** (merge): the data goes up as the first sync of a new device does, and the
+     account's comes down; where both have an item the later change wins;
+   - **Download a backup of this device first**: the usual backup file (`createBackup`), available before choosing;
+   - **Replace it with the account's data**: after a confirmation, this device's favourites, routines, saved exercises, plan,
+     range and check-ins become the account's. The account is read in full before anything is written, so a failure leaves
+     the device as it was, and the replace runs again at the next run.
+1. Until the visitor chooses, the status line says so and no run does anything.
+
+A device with nothing to sync is not asked: the account's data just arrives.
+
+**Signing out** leaves the local data in place, stops the runs and keeps the record. The same account signing in again does
+not upload everything a second time: only what changed meanwhile is sent. (The record is not a secret and holds no token.)
+
+## What the Account section shows
+
+Signed out, the section says before the visitor signs in that the synced stores will also be kept in the account. Signed in,
+under the address and the sign-out button, one status line (a live region: a change is read out and the focus
+does not move), the count of what stays on this device only and why, and a **Sync now** button:
+
+- "Syncing…", "Synced just now" (then "Last synced" with the time), "Not synced: offline", "Not synced: the service is
+  busy", "Not synced: something went wrong (`code`)", or "Not synced: choose what to do with the data on this device";
+- "Kept on this device only: 2 too large for the account, 1 refused by the account, 4 over the account's limit", and the
+  number of changes from the account that could not be used;
+- one sentence saying what never leaves the device: the language, appearance, note names, the microphone check and
+  recordings.
+
+The button does not use `disabled` (a disabled button that has the focus drops it to the page): while a run is going it is
+`aria-disabled`. The strings are in `site/i18n/en.toml` and `it.toml`, under `sync…`.
+
+## For deleting an account ([#33](https://github.com/gjed/singing-practice/issues/33))
+
+`sync.ts` exports two functions for that lane:
+
+- **`suspend()`** stops the runs, cancels what is scheduled, **waits for the run in flight to end**, and from then on refuses
+  every request to the API until the page is reloaded (`syncNow()` and the rest answer with the state `suspended`). With Web
+  Locks it also takes the lock of the runs and never releases it, so no other tab of the device sends anything either; the lock
+  goes when the page does. Call it, wait for it, then call `DELETE /me` ([api.md](api.md#delete-me)): nothing writes after the
+  delete.
+- **`forget()`** clears this device's record, so the device is new to sync the next time. The data stays. Call it with the
+  sign-out that follows a deletion.
+
+```ts
+import { forget, suspend } from "./sync";
+
+await suspend(); // no write to the API from this device from here on
+// DELETE /me until done, delete the Cognito user, signOut()
+forget();
+```
+
+## Trying it against the real stack
+
+1. Apply the stack ([infra.md](infra.md)) and put the three values in `site/hugo.toml` (or in the environment, above).
+1. Serve the site (`make site-serve`) or deploy it. Open the settings page in a browser and sign in.
+1. Star an exercise, make a routine, save an exercise from the editor.
+1. Open the site in a second browser (another profile will do), sign in with the same account, and open the settings page:
+   after a moment the status says "Synced just now" and the favourites, routines and saved exercises are there. Change
+   something in one and watch it arrive in the other (Today follows at once; the other pages on the next visit).
+1. Sign in with a second account on one of the browsers to see the question of what to do with the device's data.
+
+## Tests
+
+`site/test/sync.test.ts` runs two simulated devices (two storages, two IndexedDB fakes, optional second tabs sharing a
+fake Web Lock) against `site/test/fake-api.ts`, an in-memory API that follows [api.md](api.md): the cursor with its trailing
+last page, last change wins with an equal time losing, tombstones, batches of 25 checked whole, the limits, the error shapes
+and the 429, 503 (with `Retry-After`) and 409 answers, and a network that fails. They cover the first sign-in in batches,
+the second device receiving everything, two devices that each added something before meeting, deletes, conflicts, what is
+skipped, the account limit, the retry rules, signed out and not configured making no call, a different account, the record
+not being in the backup, two tabs not interleaving, `suspend()` and `forget()`, and the item ids. `account.test.ts` covers
+the line the Account section shows.

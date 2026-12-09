@@ -77,6 +77,9 @@ A production build (`make site`) registers a service worker that saves the site 
 does not, and clears one an earlier build left behind. It is described in
 [docs/shell.md](docs/shell.md#offline), with how to clear it in the browser.
 
+Sync across devices needs the three build-time values of [docs/sync.md](docs/sync.md#turning-it-on) and is off without them;
+the page also says how to try it against the real stack.
+
 ## Where exercises live
 
 Each exercise is one `.vex` file in a category folder:
