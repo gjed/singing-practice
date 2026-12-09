@@ -437,15 +437,17 @@ export function createSync(env: SyncEnv) {
   };
 
   /**
-   * Best effort: a record that cannot be kept makes the next run find more to send, which is harmless.
+   * Whether the record was kept. Most saves are best effort, but a run must not send anything on a record it could not keep: the next
+   * run would find none, stamp the whole device as new and push it over what other devices changed since (`runOnce` saves before pushing).
    * SIMPLIFIED: the record is one JSON text of about 100 bytes an item, rewritten after each batch and each page: at the account's 5000
    * items that is about half a megabyte of localStorage. Upgrade path: keep it in IndexedDB, one record per item.
    */
-  const saveRecord = (record: SyncRecord): void => {
+  const saveRecord = (record: SyncRecord): boolean => {
     try {
       env.storage?.setItem(RECORD_KEY, JSON.stringify(record));
+      return true;
     } catch {
-      // Not kept.
+      return false;
     }
   };
 
@@ -965,6 +967,7 @@ export function createSync(env: SyncEnv) {
         await replaceFromAccount(record, tally);
       } else {
         detect(record, snap);
+        if (!saveRecord(record)) throw new StorageFailure("record");
         const pullFrom = { at: record.cursor };
         await push(record, snap, adopt, pullFrom);
         await pull(record, Math.max(0, pullFrom.at), adopt, tally);
