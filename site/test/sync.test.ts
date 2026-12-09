@@ -14,6 +14,7 @@ import { STORES, KEYS, loadMyExercises } from "../assets/js/storage";
 import { applyBackup, createBackup, saveMyExercise } from "../assets/js/storage";
 import {
   BATCH,
+  DELETING_KEY,
   ITEM_RESERVE,
   RANGE_EVENT,
   RECORD_KEY,
@@ -25,6 +26,8 @@ import {
   decodeItemId,
   digest,
   encodeItemId,
+  clearDeleting,
+  markDeleting,
   readApiBase,
   subOf,
 } from "../assets/js/sync";
@@ -1611,5 +1614,93 @@ describe("an account deleted on another device", () => {
     expect(status).toMatchObject({ state: "error", code: "forbidden" });
     expect(a.signOuts.count).toBe(0);
     expect(a.state.signedIn).toBe(true);
+  });
+});
+
+describe("a deletion this device began and did not finish", () => {
+  async function aliceSynced() {
+    const api = new FakeApi();
+    const a = device(api);
+    write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
+    await a.sync.syncNow();
+    return { api, a };
+  }
+  const writes = (api: FakeApi) => api.calls.filter((call) => call.method !== "GET");
+
+  it("keeps the session and the record, stops its runs and says what to do, when the refusal is for the account it was deleting", async () => {
+    const { api, a } = await aliceSynced();
+    a.storage.setItem(DELETING_KEY, "alice");
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    const before = writes(api).length;
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("finishDeletion");
+    expect(status.code).toBeUndefined();
+    expect(writes(api).slice(before)).toHaveLength(1);
+    expect(a.signOuts.count).toBe(0);
+    expect(a.state.signedIn).toBe(true);
+    expect(a.storage.map.has(RECORD_KEY)).toBe(true);
+    expect(a.storage.map.get(DELETING_KEY)).toBe("alice");
+    expect(a.sleeps).toEqual([]);
+    expect(a.timers.filter((timer) => !timer.cancelled && timer.ms >= 60_000)).toEqual([]);
+    expect(favourites(a)).toEqual(["warm-up/siren"]);
+  });
+
+  it("makes no request afterwards, whatever asks, until the page is reloaded, which tries once and stops again", async () => {
+    const { api, a } = await aliceSynced();
+    a.storage.setItem(DELETING_KEY, "alice");
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    const calls = api.calls.length;
+    write(a, KEYS.favourites, ["range/major-arpeggio"]);
+    // No run follows, so there is no status change to wait for.
+    a.sync.notify();
+    for (const timer of a.timers.filter((one) => !one.cancelled)) timer.callback();
+    await a.sync.syncNow();
+    for (const watcher of a.watchers) watcher();
+    expect(api.calls).toHaveLength(calls);
+    expect(a.sync.getStatus().state).toBe("finishDeletion");
+    const reloaded = device(api, { browser: a });
+    expect((await reloaded.sync.syncNow()).state).toBe("finishDeletion");
+    expect(api.calls.length - calls).toBeLessThanOrEqual(2);
+    expect(reloaded.signOuts.count).toBe(0);
+  });
+
+  it("still lets the deletion run: suspend() takes over, and the status becomes suspended", async () => {
+    const { api, a } = await aliceSynced();
+    a.storage.setItem(DELETING_KEY, "alice");
+    api.deleted.add("alice");
+    write(a, KEYS.favourites, ["warm-up/siren"]);
+    await a.sync.syncNow();
+    await a.sync.suspend();
+    expect(a.sync.getStatus().state).toBe("suspended");
+  });
+
+  it("signs the device out as for any deleted account when the mark is for another account, or there is none", async () => {
+    for (const mark of ["bob", undefined]) {
+      const { api, a } = await aliceSynced();
+      if (mark) a.storage.setItem(DELETING_KEY, mark);
+      api.deleted.add("alice");
+      write(a, KEYS.favourites, ["warm-up/siren"]);
+      const status = await a.sync.syncNow();
+      expect(status).toMatchObject({ state: "signedOut", code: "account_deleted" });
+      expect(a.signOuts.count).toBe(1);
+    }
+  });
+
+  it("is marked and cleared by the page's own functions, by the account in the token", () => {
+    const map = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value), removeItem: (key: string) => void map.delete(key) });
+    try {
+      markDeleting(tokenFor("alice"));
+      expect(map.get(DELETING_KEY)).toBe("alice");
+      markDeleting("not a token");
+      expect(map.get(DELETING_KEY)).toBe("alice");
+      clearDeleting();
+      expect(map.has(DELETING_KEY)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

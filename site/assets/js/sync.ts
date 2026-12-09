@@ -31,6 +31,13 @@ import { LIBRARY_ID } from "./submit";
 export const RECORD_KEY = "singing-practice-device.sync";
 
 /** The Web Lock that serialises runs across the tabs of the site. */
+/**
+ * Where this device remembers that it began deleting an account (delete-account.ts): the `sub` of that account. A deletion that stops
+ * halfway leaves it, and a sync that meets the API's refusal for that account knows the refusal is this device's own deletion's.
+ * Not a `singing-practice.` key on purpose: those are the backed-up ones (store-keys.ts).
+ */
+export const DELETING_KEY = "singing-practice-device.deleting";
+
 export const SYNC_LOCK = "singing-practice-device.sync";
 
 /** The id of an item that is the whole of a store (the range, the plan). */
@@ -292,7 +299,7 @@ export interface SyncEnv {
   announce: (keys: readonly string[]) => void;
 }
 
-export type SyncState = "off" | "idle" | "signedOut" | "syncing" | "synced" | "offline" | "busy" | "error" | "choose" | "suspended";
+export type SyncState = "off" | "idle" | "signedOut" | "syncing" | "synced" | "offline" | "busy" | "error" | "choose" | "suspended" | "finishDeletion";
 
 /** Items kept on this device only, by why. */
 export interface Kept {
@@ -340,7 +347,7 @@ class Busy extends Error {
   }
 }
 class SignedOut extends Error {}
-/** The API refused a write with 403 `account_deleted`: the account was deleted (on another device) and its token is still valid for a while. */
+/** The API refused a write with 403 `account_deleted`: the account's deletion has begun (on another device, or on this one and stopped) and its token is still valid for a while. */
 class AccountDeleted extends Error {}
 class Suspended extends Error {}
 class StorageFailure extends Error {}
@@ -1028,7 +1035,7 @@ export function createSync(env: SyncEnv) {
       if (record) saveRecord(record);
       if (tally.touched.size > 0) env.announce([...tally.touched]);
       if (error instanceof Suspended) return set({ state: "suspended" });
-      if (error instanceof AccountDeleted) return deletedElsewhere();
+      if (error instanceof AccountDeleted) return ownDeletion(sub) ? finishDeletion() : deletedElsewhere();
       if (error instanceof SignedOut) return env.signedIn() ? fail("offline", "token") : signedOut();
       if (error instanceof Unreachable) return fail("offline", "unreachable");
       if (error instanceof Busy) return fail("busy", error.code);
@@ -1040,6 +1047,29 @@ export function createSync(env: SyncEnv) {
   /** No session: the status says so, and why when the account was deleted on another device. */
   function signedOut(): void {
     set({ state: "signedOut", code: accountDeleted ? "account_deleted" : undefined });
+  }
+
+  /** Whether this device began the deletion of the account `sub` and has not finished it (`DELETING_KEY`). */
+  function ownDeletion(sub: string): boolean {
+    try {
+      return env.storage?.getItem(DELETING_KEY) === sub;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * The refusal is the marker of a deletion this device began and did not finish (the page was closed in the middle, a step failed): the
+   * visitor is still signed in, and must be able to press Delete my account again. So the runs stop for this page, as `suspend()` does,
+   * the session and the record stay, and the status says what to do. Nothing more is sent until the page is reloaded.
+   */
+  function finishDeletion(): void {
+    suspended = true;
+    cancelDebounce?.();
+    cancelRetry?.();
+    failures = 0;
+    again = false;
+    set({ state: "finishDeletion", code: undefined });
   }
 
   /**
@@ -1273,5 +1303,14 @@ export const syncNow = (): Promise<SyncStatus> => page().syncNow();
 export const resolveAccount = (choice: AccountChoice): Promise<SyncStatus> => page().resolveAccount(choice);
 export const suspend = (): Promise<void> => page().suspend();
 export const forget = (): void => page().forget();
+
+/** For deleting an account: remembers on this device that the deletion of the account of `token` began, until `clearDeleting()`. Best effort. */
+export function markDeleting(token: string): void {
+  const sub = subOf(token);
+  if (sub !== undefined) attempt(() => localStorage.setItem(DELETING_KEY, sub));
+}
+
+/** For deleting an account: the deletion went through, so there is nothing to finish. */
+export const clearDeleting = (): void => void attempt(() => localStorage.removeItem(DELETING_KEY));
 
 if (typeof window !== "undefined" && typeof document !== "undefined") page().start();

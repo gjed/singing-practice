@@ -2235,6 +2235,9 @@ other = "Non sincronizzato: qualcosa è andato storto ({code}). Riproverà più 
 [syncAccountDeleted]
 other = "Questo account è stato eliminato su un altro dispositivo, quindi ora sei uscito da questo. Ciò che è salvato su questo dispositivo resta qui. Se l'eliminazione non è stata completata, potrai accedere di nuovo tra circa un'ora e un quarto."
 
+[syncFinishDeletion]
+other = "Non sincronizzato: l'eliminazione di questo account non è stata completata. Premi di nuovo «Elimina il mio account» per completarla."
+
 [syncChooseStatus]
 other = "Non sincronizzato: scegli cosa fare con i dati di questo dispositivo."
 

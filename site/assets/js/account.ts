@@ -55,6 +55,8 @@ export function statusLine(status: SyncStatus, now: number, lang: string, t: Tra
       return t("syncError", { code: status.code ?? "error" });
     case "choose":
       return t("syncChooseStatus");
+    case "finishDeletion":
+      return t("syncFinishDeletion");
     case "signedOut":
       return status.code === "account_deleted" ? t("syncAccountDeleted") : "";
     default:
