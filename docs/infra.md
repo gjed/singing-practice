@@ -213,6 +213,13 @@ exit code 1. Exit code 1 too for a missing table name and for credentials AWS re
 set. Hiding is the same change a third report makes. Restoring lists the entry again at its own place in the publish order
 and sets its count of reports to 0: the accounts that reported it cannot report it again.
 
+### The deleted-account marker: the table's time to live
+
+`DELETE /me` writes a marker row that refuses the account's writes for the token's lifetime ([docs/api.md](api.md#the-deleted-account-marker)),
+and the table expires it with a time to live on `expiresAt`. It is a change of the table in place (`aws_dynamodb_table.main`, a `ttl`
+block, with the function's code), so it needs an apply, and the apply role needs `dynamodb:UpdateTimeToLive`. A first apply that fails
+with `AccessDenied` on that action is one operator apply in homelab-aws; nothing in this repository changes for it.
+
 ## Sign-in methods
 
 A user signs in with a passkey, an email one-time code or a password, on the managed login pages. This reverses the
