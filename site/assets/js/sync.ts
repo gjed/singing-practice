@@ -418,6 +418,8 @@ export function createSync(env: SyncEnv) {
   let again = false;
   let forceNext = false;
   let suspended = false;
+  /** Lets go of the lock `suspend()` holds; `undefined` when it holds none. */
+  let releaseLock: (() => void) | undefined;
   let started = false;
   let cancelDebounce: (() => void) | undefined;
   let cancelRetry: (() => void) | undefined;
@@ -1123,20 +1125,27 @@ export function createSync(env: SyncEnv) {
         locks
           .request(SYNC_LOCK, () => {
             held();
-            return new Promise<never>(() => undefined);
+            return new Promise<void>((release) => void (releaseLock = release));
           })
           .catch(held);
       });
     },
 
-    /** Forgets what this device synced: the record goes, so the next sign-in treats the device as new. The data stays. */
+    /**
+     * Forgets what this device synced: the record goes, so the next sign-in treats the device as new. The data stays. It also lets go of
+     * the lock `suspend()` took, which is for after a deletion that went through: another tab of the browser, signed in again as a new
+     * account, can then sync. This page stays suspended until it is reloaded. After a deletion that failed, `forget()` is not called and
+     * the lock stays held.
+     */
     forget(): void {
+      releaseLock?.();
+      releaseLock = undefined;
       try {
         env.storage?.removeItem(RECORD_KEY);
       } catch {
         // Nothing was kept that could be removed.
       }
-      set({ state: enabled ? (env.signedIn() ? "idle" : "signedOut") : "off", kept: noKept(), skipped: 0, syncedAt: undefined, code: undefined });
+      set({ state: !enabled ? "off" : suspended ? "suspended" : env.signedIn() ? "idle" : "signedOut", kept: noKept(), skipped: 0, syncedAt: undefined, code: undefined });
     },
   };
 }

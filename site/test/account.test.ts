@@ -218,7 +218,7 @@ describe("what the deletion says", () => {
   it("says, for a failure of the data, that nothing was deleted from the sign-in account, and to try again", () => {
     const text = outcomeText({ ok: false, stage: "data", reason: "busy", code: "unavailable", deleted: 12 }, en);
     expect(text).toBe(
-      "Your data could not be deleted completely. Nothing was deleted from your sign-in account. Sync stays off on this page until you reload it. The service is busy. Code: unavailable. Try again.",
+      "Your data could not be deleted completely. Nothing was deleted from your sign-in account. Sync stays off in every tab of this browser until you reload this page. The service is busy. Code: unavailable. Try again.",
     );
   });
 

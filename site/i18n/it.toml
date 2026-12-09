@@ -2340,7 +2340,7 @@ other = "Il tuo account e tutto ciò che conteneva sono stati eliminati. Su ques
 other = "L'ultimo controllo di eventuali resti non è stato possibile. Se hai pubblicato un esercizio un attimo prima, scrivi a chi gestisce il sito: la pagina sulla privacy spiega come."
 
 [deleteFailData]
-other = "I tuoi dati non sono stati eliminati del tutto. Dal tuo account di accesso non è stato eliminato nulla. La sincronizzazione resta spenta in questa pagina finché non la ricarichi."
+other = "I tuoi dati non sono stati eliminati del tutto. Dal tuo account di accesso non è stato eliminato nulla. La sincronizzazione resta spenta in tutte le schede di questo browser finché non ricarichi questa pagina."
 
 [deleteFailAccount]
 other = "I tuoi dati sono stati eliminati, ma il tuo account di accesso no: esiste ancora e non contiene più nessuno dei tuoi dati."

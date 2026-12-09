@@ -690,3 +690,50 @@ describe("Try again with a sync that holds its lock for good", () => {
     expect(t.server.left(SUB)).toBe(0);
   });
 });
+
+describe("the sync lock after a deletion", () => {
+  /** Two tabs of one browser with a real sync each. The second asks for a sync once the first has suspended, as a page does after a sign-in. */
+  function twoTabs() {
+    const server = new Server();
+    server.seedItems(3);
+    const browser = { storage: memory(), idb: new IDBFactory(), locks: fakeLocks() };
+    const a = tab(server, browser);
+    const b = tab(server, browser);
+    browser.storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren"]));
+    const other = { finished: false };
+    const t = setup({
+      server,
+      suspend: async () => {
+        await a.sync.suspend();
+        void b.sync.syncNow().then(() => void (other.finished = true));
+      },
+    });
+    t.env.forget = () => {
+      server.log.push({ what: "forget" });
+      a.sync.forget();
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+    return { server, a, b, t, other, settle };
+  }
+
+  it("lets another tab sync once the deletion went through, and keeps this page suspended", async () => {
+    const { server, a, t, other, settle } = twoTabs();
+    expect((await t.deletion.run()).ok).toBe(true);
+    await settle();
+    expect(other.finished).toBe(true);
+    const before = server.log.length;
+    expect(await a.sync.syncNow()).toMatchObject({ state: "suspended" });
+    expect(server.log).toHaveLength(before);
+  });
+
+  it("keeps the lock held after a failure, so the other tab does not sync until the deletion has gone through", async () => {
+    const { server, t, other, settle } = twoTabs();
+    server.meScript.push(() => json(403, { error: { code: "forbidden", message: "" } }));
+    expect(failed(await t.deletion.run())).toMatchObject({ stage: "data" });
+    await settle();
+    expect(other.finished).toBe(false);
+    expect((await t.deletion.run()).ok).toBe(true);
+    await settle();
+    expect(other.finished).toBe(true);
+  });
+});
