@@ -34,6 +34,12 @@
     {{ with resources.Get "js/nav.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
     {{ end }}
+    {{- /* Sync across devices (docs/sync.md): on every page, so a change made on any of them is noticed, and only when the build has the sign-in values and the API's address; without them no page loads it. */}}
+    {{- with site.Params.auth }}{{ if and .loginbaseurl .clientid (site.Params.api).baseurl }}
+    {{ with resources.Get "js/sync.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+    {{ end }}
+    {{ end }}{{ end }}
     {{- /* A production build registers the service worker (layouts/home.sw.js); a development build (`hugo server`) removes one that an earlier production build left at the same address, so it never serves a stale page. See docs/shell.md#offline. */}}
     {{ with resources.Get "js/sw-register.ts" | js.Build (dict "target" "es2022" "minify" true) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" data-worker="{{ "sw.js" | relURL }}" data-scope="{{ "" | relURL }}"{{ if not hugo.IsProduction }} data-mode="remove"{{ end }} defer></script>
