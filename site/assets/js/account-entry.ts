@@ -1,0 +1,135 @@
+import { getSession, isConfigured, onChange } from "./auth";
+import type { Session } from "./auth";
+import { t } from "./i18n";
+import { bindSignInButtons } from "./sign-in-buttons";
+import type { Control, Translate } from "./sign-in-buttons";
+
+/*
+ * Who is signed in, and the way to sign in or create an account, on every page with the shell (docs/shell.md#account). The markup is
+ * layouts/_partials/account-entry.html, twice: in the sidebar's foot and at the top of the page on a phone. Both are written hidden and
+ * shown here, so a page that cannot run this script has no button that does nothing, and a build without the sign-in values has none at all
+ * and does not load this script. Made by me and the gallery have a prompt (`data-account-prompt`) that is shown while signed out.
+ *
+ * The session is read from storage (`getSession`) and followed (`onChange`, which includes another tab). Nothing here starts a sign-in or
+ * asks the pool for a token: a page that only looks must not leave the page or spend the refresh token (docs/auth.md).
+ */
+
+export interface Hideable {
+  hidden: boolean | string;
+}
+
+/** The parts of one account entry. */
+export interface EntryView {
+  root: Hideable;
+  /** The signed-out state: the line, "Sign in" and "Create an account". */
+  out: Hideable;
+  /** The signed-in state: the link to the Account section of Settings. */
+  signedIn: Hideable;
+  /** The visible text of the link: the address, shortened by the stylesheet. */
+  email: { textContent: string | null };
+  link: { setAttribute(name: string, value: string): void };
+  note: { textContent: string | null };
+  /** Whether the focus is on a control of the entry. */
+  hasFocus?: () => boolean;
+  /** Puts the focus on the control that is shown for `state`. */
+  focus?: (state: "out" | "signedIn") => void;
+}
+
+/** What the entry shows for `session`. */
+export function showEntry(view: EntryView, session: Session, t: Translate): void {
+  // The control that had the focus is hidden by this: the focus goes to the one that takes its place, and does not drop to the page.
+  const focused = view.hasFocus?.() ?? false;
+  view.root.hidden = false;
+  view.out.hidden = session.signedIn;
+  view.signedIn.hidden = !session.signedIn;
+  if (session.signedIn) {
+    view.email.textContent = session.email ?? t("accountSignedIn");
+    view.link.setAttribute("aria-label", session.email ? t("accountSignedInAs", { email: session.email }) : t("accountSignedIn"));
+  }
+  if (focused) view.focus?.(session.signedIn ? "signedIn" : "out");
+}
+
+/** The prompt of a page that uses the account (Made by me, the gallery): there while signed out, gone once signed in. */
+export const showPrompt = (prompt: Hideable, session: Session): void => {
+  prompt.hidden = session.signedIn;
+};
+
+/** What this module takes from auth.ts: the two reads, and no way to sign in or to refresh. */
+export interface Account {
+  getSession(): Session;
+  onChange(listener: (session: Session) => void): () => void;
+}
+
+/**
+ * Shows the state of the session in every entry and prompt, and again whenever it changes, here or in another tab. A session that
+ * ends while the page is open is said once in the entry (when `announce`; the Account section of Settings says it itself).
+ */
+export function followSession(account: Account, views: { entries: readonly EntryView[]; prompts: readonly Hideable[] }, t: Translate, announce = true): void {
+  const show = (session: Session): void => {
+    for (const entry of views.entries) showEntry(entry, session, t);
+    for (const prompt of views.prompts) showPrompt(prompt, session);
+  };
+  let was = account.getSession().signedIn;
+  show(account.getSession());
+  account.onChange((session) => {
+    show(session);
+    for (const entry of views.entries) {
+      if (session.signedIn) entry.note.textContent = "";
+      else if (was && announce) entry.note.textContent = t("accountSignedOut");
+    }
+    was = session.signedIn;
+  });
+}
+
+function entryView(root: HTMLElement): EntryView | undefined {
+  const out = root.querySelector<HTMLElement>("[data-account-out]");
+  const signedIn = root.querySelector<HTMLAnchorElement>("[data-account-in]");
+  const email = root.querySelector<HTMLElement>("[data-account-email]");
+  const note = root.querySelector<HTMLElement>("[data-account-note]");
+  const signInButton = root.querySelector<HTMLButtonElement>("[data-account-sign-in]");
+  if (!out || !signedIn || !email || !note || !signInButton) return undefined;
+  return {
+    root,
+    out,
+    signedIn,
+    email,
+    link: signedIn,
+    note,
+    hasFocus: () => root.contains(document.activeElement),
+    focus: (state) => (state === "out" ? signInButton : signedIn).focus(),
+  };
+}
+
+function start(): void {
+  if (typeof document === "undefined" || !isConfigured()) return;
+  const roots = [...document.querySelectorAll<HTMLElement>("[data-account-entry]")];
+  const prompts = [...document.querySelectorAll<HTMLElement>("[data-account-prompt]")];
+  const entries = roots.map(entryView).filter((view): view is EntryView => view !== undefined);
+  if (entries.length === 0 && prompts.length === 0) return;
+
+  const resets = [...roots, ...prompts].map((place) => {
+    const note = place.querySelector<HTMLElement>("[data-account-note]");
+    const buttons = (selector: string): Control[] => [...place.querySelectorAll<HTMLButtonElement>(selector)];
+    const reset = bindSignInButtons({ signIn: buttons("[data-account-sign-in]"), signUp: buttons("[data-account-sign-up]") }, (text) => {
+      if (note) note.textContent = text;
+    });
+    return () => {
+      reset();
+      if (note) note.textContent = "";
+    };
+  });
+  // The browser's back button from the sign-in page restores the page as it was, with the buttons off.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) for (const reset of resets) reset();
+  });
+
+  followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null);
+}
+
+if (typeof document !== "undefined") {
+  try {
+    start();
+  } catch {
+    // A page that only looks must never throw at the visitor: without this script the entry stays hidden.
+  }
+}

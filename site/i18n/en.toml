@@ -2211,6 +2211,17 @@ other = "This browser cannot do the secure sign-in. Use a current browser, on a 
 [accountErrorGeneral]
 other = "The sign-in could not start. Try again."
 
+# The account entry of the shell, and the prompts of Made by me and the gallery (assets/js/account-entry.ts, docs/shell.md#account), shown only when the build has the sign-in values.
+
+[accountSignUp]
+other = "Create an account"
+
+[accountOpeningSignUp]
+other = "Opening the page to create your account…"
+
+[accountEntryLine]
+other = "An account syncs your devices and lets you publish to the community gallery."
+
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncSignInHint]

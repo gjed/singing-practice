@@ -1,4 +1,4 @@
-{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". The Create item, the range card and the settings button belong to pages the shell always has. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
+{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". The Create item, the range card and the settings button belong to pages the shell always has. The account entry (partials/account-entry.html) is in the sidebar's foot and, for a phone, in a card above the page; it is empty when the build has no sign-in values. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
 {{- $current := .Params.nav -}}
 {{- if .IsHome }}{{ $current = "today" }}{{ end -}}
 {{- $marked := dict -}}
@@ -28,6 +28,7 @@
   </a>
 
   <div class="nav-foot">
+    {{ partial "account-entry.html" . }}
     <a class="range-card" href="{{ "my-range/" | relLangURL }}"{{ with index $marked "range" }} aria-current="{{ . }}"{{ end }}>
       <span class="range-card-label">{{ i18n "myRange" }}</span>
       <span class="range-card-value" data-saved-range>{{ i18n "rangeInvite" }}</span>
@@ -75,3 +76,8 @@
     </li>
   </ul>
 </nav>
+
+{{- /* The account entry of a phone, where there is no room in the tab bar: a card above the page, in the page before <main>, shown below 900px (assets/css/main.css). Without the sign-in values the partial is empty and so is this. */ -}}
+{{- with partial "account-entry.html" . }}
+<div class="account-bar">{{ . }}</div>
+{{- end }}

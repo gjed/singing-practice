@@ -1,0 +1,198 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it, vi } from "vitest";
+import { followSession, showEntry, showPrompt } from "../assets/js/account-entry";
+import type { Account, EntryView, Hideable } from "../assets/js/account-entry";
+import type { Session } from "../assets/js/auth";
+import { translator } from "../assets/js/i18n";
+
+const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+
+const strings = (lang: string): Record<string, string> =>
+  Object.fromEntries(
+    [...readFileSync(join(site, `i18n/${lang}.toml`), "utf8").matchAll(/^\[(\w+)\]\nother = "(.*)"$/gm)].map((match) => [match[1] as string, (match[2] as string).replace(/\\"/g, '"')]),
+  );
+
+const en = translator(strings("en"));
+const OUT: Session = { signedIn: false };
+const IN: Session = { signedIn: true, email: "singer@example.test", expiresAt: 1 };
+
+function entry(focused = false) {
+  const attributes = new Map<string, string>();
+  const focus: string[] = [];
+  const view = {
+    root: { hidden: true },
+    out: { hidden: false },
+    signedIn: { hidden: true },
+    email: { textContent: "" as string | null },
+    link: { setAttribute: (key: string, value: string) => void attributes.set(key, value) },
+    note: { textContent: "" as string | null },
+    hasFocus: () => focused,
+    focus: (state: "out" | "signedIn") => void focus.push(state),
+  } satisfies EntryView;
+  return { view, attributes, focus };
+}
+
+/** auth.ts as the entry sees it: a session that can be read and followed, and nothing that signs in or asks the pool for a token. */
+function account(first: Session) {
+  let current = first;
+  const listeners: ((session: Session) => void)[] = [];
+  const api = {
+    getSession: vi.fn(() => current),
+    onChange: vi.fn((listener: (session: Session) => void) => {
+      listeners.push(listener);
+      return () => undefined;
+    }),
+  } satisfies Account;
+  return {
+    api,
+    change: (next: Session) => {
+      current = next;
+      for (const listener of listeners) listener(next);
+    },
+  };
+}
+
+describe("the account entry of the shell", () => {
+  it("shows the way to sign in and to create an account to a visitor who is signed out, and not the link to the account", () => {
+    const { view } = entry();
+    showEntry(view, OUT, en);
+    expect(view.root.hidden).toBe(false);
+    expect(view.out.hidden).toBe(false);
+    expect(view.signedIn.hidden).toBe(true);
+  });
+
+  it("shows the address of a signed-in visitor, with the whole address in the accessible name of the link to the account", () => {
+    const { view, attributes } = entry();
+    showEntry(view, IN, en);
+    expect(view.out.hidden).toBe(true);
+    expect(view.signedIn.hidden).toBe(false);
+    expect(view.email.textContent).toBe("singer@example.test");
+    expect(attributes.get("aria-label")).toBe("Signed in as singer@example.test");
+  });
+
+  it("says only that someone is signed in when the id token has no address, and does not make one up", () => {
+    const { view, attributes } = entry();
+    showEntry(view, { signedIn: true }, en);
+    expect(view.email.textContent).toBe("Signed in");
+    expect(attributes.get("aria-label")).toBe("Signed in");
+  });
+
+  it("is in Italian too", () => {
+    const { view, attributes } = entry();
+    showEntry(view, IN, translator(strings("it")));
+    expect(attributes.get("aria-label")).toBe("Hai effettuato l'accesso come singer@example.test");
+  });
+
+  it("moves the focus to the control that takes the place of the one it hides, and moves nothing when the focus was elsewhere", () => {
+    const here = entry(true);
+    showEntry(here.view, IN, en);
+    showEntry(here.view, OUT, en);
+    expect(here.focus).toEqual(["signedIn", "out"]);
+    const elsewhere = entry(false);
+    showEntry(elsewhere.view, IN, en);
+    expect(elsewhere.focus).toEqual([]);
+  });
+
+  it("shows the prompt of Made by me and the gallery while signed out and takes it away once signed in", () => {
+    const prompt: Hideable = { hidden: true };
+    showPrompt(prompt, OUT);
+    expect(prompt.hidden).toBe(false);
+    showPrompt(prompt, IN);
+    expect(prompt.hidden).toBe(true);
+  });
+});
+
+describe("following the session", () => {
+  it("starts from what is stored, and changes with the session without a reload, in every entry and prompt", () => {
+    const a = account(OUT);
+    const side = entry();
+    const bar = entry();
+    const prompt: Hideable = { hidden: true };
+    followSession(a.api, { entries: [side.view, bar.view], prompts: [prompt] }, en);
+    expect(side.view.signedIn.hidden).toBe(true);
+    expect(prompt.hidden).toBe(false);
+    a.change(IN);
+    for (const { view } of [side, bar]) {
+      expect(view.signedIn.hidden).toBe(false);
+      expect(view.out.hidden).toBe(true);
+      expect(view.email.textContent).toBe("singer@example.test");
+    }
+    expect(prompt.hidden).toBe(true);
+    a.change(OUT);
+    expect(side.view.out.hidden).toBe(false);
+    expect(bar.view.signedIn.hidden).toBe(true);
+    expect(prompt.hidden).toBe(false);
+  });
+
+  it("is signed in at once for a page that opens with a session stored", () => {
+    const a = account(IN);
+    const { view } = entry();
+    followSession(a.api, { entries: [view], prompts: [] }, en);
+    expect(view.signedIn.hidden).toBe(false);
+    expect(view.email.textContent).toBe("singer@example.test");
+  });
+
+  it("says once that the session ended when it ends while the page is open, and says nothing at the start or after signing in", () => {
+    const a = account(IN);
+    const { view } = entry();
+    followSession(a.api, { entries: [view], prompts: [] }, en);
+    expect(view.note.textContent).toBe("");
+    a.change(OUT);
+    expect(view.note.textContent).toBe("You are signed out on this device.");
+    a.change(IN);
+    expect(view.note.textContent).toBe("");
+  });
+
+  it("leaves the saying to the Account section of Settings when the page has it", () => {
+    const a = account(IN);
+    const { view } = entry();
+    followSession(a.api, { entries: [view], prompts: [] }, en, false);
+    a.change(OUT);
+    expect(view.note.textContent).toBe("");
+  });
+
+  it("reads the session and follows it, and nothing else: it is given no way to sign in or to ask for a token", () => {
+    const a = account(OUT);
+    const { view } = entry();
+    followSession(a.api, { entries: [view], prompts: [] }, en);
+    expect(Object.keys(a.api).sort()).toEqual(["getSession", "onChange"]);
+    expect(a.api.onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the account entry's markup", () => {
+  const read = (path: string) => readFileSync(join(site, path), "utf8");
+  const entryPartial = read("layouts/_partials/account-entry.html");
+  const actions = read("layouts/_partials/account-actions.html");
+
+  it("is written only when the build has the sign-in values, hidden until the script shows it, and has both ways in", () => {
+    expect(entryPartial).toMatch(/with site\.Params\.auth[^]*if and \.loginbaseurl \.clientid/);
+    expect(entryPartial).toContain("data-account-entry hidden");
+    expect(actions).toContain("data-account-sign-in");
+    expect(actions).toContain("data-account-sign-up");
+  });
+
+  it("is in the sidebar's foot and above the page on a phone, and its script is loaded only with the shell and the sign-in values", () => {
+    const nav = read("layouts/_partials/nav.html");
+    expect(nav.match(/partial "account-entry\.html"/g)).toHaveLength(2);
+    const base = read("layouts/baseof.html");
+    expect(base).toMatch(/if and \$shell \.loginbaseurl \.clientid[^]*js\/account-entry\.ts/);
+  });
+
+  it("links the signed-in state to the Account section of Settings", () => {
+    expect(entryPartial).toContain('"settings/" | relLangURL }}#pref-account');
+    expect(read("layouts/settings.html")).toContain('id="pref-account"');
+  });
+
+  it("has the line on what an account gives only with the API's address, since without it an account holds nothing the site uses", () => {
+    expect(actions).toMatch(/with \(site\.Params\.api\)\.baseurl[^]*accountEntryLine/);
+  });
+
+  it("is not a new item of the navigation: nav.yaml and the tab bar are as they were", () => {
+    expect(read("data/nav.yaml")).not.toMatch(/account/i);
+    const nav = read("layouts/_partials/nav.html");
+    expect(nav.slice(nav.indexOf('<nav class="tabbar"'), nav.indexOf("</nav>", nav.indexOf('<nav class="tabbar"')))).not.toMatch(/account/);
+  });
+});
