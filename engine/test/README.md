@@ -57,6 +57,9 @@ expand-fixtures/
 - Set `countIn` to 0 and `cue` to false in a fixture that is not about them, to keep its output short.
 - `time` and `duration` are in beats, `midi` is a MIDI note number (a list for a chord or a glide) and
   `repetition` is 0-based.
+- The `{cue}` chord (`cue: true`) and the `pause` event after it last fixed seconds, 0.6 s for each written
+  cue beat and 0.6 s for the pause, so their beats depend on the `tempo` of the fixture: a `[I:2]` cue is 2
+  beats at 100 bpm and 1.2 at 60. The count-in and the pattern are in the beats as written.
 
 ## Library fixtures
 

@@ -25,7 +25,8 @@ see [shell.md](shell.md)), so nothing but the session is on screen:
   the whole run (count-in included), at the tempo in force. The beats sung are
   the start of the last event that fired plus the time since, held back at the
   next event's start, so they tick through held notes and rests and reach 0:00
-  with the last note. A live tempo change moves the time left at once. With Loop
+  with the last note. The cue chord and the pause after it count for their own
+  seconds, whatever the tempo. A live tempo change moves the time left at once. With Loop
   on they are for the pass that plays. In a routine the time left is for the whole
   queue: what is left of the current item plus the length of the items after it,
   each at its own settings. A run that plays to its end leaves the
@@ -91,13 +92,15 @@ A change does not interrupt a run in progress, so the roots and notes you see
 belong to that run. The one exception is the tempo: moving the tempo slider (or
 the up and down arrow keys) while a run plays changes its speed live, without
 restarting it. The scheduler has already handed over the notes of the next
-quarter of a second, so those keep their length and the speed changes right
-after them: within a beat, up to about 240 beats per minute. Every note after
-that, and the pitch bend of a glide, follows the new tempo, and the run still
-ends with its last note. A glide that is sounding when the tempo changes keeps
-its length, so it can overlap the next one. While nothing plays, the roots, the
-notes and the Strudel code follow the panel at once, and the next Play uses
-them.
+quarter of a second, so those keep their length, the next note starts when it was
+going to, and the speed changes from there. Every note after that, and the pitch
+bend of a glide, follows the new tempo, and the run still ends with its last
+note. A glide that is sounding when the tempo changes keeps its length, and the
+next note starts when it ends. The tempo changes the pattern only: the cue chord
+and the pause after it keep their length in seconds, so a change never stretches
+or squeezes one, whether it comes before or during it. While nothing plays, the
+roots, the notes and the Strudel code follow the panel at once, and the next Play
+uses them.
 
 - **Restart** is a button next to Stop, enabled while a run plays, and the
   `R` key does the same. It stops the run and plays again from the first root
@@ -139,7 +142,8 @@ The view follows the run through the player's `onEvent`:
   and its label is spelled to match (see Note labels). A glide is a block at
   each end, labelled with its two notes, joined by a slope. The cue chord is its
   own dashed box at the left, shown when the cue is on; it lights while the cue
-  sounds. The note sounding is filled with the accent colour, drawn taller with a
+  sounds, for 1.2 s for a `[I:2]` at any tempo, and goes out when the pause after it
+  begins: during the pause nothing is lit and no note is marked. The note sounding is filled with the accent colour, drawn taller with a
   larger label; the notes already sung are a deeper tint of the category colour
   than the ones still to come. A chord under the notes has no block and never
   takes the mark. For a screen reader the list of notes is named "Notes of this
