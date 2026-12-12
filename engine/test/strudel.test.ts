@@ -240,9 +240,10 @@ describe("player", () => {
   });
 
   it("sends every voice to the output once, ahead of the time it sounds, and never repeats the run", async () => {
-    const { fake, events, settings, last } = await playToEnd(SIREN);
+    const { fake, events } = await playToEnd(SIREN);
     expect(fake.played).toHaveLength(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : e.kind === "pause" ? 0 : 1), 0));
-    expect(fake.played.every((p) => p.cps === settings.tempo / 60 / last)).toBe(true);
+    // one speed for the whole run: the player never changes it, a tempo change moves the events instead
+    expect(new Set(fake.played.map((p) => p.cps)).size).toBe(1);
     // The scheduler looks ahead: each voice is handed over before it sounds, never after.
     expect(fake.played.every((p) => p.calledAt < p.time)).toBe(true);
     const before = fake.played.length;
@@ -371,61 +372,118 @@ describe("player: tempo during a run", () => {
     return { fake, events, settings, fired, ended };
   };
 
+  type Fired = { event: Event; at: number }[];
+  const lastsSeconds = (e: Event) => e.kind === "pause" || (e.kind === "chord" && e.cue === true);
+
   /**
-   * Where the run turned from the old tempo to the new one: the beat and the audio time at which the line of the
-   * events before the change (seconds per beat `was`) meets the line of the last event (`now`).
+   * The seconds from beat `from` to beat `to` of a run begun at `was` bpm whose tempo changed to `now` before `from`: the
+   * cue and the pause in between keep the seconds they have at `was`, and every other beat follows `now`.
    */
-  const turnOf = (fired: { event: Event; at: number }[], was: number, now: number) => {
-    const first = fired[0]!;
-    const last = fired.at(-1)!;
-    const origin = first.at - first.event.time * was;
-    const beat = (last.at - last.event.time * now - origin) / (was - now);
-    return { beat, at: origin + beat * was, origin };
+  const secondsOver = (events: Event[], from: number, to: number, was: number, now: number) => {
+    const fixed = events
+      .filter((e) => lastsSeconds(e) && e.time >= from - 1e-9 && e.time + e.duration <= to + 1e-9)
+      .reduce((sum, e) => sum + e.duration, 0);
+    return (fixed * 60) / was + ((to - from - fixed) * 60) / now;
+  };
+
+  /**
+   * Where the run turned from the old tempo to the new one: the last event on the line of the old tempo (`origin` plus
+   * its beats at `was`), after which every event is off it. That event is the first the scheduler had not handed over
+   * when the tempo changed, and it keeps its start.
+   */
+  const turnOf = (fired: Fired, was: number) => {
+    const origin = fired[0]!.at - (fired[0]!.event.time * 60) / was;
+    const off = fired.findIndex((f) => Math.abs(f.at - (origin + (f.event.time * 60) / was)) > 1e-6);
+    expect(off, "the tempo never took effect").toBeGreaterThan(0);
+    return { origin, anchor: fired[off - 1]! };
+  };
+
+  /** Checks every event against the old line up to the turn, and the new one after it. Returns the turn. */
+  const followsTempo = (fired: Fired, events: Event[], was: number, now: number, changeAt: number) => {
+    const turn = turnOf(fired, was);
+    const { anchor } = turn;
+    // The turn is the next event the scheduler had not looked at: after the change, within its look-ahead and one gap.
+    expect(anchor.at - changeAt).toBeGreaterThan(0);
+    expect(anchor.at - changeAt).toBeLessThanOrEqual(0.3 + (2 * 60) / was);
+    for (const { event, at } of fired) {
+      const expected =
+        event.time <= anchor.event.time
+          ? turn.origin + (event.time * 60) / was
+          : anchor.at + secondsOver(events, anchor.event.time, event.time, was, now);
+      expect(at, `${event.kind} at beat ${event.time}`).toBeCloseTo(expected, 6);
+    }
+    return turn;
   };
 
   const sounded = (fake: { played: { time: number; duration: number }[] }) =>
     Math.max(...fake.played.map((p) => p.time + p.duration));
 
-  it("speeds up within one beat, without restarting the run", async () => {
+  it("speeds up the pattern from the next notes, without restarting the run", async () => {
     const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 200, { step: 4 });
-    const was = 60 / settings.tempo;
-    const now = 60 / 200;
 
     // Every event sounds once and in order: the run went on from where it was.
     expect(fired.map((f) => f.event)).toEqual(events);
 
-    // Before the turn each event is on the old line, after it on the new one, and the turn is within one beat.
-    const turn = turnOf(fired, was, now);
-    expect(turn.at - 6).toBeGreaterThan(0);
-    expect(turn.at - 6).toBeLessThanOrEqual(was);
-    for (const { event, at } of fired) {
-      const expected = event.time <= turn.beat ? turn.origin + event.time * was : turn.at + (event.time - turn.beat) * now;
-      expect(at).toBeCloseTo(expected, 6);
-    }
-    expect(fired.filter((f) => f.event.time > turn.beat).length).toBeGreaterThan(30);
+    const { anchor } = followsTempo(fired, events, settings.tempo, 200, 6);
+    expect(fired.filter((f) => f.event.time > anchor.event.time).length).toBeGreaterThan(30);
 
     expect(ended).toHaveLength(1);
     expect(ended[0]).toBeCloseTo(sounded(fake), 6);
-    expect(ended[0]).toBeCloseTo(turn.at + (beatsOf(events) - turn.beat) * now, 6);
+    expect(ended[0]).toBeCloseTo(anchor.at + secondsOver(events, anchor.event.time, beatsOf(events), settings.tempo, 200), 6);
   });
 
-  it("slows down within one beat, and the run still ends with its last note", async () => {
+  it("slows down the pattern from the next notes, and the run still ends with its last note", async () => {
     const { fake, events, settings, fired, ended } = await retimed(MAJOR_ARPEGGIO, 6, 50, { step: 8 });
-    const was = 60 / settings.tempo;
-    const now = 60 / 50;
-    const turn = turnOf(fired, was, now);
-    expect(turn.at - 6).toBeGreaterThan(0);
-    expect(turn.at - 6).toBeLessThanOrEqual(was);
-    for (const { event, at } of fired) {
-      const expected = event.time <= turn.beat ? turn.origin + event.time * was : turn.at + (event.time - turn.beat) * now;
-      expect(at).toBeCloseTo(expected, 6);
-    }
+    const { anchor } = followsTempo(fired, events, settings.tempo, 50, 6);
 
     expect(ended).toHaveLength(1);
     expect(ended[0]).toBeCloseTo(sounded(fake), 6);
-    expect(ended[0]).toBeCloseTo(turn.at + (beatsOf(events) - turn.beat) * now, 6);
+    expect(ended[0]).toBeCloseTo(anchor.at + secondsOver(events, anchor.event.time, beatsOf(events), settings.tempo, 50), 6);
     expect(fake.clock.pending()).toBe(0);
     expect(fake.errors).toEqual([]);
+  });
+
+  it("leaves the cues and the pauses after the change at their seconds, whatever the new tempo", async () => {
+    for (const tempo of [50, 200, 300]) {
+      const { fake, events } = await retimed(MAJOR_ARPEGGIO, 6, tempo, { step: 4 });
+      // Repetitions 2 to 6 start well after the change.
+      for (let repetition = 2; repetition <= 6; repetition++) {
+        const at = (match: (e: Event) => boolean) => events.findIndex((e) => e.kind !== "click" && e.repetition === repetition && match(e));
+        const heard = (index: number) => fake.played.find((p) => p.hap.context["event"] === index && p.hap.context["tone"] === 0)!;
+        const cue = heard(at((e) => e.kind === "chord" && e.cue === true));
+        const note = heard(at((e) => e.kind === "note"));
+        expect(cue.duration, `cue ${repetition} at ${tempo}`).toBeCloseTo(1.2, 6);
+        expect(note.time - (cue.time + cue.duration), `pause ${repetition} at ${tempo}`).toBeCloseTo(0.6, 6);
+        // while the notes follow the tempo
+        expect(note.duration, `note ${repetition} at ${tempo}`).toBeCloseTo(60 / tempo, 6);
+      }
+    }
+  });
+
+  it("keeps the pause as it was when the tempo changes during the cue, and times the pattern after it at the new tempo", async () => {
+    // At 60 bpm the cue sounds from 4.11 s to 5.31 s and the pause lasts until 5.91 s; at 4.5 s the pause is not handed over yet.
+    const { fake, events } = await retimed(SIREN, 4.5, 200);
+    const heard = (match: (e: Event) => boolean) => fake.played.filter((p) => match(events[p.hap.context["event"] as number]!));
+    const [cue] = heard((e) => e.kind === "chord" && e.cue === true);
+    const glides = heard((e) => e.kind === "glide");
+    expect(cue!.duration).toBeCloseTo(1.2, 6);
+    // the first glide starts 0.6 s after the cue ends, and each lasts its 4 beats at 200 bpm
+    expect(glides[0]!.time - (cue!.time + cue!.duration)).toBeCloseTo(0.6, 6);
+    expect(glides[0]!.duration).toBeCloseTo(1.2, 6);
+    expect(glides[1]!.time - glides[0]!.time).toBeCloseTo(1.2, 6);
+  });
+
+  it("fits the run at the slowest tempo a setting has, and plays a tempo below it at that one", async () => {
+    for (const tempo of [20, 5]) {
+      const { fake, events, fired, ended } = await retimed(SIREN, 0.3, tempo);
+      expect(fired.map((f) => f.event), String(tempo)).toEqual(events);
+      expect(ended, String(tempo)).toHaveLength(1);
+      const glides = fake.played.filter((p) => p.hap.value["penv"] !== undefined);
+      expect(glides).toHaveLength(2);
+      for (const glide of glides) expect(glide.duration, String(tempo)).toBeCloseTo(12, 6);
+      const cue = fake.played.find((p) => p.hap.value["gain"] === 0.5)!;
+      expect(cue.duration, String(tempo)).toBeCloseTo(1.2, 6);
+    }
   });
 
   it("ends once however often the tempo changes", async () => {
@@ -512,9 +570,9 @@ describe("player: tempo during a run", () => {
     for (const { hap, duration } of glides) expect(hap.value["pattack"]).toBeCloseTo(duration, 6);
     // The first glide was handed over before the change, and keeps the length it was scheduled with.
     const [first, second] = glides;
-    expect(first!.cps).toBeCloseTo(settings.tempo / 60 / 17.8, 9);
+    expect(first!.duration).toBeCloseTo((4 * 60) / settings.tempo, 6);
     expect(first!.hap.value["pattack"]).toBeCloseTo((4 * 60) / settings.tempo, 6);
-    expect(second!.cps).toBeCloseTo(120 / 60 / 17.8, 9);
+    expect(second!.duration).toBeCloseTo((4 * 60) / 120, 6);
     expect(second!.hap.value["pattack"]).toBeCloseTo((4 * 60) / 120, 6);
   });
 
@@ -531,7 +589,16 @@ describe("player: tempo during a run", () => {
     await started;
     fake.clock.advanceTo(1000);
     expect(fired).toHaveLength(events.length);
-    expect(fake.played.every((p) => p.cps === 120 / 60 / 17.8)).toBe(true);
+    // The whole run follows the new tempo, but for the cue and the pause: clicks half a second apart, the cue for 1.2 s,
+    // the pause for 0.6 s and each glide for its 4 beats at 120 bpm.
+    const clicks = fake.played.filter((p) => p.hap.value["s"] === "square");
+    expect(clicks.map((p, i) => micro(p.time - clicks[0]!.time - i * 0.5))).toEqual([0, 0, 0, 0]);
+    const cue = fake.played.find((p) => p.hap.value["gain"] === 0.5)!;
+    const [first, second] = fake.played.filter((p) => p.hap.value["penv"] !== undefined);
+    expect(cue.duration).toBeCloseTo(1.2, 6);
+    expect(first!.time - (cue.time + cue.duration)).toBeCloseTo(0.6, 6);
+    expect(first!.duration).toBeCloseTo(2, 6);
+    expect(second!.time - first!.time).toBeCloseTo(2, 6);
   });
 
   it("does nothing with no run, after stop, and after the end, and rejects a tempo that is not above 0", async () => {
