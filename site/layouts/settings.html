@@ -81,6 +81,7 @@
         {{- end }}
         <p class="controls">
           <button type="button" data-account-sign-in aria-describedby="pref-account-hint pref-account-privacy{{ if $syncing }} pref-account-sync-hint{{ end }}">{{ i18n "accountSignIn" }}</button>
+          <button type="button" class="button-secondary" data-account-sign-up aria-describedby="pref-account-hint pref-account-privacy{{ if $syncing }} pref-account-sync-hint{{ end }}">{{ i18n "accountSignUp" }}</button>
         </p>
       </div>
       <div data-account-in hidden>

@@ -163,6 +163,13 @@ describe("Create an account", () => {
     }
     expect(own["accountSignUp"]).not.toBe(own["accountSignIn"]);
   });
+
+  it("is beside Sign in in the Account section of Settings", () => {
+    const settings = readFileSync(join(site, "layouts/settings.html"), "utf8");
+    const signedOut = settings.slice(settings.indexOf("data-account-out"), settings.indexOf("data-account-in "));
+    expect(signedOut).toContain("data-account-sign-in");
+    expect(signedOut).toContain("data-account-sign-up");
+  });
 });
 
 describe("the Account section's markup", () => {
