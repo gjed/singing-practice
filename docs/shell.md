@@ -555,6 +555,58 @@ not kept.
 The player and the editor start from the saved note names. The chips in the
 player change them for that page only.
 
+## Account
+
+When the build has the sign-in values (`[params.auth]` in `site/hugo.toml`, [auth.md](auth.md)) every page with the
+shell says that the site has accounts, and who is signed in. There are no artboards for it; this is the design, in the
+shape of the sidebar's range card and the phone's cards. Without the values the markup is not written and the script is
+not loaded, and the shell is what it was.
+
+One partial, `site/layouts/_partials/account-entry.html`, is written twice and shown once, by the width:
+
+- **Desktop (900px and up):** in the sidebar's foot, above the range card, as a card of the same kind. The foot is where
+  the other things about the visitor are (the range, language, colour mode, settings).
+- **Phone and tablet (below 900px):** a card above the page, before its heading, on every page with the shell. The tab bar has no room (#198 took My range out so that the labels fit), the nav has no new item, and a
+  top card is on every page without taking a place in the bar. It scrolls away with the page, so it costs the screen
+  once, not all the time.
+
+It has two states, which `assets/js/account-entry.ts` chooses from `getSession()`. Both are written hidden: a page that
+cannot run the script has no button that does nothing.
+
+| State      | What it shows                                                                                                                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signed out | One line, "An account syncs your devices and lets you publish to the community gallery." (only when the build has the API's address, since without it an account holds nothing the site uses), then **Sign in** and **Create an account**. On a phone the two sit side by side. |
+| Signed in  | A person icon, "Signed in" and the address from the id token (`emailOf`), as one link to the Account section of Settings (`settings/#pref-account`). The address is cut by an ellipsis when it does not fit; its accessible name is the whole "Signed in as address".           |
+| No address | When the id token has no address: "Signed in" alone.                                                                                                                                                                                                                            |
+
+Behaviour:
+
+- The state follows `onChange` of `auth.ts`: signing in or out in another tab changes it through the `storage` event, a
+  refresh the pool refused signs it out, and nothing reloads. The focus on a control that goes away moves to the one that
+  takes its place. When a session ends while the page is open the entry says so once ("You are signed out on this
+  device.") in a status region, except on Settings, where the Account section says it.
+- The script only reads the stored session. It starts no sign-in, asks for no token and never refreshes, so a page that
+  only looks never leaves the page and never spends the refresh token. It must not throw on any page: a failure leaves the
+  entry hidden.
+- **Sign in** goes to managed login's sign-in page and **Create an account** to its sign-up page (`signUp` in
+  [auth.md](auth.md)); both come back to the page the visitor was on, through the same callback, signed in. A button is
+  off while the browser goes there, says what it does ("Opening the sign-in page…" or "Opening the page to create your
+  account…"), says why when it could not ([auth.md](auth.md): storage refused, no WebCrypto), and comes back on when the
+  browser's back button restores the page.
+- Targets are 44px high, focus is the site's ring, the text is `ink` or `ink2` on the card's `surface` (the pairs
+  `make contrast` checks), and the state is words, never a colour or an icon alone. The quiet button's border is
+  `line-strong`, and `ink2` on the tinted band of the gallery.
+- On a short laptop (viewport under about 800px) the sidebar's signed-out card makes the sidebar scroll, as it already
+  could. The signed-in card is one row.
+
+**Made by me and the gallery** use the pages' accounts, so each says, signed out, the same line with the same two buttons
+(`_partials/account-actions.html`, `data-account-prompt`): in the note under the tabs while Made by me is open, and in the
+gallery's intro band. Signed in the prompt is gone and nothing new is shown. They exist only in a build that has the
+gallery (the API's address too).
+
+**Settings** keeps its Sign in button in the Account section and has **Create an account** beside it, with the same
+"Opening…" line and back-button handling (`assets/js/sign-in-buttons.ts` is the one place that does it).
+
 ## Back up and restore
 
 `site/assets/js/storage.ts` lists every key above, with a check for each value
