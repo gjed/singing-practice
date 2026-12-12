@@ -65,7 +65,7 @@ Blanks are allowed after `{`, around `:` and before `}`. The value runs to the f
 | `defaults`    | no       | `key=value` pairs                         | Seeds the settings panel. See [Settings](#settings).                           |
 | `param`       | no       | `name = a \| b \| c` or `name = 1..3`     | One directive per parameter. See [Parameters](#parameters).                    |
 | `vowel`       | no       | One syllable                              | Sung on every note that has no `/syllable`.                                    |
-| `cue`         | no       | One chord, `[I:2]`                        | What plays before each repetition. See [Chords](#chords).                      |
+| `cue`         | no       | One chord, `[I:2]`                        | What plays before each repetition, for a fixed time. See [Chords](#chords).    |
 | `meter`       | no       | An integer, 1 to 16                       | Beats per bar. Turns on [bar checking](#bar-checking).                         |
 
 Every directive except `param` is allowed at most once per file, and `param` at most once per name. A translation counts separately: `title` and `title.it` are different directives.
@@ -143,7 +143,7 @@ Scales are a closed list owned by this spec: `major`, `minor`, `harmonic-minor`,
 
 A duration is `:` followed by a positive integer or a fraction. Rules:
 
-- The value is in beats, the unit of `tempo`.
+- The value is in beats, the unit of `tempo`. The duration of a `{cue}` is the exception: its beat is a fixed 0.6 s (see [Chords](#chords)).
 - The numerator is a positive integer. The denominator is 2 or 4. `:1/2` is a half beat, `:1/4` a quarter beat and `:3/2` a beat and a half.
 - The value is at most 64 beats.
 - A fraction without the colon (`1/2`) is not a duration. After a pitch, `/` must start a syllable.
@@ -180,7 +180,7 @@ A chord is a Roman numeral in brackets. The numeral names the scale degree of th
 [I] 1 3 5 3 [V7] 2 4 5 [-] r
 ```
 
-**In `{cue: …}`**, the chord is what plays before each repetition. Its duration is how long it sounds and defaults to 1 beat. `[-]` is not allowed there and is an `invalid-chord` error. Without a `{cue}` directive nothing plays before a repetition and the `cue` setting has no effect.
+**In `{cue: …}`**, the chord is what plays before each repetition. Its duration is how long it sounds and defaults to 1 beat, but a beat of a cue is always 0.6 s, the length of a beat at 100 bpm, the default `tempo`. So `{cue: [I:2]}` sounds for 1.2 s and `{cue: [I:1]}`, or a cue with no duration, for 0.6 s, at any tempo. After the cue there is a pause of 0.6 s, with nothing sounding, and then the pattern starts. The pause is the same for every exercise and every repetition, and it is not written in the file. The cue and the pause are about the singer's ear and breath, not the exercise's pulse, so `tempo` does not change them: it changes only the pattern and the count-in. A cue written for the default tempo sounds as it always did. `[-]` is not allowed there and is an `invalid-chord` error. Without a `{cue}` directive, or with the `cue` setting off, nothing plays before a repetition and there is no pause.
 
 ### Bar lines
 
@@ -262,6 +262,7 @@ A rule of thumb: if changing a value changes which exercise it is, it belongs in
 - `end` also caps what the singer sings: a run leaves out every root whose highest sung note would pass `end`. Accompaniment chords are not sung and do not count, and notes below `start` are not checked. A root is also left out when any of its notes, accompaniment included, would fall outside MIDI 0 to 127.
 - `direction` orders the roots, which run from `start` upward by `step`. `up-down` and `down-up` turn without repeating the root at the turn: `C D E D C`. With no `direction` set anywhere, a run goes up and then back down. An exercise that should only climb says `direction=up` in its `{defaults}`.
 - `step` is always positive. The `direction` setting decides which way the roots run. A step of `+1` moves one semitone after each repetition.
+- `tempo` sets the speed of the pattern and the count-in. The `{cue}` and the pause after it last the same seconds at any tempo; see [Chords](#chords).
 - `flip` turns the pattern upside down in its own range; see [Flip](#flip).
 - A bar for `count-in` is `{meter}` beats, or 4 beats without `{meter}`. The panel shows `1bar` as "1 bar".
 - `voice` and `cue` here are settings. They are not the `voice` facet directive and the `{cue}` directive, which are separate things.
