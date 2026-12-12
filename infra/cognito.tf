@@ -126,8 +126,11 @@ resource "aws_cognito_user_pool_client" "site" {
   # new refresh token.
   explicit_auth_flows = ["ALLOW_USER_AUTH"]
 
-  # A sign-in with a wrong email answers the same as one with a right email and no account.
-  prevent_user_existence_errors = "ENABLED"
+  # LEGACY, not ENABLED: with ENABLED, managed login answers an unknown address as if it had sent a code, so a visitor
+  # with no account waits for an email that never comes and gets no hint to create one. LEGACY makes it say the account
+  # does not exist. The cost is that anyone can check whether an address has an account (user enumeration), accepted for
+  # this site (#227).
+  prevent_user_existence_errors = "LEGACY"
   enable_token_revocation       = true
 
   access_token_validity  = 1
