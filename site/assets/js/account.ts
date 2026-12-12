@@ -1,16 +1,17 @@
-import { AuthError, getSession, isConfigured, onChange, signIn, signOut } from "./auth";
+import { getSession, isConfigured, onChange, signOut } from "./auth";
 import type { Session } from "./auth";
 import { pageDeletion } from "./delete-account";
 import { progressText, startDeleteView } from "./delete-view";
 import { download } from "./files";
 import { t } from "./i18n";
+import { bindSignInButtons } from "./sign-in-buttons";
 import { createBackup } from "./storage";
 import { JUST_NOW_MS, getStatus, isEnabled, onStatus, resolveAccount, syncNow } from "./sync";
 import type { SyncStatus } from "./sync";
 
 /*
  * The Account section of the settings page (layouts/settings.html), present only when the build has the sign-in values. Signed out it
- * has a button to sign in; signed in it shows the address of the account and a button to sign out. The address is read from the id
+ * has a button to sign in and one to create an account; signed in it shows the address of the account and a button to sign out. The address is read from the id
  * token for display only (auth.ts). A change of the session, here or in another tab, is shown as it happens.
  *
  * When the build also has the API's address, signed in it shows the state of the sync (sync.ts, docs/sync.md) in one line that is a
@@ -26,14 +27,6 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
   if (!element) throw new Error(`account markup is missing ${selector}`);
   return element;
 }
-
-const problem = (error: unknown): string => {
-  if (error instanceof AuthError) {
-    if (error.reason === "storage") return t("accountErrorStorage");
-    if (error.reason === "unsupported") return t("accountErrorUnsupported");
-  }
-  return t("accountErrorGeneral");
-};
 
 type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
 
@@ -184,6 +177,7 @@ function start(section: HTMLElement): void {
   const signedIn = must<HTMLElement>(section, "[data-account-in]");
   const who = must<HTMLElement>(section, "[data-account-who]");
   const signInButton = must<HTMLButtonElement>(section, "[data-account-sign-in]");
+  const signUpButton = must<HTMLButtonElement>(section, "[data-account-sign-up]");
   const signOutButton = must<HTMLButtonElement>(section, "[data-account-sign-out]");
   const status = must<HTMLElement>(section, "[data-account-status]");
 
@@ -205,16 +199,8 @@ function start(section: HTMLElement): void {
     wasSignedIn = session.signedIn;
   });
 
-  signInButton.addEventListener("click", async () => {
-    status.textContent = t("accountOpening");
-    signInButton.disabled = true;
-    try {
-      await signIn();
-    } catch (error) {
-      status.textContent = problem(error);
-      signInButton.disabled = false;
-    }
-  });
+  // "Sign in" and "Create an account": both go to managed login and come back to the callback page (auth.ts); the second opens its sign-up page.
+  const resetButtons = bindSignInButtons({ signIn: [signInButton], signUp: [signUpButton] }, (text) => (status.textContent = text));
 
   signOutButton.addEventListener("click", () => {
     status.textContent = t("accountSigningOut");
@@ -234,7 +220,7 @@ function start(section: HTMLElement): void {
   // The browser's back button from the sign-in page restores this page as it was, with the button disabled.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
-    signInButton.disabled = false;
+    resetButtons();
     signOutButton.disabled = false;
     status.textContent = "";
     show(getSession());
