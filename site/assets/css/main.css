@@ -226,6 +226,60 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 
 .sidebar .made-by { padding: 0 10px; color: var(--ink2); font-size: 13px; }
 
+/* The account entry (layouts/_partials/account-entry.html, docs/shell.md#account): a card at the head of the sidebar's foot, and on a phone, where
+   the tab bar has no room, the same card above the page. Signed out it says what an account gives and has "Sign in" and "Create an account";
+   signed in it is a link to the Account section of Settings with the address, shortened by the ellipsis (the whole address is its accessible name). */
+.account-entry { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); }
+.account-line { color: var(--ink2); font-size: 13px; line-height: 1.4; }
+.account-actions { display: flex; flex-direction: column; gap: 8px; }
+.account-line + .account-actions { margin-top: 10px; }
+
+.account-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 15px/1.2 var(--font-text);
+  text-align: center;
+}
+
+.account-button:hover { background: var(--surface-2); color: var(--ink); }
+.account-button.account-primary { border-color: transparent; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.account-button:disabled { border-color: var(--line); background: transparent; color: var(--ink2); cursor: not-allowed; }
+
+.account-in { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.account-in:hover { color: var(--ink); }
+.account-in svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.account-in-text { display: flex; flex-direction: column; min-width: 0; }
+.account-in-label { color: var(--ink2); font-size: 13px; }
+.account-in-email { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Said when the session ends in another tab, or when the browser could not go to managed login. It takes no room while it is empty. */
+.account-note { margin-top: 8px; color: var(--ink2); font-size: 13px; line-height: 1.4; }
+.account-note:empty { display: none; }
+
+/* The phone's copy of the card is above the page, below 900px; from there up the sidebar has it. */
+.account-bar { display: none; }
+
+@media (max-width: 899px) {
+  .account-bar { display: block; margin: 12px var(--gutter) 0; }
+  .account-bar .account-actions { flex-direction: row; }
+  .account-bar .account-button { flex: 1; min-width: 0; padding: 0 10px; }
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .account-bar .account-out { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; }
+  .account-bar .account-line { max-width: 40ch; }
+  .account-bar .account-line + .account-actions { margin-top: 0; }
+  .account-bar .account-button { flex: none; padding: 0 20px; }
+}
+
 .tabbar {
   position: fixed;
   inset: auto 0 0;

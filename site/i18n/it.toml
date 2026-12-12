@@ -2206,6 +2206,17 @@ other = "Questo browser non supporta l'accesso sicuro. Usa un browser aggiornato
 [accountErrorGeneral]
 other = "Non è stato possibile avviare l'accesso. Riprova."
 
+# The account entry of the shell, and the prompts of Made by me and the gallery (assets/js/account-entry.ts, docs/shell.md#account), shown only when the build has the sign-in values.
+
+[accountSignUp]
+other = "Crea un account"
+
+[accountOpeningSignUp]
+other = "Apro la pagina per creare il tuo account…"
+
+[accountEntryLine]
+other = "Un account sincronizza i tuoi dispositivi e ti permette di pubblicare nella galleria della community."
+
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncSignInHint]

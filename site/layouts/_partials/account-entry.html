@@ -1,0 +1,16 @@
+{{- /* The account entry of the app shell (docs/shell.md#account), written into the sidebar's foot and, for a phone, above the page. Only when the build has the sign-in values; written hidden, and shown by assets/js/account-entry.ts, which says which of the two states applies: signed out (the line, "Sign in", "Create an account") or signed in (the address, linking to the Account section of Settings). */ -}}
+{{- with site.Params.auth }}{{ if and .loginbaseurl .clientid }}
+<div class="account-entry" role="group" aria-label="{{ i18n "settingsAccount" }}" data-account-entry hidden>
+  <div class="account-out" data-account-out>
+    {{ partial "account-actions.html" . }}
+  </div>
+  <a class="account-in" href="{{ "settings/" | relLangURL }}#pref-account" data-account-in hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"></path></svg>
+    <span class="account-in-text">
+      <span class="account-in-label">{{ i18n "accountSignedIn" }}</span>
+      <span class="account-in-email" data-account-email></span>
+    </span>
+  </a>
+  <p class="account-note" role="status" data-account-note></p>
+</div>
+{{- end }}{{ end -}}

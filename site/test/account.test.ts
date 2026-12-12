@@ -3,10 +3,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { keptLine, statusLine } from "../assets/js/account";
+import { AuthError } from "../assets/js/auth";
 import type { Outcome } from "../assets/js/delete-account";
 import { outcomeText, progressText, startDeleteView } from "../assets/js/delete-view";
 import type { Part, Parts } from "../assets/js/delete-view";
 import { translator } from "../assets/js/i18n";
+import { bindSignInButtons, signInProblem } from "../assets/js/sign-in-buttons";
+import type { Control } from "../assets/js/sign-in-buttons";
 import { JUST_NOW_MS } from "../assets/js/sync";
 import type { SyncState, SyncStatus } from "../assets/js/sync";
 
@@ -83,6 +86,82 @@ describe("the sync line of the Account section", () => {
     expect(statusLine(status("synced", { syncedAt: NOW }), NOW, "it", it)).toBe("Sincronizzato proprio ora");
     expect(statusLine(status("offline"), NOW, "it", it)).toMatch(/^Non sincronizzato: sei offline/);
     expect(keptLine(status("synced", { kept: { tooLarge: 0, refused: 1, full: 0 } }), it)).toBe("Restano solo su questo dispositivo: 1 rifiutati dall'account.");
+  });
+});
+
+describe("Create an account", () => {
+  const en = translator(strings("en"));
+  const button = (): Control & { click: () => Promise<void> } => {
+    const handlers: (() => unknown)[] = [];
+    const control = {
+      disabled: false,
+      addEventListener: (_type: "click", handler: () => unknown) => void handlers.push(handler),
+      click: async () => {
+        for (const handler of handlers) await handler();
+      },
+    };
+    return control;
+  };
+  const setup = (flow: { signIn: () => Promise<void>; signUp: () => Promise<void> }) => {
+    const buttons = { signIn: [button()], signUp: [button()] };
+    const said: string[] = [];
+    const reset = bindSignInButtons(buttons, (text) => void said.push(text), en, flow);
+    return { buttons, said, reset };
+  };
+  const never = () => new Promise<void>(() => undefined);
+
+  it("opens managed login's sign-up page and not the sign-in page, and says so", async () => {
+    const flow = { signIn: vi.fn(never), signUp: vi.fn(never) };
+    const { buttons, said } = setup(flow);
+    void buttons.signUp[0]?.click();
+    expect(flow.signUp).toHaveBeenCalledTimes(1);
+    expect(flow.signIn).not.toHaveBeenCalled();
+    expect(said).toEqual(["Opening the page to create your account…"]);
+  });
+
+  it("is off with Sign in while the browser goes to managed login, and the back button's reset turns both on again", async () => {
+    const flow = { signIn: vi.fn(never), signUp: vi.fn(never) };
+    const { buttons, reset } = setup(flow);
+    void buttons.signUp[0]?.click();
+    expect(buttons.signIn[0]?.disabled).toBe(true);
+    expect(buttons.signUp[0]?.disabled).toBe(true);
+    reset();
+    expect(buttons.signIn[0]?.disabled).toBe(false);
+    expect(buttons.signUp[0]?.disabled).toBe(false);
+  });
+
+  it("is the same with Sign in, with its own words", async () => {
+    const flow = { signIn: vi.fn(never), signUp: vi.fn(never) };
+    const { buttons, said } = setup(flow);
+    void buttons.signIn[0]?.click();
+    expect(flow.signIn).toHaveBeenCalledTimes(1);
+    expect(flow.signUp).not.toHaveBeenCalled();
+    expect(said).toEqual(["Opening the sign-in page…"]);
+    expect(buttons.signUp[0]?.disabled).toBe(true);
+  });
+
+  it("says why when it could not start, and turns the buttons on again", async () => {
+    for (const [reason, text] of [
+      ["storage", /would not keep what the sign-in needs/],
+      ["unsupported", /cannot do the secure sign-in/],
+      ["unconfigured", /could not start/],
+    ] as const) {
+      const { buttons, said } = setup({ signIn: async () => undefined, signUp: async () => Promise.reject(new AuthError(reason)) });
+      await buttons.signUp[0]?.click();
+      expect(said.at(-1)).toMatch(text);
+      expect(buttons.signIn[0]?.disabled).toBe(false);
+      expect(buttons.signUp[0]?.disabled).toBe(false);
+    }
+    expect(signInProblem(new Error("network"), en)).toBe("The sign-in could not start. Try again.");
+  });
+
+  it.each(LANGUAGES)("has its strings in %s, written and not copied from English", (lang) => {
+    const own = strings(lang);
+    for (const key of ["accountSignUp", "accountOpeningSignUp", "accountEntryLine"]) {
+      expect(own[key], `${lang} ${key}`).toBeTruthy();
+      if (lang !== "en") expect(own[key], key).not.toBe(strings("en")[key]);
+    }
+    expect(own["accountSignUp"]).not.toBe(own["accountSignIn"]);
   });
 });
 
