@@ -29,8 +29,8 @@ import type { Settings } from "./settings.js";
  * speed and lays the events on it: the cycle is longer than the run (room for the slowest tempo a setting allows),
  * and a tempo change lays the events the scheduler has not handed over again, with the cue and the pause at their
  * length and every other duration and gap stretched by the ratio of the tempos, and swaps the pattern. The scheduler
- * has handed over every event before its look-ahead edge, and all of them are before the first event still to come,
- * so the player keeps that event where it is, which keeps every later one after the edge. The sounds already handed
+ * has looked at every event before its look-ahead edge, handing it over or, when it was late for its tick, skipping it.
+ * The player keeps the first event after the edge where it is, which keeps every later one after the edge too. The sounds already handed
  * over keep their length; the next event starts when it was going to, and the tempo is in force from there on,
  * a glide's bend included (the trigger gives it the hap's length in seconds). The run ends when the last sound handed
  * over ends; until every sound is handed over, the end is projected from the latest one.
@@ -74,6 +74,11 @@ export type Trigger = (
 ) => void | Promise<void>;
 
 export interface StrudelScheduler {
+  /**
+   * Where on the cycle the scheduler's last look-ahead ended: every hap that starts before it has been handed over, or
+   * skipped when the scheduler was late for its tick. Strudel's `Cyclist` keeps it in a property of this name.
+   */
+  readonly lastEnd?: number;
   setCps(cps: number): void;
   setPattern(pattern: StrudelPattern, autostart?: boolean): Promise<void>;
   stop(): void;
@@ -380,19 +385,22 @@ const patternOfRun = (core: StrudelCore, run: Run): StrudelPattern =>
  * Lays the events the scheduler has not handed over again for `tempo`. The first of them stays where it is, since
  * everything the scheduler is about to look at is after it; from there each gap and duration is stretched by
  * the ratio of the old tempo to the new one, except the cue and the pause, which keep their length in seconds.
- * The ones handed over are left as they are. With nothing handed over, the whole run is laid out from the start.
+ * The ones the scheduler has looked at, handed over or skipped as late, are left as they are, and so are the ones that
+ * start before `edge`, the beat its look-ahead has reached. With nothing looked at yet, the whole run is laid out from
+ * the start.
  */
-function relay(run: Run, tempo: number): void {
+function relay(run: Run, tempo: number, edge: number): void {
   const ratio = run.tempo / tempo;
   run.tempo = tempo;
   if (ratio === 1) return;
+  const passed = Math.max(run.reached, edge);
   const ahead = run.placed
     .map((_, index) => index)
-    .filter((index) => run.placed[index]!.time > run.reached + SAME_BEAT)
+    .filter((index) => run.placed[index]!.time > passed + SAME_BEAT)
     .sort((a, b) => run.placed[a]!.time - run.placed[b]!.time || a - b);
   const first = ahead[0];
   if (first === undefined) return;
-  const anchor = run.reached === Number.NEGATIVE_INFINITY ? 0 : run.placed[first]!.time;
+  const anchor = passed === Number.NEGATIVE_INFINITY ? 0 : run.placed[first]!.time;
   // beats of the cue and the pause before the event, which the ratio does not touch
   let fixed = 0;
   for (const index of ahead) {
@@ -528,7 +536,9 @@ export function createPlayer(runtime: PlayerRuntime): Player {
       checkTempo(tempo);
       const run = current;
       if (!run) return;
-      relay(run, Math.max(tempo, run.slowest));
+      // the scheduler skips the haps of a tick it is late for, so what it has handed over is not all it has passed
+      const looked = run.scheduler?.lastEnd;
+      relay(run, Math.max(tempo, run.slowest), typeof looked === "number" && looked > 0 ? looked * run.cycleBeats : Number.NEGATIVE_INFINITY);
       // the pattern is swapped in place, so the scheduler goes on from where it is
       void run.scheduler?.setPattern(patternOfRun(runtime.core, run)).catch(runtime.onError);
     },
