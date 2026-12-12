@@ -47,6 +47,16 @@ export function runBeats(events: readonly Event[]): number {
 
 export const beatsToSeconds = (beats: number, tempo: number): number => (tempo > 0 ? (beats * 60) / tempo : 0);
 
+/**
+ * The seconds a run lasts at `tempo` when `events` came from `expand` at `expanded`. A run lasts `runBeats` at the tempo
+ * it was expanded at; at another tempo (a live change) every beat follows it but the cue and the pause after it, which keep
+ * the seconds they have at `expanded`.
+ */
+export function runSeconds(events: readonly Event[], expanded: number, tempo: number): number {
+  const fixed = events.reduce((sum, e) => (e.kind === "pause" || (e.kind === "chord" && e.cue) ? sum + e.duration : sum), 0);
+  return beatsToSeconds(fixed, expanded) + beatsToSeconds(runBeats(events) - fixed, tempo);
+}
+
 /** The seconds still to sing: the rest of the current item and every item after it. */
 export function secondsLeft(items: readonly SessionItem[], current: number, fraction: number): number {
   return items.reduce((sum, item, index) => {

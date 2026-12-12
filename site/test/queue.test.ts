@@ -212,6 +212,15 @@ describe("seconds across the queue", () => {
     expect(withBar - without).toBeCloseTo(2, 6); // four beats at 120 bpm
   });
 
+  it("counts the cue and the pause after it at their seconds, whatever the tempo", () => {
+    const cued = exerciseOf("{title: Cued}\n{defaults: start=C3 end=G3 step=+1 count-in=1bar cue=on}\n{cue: [I:2]}\n1 2 3\n");
+    // up and down from C3 to D#3 is 7 repetitions: each a 1.2 s cue, a 0.6 s pause and 3 beats, after a bar of 4 clicks.
+    for (const tempo of [60, 100, 200]) {
+      const seconds = exerciseSeconds(cued, { panel: { tempo: String(tempo) } });
+      expect(seconds, `${tempo} bpm`).toBeCloseTo((4 * 60) / tempo + 7 * (1.8 + (3 * 60) / tempo), 9);
+    }
+  });
+
   it("follows the panel's tempo for every exercise item, and leaves pauses alone", () => {
     const slow = queueSeconds(routine, library, {}, { tempo: "30" });
     const base = queueSeconds(routine, library, {}, {});
