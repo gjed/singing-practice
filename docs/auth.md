@@ -78,6 +78,13 @@ guess.
    come back to in `sessionStorage` (below). It then goes to
    `<loginBaseUrl>/oauth2/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `scope=openid email aws.cognito.signin.user.admin`, `state`, `code_challenge_method=S256`, `code_challenge` and `lang` set to the page's
    language, `it` or `en`, both of which managed login supports.
+1. **Create an account.** `signUp()` is the same, to `<loginBaseUrl>/signup` instead: managed login's sign-up page takes "a direct
+   link with the same parameters as `/oauth2/authorize`" (the AWS documentation of the [managed login
+   endpoints](https://docs.aws.amazon.com/cognito/latest/developerguide/managed-login-endpoints.html)). One private function builds both URLs
+   from the same query, so they cannot drift (`signUpUrl` is `authorizeUrl` with another path), and both keep the same pending record in
+   `sessionStorage`, so the callback below completes after either. Once the visitor has entered the confirmation code that Cognito sends,
+   managed login is expected to finish the sign-in and send the browser to the callback with a code, as after a sign-in. That step, and the
+   email, cannot be tried offline: the first real sign-up is its test (see below).
 1. **Callback.** Cognito sends the browser to the callback page with `?code=…&state=…`. The page takes the query out of
    the address bar at once, then compares `state` with the one this tab sent, exchanges the code with a `POST` to
    `<loginBaseUrl>/oauth2/token` (`grant_type=authorization_code`, `client_id`, `code`, `redirect_uri`,
@@ -183,17 +190,18 @@ only from the tab's own storage.
 ## What later lanes import
 
 ```ts
-import { getAccessToken, getSession, isConfigured, onChange, signIn, signOut } from "./auth";
+import { getAccessToken, getSession, isConfigured, onChange, signIn, signOut, signUp } from "./auth";
 ```
 
-| Export               | What it does                                                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `isConfigured()`     | Whether the site was built with the sign-in values. When it is not, show nothing and call nothing.                                 |
-| `getSession()`       | `{ signedIn, email?, expiresAt? }` from storage: instant, no network, never throws.                                                |
-| `getAccessToken()`   | The access token, refreshed first when it is within two minutes of its end, `undefined` when signed out.                           |
-| `signIn(returnTo?)`  | Goes to managed login, and back to `returnTo` (a path of this site; the current page by default).                                  |
-| `signOut(options?)`  | Signs out here, revokes the token and ends the managed login session. `{ stay: true }` does not leave the page for `/logout`.      |
-| `onChange(listener)` | Calls `listener(session)` when the session changes here, in another tab or by a refused refresh. Returns a function that stops it. |
+| Export               | What it does                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isConfigured()`     | Whether the site was built with the sign-in values. When it is not, show nothing and call nothing.                                                 |
+| `getSession()`       | `{ signedIn, email?, expiresAt? }` from storage: instant, no network, never throws.                                                                |
+| `getAccessToken()`   | The access token, refreshed first when it is within two minutes of its end, `undefined` when signed out.                                           |
+| `signIn(returnTo?)`  | Goes to managed login, and back to `returnTo` (a path of this site; the current page by default).                                                  |
+| `signUp(returnTo?)`  | Goes to managed login's sign-up page with the same parameters, and back to `returnTo` signed in: the same callback and pending record as `signIn`. |
+| `signOut(options?)`  | Signs out here, revokes the token and ends the managed login session. `{ stay: true }` does not leave the page for `/logout`.                      |
+| `onChange(listener)` | Calls `listener(session)` when the session changes here, in another tab or by a refused refresh. Returns a function that stops it.                 |
 
 A request that needs the account does this:
 
@@ -215,8 +223,9 @@ After the stack is applied and the two values are known:
 HUGO_PARAMS_AUTH_LOGINBASEURL=<managed_login_base_url> HUGO_PARAMS_AUTH_CLIENTID=<app_client_id> make site-serve
 ```
 
-Open <http://localhost:1313/singing-practice/settings/>, press **Sign in** in the Account section, create an account or sign
-in, and you come back to the settings page with the address shown. Cognito accepts any port on `localhost`. Reload and
+Open <http://localhost:1313/singing-practice/settings/>, press **Create an account** in the Account section (or in the shell's account
+entry), follow the sign-up page and enter the code that is sent to the address, and you come back to the page you were on, signed
+in, with the address shown; or press **Sign in** with an account that exists. Cognito accepts any port on `localhost`. Reload and
 open another tab: both stay signed in. **Sign out** ends the session and lands on the home page. Managed login follows
 the page's language. The English pages (`/en/`) sign in locally only once
 `http://localhost:1313/singing-practice/en/auth/callback/` and `http://localhost:1313/singing-practice/en/` are added to
