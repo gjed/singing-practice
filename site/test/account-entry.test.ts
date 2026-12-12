@@ -145,6 +145,35 @@ describe("following the session", () => {
     expect(view.note.textContent).toBe("");
   });
 
+  it("shows the stored session again, quietly, for a page restored from the back/forward cache that missed the storage events", () => {
+    const a = account(OUT);
+    const side = entry();
+    const prompt: Hideable = { hidden: true };
+    const resync = followSession(a.api, { entries: [side.view], prompts: [prompt] }, en);
+    // The session changed while the page was in the cache: no listener ran.
+    a.api.getSession.mockReturnValue(IN);
+    expect(side.view.signedIn.hidden).toBe(true);
+    resync();
+    expect(side.view.signedIn.hidden).toBe(false);
+    expect(side.view.email.textContent).toBe("singer@example.test");
+    expect(prompt.hidden).toBe(true);
+    a.api.getSession.mockReturnValue(OUT);
+    resync();
+    expect(side.view.out.hidden).toBe(false);
+    expect(prompt.hidden).toBe(false);
+    expect(side.view.note.textContent).toBe("");
+  });
+
+  it("takes what resync showed as the state to compare with, so the next change is told from it", () => {
+    const a = account(OUT);
+    const { view } = entry();
+    const resync = followSession(a.api, { entries: [view], prompts: [] }, en);
+    a.api.getSession.mockReturnValue(IN);
+    resync();
+    a.change(OUT);
+    expect(view.note.textContent).toBe("You are signed out on this device.");
+  });
+
   it("leaves the saying to the Account section of Settings when the page has it", () => {
     const a = account(IN);
     const { view } = entry();

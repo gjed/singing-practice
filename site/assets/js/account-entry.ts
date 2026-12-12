@@ -62,9 +62,10 @@ export interface Account {
 
 /**
  * Shows the state of the session in every entry and prompt, and again whenever it changes, here or in another tab. A session that
- * ends while the page is open is said once in the entry (when `announce`; the Account section of Settings says it itself).
+ * ends while the page is open is said once in the entry (when `announce`; the Account section of Settings says it itself). Returns what shows
+ * the stored session again without saying anything: a page restored from the back/forward cache is not sent the `storage` events it missed.
  */
-export function followSession(account: Account, views: { entries: readonly EntryView[]; prompts: readonly Hideable[] }, t: Translate, announce = true): void {
+export function followSession(account: Account, views: { entries: readonly EntryView[]; prompts: readonly Hideable[] }, t: Translate, announce = true): () => void {
   const show = (session: Session): void => {
     for (const entry of views.entries) showEntry(entry, session, t);
     for (const prompt of views.prompts) showPrompt(prompt, session);
@@ -79,6 +80,11 @@ export function followSession(account: Account, views: { entries: readonly Entry
     }
     was = session.signedIn;
   });
+  return () => {
+    const session = account.getSession();
+    show(session);
+    was = session.signedIn;
+  };
 }
 
 function entryView(root: HTMLElement): EntryView | undefined {
@@ -118,12 +124,13 @@ function start(): void {
       if (note) note.textContent = "";
     };
   });
-  // The browser's back button from the sign-in page restores the page as it was, with the buttons off.
+  const resync = followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null);
+  // The browser's back button restores the page as it was: from the sign-in page with the buttons off, and with the session of the time it was left.
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) for (const reset of resets) reset();
+    if (!event.persisted) return;
+    for (const reset of resets) reset();
+    resync();
   });
-
-  followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null);
 }
 
 if (typeof document !== "undefined") {
