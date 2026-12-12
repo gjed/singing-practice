@@ -21,7 +21,7 @@ import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
 import { guideLine, noteItem, showProgress } from "./pattern-view";
 import { contourOf, contourText } from "./contour-words";
-import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, secondsLeft, sessionSegments } from "./session";
+import { beatsAfter, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, runSeconds, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
 import { startAddToRoutine } from "./add-to-routine";
 import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds, routineQueue, settingsAway } from "./queue";
@@ -426,7 +426,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   /** The seconds the current item takes. */
   function currentSeconds(): number {
     const item = items[index];
-    return item?.kind === "pause" ? item.seconds : beatsToSeconds(shown.beats, (started ?? shown.settings).tempo);
+    return item?.kind === "pause" ? item.seconds : runSeconds(shown.events, shown.settings.tempo, (started ?? shown.settings).tempo);
   }
 
   function renderStrip(): void {

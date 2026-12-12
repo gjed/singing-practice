@@ -1,6 +1,6 @@
 import { defaultSettings, expand, parse } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, runBeats, secondsLeft, sessionSegments } from "../assets/js/session";
+import { beatsAfter, beatsToSeconds, clock, endSessionHref, ladderRows, nextStart, runBeats, runSeconds, secondsLeft, sessionSegments } from "../assets/js/session";
 
 const items = [
   { id: "a", title: "A", seconds: 60 },
@@ -72,6 +72,27 @@ describe("runBeats", () => {
   it("turns beats into seconds at the tempo", () => {
     expect(beatsToSeconds(120, 120)).toBe(60);
     expect(beatsToSeconds(10, 0)).toBe(0);
+  });
+});
+
+describe("runSeconds", () => {
+  const cued = parse("{title: T}\n{defaults: start=C3 end=G3 tempo=100}\n{cue: [I:2]}\n1 2 3\n");
+  if (!cued.ok) throw new Error("bad exercise");
+  const at = (tempo: number) => expand(cued.exercise, { ...defaultSettings(cued.exercise), tempo, countIn: 1 });
+
+  it("is the run at the tempo it was expanded at, cues and pauses included", () => {
+    for (const tempo of [60, 100, 200]) expect(runSeconds(at(tempo), tempo, tempo)).toBeCloseTo(beatsToSeconds(runBeats(at(tempo)), tempo), 9);
+  });
+
+  it("follows a changed tempo with everything but the cue and the pause, which keep their seconds", () => {
+    // 7 repetitions of 3 pattern beats; each has a 1.8 s cue and pause. Four count-in beats.
+    for (const [expanded, tempo] of [[100, 200], [100, 50], [60, 200]] as const) {
+      expect(runSeconds(at(expanded), expanded, tempo)).toBeCloseTo((4 * 60) / tempo + 7 * (1.8 + (3 * 60) / tempo), 9);
+    }
+  });
+
+  it("is what expand gives at the new tempo, as a run expanded there", () => {
+    for (const tempo of [60, 100, 200]) expect(runSeconds(at(100), 100, tempo)).toBeCloseTo(runSeconds(at(tempo), tempo, tempo), 9);
   });
 });
 
