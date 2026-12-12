@@ -196,3 +196,23 @@ describe("the account entry's markup", () => {
     expect(nav.slice(nav.indexOf('<nav class="tabbar"'), nav.indexOf("</nav>", nav.indexOf('<nav class="tabbar"')))).not.toMatch(/account/);
   });
 });
+
+describe("the prompts of Made by me and the gallery", () => {
+  const read = (path: string) => readFileSync(join(site, path), "utf8");
+
+  it("are in the note of the Made by me tab and in the gallery's band, shown by the same script, and only in a build that has the gallery", () => {
+    const library = read("layouts/library.html");
+    const note = library.slice(library.indexOf("data-mine-gallery"), library.indexOf("data-empty-mine"));
+    expect(note).toContain("data-account-prompt");
+    expect(note).toContain("account-actions.html");
+    expect(library.slice(library.indexOf("{{ if $gallery }}", library.indexOf("data-mine-list")), library.indexOf("data-account-prompt"))).toContain("data-mine-gallery");
+    const gallery = read("layouts/gallery.html");
+    const band = gallery.slice(0, gallery.indexOf("</section>"));
+    expect(band.slice(band.indexOf("{{ if $on }}", band.indexOf("band-links")))).toContain("data-account-prompt");
+    expect(band).toContain("account-actions.html");
+  });
+
+  it("start hidden, so a signed-in visitor never sees them flash and a page without the script never has a button that does nothing", () => {
+    for (const path of ["layouts/library.html", "layouts/gallery.html"]) expect(read(path)).toMatch(/data-account-prompt hidden/);
+  });
+});

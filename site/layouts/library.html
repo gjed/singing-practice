@@ -152,6 +152,11 @@
   {{ if $gallery }}
   <div class="gallery-mine-note" data-mine-gallery hidden>
     <p class="hint">{{ i18n "galleryMineHint" }} <a href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a></p>
+    {{- /* Signed out: one line on what an account gives and the two ways in, the same as in the shell (assets/js/account-entry.ts). Shown with the tab, by the script above, and gone once signed in. */}}
+    <div class="account-prompt" data-account-prompt hidden>
+      {{ partial "account-actions.html" . }}
+      <p class="account-note" role="status" data-account-note></p>
+    </div>
     <p class="gallery-status" role="status" data-publish-status></p>
   </div>
   {{ end }}

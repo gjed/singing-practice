@@ -9,6 +9,13 @@
       <a class="band-link" href="{{ "library/" | relLangURL }}">{{ i18n "library" }}</a>
       {{ if $on }}<a class="band-link" href="{{ "library/" | relLangURL }}?tab=mine">{{ i18n "tab-mine" }}</a>{{ end }}
     </p>
+    {{- /* Signed out: what an account gives and the two ways in, as in the shell (assets/js/account-entry.ts); gone once signed in. */}}
+    {{ if $on }}
+    <div class="account-prompt" data-account-prompt hidden>
+      {{ partial "account-actions.html" . }}
+      <p class="account-note" role="status" data-account-note></p>
+    </div>
+    {{ end }}
   </section>
   {{ if $on }}
   <div class="gallery" data-gallery data-editor="{{ "editor/" | relLangURL }}">
