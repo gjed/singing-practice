@@ -22,11 +22,19 @@
         52
       ],
       "repetition": 0,
+      "root": 45,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 1,
+      "duration": 1,
+      "repetition": 0,
       "root": 45
     },
     {
       "kind": "chord",
-      "time": 1,
+      "time": 2,
       "duration": 1,
       "repetition": 0,
       "root": 45,
@@ -38,7 +46,7 @@
     },
     {
       "kind": "note",
-      "time": 1,
+      "time": 2,
       "duration": 1,
       "repetition": 0,
       "root": 45,
@@ -46,7 +54,7 @@
     },
     {
       "kind": "chord",
-      "time": 2,
+      "time": 3,
       "duration": 1,
       "repetition": 0,
       "root": 45,
@@ -59,7 +67,7 @@
     },
     {
       "kind": "note",
-      "time": 2,
+      "time": 3,
       "duration": 1,
       "repetition": 0,
       "root": 45,
@@ -67,7 +75,7 @@
     },
     {
       "kind": "chord",
-      "time": 3,
+      "time": 4,
       "duration": 1,
       "repetition": 0,
       "root": 45,
@@ -79,7 +87,7 @@
     },
     {
       "kind": "note",
-      "time": 3,
+      "time": 4,
       "duration": 1,
       "repetition": 0,
       "root": 45,

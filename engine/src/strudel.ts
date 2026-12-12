@@ -159,6 +159,12 @@ const CLICK_GAIN = 0.8;
 /** Seconds. The pitch release of a glide: long, so the pitch holds its end while the note fades. */
 const GLIDE_PITCH_RELEASE = 10;
 
+/**
+ * The value of the voice of a pause: no sound, only a hap, so the player can tell the listeners when the pause begins
+ * and a view can stop showing the cue. The player never gives it to the output.
+ */
+const SILENCE: SoundValue = {};
+
 const round = (n: number): number => Math.round(n * 1e6) / 1e6;
 
 /**
@@ -207,6 +213,8 @@ function sounds(event: Event, tempo: number): SoundValue[] {
     }
     case "chord":
       return event.midi.map((note) => ({ s: PIANO, note, release: NOTE_RELEASE, gain: CHORD_GAIN }));
+    case "pause":
+      return [SILENCE];
   }
 }
 
@@ -297,10 +305,12 @@ export function toStrudelCode(events: readonly Event[], settings: Settings): str
   ];
   if (voices.length === 0) return [...lines, "silence", ""].join("\n");
   const at = (beat: number) => `${round(beat)} / ${round(total)}`;
-  const items = voices.map((voice) => {
-    const fields = Object.entries(voice.value).map(([key, value]) => `${key}: ${literal(value)}`);
-    return `  pure({ ${fields.join(", ")} }).compress(${at(voice.begin)}, ${at(voice.end)}),`;
-  });
+  const items = voices
+    .filter((voice) => voice.value !== SILENCE)
+    .map((voice) => {
+      const fields = Object.entries(voice.value).map(([key, value]) => `${key}: ${literal(value)}`);
+      return `  pure({ ${fields.join(", ")} }).compress(${at(voice.begin)}, ${at(voice.end)}),`;
+    });
   return [...lines, `setcps(${round(settings.tempo)} / 60 / ${round(total)})`, "stack(", ...items, ")", ""].join("\n");
 }
 
@@ -385,14 +395,16 @@ export function createPlayer(runtime: PlayerRuntime): Player {
       }
       // A glide's bend spans its note: the pattern holds it for the tempo the run began at, the hap for the tempo now.
       if (typeof hap.value["pattack"] === "number") hap.value["pattack"] = round(duration);
-      try {
-        const out = runtime.output(hap, deadline, duration, hapCps, time);
-        if (out instanceof Promise) out.catch(runtime.onError);
-      } catch (error) {
-        runtime.onError(error);
+      const event = list[hap.context["event"] as number];
+      if (event?.kind !== "pause") {
+        try {
+          const out = runtime.output(hap, deadline, duration, hapCps, time);
+          if (out instanceof Promise) out.catch(runtime.onError);
+        } catch (error) {
+          runtime.onError(error);
+        }
       }
       if (hap.context["tone"] !== 0) return;
-      const event = list[hap.context["event"] as number];
       if (event === undefined) return;
       runtime.at(time, () => {
         if (current === run) notify(eventListeners, event);

@@ -31,9 +31,9 @@ const CLICK = { s: "square", note: 84, attack: 0.001, decay: 0.03, sustain: 0, r
 
 describe("event to pattern mapping", () => {
   it("maps warm-up/02-siren at its defaults: clicks, a cue chord and two glides, in seconds", () => {
-    // 60 bpm, so a beat is a second. 4 count-in clicks, then the 2-beat cue chord on C3, then the pattern:
-    // the C major chord held for its 12 beats, and the two 4-beat glides C3 to C4 and back over it. The
-    // 4-beat rest at the end of the pattern is a gap in the glides and sounds nothing.
+    // 60 bpm, so a beat is a second. 4 count-in clicks, then the cue chord on C3 for 1.2 s (2 beats of 0.6 s), a silent
+    // pause of 0.6 s, then the pattern: the C major chord held for its 12 beats, and the two 4-beat glides C3 to C4
+    // and back over it. The 4-beat rest at the end of the pattern is a gap in the glides and sounds nothing.
     const { events, settings } = runOf(SIREN);
     expect(settings.tempo).toBe(60);
     const chord = (note: number) => ({ ...PIANO, note, gain: 0.5 });
@@ -52,14 +52,15 @@ describe("event to pattern mapping", () => {
       { start: 1, length: 1, value: CLICK },
       { start: 2, length: 1, value: CLICK },
       { start: 3, length: 1, value: CLICK },
-      { start: 4, length: 2, value: chord(48) },
-      { start: 4, length: 2, value: chord(52) },
-      { start: 4, length: 2, value: chord(55) },
-      { start: 6, length: 12, value: chord(48) },
-      { start: 6, length: 12, value: chord(52) },
-      { start: 6, length: 12, value: chord(55) },
-      { start: 6, length: 4, value: glide(48, 12) },
-      { start: 10, length: 4, value: glide(60, -12) },
+      { start: 4, length: 1.2, value: chord(48) },
+      { start: 4, length: 1.2, value: chord(52) },
+      { start: 4, length: 1.2, value: chord(55) },
+      { start: 5.2, length: 0.6, value: {} },
+      { start: 5.8, length: 12, value: chord(48) },
+      { start: 5.8, length: 12, value: chord(52) },
+      { start: 5.8, length: 12, value: chord(55) },
+      { start: 5.8, length: 4, value: glide(48, 12) },
+      { start: 9.8, length: 4, value: glide(60, -12) },
     ]);
   });
 
@@ -71,35 +72,39 @@ describe("event to pattern mapping", () => {
     const voices = sounding(events, settings.tempo);
     const forEvent = (index: number) => voices.filter((v) => v.event === index);
 
-    // 13 roots up and 12 back make 25 repetitions of 10 beats after 4 clicks, and the last chord ends at 254.
-    expect(micro(Math.max(...voices.map((v) => v.start + v.length)))).toBe(at(254));
+    // 13 roots up and 12 back make 25 repetitions of 11 beats (a 2-beat cue, a 1-beat pause and 8 beats of pattern at
+    // 100 bpm) after 4 clicks, and the last chord ends at 279.
+    expect(micro(Math.max(...voices.map((v) => v.start + v.length)))).toBe(at(279));
     expect(voices.filter((v) => v.value["s"] === "square")).toHaveLength(4);
 
-    // Repetition 0 on C3 starts at beat 4: the cue chord, then the pattern from beat 6.
+    // Repetition 0 on C3 starts at beat 4: the cue chord, the pause, then the pattern from beat 7.
     const first = events.flatMap((e) => (e.kind !== "click" && e.repetition === 0 ? [e] : []));
-    const place = first.map((e) => [e.kind, e.time, e.duration, e.midi] as const);
+    const place = first.map((e) => [e.kind, e.time, e.duration, "midi" in e ? e.midi : undefined] as const);
     expect(place).toEqual([
       ["chord", 4, 2, [48, 52, 55]],
-      ["chord", 6, 8, [48, 52, 55]],
-      ["note", 6, 1, 48],
-      ["note", 7, 1, 52],
-      ["note", 8, 1, 55],
-      ["note", 9, 1, 52],
-      ["note", 10, 2, 48],
+      ["pause", 6, 1, undefined],
+      ["chord", 7, 8, [48, 52, 55]],
+      ["note", 7, 1, 48],
+      ["note", 8, 1, 52],
+      ["note", 9, 1, 55],
+      ["note", 10, 1, 52],
+      ["note", 11, 2, 48],
     ]);
     const note = (index: number) => forEvent(events.indexOf(first[index]!));
-    expect(note(2)).toEqual([
-      { start: at(6), length: at(1), value: { ...PIANO, note: 48, label: "ah" }, event: events.indexOf(first[2]!), tone: 0 },
+    expect(note(3)).toEqual([
+      { start: at(7), length: at(1), value: { ...PIANO, note: 48, label: "ah" }, event: events.indexOf(first[3]!), tone: 0 },
     ]);
-    expect(note(6)[0]).toMatchObject({ start: at(10), length: at(2), value: { note: 48, label: "ah" } });
-    expect(note(1).map((v) => v.value["note"])).toEqual([48, 52, 55]);
-    expect(note(1).every((v) => v.length === at(8) && v.value["gain"] === 0.5)).toBe(true);
+    expect(note(7)[0]).toMatchObject({ start: at(11), length: at(2), value: { note: 48, label: "ah" } });
+    expect(note(2).map((v) => v.value["note"])).toEqual([48, 52, 55]);
+    expect(note(2).every((v) => v.length === at(8) && v.value["gain"] === 0.5)).toBe(true);
+    // The pause is a voice of its own with no sound in it.
+    expect(note(1)).toEqual([{ start: at(6), length: at(1), value: {}, event: events.indexOf(first[1]!), tone: 0 }]);
 
     // The 2-beat rest at the end of the repetition is a gap in the sung line: the next sung note is the root
-    // of repetition 1, after the rest and its 2-beat cue.
+    // of repetition 1, after the rest, its 2-beat cue and the pause.
     const sung = voices.filter((v) => ["note", "glide"].includes(events[v.event]!.kind));
-    expect(sung[4]).toMatchObject({ start: at(10), length: at(2) });
-    expect(sung[5]).toMatchObject({ start: at(16), value: { note: 49 } });
+    expect(sung[4]).toMatchObject({ start: at(11), length: at(2) });
+    expect(sung[5]).toMatchObject({ start: at(18), value: { note: 49 } });
   });
 
   it("plays a staccato run with shorter notes at the same starts, and leaves chords and glides whole", () => {
@@ -157,8 +162,9 @@ describe("event to pattern mapping", () => {
     const slow = sounding(events, 30);
     const fast = sounding(events, 120);
     expect(slow.map((v) => v.start / 4)).toEqual(fast.map((v) => v.start * 1));
-    expect(slow[10]).toMatchObject({ start: 12, length: 8, value: { pattack: 8 } });
-    expect(fast[10]).toMatchObject({ start: 3, length: 2, value: { pattack: 2 } });
+    const glide = (voices: typeof slow) => voices.find((v) => v.value["penv"] !== undefined);
+    expect(glide(slow)).toMatchObject({ start: 11.6, length: 8, value: { pattack: 8 } });
+    expect(glide(fast)).toMatchObject({ start: 2.9, length: 2, value: { pattack: 2 } });
   });
 
   it("gives each hap its own copy of the value", () => {
@@ -205,12 +211,37 @@ describe("player", () => {
 
     // The time handed to the output is the time the callback ran at.
     const leads = fake.played.filter((p) => p.hap.context["tone"] === 0);
-    expect(leads.map((p) => p.time)).toEqual(fired.map((f) => f.at));
+    // (a pause is not given to the output: nothing sounds in it)
+    expect(leads.map((p) => p.time)).toEqual(fired.filter((f) => f.event.kind !== "pause").map((f) => f.at));
+  });
+
+  it("hands the output a cue of the same seconds and a pattern after the same pause at 60, 100 and 200 bpm", async () => {
+    for (const tempo of [60, 100, 200]) {
+      const { fake, events, fired } = await playToEnd(MAJOR_ARPEGGIO, { step: 8, tempo });
+      const beat = 60 / tempo;
+      // the listeners hear the pause when the cue ends, and the first note when the pause does
+      const firedAt = (event: Event) => fired.find((f) => f.event === event)!.at;
+      const cueEvent = events.find((e) => e.kind === "chord" && e.cue)!;
+      const pauseEvent = events.find((e) => e.kind === "pause")!;
+      const noteEvent = events.find((e) => e.kind === "note")!;
+      expect(firedAt(pauseEvent) - firedAt(cueEvent), `pause starts at ${tempo}`).toBeCloseTo(1.2, 6);
+      expect(firedAt(noteEvent) - firedAt(pauseEvent), `pattern starts at ${tempo}`).toBeCloseTo(0.6, 6);
+      for (const repetition of [0, 1]) {
+        const indexOf = (match: (e: Event) => boolean) => events.findIndex((e) => e.kind !== "click" && e.repetition === repetition && match(e));
+        const heard = (index: number) => fake.played.find((p) => p.hap.context["event"] === index && p.hap.context["tone"] === 0)!;
+        const cue = heard(indexOf((e) => e.kind === "chord" && e.cue === true));
+        const note = heard(indexOf((e) => e.kind === "note"));
+        expect(cue.duration, `cue at ${tempo}`).toBeCloseTo(1.2, 6);
+        expect(note.time - (cue.time + cue.duration), `pause at ${tempo}`).toBeCloseTo(0.6, 6);
+        // the pattern itself follows the tempo
+        expect(note.duration, `note at ${tempo}`).toBeCloseTo(beat, 6);
+      }
+    }
   });
 
   it("sends every voice to the output once, ahead of the time it sounds, and never repeats the run", async () => {
     const { fake, events, settings, last } = await playToEnd(SIREN);
-    expect(fake.played).toHaveLength(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : 1), 0));
+    expect(fake.played).toHaveLength(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : e.kind === "pause" ? 0 : 1), 0));
     expect(fake.played.every((p) => p.cps === settings.tempo / 60 / last)).toBe(true);
     // The scheduler looks ahead: each voice is handed over before it sounds, never after.
     expect(fake.played.every((p) => p.calledAt < p.time)).toBe(true);
@@ -425,7 +456,7 @@ describe("player: tempo during a run", () => {
       const chord = fake.played.find((p) => p.hap.value["gain"] === 0.5 && p.duration > 10)!;
       expect(ended[0]!, String(tempo)).toBeGreaterThanOrEqual(chord.time + chord.duration - 1e-6);
       expect(chord.duration).toBeCloseTo(12, 6);
-      expect(events).toHaveLength(8);
+      expect(events).toHaveLength(9);
     }
   });
 
@@ -447,7 +478,7 @@ describe("player: tempo during a run", () => {
     lag = 0;
     fake.clock.advanceTo(1000);
     expect(fired.length).toBeLessThan(events.length);
-    expect(fake.played.length).toBeLessThan(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : 1), 0));
+    expect(fake.played.length).toBeLessThan(events.reduce((n, e) => n + (e.kind === "chord" ? e.midi.length : e.kind === "pause" ? 0 : 1), 0));
     expect(ended).toBe(1);
     expect(fake.clock.pending()).toBe(0);
   });
@@ -481,9 +512,9 @@ describe("player: tempo during a run", () => {
     for (const { hap, duration } of glides) expect(hap.value["pattack"]).toBeCloseTo(duration, 6);
     // The first glide was handed over before the change, and keeps the length it was scheduled with.
     const [first, second] = glides;
-    expect(first!.cps).toBeCloseTo(settings.tempo / 60 / 18, 9);
+    expect(first!.cps).toBeCloseTo(settings.tempo / 60 / 17.8, 9);
     expect(first!.hap.value["pattack"]).toBeCloseTo((4 * 60) / settings.tempo, 6);
-    expect(second!.cps).toBeCloseTo(120 / 60 / 18, 9);
+    expect(second!.cps).toBeCloseTo(120 / 60 / 17.8, 9);
     expect(second!.hap.value["pattack"]).toBeCloseTo((4 * 60) / 120, 6);
   });
 
@@ -500,7 +531,7 @@ describe("player: tempo during a run", () => {
     await started;
     fake.clock.advanceTo(1000);
     expect(fired).toHaveLength(events.length);
-    expect(fake.played.every((p) => p.cps === 120 / 60 / 18)).toBe(true);
+    expect(fake.played.every((p) => p.cps === 120 / 60 / 17.8)).toBe(true);
   });
 
   it("does nothing with no run, after stop, and after the end, and rejects a tempo that is not above 0", async () => {
@@ -624,17 +655,17 @@ describe("toStrudelCode", () => {
     const chord = (note: number) => `{ s: 'piano', note: ${note}, release: 0.25, gain: 0.5 }`;
     const glide = (note: number, penv: number) =>
       `{ s: 'piano', note: ${note}, release: 0.25, penv: ${penv}, pattack: 4, psustain: 1, panchor: 0, prelease: 10, label: 'ng' }`;
-    const line = (value: string, from: number, to: number) => `  pure(${value}).compress(${from} / 18, ${to} / 18),`;
+    const line = (value: string, from: number, to: number) => `  pure(${value}).compress(${from} / 17.8, ${to} / 17.8),`;
     expect(toStrudelCode(events, settings).split("\n")).toEqual([
       "// Display only: the player builds this pattern through Strudel's API and never runs this text.",
-      "// One cycle is the whole run, 18 beats, so cycles per second is bpm / 60 / beats.",
-      "setcps(60 / 60 / 18)",
+      "// One cycle is the whole run, 17.8 beats, so cycles per second is bpm / 60 / beats.",
+      "setcps(60 / 60 / 17.8)",
       "stack(",
       ...[0, 1, 2, 3].map((beat) => line(click, beat, beat + 1)),
-      ...[48, 52, 55].map((note) => line(chord(note), 4, 6)),
-      ...[48, 52, 55].map((note) => line(chord(note), 6, 18)),
-      line(glide(48, 12), 6, 10),
-      line(glide(60, -12), 10, 14),
+      ...[48, 52, 55].map((note) => line(chord(note), 4, 5.2)),
+      ...[48, 52, 55].map((note) => line(chord(note), 5.8, 17.8)),
+      line(glide(48, 12), 5.8, 9.8),
+      line(glide(60, -12), 9.8, 13.8),
       ")",
       "",
     ]);

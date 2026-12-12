@@ -2,12 +2,15 @@ import type { Chord, Duration, Exercise, PatternItem, Pitch } from "./ast.js";
 import { paramDefault, type Direction, type Settings } from "./settings.js";
 
 /**
- * One thing that sounds or shows in a run. `time` and `duration` are in beats, counted from the first
- * count-in click (time 0), so tempo is the playback's business. `repetition` is the 0-based index of the
- * repetition the event belongs to, in the order the roots are sung, and `root` is that repetition's root as a
- * MIDI note, so a view never has to work it out again. Clicks belong to no repetition and have neither.
+ * One thing that sounds or shows in a run. `time` and `duration` are in beats at `settings.tempo`, counted from the
+ * first count-in click (time 0). The count-in and the pattern are as long in beats as they are written, so a faster
+ * tempo shortens them in seconds. The cue chord and the pause after it are the exception: they last a fixed time in
+ * seconds (see `CUE_BEAT_SECONDS`), so `expand` writes them as that many beats at the tempo it was given, and a run
+ * expanded at another tempo has other beats for them. `repetition` is the 0-based index of the repetition the event
+ * belongs to, in the order the roots are sung, and `root` is that repetition's root as a MIDI note, so a view never
+ * has to work it out again. Clicks belong to no repetition and have neither.
  */
-export type Event = ClickEvent | NoteEvent | GlideEvent | ChordEvent;
+export type Event = ClickEvent | NoteEvent | GlideEvent | ChordEvent | PauseEvent;
 
 /** One count-in click. It belongs to no repetition. */
 export interface ClickEvent {
@@ -50,6 +53,21 @@ export interface ChordEvent {
   repetition: number;
   /** MIDI note of the root of the repetition. */
   root: number;
+  /** Set on the `{cue}` chord only. It lasts a fixed time in seconds, whatever the tempo. */
+  cue?: true;
+}
+
+/**
+ * The silence between the cue and the pattern of the same repetition, for a fixed time in seconds. Nothing sounds, so
+ * a view shows nothing sung. It exists only when a cue plays.
+ */
+export interface PauseEvent {
+  kind: "pause";
+  time: number;
+  duration: number;
+  repetition: number;
+  /** MIDI note of the root of the repetition. */
+  root: number;
 }
 
 /** Semitones above the tonic of each degree 1 to 7, per scale (see "Scales" in docs/vex-format.md). */
@@ -70,6 +88,27 @@ const staccato = (duration: number): number => Math.min(duration, Math.max(durat
 
 const beats = (d: Duration): number => d.numerator / d.denominator;
 
+/*
+ * The cue chord and the pause after it are timed in seconds, not in beats. The cue sets the pitch the singer finds
+ * before the pattern, and the pause is the moment to take it in and breathe. Both are about the singer's ear and
+ * breath, not about the exercise's pulse, so a slow tempo must not make them drag and a fast one must not make them
+ * too short to hear. The tempo is for the pattern; the count-in, whose clicks give the pulse, follows it too.
+ */
+
+/**
+ * Seconds a written cue beat lasts: one beat at 100 bpm, the default tempo. `{cue: [I:2]}` is 2 of them, 1.2 s, at
+ * any tempo, and a cue with no duration is one, 0.6 s. A cue written for the default tempo sounds as it always did.
+ */
+export const CUE_BEAT_SECONDS = 0.6;
+
+/** Seconds of silence between the cue and the pattern: one beat at 100 bpm, the same for every exercise. */
+export const CUE_PAUSE_SECONDS = 0.6;
+
+/** `beats` rounded to a billionth, so that the cue and the pause, which are rarely whole beats, leave no trail of 1e-15 in the times after them. */
+const tidy = (beats: number): number => Math.round(beats * 1e9) / 1e9;
+
+/** `seconds` as beats at `tempo`. */
+const secondsToBeats = (seconds: number, tempo: number): number => tidy((seconds * tempo) / 60);
 /** A pattern slot with its pitches as semitones above the root, so it can be placed on any root. */
 interface Slot {
   kind: "note" | "glide" | "chord";
@@ -232,7 +271,10 @@ function ordered(grid: number[], direction: Direction): number[] {
  *   would pass `end`, or when any of its pitches, accompaniment included, would leave MIDI 0 to 127. Notes
  *   below `start` are fine. The grid is anchored at `start` in every direction, so `down` is `up` reversed.
  * - **Direction.** `up-down` and `down-up` do not repeat the turning root: C D E D C, E D C D E.
- * - **Repetition.** The `{cue}` chord when `cue` is on, then the pattern, with nothing in between. The next
+ * - **Repetition.** The `{cue}` chord when `cue` is on, then a pause of silence, then the pattern. The cue lasts
+ *   its written duration in beats of 0.6 s (`CUE_BEAT_SECONDS`), 1 beat when it has none, and the pause lasts
+ *   `CUE_PAUSE_SECONDS`, so both are the same time in seconds at any tempo: `expand` turns them into beats with
+ *   `settings.tempo`, and the count-in and the pattern stay as written. With no cue there is no pause. The next
  *   repetition starts when the pattern ends, rests at its end included.
  * - **Pitches.** A degree resolves through the `scale` parameter (`major` when there is none), then the
  *   accidental and the octave marks apply. Syllables fall back to the `vowel`, from `{vowel}` or the
@@ -268,8 +310,10 @@ export function expand(exercise: Exercise, settings: Settings, options: { writte
   const { slots, length } = buildSlots(settings.flip ? flipItems(flat) : flat, scale, vowel);
 
   const cue = settings.cue ? exercise.cue : undefined;
+  if (cue && !(settings.tempo > 0)) throw new RangeError(`tempo must be above 0, got ${settings.tempo}`);
   const cueOffsets = cue ? chordOffsets(cue, scale) : [];
-  const cueLength = cue?.duration ? beats(cue.duration) : cue ? 1 : 0;
+  const cueLength = cue ? secondsToBeats((cue.duration ? beats(cue.duration) : 1) * CUE_BEAT_SECONDS, settings.tempo) : 0;
+  const pauseLength = cue ? secondsToBeats(CUE_PAUSE_SECONDS, settings.tempo) : 0;
 
   const sung = slots.filter((s) => s.kind !== "chord").flatMap((s) => s.offsets);
   const top = sung.length > 0 ? Math.max(...sung) : Number.NEGATIVE_INFINITY;
@@ -292,9 +336,11 @@ export function expand(exercise: Exercise, settings: Settings, options: { writte
         midi: cueOffsets.map((o) => root + o),
         repetition,
         root,
+        cue: true,
       });
+      events.push({ kind: "pause", time: tidy(time + cueLength), duration: pauseLength, repetition, root });
     }
-    const origin = time + cueLength;
+    const origin = cue ? tidy(time + cueLength + pauseLength) : time;
     for (const slot of slots) {
       const duration = detached && slot.kind === "note" ? staccato(slot.duration) : slot.duration;
       const base = { time: origin + slot.at, duration, repetition, root };
@@ -304,7 +350,7 @@ export function expand(exercise: Exercise, settings: Settings, options: { writte
       else if (slot.kind === "glide") events.push({ kind: "glide", ...base, midi: [midi[0]!, midi[1]!], ...syllable });
       else events.push({ kind: "note", ...base, midi: midi[0]!, ...syllable, ...(detached ? { detached: true as const } : {}) });
     }
-    time = origin + length;
+    time = cue ? tidy(origin + length) : origin + length;
   });
   return events;
 }

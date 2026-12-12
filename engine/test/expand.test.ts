@@ -28,7 +28,8 @@ const rootsOf = (events: Event[]) => {
 describe("expand, hand-checked", () => {
   // range/major-arpeggio at C3 to A3, step +1, up, no count-in. A root's highest note is its fifth, 7 semitones
   // up, and it must not pass A3 (57), so the roots are C3 (48), C#3 (49) and D3 (50).
-  // A repetition is the 2-beat cue plus the 8-beat pattern (1 3 5 3 is 4 beats, 1:2 is 2, r:2 is 2): 10 beats.
+  // At the default 100 bpm a repetition is the 2-beat cue, the 1-beat pause and the 8-beat pattern (1 3 5 3 is 4 beats,
+  // 1:2 is 2, r:2 is 2): 11 beats.
   it("plays the major arpeggio at C3 to A3, step +1, up", () => {
     const exercise = exerciseOf(
       [
@@ -42,7 +43,7 @@ describe("expand, hand-checked", () => {
     const settings: Settings = { ...defaultSettings(exercise), start: 48, end: 57, step: 1, direction: "up", countIn: 0 };
 
     const repetition = (r: number, root: number): Event[] => {
-      const t = r * 10;
+      const t = r * 11;
       const triad = [root, root + 4, root + 7];
       const note = (at: number, midi: number, duration = 1): Event => ({
         kind: "note",
@@ -54,13 +55,14 @@ describe("expand, hand-checked", () => {
         root,
       });
       return [
-        { kind: "chord", time: t, duration: 2, midi: triad, repetition: r, root },
-        { kind: "chord", time: t + 2, duration: 8, midi: triad, repetition: r, root },
-        note(2, root),
-        note(3, root + 4),
-        note(4, root + 7),
-        note(5, root + 4),
-        note(6, root, 2),
+        { kind: "chord", time: t, duration: 2, midi: triad, repetition: r, root, cue: true },
+        { kind: "pause", time: t + 2, duration: 1, repetition: r, root },
+        { kind: "chord", time: t + 3, duration: 8, midi: triad, repetition: r, root },
+        note(3, root),
+        note(4, root + 4),
+        note(5, root + 7),
+        note(6, root + 4),
+        note(7, root, 2),
       ];
     };
     expect(expand(exercise, settings)).toEqual([...repetition(0, 48), ...repetition(1, 49), ...repetition(2, 50)]);
@@ -147,9 +149,11 @@ describe("expand, time and count-in", () => {
     const events = run(body("1 r:3", "{cue: [I:2]}\n"), { start: 48, end: 49, countIn: 1, cue: true });
     expect(events.filter((e) => e.kind !== "click").map((e) => [e.kind, e.time, e.duration])).toEqual([
       ["chord", 4, 2],
-      ["note", 6, 1],
-      ["chord", 10, 2],
-      ["note", 12, 1],
+      ["pause", 6, 1],
+      ["note", 7, 1],
+      ["chord", 11, 2],
+      ["pause", 13, 1],
+      ["note", 14, 1],
     ]);
   });
 
@@ -162,9 +166,96 @@ describe("expand, time and count-in", () => {
       midi: [55, 59, 62],
       repetition: 0,
       root: 48,
+      cue: true,
     });
     expect(run(body("1", cue), { start: 48, end: 48 }).map((e) => e.kind)).toEqual(["note"]);
     expect(run(body("1"), { start: 48, end: 48, cue: true }).map((e) => e.kind)).toEqual(["note"]);
+  });
+});
+
+describe("expand, the cue and the pause", () => {
+  const source = body("1 3 5 3 | 1:2 r:2", "{cue: [I:2]}\n");
+  const TEMPOS = [60, 100, 200];
+
+  const cueOf = (events: Event[], repetition = 0) =>
+    events.find((e): e is Extract<Event, { kind: "chord" }> => e.kind === "chord" && e.cue === true && e.repetition === repetition)!;
+  const pauseOf = (events: Event[], repetition = 0) =>
+    events.find((e): e is Extract<Event, { kind: "pause" }> => e.kind === "pause" && e.repetition === repetition)!;
+  const firstNote = (events: Event[], repetition = 0) =>
+    events.find((e) => e.kind === "note" && e.repetition === repetition)!;
+  const seconds = (beats: number, tempo: number) => (beats * 60) / tempo;
+
+  it("sounds the cue for 1.2 s and waits 0.6 s before the pattern at any tempo", () => {
+    for (const tempo of TEMPOS) {
+      const events = run(source, { start: 48, end: 56, countIn: 1, cue: true, tempo });
+      for (const repetition of [0, 1]) {
+        const cue = cueOf(events, repetition);
+        const pause = pauseOf(events, repetition);
+        const note = firstNote(events, repetition);
+        expect(seconds(cue.duration, tempo), `cue at ${tempo}`).toBeCloseTo(1.2, 9);
+        expect(seconds(pause.duration, tempo), `pause at ${tempo}`).toBeCloseTo(0.6, 9);
+        expect(pause.time).toBeCloseTo(cue.time + cue.duration, 9);
+        expect(note.time).toBeCloseTo(pause.time + pause.duration, 9);
+      }
+    }
+  });
+
+  it("reads the written duration as beats of 0.6 s, and one beat when there is none", () => {
+    const cueSeconds = (cue: string, tempo: number) =>
+      seconds(cueOf(run(body("1", `{cue: ${cue}}\n`), { start: 48, end: 48, cue: true, tempo })).duration, tempo);
+    for (const tempo of TEMPOS) {
+      expect(cueSeconds("[I:1]", tempo)).toBeCloseTo(0.6, 9);
+      expect(cueSeconds("[I:2]", tempo)).toBeCloseTo(1.2, 9);
+      expect(cueSeconds("[i:2]", tempo)).toBeCloseTo(1.2, 9);
+      expect(cueSeconds("[V]", tempo)).toBeCloseTo(0.6, 9);
+      expect(cueSeconds("[I:1/2]", tempo)).toBeCloseTo(0.3, 9);
+    }
+  });
+
+  it("leaves the count-in and the pattern as written in beats, so they follow the tempo", () => {
+    for (const tempo of TEMPOS) {
+      const events = run(source, { start: 48, end: 55, countIn: 1, cue: true, tempo });
+      expect(events.filter((e) => e.kind === "click").map((e) => [e.time, e.duration])).toEqual([[0, 1], [1, 1], [2, 1], [3, 1]]);
+      const note = firstNote(events);
+      const notes = events.filter((e) => e.kind === "note").map((e) => [Math.round((e.time - note.time) * 1e9) / 1e9, e.duration]);
+      expect(notes).toEqual([[0, 1], [1, 1], [2, 1], [3, 1], [4, 2]]);
+    }
+  });
+
+  it("differs from the same run with no cue only by the cue, the pause and the beats they take, at 100 bpm and at any other", () => {
+    const settings = { start: 48, end: 57, step: 1, countIn: 1 };
+    for (const tempo of TEMPOS) {
+      const plain = run(source, { ...settings, cue: false, tempo });
+      const withCue = run(source, { ...settings, cue: true, tempo });
+      const shift = cueOf(withCue).duration + pauseOf(withCue).duration;
+      const rest = withCue.filter((e) => e.kind !== "pause" && !(e.kind === "chord" && e.cue));
+      expect(rest.length).toBe(plain.length);
+      rest.forEach((event, index) => {
+        const was = plain[index]!;
+        const moved = was.kind === "click" ? 0 : shift * (was.repetition + 1);
+        expect({ ...event, time: 0 }, `${tempo} bpm, event ${index}`).toEqual({ ...was, time: 0 });
+        expect(event.time).toBeCloseTo(was.time + moved, 9);
+      });
+    }
+    // At 100 bpm the shift is whole beats: a 2-beat cue and a 1-beat pause.
+    const at100 = run(source, { ...settings, cue: true, tempo: 100 });
+    expect(firstNote(at100, 0).time).toBe(7);
+    expect(firstNote(at100, 1).time).toBe(7 + 8 + 3);
+  });
+
+  it("has no pause and the same events with the cue off, or with no cue in the exercise", () => {
+    for (const tempo of TEMPOS) {
+      const settings = { start: 48, end: 57, countIn: 1, tempo };
+      const off = run(source, { ...settings, cue: false });
+      expect(off.some((e) => e.kind === "pause" || (e.kind === "chord" && e.cue))).toBe(false);
+      const none = body("1 3 5 3 | 1:2 r:2");
+      expect(run(none, { ...settings, cue: true })).toEqual(run(none, { ...settings, cue: false }));
+    }
+  });
+
+  it("needs a tempo above 0 only when a cue plays", () => {
+    expect(() => run(source, { start: 48, end: 48, cue: true, tempo: 0 })).toThrow(RangeError);
+    expect(() => run(source, { start: 48, end: 48, cue: false, tempo: 0 })).not.toThrow();
   });
 });
 
