@@ -16,6 +16,7 @@ import {
   readConfig,
   regionOf,
   safeReturnPath,
+  signUpUrl,
 } from "../assets/js/auth";
 import type { Env, Locks } from "../assets/js/auth";
 
@@ -230,15 +231,51 @@ describe("the authorize URL", () => {
     expect(new URL(w.navigations[0] as string).searchParams.get("lang")).toBe("en");
   });
 
+  it("is the sign-up URL with the path changed and nothing else: the same query, which is what managed login's /signup takes", () => {
+    for (const lang of ["it", "en"]) {
+      const authorize = new URL(authorizeUrl(config(lang)!, "the-state", "the-challenge"));
+      const signUp = new URL(signUpUrl(config(lang)!, "the-state", "the-challenge"));
+      expect(`${signUp.origin}${signUp.pathname}`).toBe(`${LOGIN}/signup`);
+      expect(signUp.search).toBe(authorize.search);
+      expect(Object.fromEntries(signUp.searchParams)).toMatchObject({ response_type: "code", client_id: CLIENT, code_challenge_method: "S256", lang });
+    }
+  });
+
+  it("is made by signUp, which goes to /signup", async () => {
+    const w = world({ lang: "en" });
+    const t = w.tab();
+    await t.auth.signUp();
+    expect(w.navigations).toHaveLength(1);
+    const url = new URL(w.navigations[0] as string);
+    expect(`${url.origin}${url.pathname}`).toBe(`${LOGIN}/signup`);
+    expect(url.searchParams.get("lang")).toBe("en");
+  });
+
+  it("keeps the same pending record for a sign-up as for a sign-in: verifier, state, callback and return path", async () => {
+    const w = world();
+    const up = w.tab();
+    const url = new URL(await up.auth.startSignUp(`${BASE}library/?tab=mine`));
+    const pending = JSON.parse(up.session.map.get(PENDING_KEY) as string) as Record<string, unknown>;
+    expect(Object.keys(pending).sort()).toEqual(["at", "redirectUri", "returnTo", "state", "verifier"]);
+    expect(pending).toMatchObject({ state: url.searchParams.get("state"), redirectUri: `${ORIGIN}${BASE}auth/callback/`, returnTo: `${BASE}library/?tab=mine` });
+    expect(url.searchParams.get("code_challenge")).toBe(await challengeOf(pending["verifier"] as string));
+    const inn = w.tab();
+    await inn.auth.startSignIn(`${BASE}library/?tab=mine`);
+    const other = JSON.parse(inn.session.map.get(PENDING_KEY) as string) as Record<string, unknown>;
+    expect(Object.keys(other).sort()).toEqual(Object.keys(pending).sort());
+  });
+
   it("is not made without the build's values, or when the browser keeps nothing for the return", async () => {
     const w = world();
     const t = w.tab();
     const bare = createAuth({ ...t.env, config: undefined });
     expect(bare.isConfigured()).toBe(false);
     await expect(bare.signIn()).rejects.toMatchObject({ reason: "unconfigured" });
+    await expect(bare.signUp()).rejects.toMatchObject({ reason: "unconfigured" });
     const blocked = createAuth({ ...t.env, tab: memory({}, PENDING_KEY) });
     await expect(blocked.signIn()).rejects.toBeInstanceOf(AuthError);
     await expect(blocked.signIn()).rejects.toMatchObject({ reason: "storage" });
+    await expect(blocked.signUp()).rejects.toMatchObject({ reason: "storage" });
     expect(w.navigations).toEqual([]);
   });
 });
@@ -319,6 +356,27 @@ describe("the callback", () => {
     expect(t.auth.getSession()).toEqual({ signedIn: true, email: "singer@example.test", expiresAt: w.clock.now + 3_600_000 });
     expect(await t.auth.getAccessToken()).toBe("access-1");
     expect(t.session.map.has(PENDING_KEY)).toBe(false);
+  });
+
+  it("completes after a sign-up exactly as after a sign-in: the code that comes back is exchanged with the verifier of the sign-up", async () => {
+    const w = world();
+    const t = w.tab();
+    await t.auth.signUp(`${BASE}settings/`);
+    const url = new URL(w.navigations[0] as string);
+    const pending = JSON.parse(t.session.map.get(PENDING_KEY) as string) as { verifier: string; redirectUri: string };
+    w.cognito.issueCode("after-sign-up", pending.verifier, pending.redirectUri);
+    const result = await t.auth.completeSignIn(`?code=after-sign-up&state=${url.searchParams.get("state")}`);
+    expect(result).toEqual({ ok: true, returnTo: `${BASE}settings/` });
+    expect(t.auth.getSession()).toMatchObject({ signedIn: true, email: "singer@example.test" });
+    expect(t.session.map.has(PENDING_KEY)).toBe(false);
+  });
+
+  it("refuses the state of a sign-up that is not the one it sent, as for a sign-in", async () => {
+    const w = world();
+    const t = w.tab();
+    await t.auth.startSignUp();
+    expect(await t.auth.completeSignIn("?code=x&state=wrong")).toMatchObject({ ok: false, reason: "state" });
+    expect(w.cognito.calls).toEqual([]);
   });
 
   it("refuses a state that is not the one it sent, without calling the token endpoint, and forgets the sign-in", async () => {

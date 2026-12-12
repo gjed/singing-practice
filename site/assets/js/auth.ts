@@ -4,8 +4,8 @@
  * the session lives and why, and what a later lane calls.
  *
  * The flow is the authorization code grant with PKCE (S256) against managed login: `signIn` sends the browser to
- * `/oauth2/authorize`, Cognito sends it back to the callback page of the site (`completeSignIn`, which exchanges the code at
- * `/oauth2/token`), and `getAccessToken` refreshes the tokens with the refresh token a little before the access token runs out.
+ * `/oauth2/authorize` (`signUp`, to the sign-up page `/signup` with the same parameters and the same pending record), Cognito sends it back
+ * to the callback page of the site (`completeSignIn`, which exchanges the code at `/oauth2/token`, after either), and `getAccessToken` refreshes the tokens with the refresh token a little before the access token runs out.
  * The refresh token rotates, so two tabs must not spend the same one: the refresh runs under a Web Lock, and re-reads the stored
  * session once it holds it. `signOut` clears the session here, revokes the refresh token and ends the managed login session at `/logout`.
  *
@@ -186,8 +186,8 @@ export async function challengeOf(verifier: string): Promise<string> {
   return base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
 }
 
-/** The URL of the authorize request: every parameter managed login is given, in the language of the page. */
-export function authorizeUrl(config: AuthConfig, state: string, challenge: string): string {
+/** The URL of a managed login page that takes the authorize request: every parameter managed login is given, in the language of the page. */
+function managedLoginUrl(path: "/oauth2/authorize" | "/signup", config: AuthConfig, state: string, challenge: string): string {
   const query = new URLSearchParams({
     response_type: "code",
     client_id: config.clientId,
@@ -198,8 +198,18 @@ export function authorizeUrl(config: AuthConfig, state: string, challenge: strin
     code_challenge: challenge,
     lang: config.lang,
   });
-  return `${config.loginBaseUrl}/oauth2/authorize?${query.toString()}`;
+  return `${config.loginBaseUrl}${path}?${query.toString()}`;
 }
+
+/** The URL of the authorize request: managed login opens on its sign-in page. */
+export const authorizeUrl = (config: AuthConfig, state: string, challenge: string): string => managedLoginUrl("/oauth2/authorize", config, state, challenge);
+
+/**
+ * The URL of managed login's sign-up page, "a direct link with the same parameters as `/oauth2/authorize`" (the AWS documentation of the
+ * managed login endpoints): the same query, so after the confirmation code the browser comes back to the callback page signed in, with a code
+ * for the same verifier, exactly as after a sign-in.
+ */
+export const signUpUrl = (config: AuthConfig, state: string, challenge: string): string => managedLoginUrl("/signup", config, state, challenge);
 
 /** The URL that ends the managed login session and sends the browser to the site's sign-out page. */
 export function logoutUrl(config: AuthConfig): string {
@@ -407,8 +417,8 @@ export function createAuth(env: Env) {
     }
   };
 
-  /** The authorize URL for a sign-in that comes back to `returnTo`, with what the return needs kept in this tab. */
-  const startSignIn = async (returnTo: string = env.here()): Promise<string> => {
+  /** The URL of the managed login page that `urlOf` makes, for a visit that comes back to `returnTo`, with what the return needs kept in this tab. Sign-in and sign-up share all of it. */
+  const start = async (urlOf: typeof authorizeUrl, returnTo: string): Promise<string> => {
     const config = env.config;
     if (!config) throw new AuthError("unconfigured");
     const verifier = base64url(env.random(32));
@@ -432,12 +442,16 @@ export function createAuth(env: Env) {
     } catch {
       throw new AuthError("storage");
     }
-    return authorizeUrl(config, state, challenge);
+    return urlOf(config, state, challenge);
   };
+
+  const startSignIn = (returnTo: string = env.here()): Promise<string> => start(authorizeUrl, returnTo);
+  const startSignUp = (returnTo: string = env.here()): Promise<string> => start(signUpUrl, returnTo);
 
   return {
     events,
     startSignIn,
+    startSignUp,
 
     isConfigured: (): boolean => env.config !== undefined,
 
@@ -459,6 +473,11 @@ export function createAuth(env: Env) {
     /** Sends the browser to managed login. */
     async signIn(returnTo?: string): Promise<void> {
       env.navigate(await startSignIn(returnTo));
+    },
+
+    /** Sends the browser to managed login's sign-up page, and back to `returnTo` signed in once the account is made and confirmed: the same callback as `signIn`. */
+    async signUp(returnTo?: string): Promise<void> {
+      env.navigate(await startSignUp(returnTo));
     },
 
     /**
@@ -584,6 +603,7 @@ export const isConfigured = (): boolean => auth().isConfigured();
 export const getSession = (): Session => auth().getSession();
 export const getAccessToken = (): Promise<string | undefined> => auth().getAccessToken();
 export const signIn = (returnTo?: string): Promise<void> => auth().signIn(returnTo);
+export const signUp = (returnTo?: string): Promise<void> => auth().signUp(returnTo);
 export const signOut = (options?: SignOutOptions): void => auth().signOut(options);
 export const completeSignIn = (search: string): Promise<CallbackResult> => auth().completeSignIn(search);
 export const onChange = (listener: (session: Session) => void): (() => void) => auth().onChange(listener);
