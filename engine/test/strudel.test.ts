@@ -541,6 +541,34 @@ describe("player: tempo during a run", () => {
     expect(fake.clock.pending()).toBe(0);
   });
 
+  it("does not drop events when the tempo changes after the scheduler skipped a late tick", async () => {
+    const { events, settings } = runOf(SIREN);
+    const heard = async (lateBy: number, tempo?: number) => {
+      const fake = fakeRuntime();
+      let lag = 0;
+      fake.runtime.now = () => fake.clock.now + lag;
+      const player = createPlayer(fake.runtime);
+      const fired: number[] = [];
+      player.onEvent((event) => fired.push(events.indexOf(event)));
+      await player.play(events, settings);
+      fake.clock.advanceTo(1);
+      // the clock callback runs behind, as in a throttled tab: Strudel skips the ticks it is late for
+      lag = lateBy;
+      fake.clock.advanceTo(1.5);
+      lag = 0;
+      fake.clock.advanceTo(1.6);
+      if (tempo !== undefined) player.setTempo(tempo);
+      fake.clock.advanceTo(1000);
+      return fired;
+    };
+    for (const lateBy of [1, 3]) {
+      const without = await heard(lateBy);
+      expect(without.length, `late by ${lateBy}`).toBeLessThan(events.length);
+      // The events the scheduler skipped stay lost, but none that is ahead of it is lost with them, however the tempo moves.
+      for (const tempo of [300, 20]) expect(await heard(lateBy, tempo), `late by ${lateBy}, ${tempo} bpm`).toEqual(without);
+    }
+  });
+
   it("keeps the end of the last note when the tempo changes while it sounds", async () => {
     const fake = fakeRuntime();
     const player = createPlayer(fake.runtime);
