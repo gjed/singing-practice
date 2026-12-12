@@ -18,16 +18,22 @@ import type { Settings } from "./settings.js";
  *
  * ## Timing
  *
- * Events carry `time` and `duration` in beats. The pattern has one cycle for the whole run, so a voice at
- * beat `t` for `d` beats is `pure(value).compress(t / total, (t + d) / total)` and the scheduler's cycles
- * per second is `tempo / 60 / total`. Seconds follow from the beats and the tempo; nothing rounds a beat to a
- * grid.
+ * Events carry `time` and `duration` in beats at the tempo `expand` was given (see `Event`). The pattern has one
+ * cycle for the whole run, so a voice at beat `t` for `d` beats is `pure(value).compress(t / total, (t + d) / total)`
+ * and the scheduler's cycles per second is `tempo / 60 / total`. Seconds follow from the beats and the tempo; nothing
+ * rounds a beat to a grid. The cue chord and the pause after it are in those beats too: `expand` gave them as many as
+ * make their fixed seconds at that tempo.
  *
- * `Player.setTempo` changes the scheduler's cycles per second in the middle of a run. The scheduler turns a
- * cycle position into audio time at the speed in force when it looks ahead, so the sounds it has already handed
- * to the output keep their length and the ones after them follow the new tempo, a glide's bend included (the
- * trigger gives it the hap's length in seconds). The run ends when the last sound handed over ends; until every
- * sound is handed over, the end is projected from the latest one.
+ * `Player.setTempo` changes the tempo in the middle of a run, and then the cue and the pause must keep their seconds
+ * while the rest follows it. One cycles-per-second cannot do both, so the player plays the run on a cycle of a fixed
+ * speed and lays the events on it: the cycle is longer than the run (room for the slowest tempo a setting allows),
+ * and a tempo change lays the events the scheduler has not handed over again, with the cue and the pause at their
+ * length and every other duration and gap stretched by the ratio of the tempos, and swaps the pattern. The scheduler
+ * has handed over every event before its look-ahead edge, and all of them are before the first event still to come,
+ * so the player keeps that event where it is, which keeps every later one after the edge. The sounds already handed
+ * over keep their length; the next event starts when it was going to, and the tempo is in force from there on,
+ * a glide's bend included (the trigger gives it the hap's length in seconds). The run ends when the last sound handed
+ * over ends; until every sound is handed over, the end is projected from the latest one.
  *
  * ## Sync
  *
@@ -116,9 +122,11 @@ export interface Player {
   stop(): void;
   /**
    * Changes the tempo of the run in progress, in beats per minute, without restarting it. Notes the scheduler
-   * has already handed to the output keep their length (it looks ahead by a fraction of a second), and every
-   * note after them sounds at the new tempo, a glide's pitch bend included. The run still ends with its last
-   * note. It does nothing when no run is in progress, and throws a `RangeError` for a tempo not above 0.
+   * has already handed to the output keep their length (it looks ahead by a fraction of a second), the next event
+   * starts when it was going to, and from there on the pattern follows the new tempo, a glide's pitch bend
+   * included. The cue chords and the pauses after them keep their seconds, so a change never stretches or squeezes
+   * one. The run still ends with its last note. It does nothing when no run is in progress, and throws a
+   * `RangeError` for a tempo not above 0. A tempo below 20, the slowest a setting allows, plays as 20.
    */
   setTempo(tempo: number): void;
   /** Subscribes to the events as they sound, in order. Returns the function that unsubscribes. */
@@ -242,15 +250,9 @@ function voicesOf(events: readonly Event[], tempo: number): Voice[] {
 
 const cycleBeatsOf = (voices: readonly Voice[]): number => voices.reduce((end, v) => Math.max(end, v.end), 0);
 
-/**
- * The Strudel pattern of a run, built only by calling the API of `core`. Each voice is tagged in its hap
- * context with the index of its event (`event`) and the tone of the chord it belongs to (`tone`), so the
- * player can report an event from the hap that sounds it.
- */
-export function buildPattern(core: StrudelCore, events: readonly Event[], settings: Settings): BuiltPattern {
-  const voices = voicesOf(events, settings.tempo);
-  const cycleBeats = cycleBeatsOf(voices);
-  const pattern = core.stack(
+/** The stack of `voices` on a cycle of `cycleBeats` beats, built only by calling the API of `core`. */
+function stackOf(core: StrudelCore, voices: readonly Voice[], cycleBeats: number): StrudelPattern {
+  return core.stack(
     ...voices.map((voice) =>
       core
         .pure(voice.value)
@@ -260,7 +262,17 @@ export function buildPattern(core: StrudelCore, events: readonly Event[], settin
         ._compress(voice.begin / cycleBeats, voice.end / cycleBeats),
     ),
   );
-  return { pattern, cps: cpsOf(settings.tempo, cycleBeats), cycleBeats, voices: voices.length };
+}
+
+/**
+ * The Strudel pattern of a run, built only by calling the API of `core`. Each voice is tagged in its hap
+ * context with the index of its event (`event`) and the tone of the chord it belongs to (`tone`), so the
+ * player can report an event from the hap that sounds it.
+ */
+export function buildPattern(core: StrudelCore, events: readonly Event[], settings: Settings): BuiltPattern {
+  const voices = voicesOf(events, settings.tempo);
+  const cycleBeats = cycleBeatsOf(voices);
+  return { pattern: stackOf(core, voices, cycleBeats), cps: cpsOf(settings.tempo, cycleBeats), cycleBeats, voices: voices.length };
 }
 
 /**
@@ -314,12 +326,28 @@ export function toStrudelCode(events: readonly Event[], settings: Settings): str
   return [...lines, `setcps(${round(settings.tempo)} / 60 / ${round(total)})`, "stack(", ...items, ")", ""].join("\n");
 }
 
+/** Where an event is on the cycle of a run: its start and length in beats at the tempo the run began at. */
+interface Placed {
+  time: number;
+  duration: number;
+}
+
 interface Run {
   scheduler?: StrudelScheduler;
-  /** Length of the run in beats, to turn a tempo into the scheduler's cycles per second. */
+  /** The events as `expand` made them, which listeners get, and where each is on the cycle now. */
+  list: readonly Event[];
+  placed: Placed[];
+  /** The tempo the run began at, which sets the beat of the cycle, and the tempo `placed` follows now. */
+  began: number;
+  tempo: number;
+  /** The slowest tempo the events can be laid out for, which the cycle has room for. */
+  slowest: number;
+  /** Length of the cycle in beats: more than the run, so that a slower tempo still fits. */
   cycleBeats: number;
-  /** Cycles per second the scheduler runs at, or will start at while the sounds load. */
-  cps: number;
+  /** Where the run ends on the cycle, in beats: the end of the last event. */
+  endBeat: number;
+  /** The latest start, in beats on the cycle, of a sound the scheduler has handed over. */
+  reached: number;
   /** How many sounds the run has, and how many the scheduler has handed over so far. */
   voices: number;
   handedOver: number;
@@ -329,8 +357,55 @@ interface Run {
   endsAt?: number;
 }
 
-/** Audio times closer than this are the same moment: rounding in the scheduler's arithmetic. */
+/**
+ * The slowest tempo a setting can have (`tempo` in docs/vex-format.md). A run starting faster has a cycle with room
+ * to be stretched to it by `setTempo`, and a tempo below it plays at it.
+ */
+const SLOWEST_TEMPO = 20;
+
+/** Beats closer than this are the same beat, and audio times closer than this the same moment: rounding in the scheduler's arithmetic. */
+const SAME_BEAT = 1e-6;
 const SAME_MOMENT = 1e-6;
+
+/** The cue chord and the pause are the events that last a fixed time in seconds, whatever the tempo. */
+const lastsSeconds = (event: Event): boolean => event.kind === "pause" || (event.kind === "chord" && event.cue === true);
+
+/** The events of `run` as `expand` made them, moved to where `placed` has them. */
+const laidOut = (run: Run): Event[] => run.list.map((event, index) => ({ ...event, ...run.placed[index]! }) as Event);
+
+const patternOfRun = (core: StrudelCore, run: Run): StrudelPattern =>
+  stackOf(core, voicesOf(laidOut(run), run.began), run.cycleBeats);
+
+/**
+ * Lays the events the scheduler has not handed over again for `tempo`. The first of them stays where it is, since
+ * everything the scheduler is about to look at is after it; from there each gap and duration is stretched by
+ * the ratio of the old tempo to the new one, except the cue and the pause, which keep their length in seconds.
+ * The ones handed over are left as they are. With nothing handed over, the whole run is laid out from the start.
+ */
+function relay(run: Run, tempo: number): void {
+  const ratio = run.tempo / tempo;
+  run.tempo = tempo;
+  if (ratio === 1) return;
+  const ahead = run.placed
+    .map((_, index) => index)
+    .filter((index) => run.placed[index]!.time > run.reached + SAME_BEAT)
+    .sort((a, b) => run.placed[a]!.time - run.placed[b]!.time || a - b);
+  const first = ahead[0];
+  if (first === undefined) return;
+  const anchor = run.reached === Number.NEGATIVE_INFINITY ? 0 : run.placed[first]!.time;
+  // beats of the cue and the pause before the event, which the ratio does not touch
+  let fixed = 0;
+  for (const index of ahead) {
+    const was = run.placed[index]!;
+    const seconds = lastsSeconds(run.list[index]!);
+    run.placed[index] = {
+      time: anchor + fixed + (was.time - anchor - fixed) * ratio,
+      duration: seconds ? was.duration : was.duration * ratio,
+    };
+    if (seconds) fixed += was.duration;
+  }
+  run.endBeat = run.placed.reduce((end, p) => Math.max(end, p.time + p.duration), 0);
+}
 
 export function createPlayer(runtime: PlayerRuntime): Player {
   const eventListeners = new Set<(event: Event) => void>();
@@ -358,13 +433,28 @@ export function createPlayer(runtime: PlayerRuntime): Player {
   const play = async (events: readonly Event[], settings: Settings): Promise<void> => {
     stop();
     const list = [...events];
-    const { pattern, cps, cycleBeats, voices } = buildPattern(runtime.core, list, settings);
+    const voices = voicesOf(list, settings.tempo);
     if (!list.some((event) => event.duration > 0)) {
       notify(endListeners);
       return;
     }
 
-    const run: Run = { cycleBeats, cps, voices, handedOver: 0, soundsEnd: 0 };
+    const endBeat = cycleBeatsOf(voices);
+    const slowest = Math.min(settings.tempo, SLOWEST_TEMPO);
+    const run: Run = {
+      list,
+      placed: list.map(({ time, duration }) => ({ time, duration })),
+      began: settings.tempo,
+      tempo: settings.tempo,
+      slowest,
+      // room for the run at the slowest tempo, and a beat over for the rounding of the last end
+      cycleBeats: Math.max(endBeat, 1) * (settings.tempo / slowest) + 1,
+      endBeat,
+      reached: Number.NEGATIVE_INFINITY,
+      voices: voices.length,
+      handedOver: 0,
+      soundsEnd: 0,
+    };
     current = run;
 
     const finish = () => {
@@ -385,8 +475,11 @@ export function createPlayer(runtime: PlayerRuntime): Player {
       // the haps of a tick it runs late for, so a count that never completes must not leave the run open.
       run.soundsEnd = Math.max(run.soundsEnd, time + duration);
       run.handedOver++;
+      run.reached = Math.max(run.reached, begin * run.cycleBeats);
       const endsAt =
-        run.handedOver >= run.voices ? run.soundsEnd : Math.max(time + (1 - begin) / hapCps, run.soundsEnd);
+        run.handedOver >= run.voices
+          ? run.soundsEnd
+          : Math.max(time + (run.endBeat / run.cycleBeats - begin) / hapCps, run.soundsEnd);
       if (run.endsAt === undefined || Math.abs(endsAt - run.endsAt) > SAME_MOMENT) {
         run.endsAt = endsAt;
         runtime.at(endsAt, () => {
@@ -420,8 +513,8 @@ export function createPlayer(runtime: PlayerRuntime): Player {
         ...runtime.timers,
       });
       run.scheduler = scheduler;
-      scheduler.setCps(run.cps);
-      await scheduler.setPattern(pattern, true);
+      scheduler.setCps(cpsOf(run.began, run.cycleBeats));
+      await scheduler.setPattern(patternOfRun(runtime.core, run), true);
     } catch (error) {
       if (current === run) current = undefined;
       throw error;
@@ -435,8 +528,9 @@ export function createPlayer(runtime: PlayerRuntime): Player {
       checkTempo(tempo);
       const run = current;
       if (!run) return;
-      run.cps = cpsOf(tempo, run.cycleBeats);
-      run.scheduler?.setCps(run.cps);
+      relay(run, Math.max(tempo, run.slowest));
+      // the pattern is swapped in place, so the scheduler goes on from where it is
+      void run.scheduler?.setPattern(patternOfRun(runtime.core, run)).catch(runtime.onError);
     },
     onEvent(callback) {
       eventListeners.add(callback);
