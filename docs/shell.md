@@ -582,7 +582,8 @@ cannot run the script has no button that does nothing.
 Behaviour:
 
 - The state follows `onChange` of `auth.ts`: signing in or out in another tab changes it through the `storage` event, a
-  refresh the pool refused signs it out, and nothing reloads. The focus on a control that goes away moves to the one that
+  refresh the pool refused signs it out, and nothing reloads. A page restored from the back/forward cache (`pageshow` with
+  `persisted`) missed those events, so it reads the stored session again, quietly. The focus on a control that goes away moves to the one that
   takes its place. When a session ends while the page is open the entry says so once ("You are signed out on this
   device.") in a status region, except on Settings, where the Account section says it.
 - The script only reads the stored session. It starts no sign-in, asks for no token and never refreshes, so a page that
