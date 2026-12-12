@@ -125,8 +125,8 @@ run "app_client_is_a_public_code_grant_client" {
   }
 
   assert {
-    condition     = aws_cognito_user_pool_client.site.prevent_user_existence_errors == "ENABLED"
-    error_message = "user existence errors must be prevented"
+    condition     = aws_cognito_user_pool_client.site.prevent_user_existence_errors == "LEGACY"
+    error_message = "user existence errors must be LEGACY: with ENABLED, managed login answers an unknown address as if it had sent a code, and a visitor with no account is never told to create one (#227)"
   }
 
   assert {
