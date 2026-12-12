@@ -42,11 +42,19 @@
         55
       ],
       "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 6,
+      "duration": 1,
+      "repetition": 0,
       "root": 48
     },
     {
       "kind": "chord",
-      "time": 6,
+      "time": 7,
       "duration": 8,
       "repetition": 0,
       "root": 48,
@@ -58,20 +66,11 @@
     },
     {
       "kind": "note",
-      "time": 6,
-      "duration": 1,
-      "repetition": 0,
-      "root": 48,
-      "midi": 48,
-      "syllable": "ah"
-    },
-    {
-      "kind": "note",
       "time": 7,
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 52,
+      "midi": 48,
       "syllable": "ah"
     },
     {
@@ -80,7 +79,7 @@
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 55,
+      "midi": 52,
       "syllable": "ah"
     },
     {
@@ -89,12 +88,21 @@
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 52,
+      "midi": 55,
       "syllable": "ah"
     },
     {
       "kind": "note",
       "time": 10,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 11,
       "duration": 2,
       "repetition": 0,
       "root": 48,
@@ -103,7 +111,7 @@
     },
     {
       "kind": "chord",
-      "time": 14,
+      "time": 15,
       "duration": 2,
       "midi": [
         49,
@@ -111,11 +119,19 @@
         56
       ],
       "repetition": 1,
+      "root": 49,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 17,
+      "duration": 1,
+      "repetition": 1,
       "root": 49
     },
     {
       "kind": "chord",
-      "time": 16,
+      "time": 18,
       "duration": 8,
       "repetition": 1,
       "root": 49,
@@ -127,29 +143,11 @@
     },
     {
       "kind": "note",
-      "time": 16,
-      "duration": 1,
-      "repetition": 1,
-      "root": 49,
-      "midi": 49,
-      "syllable": "ah"
-    },
-    {
-      "kind": "note",
-      "time": 17,
-      "duration": 1,
-      "repetition": 1,
-      "root": 49,
-      "midi": 53,
-      "syllable": "ah"
-    },
-    {
-      "kind": "note",
       "time": 18,
       "duration": 1,
       "repetition": 1,
       "root": 49,
-      "midi": 56,
+      "midi": 49,
       "syllable": "ah"
     },
     {
@@ -164,6 +162,24 @@
     {
       "kind": "note",
       "time": 20,
+      "duration": 1,
+      "repetition": 1,
+      "root": 49,
+      "midi": 56,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 21,
+      "duration": 1,
+      "repetition": 1,
+      "root": 49,
+      "midi": 53,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 22,
       "duration": 2,
       "repetition": 1,
       "root": 49,
@@ -172,7 +188,7 @@
     },
     {
       "kind": "chord",
-      "time": 24,
+      "time": 26,
       "duration": 2,
       "midi": [
         50,
@@ -180,11 +196,19 @@
         57
       ],
       "repetition": 2,
+      "root": 50,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 28,
+      "duration": 1,
+      "repetition": 2,
       "root": 50
     },
     {
       "kind": "chord",
-      "time": 26,
+      "time": 29,
       "duration": 8,
       "repetition": 2,
       "root": 50,
@@ -196,7 +220,7 @@
     },
     {
       "kind": "note",
-      "time": 26,
+      "time": 29,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -205,7 +229,7 @@
     },
     {
       "kind": "note",
-      "time": 27,
+      "time": 30,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -214,7 +238,7 @@
     },
     {
       "kind": "note",
-      "time": 28,
+      "time": 31,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -223,7 +247,7 @@
     },
     {
       "kind": "note",
-      "time": 29,
+      "time": 32,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -232,7 +256,7 @@
     },
     {
       "kind": "note",
-      "time": 30,
+      "time": 33,
       "duration": 2,
       "repetition": 2,
       "root": 50,
@@ -241,7 +265,7 @@
     },
     {
       "kind": "chord",
-      "time": 34,
+      "time": 37,
       "duration": 2,
       "midi": [
         51,
@@ -249,11 +273,19 @@
         58
       ],
       "repetition": 3,
+      "root": 51,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 39,
+      "duration": 1,
+      "repetition": 3,
       "root": 51
     },
     {
       "kind": "chord",
-      "time": 36,
+      "time": 40,
       "duration": 8,
       "repetition": 3,
       "root": 51,
@@ -265,7 +297,7 @@
     },
     {
       "kind": "note",
-      "time": 36,
+      "time": 40,
       "duration": 1,
       "repetition": 3,
       "root": 51,
@@ -274,7 +306,7 @@
     },
     {
       "kind": "note",
-      "time": 37,
+      "time": 41,
       "duration": 1,
       "repetition": 3,
       "root": 51,
@@ -283,7 +315,7 @@
     },
     {
       "kind": "note",
-      "time": 38,
+      "time": 42,
       "duration": 1,
       "repetition": 3,
       "root": 51,
@@ -292,7 +324,7 @@
     },
     {
       "kind": "note",
-      "time": 39,
+      "time": 43,
       "duration": 1,
       "repetition": 3,
       "root": 51,
@@ -301,7 +333,7 @@
     },
     {
       "kind": "note",
-      "time": 40,
+      "time": 44,
       "duration": 2,
       "repetition": 3,
       "root": 51,
@@ -310,7 +342,7 @@
     },
     {
       "kind": "chord",
-      "time": 44,
+      "time": 48,
       "duration": 2,
       "midi": [
         52,
@@ -318,11 +350,19 @@
         59
       ],
       "repetition": 4,
+      "root": 52,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 50,
+      "duration": 1,
+      "repetition": 4,
       "root": 52
     },
     {
       "kind": "chord",
-      "time": 46,
+      "time": 51,
       "duration": 8,
       "repetition": 4,
       "root": 52,
@@ -334,7 +374,7 @@
     },
     {
       "kind": "note",
-      "time": 46,
+      "time": 51,
       "duration": 1,
       "repetition": 4,
       "root": 52,
@@ -343,7 +383,7 @@
     },
     {
       "kind": "note",
-      "time": 47,
+      "time": 52,
       "duration": 1,
       "repetition": 4,
       "root": 52,
@@ -352,7 +392,7 @@
     },
     {
       "kind": "note",
-      "time": 48,
+      "time": 53,
       "duration": 1,
       "repetition": 4,
       "root": 52,
@@ -361,7 +401,7 @@
     },
     {
       "kind": "note",
-      "time": 49,
+      "time": 54,
       "duration": 1,
       "repetition": 4,
       "root": 52,
@@ -370,7 +410,7 @@
     },
     {
       "kind": "note",
-      "time": 50,
+      "time": 55,
       "duration": 2,
       "repetition": 4,
       "root": 52,
@@ -379,7 +419,7 @@
     },
     {
       "kind": "chord",
-      "time": 54,
+      "time": 59,
       "duration": 2,
       "midi": [
         53,
@@ -387,11 +427,19 @@
         60
       ],
       "repetition": 5,
+      "root": 53,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 61,
+      "duration": 1,
+      "repetition": 5,
       "root": 53
     },
     {
       "kind": "chord",
-      "time": 56,
+      "time": 62,
       "duration": 8,
       "repetition": 5,
       "root": 53,
@@ -403,7 +451,7 @@
     },
     {
       "kind": "note",
-      "time": 56,
+      "time": 62,
       "duration": 1,
       "repetition": 5,
       "root": 53,
@@ -412,7 +460,7 @@
     },
     {
       "kind": "note",
-      "time": 57,
+      "time": 63,
       "duration": 1,
       "repetition": 5,
       "root": 53,
@@ -421,7 +469,7 @@
     },
     {
       "kind": "note",
-      "time": 58,
+      "time": 64,
       "duration": 1,
       "repetition": 5,
       "root": 53,
@@ -430,7 +478,7 @@
     },
     {
       "kind": "note",
-      "time": 59,
+      "time": 65,
       "duration": 1,
       "repetition": 5,
       "root": 53,
@@ -439,7 +487,7 @@
     },
     {
       "kind": "note",
-      "time": 60,
+      "time": 66,
       "duration": 2,
       "repetition": 5,
       "root": 53,
@@ -448,7 +496,7 @@
     },
     {
       "kind": "chord",
-      "time": 64,
+      "time": 70,
       "duration": 2,
       "midi": [
         54,
@@ -456,11 +504,19 @@
         61
       ],
       "repetition": 6,
+      "root": 54,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 72,
+      "duration": 1,
+      "repetition": 6,
       "root": 54
     },
     {
       "kind": "chord",
-      "time": 66,
+      "time": 73,
       "duration": 8,
       "repetition": 6,
       "root": 54,
@@ -472,7 +528,7 @@
     },
     {
       "kind": "note",
-      "time": 66,
+      "time": 73,
       "duration": 1,
       "repetition": 6,
       "root": 54,
@@ -481,7 +537,7 @@
     },
     {
       "kind": "note",
-      "time": 67,
+      "time": 74,
       "duration": 1,
       "repetition": 6,
       "root": 54,
@@ -490,7 +546,7 @@
     },
     {
       "kind": "note",
-      "time": 68,
+      "time": 75,
       "duration": 1,
       "repetition": 6,
       "root": 54,
@@ -499,7 +555,7 @@
     },
     {
       "kind": "note",
-      "time": 69,
+      "time": 76,
       "duration": 1,
       "repetition": 6,
       "root": 54,
@@ -508,7 +564,7 @@
     },
     {
       "kind": "note",
-      "time": 70,
+      "time": 77,
       "duration": 2,
       "repetition": 6,
       "root": 54,
@@ -517,7 +573,7 @@
     },
     {
       "kind": "chord",
-      "time": 74,
+      "time": 81,
       "duration": 2,
       "midi": [
         55,
@@ -525,11 +581,19 @@
         62
       ],
       "repetition": 7,
+      "root": 55,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 83,
+      "duration": 1,
+      "repetition": 7,
       "root": 55
     },
     {
       "kind": "chord",
-      "time": 76,
+      "time": 84,
       "duration": 8,
       "repetition": 7,
       "root": 55,
@@ -541,7 +605,7 @@
     },
     {
       "kind": "note",
-      "time": 76,
+      "time": 84,
       "duration": 1,
       "repetition": 7,
       "root": 55,
@@ -550,7 +614,7 @@
     },
     {
       "kind": "note",
-      "time": 77,
+      "time": 85,
       "duration": 1,
       "repetition": 7,
       "root": 55,
@@ -559,7 +623,7 @@
     },
     {
       "kind": "note",
-      "time": 78,
+      "time": 86,
       "duration": 1,
       "repetition": 7,
       "root": 55,
@@ -568,7 +632,7 @@
     },
     {
       "kind": "note",
-      "time": 79,
+      "time": 87,
       "duration": 1,
       "repetition": 7,
       "root": 55,
@@ -577,7 +641,7 @@
     },
     {
       "kind": "note",
-      "time": 80,
+      "time": 88,
       "duration": 2,
       "repetition": 7,
       "root": 55,
@@ -586,7 +650,7 @@
     },
     {
       "kind": "chord",
-      "time": 84,
+      "time": 92,
       "duration": 2,
       "midi": [
         56,
@@ -594,11 +658,19 @@
         63
       ],
       "repetition": 8,
+      "root": 56,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 94,
+      "duration": 1,
+      "repetition": 8,
       "root": 56
     },
     {
       "kind": "chord",
-      "time": 86,
+      "time": 95,
       "duration": 8,
       "repetition": 8,
       "root": 56,
@@ -610,7 +682,7 @@
     },
     {
       "kind": "note",
-      "time": 86,
+      "time": 95,
       "duration": 1,
       "repetition": 8,
       "root": 56,
@@ -619,7 +691,7 @@
     },
     {
       "kind": "note",
-      "time": 87,
+      "time": 96,
       "duration": 1,
       "repetition": 8,
       "root": 56,
@@ -628,7 +700,7 @@
     },
     {
       "kind": "note",
-      "time": 88,
+      "time": 97,
       "duration": 1,
       "repetition": 8,
       "root": 56,
@@ -637,7 +709,7 @@
     },
     {
       "kind": "note",
-      "time": 89,
+      "time": 98,
       "duration": 1,
       "repetition": 8,
       "root": 56,
@@ -646,7 +718,7 @@
     },
     {
       "kind": "note",
-      "time": 90,
+      "time": 99,
       "duration": 2,
       "repetition": 8,
       "root": 56,
@@ -655,7 +727,7 @@
     },
     {
       "kind": "chord",
-      "time": 94,
+      "time": 103,
       "duration": 2,
       "midi": [
         57,
@@ -663,11 +735,19 @@
         64
       ],
       "repetition": 9,
+      "root": 57,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 105,
+      "duration": 1,
+      "repetition": 9,
       "root": 57
     },
     {
       "kind": "chord",
-      "time": 96,
+      "time": 106,
       "duration": 8,
       "repetition": 9,
       "root": 57,
@@ -679,7 +759,7 @@
     },
     {
       "kind": "note",
-      "time": 96,
+      "time": 106,
       "duration": 1,
       "repetition": 9,
       "root": 57,
@@ -688,7 +768,7 @@
     },
     {
       "kind": "note",
-      "time": 97,
+      "time": 107,
       "duration": 1,
       "repetition": 9,
       "root": 57,
@@ -697,7 +777,7 @@
     },
     {
       "kind": "note",
-      "time": 98,
+      "time": 108,
       "duration": 1,
       "repetition": 9,
       "root": 57,
@@ -706,7 +786,7 @@
     },
     {
       "kind": "note",
-      "time": 99,
+      "time": 109,
       "duration": 1,
       "repetition": 9,
       "root": 57,
@@ -715,7 +795,7 @@
     },
     {
       "kind": "note",
-      "time": 100,
+      "time": 110,
       "duration": 2,
       "repetition": 9,
       "root": 57,
@@ -724,7 +804,7 @@
     },
     {
       "kind": "chord",
-      "time": 104,
+      "time": 114,
       "duration": 2,
       "midi": [
         58,
@@ -732,11 +812,19 @@
         65
       ],
       "repetition": 10,
+      "root": 58,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 116,
+      "duration": 1,
+      "repetition": 10,
       "root": 58
     },
     {
       "kind": "chord",
-      "time": 106,
+      "time": 117,
       "duration": 8,
       "repetition": 10,
       "root": 58,
@@ -748,7 +836,7 @@
     },
     {
       "kind": "note",
-      "time": 106,
+      "time": 117,
       "duration": 1,
       "repetition": 10,
       "root": 58,
@@ -757,7 +845,7 @@
     },
     {
       "kind": "note",
-      "time": 107,
+      "time": 118,
       "duration": 1,
       "repetition": 10,
       "root": 58,
@@ -766,7 +854,7 @@
     },
     {
       "kind": "note",
-      "time": 108,
+      "time": 119,
       "duration": 1,
       "repetition": 10,
       "root": 58,
@@ -775,7 +863,7 @@
     },
     {
       "kind": "note",
-      "time": 109,
+      "time": 120,
       "duration": 1,
       "repetition": 10,
       "root": 58,
@@ -784,7 +872,7 @@
     },
     {
       "kind": "note",
-      "time": 110,
+      "time": 121,
       "duration": 2,
       "repetition": 10,
       "root": 58,
@@ -793,7 +881,7 @@
     },
     {
       "kind": "chord",
-      "time": 114,
+      "time": 125,
       "duration": 2,
       "midi": [
         59,
@@ -801,11 +889,19 @@
         66
       ],
       "repetition": 11,
+      "root": 59,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 127,
+      "duration": 1,
+      "repetition": 11,
       "root": 59
     },
     {
       "kind": "chord",
-      "time": 116,
+      "time": 128,
       "duration": 8,
       "repetition": 11,
       "root": 59,
@@ -817,7 +913,7 @@
     },
     {
       "kind": "note",
-      "time": 116,
+      "time": 128,
       "duration": 1,
       "repetition": 11,
       "root": 59,
@@ -826,7 +922,7 @@
     },
     {
       "kind": "note",
-      "time": 117,
+      "time": 129,
       "duration": 1,
       "repetition": 11,
       "root": 59,
@@ -835,7 +931,7 @@
     },
     {
       "kind": "note",
-      "time": 118,
+      "time": 130,
       "duration": 1,
       "repetition": 11,
       "root": 59,
@@ -844,7 +940,7 @@
     },
     {
       "kind": "note",
-      "time": 119,
+      "time": 131,
       "duration": 1,
       "repetition": 11,
       "root": 59,
@@ -853,7 +949,7 @@
     },
     {
       "kind": "note",
-      "time": 120,
+      "time": 132,
       "duration": 2,
       "repetition": 11,
       "root": 59,
@@ -862,7 +958,7 @@
     },
     {
       "kind": "chord",
-      "time": 124,
+      "time": 136,
       "duration": 2,
       "midi": [
         60,
@@ -870,11 +966,19 @@
         67
       ],
       "repetition": 12,
+      "root": 60,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 138,
+      "duration": 1,
+      "repetition": 12,
       "root": 60
     },
     {
       "kind": "chord",
-      "time": 126,
+      "time": 139,
       "duration": 8,
       "repetition": 12,
       "root": 60,
@@ -886,7 +990,7 @@
     },
     {
       "kind": "note",
-      "time": 126,
+      "time": 139,
       "duration": 1,
       "repetition": 12,
       "root": 60,
@@ -895,7 +999,7 @@
     },
     {
       "kind": "note",
-      "time": 127,
+      "time": 140,
       "duration": 1,
       "repetition": 12,
       "root": 60,
@@ -904,7 +1008,7 @@
     },
     {
       "kind": "note",
-      "time": 128,
+      "time": 141,
       "duration": 1,
       "repetition": 12,
       "root": 60,
@@ -913,7 +1017,7 @@
     },
     {
       "kind": "note",
-      "time": 129,
+      "time": 142,
       "duration": 1,
       "repetition": 12,
       "root": 60,
@@ -922,7 +1026,7 @@
     },
     {
       "kind": "note",
-      "time": 130,
+      "time": 143,
       "duration": 2,
       "repetition": 12,
       "root": 60,
@@ -931,7 +1035,7 @@
     },
     {
       "kind": "chord",
-      "time": 134,
+      "time": 147,
       "duration": 2,
       "midi": [
         59,
@@ -939,11 +1043,19 @@
         66
       ],
       "repetition": 13,
+      "root": 59,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 149,
+      "duration": 1,
+      "repetition": 13,
       "root": 59
     },
     {
       "kind": "chord",
-      "time": 136,
+      "time": 150,
       "duration": 8,
       "repetition": 13,
       "root": 59,
@@ -955,7 +1067,7 @@
     },
     {
       "kind": "note",
-      "time": 136,
+      "time": 150,
       "duration": 1,
       "repetition": 13,
       "root": 59,
@@ -964,7 +1076,7 @@
     },
     {
       "kind": "note",
-      "time": 137,
+      "time": 151,
       "duration": 1,
       "repetition": 13,
       "root": 59,
@@ -973,7 +1085,7 @@
     },
     {
       "kind": "note",
-      "time": 138,
+      "time": 152,
       "duration": 1,
       "repetition": 13,
       "root": 59,
@@ -982,7 +1094,7 @@
     },
     {
       "kind": "note",
-      "time": 139,
+      "time": 153,
       "duration": 1,
       "repetition": 13,
       "root": 59,
@@ -991,7 +1103,7 @@
     },
     {
       "kind": "note",
-      "time": 140,
+      "time": 154,
       "duration": 2,
       "repetition": 13,
       "root": 59,
@@ -1000,7 +1112,7 @@
     },
     {
       "kind": "chord",
-      "time": 144,
+      "time": 158,
       "duration": 2,
       "midi": [
         58,
@@ -1008,11 +1120,19 @@
         65
       ],
       "repetition": 14,
+      "root": 58,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 160,
+      "duration": 1,
+      "repetition": 14,
       "root": 58
     },
     {
       "kind": "chord",
-      "time": 146,
+      "time": 161,
       "duration": 8,
       "repetition": 14,
       "root": 58,
@@ -1024,7 +1144,7 @@
     },
     {
       "kind": "note",
-      "time": 146,
+      "time": 161,
       "duration": 1,
       "repetition": 14,
       "root": 58,
@@ -1033,7 +1153,7 @@
     },
     {
       "kind": "note",
-      "time": 147,
+      "time": 162,
       "duration": 1,
       "repetition": 14,
       "root": 58,
@@ -1042,7 +1162,7 @@
     },
     {
       "kind": "note",
-      "time": 148,
+      "time": 163,
       "duration": 1,
       "repetition": 14,
       "root": 58,
@@ -1051,7 +1171,7 @@
     },
     {
       "kind": "note",
-      "time": 149,
+      "time": 164,
       "duration": 1,
       "repetition": 14,
       "root": 58,
@@ -1060,7 +1180,7 @@
     },
     {
       "kind": "note",
-      "time": 150,
+      "time": 165,
       "duration": 2,
       "repetition": 14,
       "root": 58,
@@ -1069,7 +1189,7 @@
     },
     {
       "kind": "chord",
-      "time": 154,
+      "time": 169,
       "duration": 2,
       "midi": [
         57,
@@ -1077,11 +1197,19 @@
         64
       ],
       "repetition": 15,
+      "root": 57,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 171,
+      "duration": 1,
+      "repetition": 15,
       "root": 57
     },
     {
       "kind": "chord",
-      "time": 156,
+      "time": 172,
       "duration": 8,
       "repetition": 15,
       "root": 57,
@@ -1093,7 +1221,7 @@
     },
     {
       "kind": "note",
-      "time": 156,
+      "time": 172,
       "duration": 1,
       "repetition": 15,
       "root": 57,
@@ -1102,7 +1230,7 @@
     },
     {
       "kind": "note",
-      "time": 157,
+      "time": 173,
       "duration": 1,
       "repetition": 15,
       "root": 57,
@@ -1111,7 +1239,7 @@
     },
     {
       "kind": "note",
-      "time": 158,
+      "time": 174,
       "duration": 1,
       "repetition": 15,
       "root": 57,
@@ -1120,7 +1248,7 @@
     },
     {
       "kind": "note",
-      "time": 159,
+      "time": 175,
       "duration": 1,
       "repetition": 15,
       "root": 57,
@@ -1129,7 +1257,7 @@
     },
     {
       "kind": "note",
-      "time": 160,
+      "time": 176,
       "duration": 2,
       "repetition": 15,
       "root": 57,
@@ -1138,7 +1266,7 @@
     },
     {
       "kind": "chord",
-      "time": 164,
+      "time": 180,
       "duration": 2,
       "midi": [
         56,
@@ -1146,11 +1274,19 @@
         63
       ],
       "repetition": 16,
+      "root": 56,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 182,
+      "duration": 1,
+      "repetition": 16,
       "root": 56
     },
     {
       "kind": "chord",
-      "time": 166,
+      "time": 183,
       "duration": 8,
       "repetition": 16,
       "root": 56,
@@ -1162,7 +1298,7 @@
     },
     {
       "kind": "note",
-      "time": 166,
+      "time": 183,
       "duration": 1,
       "repetition": 16,
       "root": 56,
@@ -1171,7 +1307,7 @@
     },
     {
       "kind": "note",
-      "time": 167,
+      "time": 184,
       "duration": 1,
       "repetition": 16,
       "root": 56,
@@ -1180,7 +1316,7 @@
     },
     {
       "kind": "note",
-      "time": 168,
+      "time": 185,
       "duration": 1,
       "repetition": 16,
       "root": 56,
@@ -1189,7 +1325,7 @@
     },
     {
       "kind": "note",
-      "time": 169,
+      "time": 186,
       "duration": 1,
       "repetition": 16,
       "root": 56,
@@ -1198,7 +1334,7 @@
     },
     {
       "kind": "note",
-      "time": 170,
+      "time": 187,
       "duration": 2,
       "repetition": 16,
       "root": 56,
@@ -1207,7 +1343,7 @@
     },
     {
       "kind": "chord",
-      "time": 174,
+      "time": 191,
       "duration": 2,
       "midi": [
         55,
@@ -1215,11 +1351,19 @@
         62
       ],
       "repetition": 17,
+      "root": 55,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 193,
+      "duration": 1,
+      "repetition": 17,
       "root": 55
     },
     {
       "kind": "chord",
-      "time": 176,
+      "time": 194,
       "duration": 8,
       "repetition": 17,
       "root": 55,
@@ -1231,7 +1375,7 @@
     },
     {
       "kind": "note",
-      "time": 176,
+      "time": 194,
       "duration": 1,
       "repetition": 17,
       "root": 55,
@@ -1240,7 +1384,7 @@
     },
     {
       "kind": "note",
-      "time": 177,
+      "time": 195,
       "duration": 1,
       "repetition": 17,
       "root": 55,
@@ -1249,7 +1393,7 @@
     },
     {
       "kind": "note",
-      "time": 178,
+      "time": 196,
       "duration": 1,
       "repetition": 17,
       "root": 55,
@@ -1258,7 +1402,7 @@
     },
     {
       "kind": "note",
-      "time": 179,
+      "time": 197,
       "duration": 1,
       "repetition": 17,
       "root": 55,
@@ -1267,7 +1411,7 @@
     },
     {
       "kind": "note",
-      "time": 180,
+      "time": 198,
       "duration": 2,
       "repetition": 17,
       "root": 55,
@@ -1276,7 +1420,7 @@
     },
     {
       "kind": "chord",
-      "time": 184,
+      "time": 202,
       "duration": 2,
       "midi": [
         54,
@@ -1284,11 +1428,19 @@
         61
       ],
       "repetition": 18,
+      "root": 54,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 204,
+      "duration": 1,
+      "repetition": 18,
       "root": 54
     },
     {
       "kind": "chord",
-      "time": 186,
+      "time": 205,
       "duration": 8,
       "repetition": 18,
       "root": 54,
@@ -1300,7 +1452,7 @@
     },
     {
       "kind": "note",
-      "time": 186,
+      "time": 205,
       "duration": 1,
       "repetition": 18,
       "root": 54,
@@ -1309,7 +1461,7 @@
     },
     {
       "kind": "note",
-      "time": 187,
+      "time": 206,
       "duration": 1,
       "repetition": 18,
       "root": 54,
@@ -1318,7 +1470,7 @@
     },
     {
       "kind": "note",
-      "time": 188,
+      "time": 207,
       "duration": 1,
       "repetition": 18,
       "root": 54,
@@ -1327,7 +1479,7 @@
     },
     {
       "kind": "note",
-      "time": 189,
+      "time": 208,
       "duration": 1,
       "repetition": 18,
       "root": 54,
@@ -1336,7 +1488,7 @@
     },
     {
       "kind": "note",
-      "time": 190,
+      "time": 209,
       "duration": 2,
       "repetition": 18,
       "root": 54,
@@ -1345,7 +1497,7 @@
     },
     {
       "kind": "chord",
-      "time": 194,
+      "time": 213,
       "duration": 2,
       "midi": [
         53,
@@ -1353,11 +1505,19 @@
         60
       ],
       "repetition": 19,
+      "root": 53,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 215,
+      "duration": 1,
+      "repetition": 19,
       "root": 53
     },
     {
       "kind": "chord",
-      "time": 196,
+      "time": 216,
       "duration": 8,
       "repetition": 19,
       "root": 53,
@@ -1369,7 +1529,7 @@
     },
     {
       "kind": "note",
-      "time": 196,
+      "time": 216,
       "duration": 1,
       "repetition": 19,
       "root": 53,
@@ -1378,7 +1538,7 @@
     },
     {
       "kind": "note",
-      "time": 197,
+      "time": 217,
       "duration": 1,
       "repetition": 19,
       "root": 53,
@@ -1387,7 +1547,7 @@
     },
     {
       "kind": "note",
-      "time": 198,
+      "time": 218,
       "duration": 1,
       "repetition": 19,
       "root": 53,
@@ -1396,7 +1556,7 @@
     },
     {
       "kind": "note",
-      "time": 199,
+      "time": 219,
       "duration": 1,
       "repetition": 19,
       "root": 53,
@@ -1405,7 +1565,7 @@
     },
     {
       "kind": "note",
-      "time": 200,
+      "time": 220,
       "duration": 2,
       "repetition": 19,
       "root": 53,
@@ -1414,7 +1574,7 @@
     },
     {
       "kind": "chord",
-      "time": 204,
+      "time": 224,
       "duration": 2,
       "midi": [
         52,
@@ -1422,11 +1582,19 @@
         59
       ],
       "repetition": 20,
+      "root": 52,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 226,
+      "duration": 1,
+      "repetition": 20,
       "root": 52
     },
     {
       "kind": "chord",
-      "time": 206,
+      "time": 227,
       "duration": 8,
       "repetition": 20,
       "root": 52,
@@ -1438,7 +1606,7 @@
     },
     {
       "kind": "note",
-      "time": 206,
+      "time": 227,
       "duration": 1,
       "repetition": 20,
       "root": 52,
@@ -1447,7 +1615,7 @@
     },
     {
       "kind": "note",
-      "time": 207,
+      "time": 228,
       "duration": 1,
       "repetition": 20,
       "root": 52,
@@ -1456,7 +1624,7 @@
     },
     {
       "kind": "note",
-      "time": 208,
+      "time": 229,
       "duration": 1,
       "repetition": 20,
       "root": 52,
@@ -1465,7 +1633,7 @@
     },
     {
       "kind": "note",
-      "time": 209,
+      "time": 230,
       "duration": 1,
       "repetition": 20,
       "root": 52,
@@ -1474,7 +1642,7 @@
     },
     {
       "kind": "note",
-      "time": 210,
+      "time": 231,
       "duration": 2,
       "repetition": 20,
       "root": 52,
@@ -1483,7 +1651,7 @@
     },
     {
       "kind": "chord",
-      "time": 214,
+      "time": 235,
       "duration": 2,
       "midi": [
         51,
@@ -1491,11 +1659,19 @@
         58
       ],
       "repetition": 21,
+      "root": 51,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 237,
+      "duration": 1,
+      "repetition": 21,
       "root": 51
     },
     {
       "kind": "chord",
-      "time": 216,
+      "time": 238,
       "duration": 8,
       "repetition": 21,
       "root": 51,
@@ -1507,7 +1683,7 @@
     },
     {
       "kind": "note",
-      "time": 216,
+      "time": 238,
       "duration": 1,
       "repetition": 21,
       "root": 51,
@@ -1516,7 +1692,7 @@
     },
     {
       "kind": "note",
-      "time": 217,
+      "time": 239,
       "duration": 1,
       "repetition": 21,
       "root": 51,
@@ -1525,7 +1701,7 @@
     },
     {
       "kind": "note",
-      "time": 218,
+      "time": 240,
       "duration": 1,
       "repetition": 21,
       "root": 51,
@@ -1534,7 +1710,7 @@
     },
     {
       "kind": "note",
-      "time": 219,
+      "time": 241,
       "duration": 1,
       "repetition": 21,
       "root": 51,
@@ -1543,7 +1719,7 @@
     },
     {
       "kind": "note",
-      "time": 220,
+      "time": 242,
       "duration": 2,
       "repetition": 21,
       "root": 51,
@@ -1552,7 +1728,7 @@
     },
     {
       "kind": "chord",
-      "time": 224,
+      "time": 246,
       "duration": 2,
       "midi": [
         50,
@@ -1560,11 +1736,19 @@
         57
       ],
       "repetition": 22,
+      "root": 50,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 248,
+      "duration": 1,
+      "repetition": 22,
       "root": 50
     },
     {
       "kind": "chord",
-      "time": 226,
+      "time": 249,
       "duration": 8,
       "repetition": 22,
       "root": 50,
@@ -1576,7 +1760,7 @@
     },
     {
       "kind": "note",
-      "time": 226,
+      "time": 249,
       "duration": 1,
       "repetition": 22,
       "root": 50,
@@ -1585,7 +1769,7 @@
     },
     {
       "kind": "note",
-      "time": 227,
+      "time": 250,
       "duration": 1,
       "repetition": 22,
       "root": 50,
@@ -1594,7 +1778,7 @@
     },
     {
       "kind": "note",
-      "time": 228,
+      "time": 251,
       "duration": 1,
       "repetition": 22,
       "root": 50,
@@ -1603,7 +1787,7 @@
     },
     {
       "kind": "note",
-      "time": 229,
+      "time": 252,
       "duration": 1,
       "repetition": 22,
       "root": 50,
@@ -1612,7 +1796,7 @@
     },
     {
       "kind": "note",
-      "time": 230,
+      "time": 253,
       "duration": 2,
       "repetition": 22,
       "root": 50,
@@ -1621,7 +1805,7 @@
     },
     {
       "kind": "chord",
-      "time": 234,
+      "time": 257,
       "duration": 2,
       "midi": [
         49,
@@ -1629,11 +1813,19 @@
         56
       ],
       "repetition": 23,
+      "root": 49,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 259,
+      "duration": 1,
+      "repetition": 23,
       "root": 49
     },
     {
       "kind": "chord",
-      "time": 236,
+      "time": 260,
       "duration": 8,
       "repetition": 23,
       "root": 49,
@@ -1645,7 +1837,7 @@
     },
     {
       "kind": "note",
-      "time": 236,
+      "time": 260,
       "duration": 1,
       "repetition": 23,
       "root": 49,
@@ -1654,7 +1846,7 @@
     },
     {
       "kind": "note",
-      "time": 237,
+      "time": 261,
       "duration": 1,
       "repetition": 23,
       "root": 49,
@@ -1663,7 +1855,7 @@
     },
     {
       "kind": "note",
-      "time": 238,
+      "time": 262,
       "duration": 1,
       "repetition": 23,
       "root": 49,
@@ -1672,7 +1864,7 @@
     },
     {
       "kind": "note",
-      "time": 239,
+      "time": 263,
       "duration": 1,
       "repetition": 23,
       "root": 49,
@@ -1681,7 +1873,7 @@
     },
     {
       "kind": "note",
-      "time": 240,
+      "time": 264,
       "duration": 2,
       "repetition": 23,
       "root": 49,
@@ -1690,7 +1882,7 @@
     },
     {
       "kind": "chord",
-      "time": 244,
+      "time": 268,
       "duration": 2,
       "midi": [
         48,
@@ -1698,11 +1890,19 @@
         55
       ],
       "repetition": 24,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 270,
+      "duration": 1,
+      "repetition": 24,
       "root": 48
     },
     {
       "kind": "chord",
-      "time": 246,
+      "time": 271,
       "duration": 8,
       "repetition": 24,
       "root": 48,
@@ -1714,7 +1914,7 @@
     },
     {
       "kind": "note",
-      "time": 246,
+      "time": 271,
       "duration": 1,
       "repetition": 24,
       "root": 48,
@@ -1723,7 +1923,7 @@
     },
     {
       "kind": "note",
-      "time": 247,
+      "time": 272,
       "duration": 1,
       "repetition": 24,
       "root": 48,
@@ -1732,7 +1932,7 @@
     },
     {
       "kind": "note",
-      "time": 248,
+      "time": 273,
       "duration": 1,
       "repetition": 24,
       "root": 48,
@@ -1741,7 +1941,7 @@
     },
     {
       "kind": "note",
-      "time": 249,
+      "time": 274,
       "duration": 1,
       "repetition": 24,
       "root": 48,
@@ -1750,7 +1950,7 @@
     },
     {
       "kind": "note",
-      "time": 250,
+      "time": 275,
       "duration": 2,
       "repetition": 24,
       "root": 48,

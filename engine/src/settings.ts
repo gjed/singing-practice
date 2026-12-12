@@ -10,7 +10,7 @@ export interface Settings {
   start: number;
   /** MIDI note of the highest note the run may reach. */
   end: number;
-  /** Beats per minute. `expand` times events in beats, so it does not read this. */
+  /** Beats per minute. `expand` times events in beats and reads this only to give the cue and the pause, which last fixed seconds, their beats. */
   tempo: number;
   /** Semitones between repetitions, 1 to 12. */
   step: number;

@@ -50,11 +50,19 @@
         55
       ],
       "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 8,
+      "duration": 1,
+      "repetition": 0,
       "root": 48
     },
     {
       "kind": "note",
-      "time": 8,
+      "time": 9,
       "duration": 1,
       "repetition": 0,
       "root": 48,
@@ -62,7 +70,7 @@
     },
     {
       "kind": "note",
-      "time": 9,
+      "time": 10,
       "duration": 1,
       "repetition": 0,
       "root": 48,

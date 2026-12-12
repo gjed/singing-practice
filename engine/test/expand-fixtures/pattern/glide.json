@@ -13,18 +13,26 @@
     {
       "kind": "chord",
       "time": 0,
-      "duration": 2,
+      "duration": 1.2,
       "midi": [
         48,
         52,
         55
       ],
       "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 1.2,
+      "duration": 0.6,
+      "repetition": 0,
       "root": 48
     },
     {
       "kind": "chord",
-      "time": 2,
+      "time": 1.8,
       "duration": 12,
       "repetition": 0,
       "root": 48,
@@ -36,7 +44,7 @@
     },
     {
       "kind": "glide",
-      "time": 2,
+      "time": 1.8,
       "duration": 4,
       "repetition": 0,
       "root": 48,
@@ -48,7 +56,7 @@
     },
     {
       "kind": "glide",
-      "time": 6,
+      "time": 5.8,
       "duration": 4,
       "repetition": 0,
       "root": 48,
@@ -60,19 +68,27 @@
     },
     {
       "kind": "chord",
-      "time": 14,
-      "duration": 2,
+      "time": 13.8,
+      "duration": 1.2,
       "midi": [
         50,
         54,
         57
       ],
       "repetition": 1,
+      "root": 50,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 15,
+      "duration": 0.6,
+      "repetition": 1,
       "root": 50
     },
     {
       "kind": "chord",
-      "time": 16,
+      "time": 15.6,
       "duration": 12,
       "repetition": 1,
       "root": 50,
@@ -84,7 +100,7 @@
     },
     {
       "kind": "glide",
-      "time": 16,
+      "time": 15.6,
       "duration": 4,
       "repetition": 1,
       "root": 50,
@@ -96,7 +112,7 @@
     },
     {
       "kind": "glide",
-      "time": 20,
+      "time": 19.6,
       "duration": 4,
       "repetition": 1,
       "root": 50,
@@ -108,19 +124,27 @@
     },
     {
       "kind": "chord",
-      "time": 28,
-      "duration": 2,
+      "time": 27.6,
+      "duration": 1.2,
       "midi": [
         52,
         56,
         59
       ],
       "repetition": 2,
+      "root": 52,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 28.8,
+      "duration": 0.6,
+      "repetition": 2,
       "root": 52
     },
     {
       "kind": "chord",
-      "time": 30,
+      "time": 29.4,
       "duration": 12,
       "repetition": 2,
       "root": 52,
@@ -132,7 +156,7 @@
     },
     {
       "kind": "glide",
-      "time": 30,
+      "time": 29.4,
       "duration": 4,
       "repetition": 2,
       "root": 52,
@@ -144,7 +168,7 @@
     },
     {
       "kind": "glide",
-      "time": 34,
+      "time": 33.4,
       "duration": 4,
       "repetition": 2,
       "root": 52,
@@ -156,19 +180,27 @@
     },
     {
       "kind": "chord",
-      "time": 42,
-      "duration": 2,
+      "time": 41.4,
+      "duration": 1.2,
       "midi": [
         50,
         54,
         57
       ],
       "repetition": 3,
+      "root": 50,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 42.6,
+      "duration": 0.6,
+      "repetition": 3,
       "root": 50
     },
     {
       "kind": "chord",
-      "time": 44,
+      "time": 43.2,
       "duration": 12,
       "repetition": 3,
       "root": 50,
@@ -180,7 +212,7 @@
     },
     {
       "kind": "glide",
-      "time": 44,
+      "time": 43.2,
       "duration": 4,
       "repetition": 3,
       "root": 50,
@@ -192,7 +224,7 @@
     },
     {
       "kind": "glide",
-      "time": 48,
+      "time": 47.2,
       "duration": 4,
       "repetition": 3,
       "root": 50,
@@ -204,19 +236,27 @@
     },
     {
       "kind": "chord",
-      "time": 56,
-      "duration": 2,
+      "time": 55.2,
+      "duration": 1.2,
       "midi": [
         48,
         52,
         55
       ],
       "repetition": 4,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 56.4,
+      "duration": 0.6,
+      "repetition": 4,
       "root": 48
     },
     {
       "kind": "chord",
-      "time": 58,
+      "time": 57,
       "duration": 12,
       "repetition": 4,
       "root": 48,
@@ -228,7 +268,7 @@
     },
     {
       "kind": "glide",
-      "time": 58,
+      "time": 57,
       "duration": 4,
       "repetition": 4,
       "root": 48,
@@ -240,7 +280,7 @@
     },
     {
       "kind": "glide",
-      "time": 62,
+      "time": 61,
       "duration": 4,
       "repetition": 4,
       "root": 48,

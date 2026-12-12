@@ -22,11 +22,19 @@
         55
       ],
       "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
       "root": 48
     },
     {
       "kind": "chord",
-      "time": 2,
+      "time": 3,
       "duration": 8,
       "repetition": 0,
       "root": 48,
@@ -38,20 +46,11 @@
     },
     {
       "kind": "note",
-      "time": 2,
-      "duration": 1,
-      "repetition": 0,
-      "root": 48,
-      "midi": 48,
-      "syllable": "ah"
-    },
-    {
-      "kind": "note",
       "time": 3,
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 52,
+      "midi": 48,
       "syllable": "ah"
     },
     {
@@ -60,7 +59,7 @@
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 55,
+      "midi": 52,
       "syllable": "ah"
     },
     {
@@ -69,12 +68,21 @@
       "duration": 1,
       "repetition": 0,
       "root": 48,
-      "midi": 52,
+      "midi": 55,
       "syllable": "ah"
     },
     {
       "kind": "note",
       "time": 6,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 7,
       "duration": 2,
       "repetition": 0,
       "root": 48,
@@ -83,7 +91,7 @@
     },
     {
       "kind": "chord",
-      "time": 10,
+      "time": 11,
       "duration": 2,
       "midi": [
         49,
@@ -91,11 +99,19 @@
         56
       ],
       "repetition": 1,
+      "root": 49,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 13,
+      "duration": 1,
+      "repetition": 1,
       "root": 49
     },
     {
       "kind": "chord",
-      "time": 12,
+      "time": 14,
       "duration": 8,
       "repetition": 1,
       "root": 49,
@@ -107,29 +123,11 @@
     },
     {
       "kind": "note",
-      "time": 12,
-      "duration": 1,
-      "repetition": 1,
-      "root": 49,
-      "midi": 49,
-      "syllable": "ah"
-    },
-    {
-      "kind": "note",
-      "time": 13,
-      "duration": 1,
-      "repetition": 1,
-      "root": 49,
-      "midi": 53,
-      "syllable": "ah"
-    },
-    {
-      "kind": "note",
       "time": 14,
       "duration": 1,
       "repetition": 1,
       "root": 49,
-      "midi": 56,
+      "midi": 49,
       "syllable": "ah"
     },
     {
@@ -144,6 +142,24 @@
     {
       "kind": "note",
       "time": 16,
+      "duration": 1,
+      "repetition": 1,
+      "root": 49,
+      "midi": 56,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 17,
+      "duration": 1,
+      "repetition": 1,
+      "root": 49,
+      "midi": 53,
+      "syllable": "ah"
+    },
+    {
+      "kind": "note",
+      "time": 18,
       "duration": 2,
       "repetition": 1,
       "root": 49,
@@ -152,7 +168,7 @@
     },
     {
       "kind": "chord",
-      "time": 20,
+      "time": 22,
       "duration": 2,
       "midi": [
         50,
@@ -160,11 +176,19 @@
         57
       ],
       "repetition": 2,
+      "root": 50,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 24,
+      "duration": 1,
+      "repetition": 2,
       "root": 50
     },
     {
       "kind": "chord",
-      "time": 22,
+      "time": 25,
       "duration": 8,
       "repetition": 2,
       "root": 50,
@@ -176,7 +200,7 @@
     },
     {
       "kind": "note",
-      "time": 22,
+      "time": 25,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -185,7 +209,7 @@
     },
     {
       "kind": "note",
-      "time": 23,
+      "time": 26,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -194,7 +218,7 @@
     },
     {
       "kind": "note",
-      "time": 24,
+      "time": 27,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -203,7 +227,7 @@
     },
     {
       "kind": "note",
-      "time": 25,
+      "time": 28,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -212,7 +236,7 @@
     },
     {
       "kind": "note",
-      "time": 26,
+      "time": 29,
       "duration": 2,
       "repetition": 2,
       "root": 50,

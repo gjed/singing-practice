@@ -20,11 +20,19 @@
         55
       ],
       "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
       "root": 48
     },
     {
       "kind": "note",
-      "time": 2,
+      "time": 3,
       "duration": 1,
       "repetition": 0,
       "root": 48,
@@ -32,7 +40,7 @@
     },
     {
       "kind": "chord",
-      "time": 6,
+      "time": 7,
       "duration": 2,
       "midi": [
         49,
@@ -40,11 +48,19 @@
         56
       ],
       "repetition": 1,
+      "root": 49,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 9,
+      "duration": 1,
+      "repetition": 1,
       "root": 49
     },
     {
       "kind": "note",
-      "time": 8,
+      "time": 10,
       "duration": 1,
       "repetition": 1,
       "root": 49,
@@ -52,7 +68,7 @@
     },
     {
       "kind": "chord",
-      "time": 12,
+      "time": 14,
       "duration": 2,
       "midi": [
         50,
@@ -60,11 +76,19 @@
         57
       ],
       "repetition": 2,
+      "root": 50,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 16,
+      "duration": 1,
+      "repetition": 2,
       "root": 50
     },
     {
       "kind": "note",
-      "time": 14,
+      "time": 17,
       "duration": 1,
       "repetition": 2,
       "root": 50,
@@ -72,7 +96,7 @@
     },
     {
       "kind": "chord",
-      "time": 18,
+      "time": 21,
       "duration": 2,
       "midi": [
         49,
@@ -80,11 +104,19 @@
         56
       ],
       "repetition": 3,
+      "root": 49,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 23,
+      "duration": 1,
+      "repetition": 3,
       "root": 49
     },
     {
       "kind": "note",
-      "time": 20,
+      "time": 24,
       "duration": 1,
       "repetition": 3,
       "root": 49,
@@ -92,7 +124,7 @@
     },
     {
       "kind": "chord",
-      "time": 24,
+      "time": 28,
       "duration": 2,
       "midi": [
         48,
@@ -100,11 +132,19 @@
         55
       ],
       "repetition": 4,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 30,
+      "duration": 1,
+      "repetition": 4,
       "root": 48
     },
     {
       "kind": "note",
-      "time": 26,
+      "time": 31,
       "duration": 1,
       "repetition": 4,
       "root": 48,

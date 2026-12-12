@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultSettings, expand, toMidi } from "../src/index.js";
 import type { Event } from "../src/index.js";
-import { exerciseOf } from "./parse-helpers.js";
+import { exerciseOf, withHeader } from "./parse-helpers.js";
 
 interface Message {
   tick: number;
@@ -141,6 +141,23 @@ describe("toMidi", () => {
       [960, 1, 55],
     ]);
     expect(named(tracks, "Chords")!.messages.filter((m) => m.kind === "off").every((m) => m.tick === 1920)).toBe(true);
+  });
+
+  it("writes the cue for 1.2 s and the pause before the pattern for 0.6 s under the one tempo of the file, at any tempo", () => {
+    const exercise = exerciseOf(withHeader("1 3 5\n", "{cue: [I:2]}\n"));
+    for (const tempo of [60, 100, 200]) {
+      const settings = { ...defaultSettings(exercise), start: 48, end: 55, tempo, countIn: 0, cue: true };
+      const { tracks } = read(toMidi(expand(exercise, settings), { tempo }));
+      const chord = named(tracks, "Chords")!.messages;
+      const cueOn = chord.find((m) => m.kind === "on")!.tick;
+      const cueOff = chord.find((m) => m.kind === "off")!.tick;
+      const firstNote = named(tracks, "Melody")!.messages.find((m) => m.kind === "on")!.tick;
+      const seconds = (ticks: number) => (ticks / 480) * (60 / tempo);
+      expect(seconds(cueOff - cueOn), `cue at ${tempo}`).toBeCloseTo(1.2, 2);
+      expect(seconds(firstNote - cueOff), `pause at ${tempo}`).toBeCloseTo(0.6, 2);
+      // the pause writes no message of its own
+      expect(chord.filter((m) => m.kind === "on")).toHaveLength(3);
+    }
   });
 
   it("renders a glide as a note on its start pitch with a pitch bend that sweeps to the end pitch", () => {
