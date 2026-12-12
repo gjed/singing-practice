@@ -280,6 +280,15 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
   .account-bar .account-button { flex: none; padding: 0 20px; }
 }
 
+/* The prompt of Made by me and the gallery, signed out: the same line and the same two buttons, in a row where there is room. */
+.account-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.account-prompt .account-line { flex: 1 1 24ch; max-width: 60ch; font-size: 14px; }
+.account-prompt .account-actions { flex-direction: row; flex-wrap: wrap; }
+.account-prompt .account-line + .account-actions { margin-top: 0; }
+/* On the tinted band of the gallery the hairline border of the quiet button would not reach 3:1. */
+.account-prompt .account-button:not(.account-primary) { border-color: var(--ink2); }
+.account-prompt .account-note { flex: 1 1 100%; margin-top: 0; }
+
 .tabbar {
   position: fixed;
   inset: auto 0 0;
