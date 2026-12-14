@@ -135,7 +135,9 @@ language.
   from the projection (see [player.md](player.md#plans)): a line a week with its
   dates, its level and what it adds ("Week 3: 28 December 2026 – 4 January 2027,
   level 2, +2 semitones, +8 bpm"), the week being sung marked by an outline and
-  `aria-current="step"`. It is a list next to the chart and not instead of it: the
+  `aria-current="step"`. The dates of the week being sung run from its first session,
+  days already sung in it included, to its last coming one; the weeks after it run
+  from their first coming session to their last. It is a list next to the chart and not instead of it: the
   chart shows the whole climb at a glance, past weeks included, and the list adds
   the dates. The weeks are those of the projection, so a spoiled week repeats its level
   and the dates move with the sessions sung. A finished instance, or one with no

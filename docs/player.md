@@ -458,6 +458,9 @@ own. Plans are library-only: it never sees a plan the singer made.
   ahead. An instance that is
   finished, or has no practice day, has no coming session, and one that has not
   started has its first on the first practice day on or after the start.
+  Each coming week lists the days of its sessions, and the week being sung starts with
+  the days already sung in it, a session in hold included since it falls in the week,
+  so its dates cover the whole run and not only what is left of it.
 
 ### Planned instances
 
