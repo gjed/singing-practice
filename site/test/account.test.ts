@@ -202,6 +202,86 @@ describe("Create an account", () => {
   });
 });
 
+describe("the Account card of Settings", () => {
+  const settings = readFileSync(join(site, "layouts/settings.html"), "utf8");
+  const sync = readFileSync(join(site, "../docs/sync.md"), "utf8");
+  const card = settings.slice(settings.indexOf('aria-labelledby="pref-account"'), settings.indexOf("data-account-in"));
+
+  it("closes before the next card begins: the Account section holds the account and the cards after it are not inside it", () => {
+    const account = settings.slice(settings.indexOf('<section class="pref" aria-labelledby="pref-account"'));
+    const closes = account.indexOf("</section>");
+    expect(account.slice(0, closes)).toContain("data-account-status");
+    expect(account.slice(0, closes)).not.toContain('aria-labelledby="pref-language"');
+    expect(account.slice(0, closes)).toContain("data-delete");
+    expect(settings.match(/<section\b/g)?.length).toBe(settings.match(/<\/section>/g)?.length);
+  });
+
+  it("is the first card of the page, so the account entry's link lands on the first screen", () => {
+    expect(settings.indexOf('<section class="pref"')).toBe(settings.lastIndexOf('<section class="pref"', settings.indexOf('aria-labelledby="pref-account"')));
+    expect(settings.indexOf('aria-labelledby="pref-account"')).toBeLessThan(settings.indexOf('aria-labelledby="pref-language"'));
+    expect(readFileSync(join(site, "assets/css/main.css"), "utf8")).toMatch(/#pref-account \{ scroll-margin-top: 50vh; \}/);
+  });
+
+  it.each([
+    ["en", "Most settings stay on this device. With an account, some are kept in it too."],
+    ["it", "La maggior parte delle impostazioni resta su questo dispositivo. Con un account, alcune vengono salvate anche lì."],
+  ])("has the subtitle of the page in %s, which does not say that everything stays on the device", (lang, text) => {
+    expect(strings(lang)["settingsIntro"]).toBe(text);
+  });
+
+  it.each([
+    [
+      "en",
+      "Free and optional. With an account you can:",
+      "Keep your favourites, routines, saved exercises, plan, range and check-ins on all your devices",
+      "Publish exercises to the community gallery",
+      "Recordings and other settings stay on this device. Sign in with a passkey, an emailed code or a password. The {{ .Link }} says what is kept and how to delete it.",
+    ],
+    [
+      "it",
+      "Gratuito e facoltativo. Con un account puoi:",
+      "Ritrovare preferiti, routine, esercizi salvati, allenamento, estensione e check-in su tutti i tuoi dispositivi",
+      "Pubblicare esercizi nella galleria della community",
+      "Registrazioni e altre impostazioni restano su questo dispositivo. Accedi con una passkey, un codice via email o una password. La {{ .Link }} spiega cosa viene conservato e come cancellarlo.",
+    ],
+  ])("leads with the benefits in %s: the line, two bullets, then the small print", (lang, intro, keep, publish, small) => {
+    const own = strings(lang);
+    expect([own["accountBenefitsIntro"], own["accountBenefitSync"], own["accountBenefitGallery"], own["accountSmallPrint"]]).toEqual([intro, keep, publish, small]);
+    expect(card.indexOf("accountBenefitsIntro")).toBeLessThan(card.indexOf("accountBenefitSync"));
+    expect(card.indexOf("accountBenefitGallery")).toBeLessThan(card.indexOf("accountSmallPrint"));
+    expect(card.indexOf("accountSmallPrint")).toBeLessThan(card.indexOf("data-account-sign-in"));
+  });
+
+  it("names exactly what the table of docs/sync.md says syncs, in both languages", () => {
+    // The rows of the table: store, kind, items, syncs. The kind is the second cell.
+    const synced = sync
+      .split("\n")
+      .map((line) => line.split("|").map((cell) => cell.trim()))
+      .filter((cells) => cells.length === 6 && cells[4] === "yes")
+      .map((cells) => (cells[2] as string).replaceAll("`", ""))
+      .sort();
+    expect(synced).toEqual(["checkins", "favourites", "myExercises", "plan", "range", "routines"]);
+    const words: Record<string, Record<string, string>> = {
+      en: { favourites: "favourites", routines: "routines", myExercises: "saved exercises", range: "range", plan: "plan", checkins: "check-ins" },
+      it: { favourites: "preferiti", routines: "routine", myExercises: "esercizi salvati", range: "estensione", plan: "allenamento", checkins: "check-in" },
+    };
+    for (const lang of LANGUAGES) {
+      const text = strings(lang)["accountBenefitSync"] as string;
+      for (const kind of synced) expect(text, `${lang} ${kind}`).toContain((words[lang] as Record<string, string>)[kind] as string);
+    }
+  });
+
+  it("promises no sync and no gallery in a build with only the sign-in values: the benefits are written only with the API's address", () => {
+    const withApi = card.slice(card.indexOf("{{- if $syncing }}"), card.indexOf("{{- else }}"));
+    expect(withApi).toContain("accountBenefitSync");
+    expect(withApi).toContain("accountBenefitGallery");
+    const without = card.slice(card.indexOf("{{- else }}"), card.indexOf("data-account-sign-in"));
+    expect(without).toContain("accountHint");
+    expect(without).not.toMatch(/Benefit|syncSignIn|plan|favourites/);
+    for (const lang of LANGUAGES) expect(strings(lang)["accountHint"]).not.toMatch(/sync|sincroniz|conserv.* nel tuo account|kept in your account/i);
+  });
+});
+
 describe("the Account section's markup", () => {
   const settings = readFileSync(join(site, "layouts/settings.html"), "utf8");
 

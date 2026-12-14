@@ -808,7 +808,7 @@ other = "Colour mode: dark. Switch to light"
 other = "Settings"
 
 [settingsIntro]
-other = "Kept on this device. They apply to every page."
+other = "Most settings stay on this device. With an account, some are kept in it too."
 
 [settingsNoteNames]
 other = "Note names"
@@ -2184,6 +2184,20 @@ other = "Account"
 [accountHint]
 other = "Signing in is optional, and what this site keeps on this device stays as it is. On the sign-in page you can use a passkey, a code sent to your email address or a password. The sign-in stays on this device and is not part of the backup."
 
+# The Account card of the settings page with the API's address: what an account gives, in the order of the list in docs/sync.md, then the small print.
+
+[accountBenefitsIntro]
+other = "Free and optional. With an account you can:"
+
+[accountBenefitSync]
+other = "Keep your favourites, routines, saved exercises, plan, range and check-ins on all your devices"
+
+[accountBenefitGallery]
+other = "Publish exercises to the community gallery"
+
+[accountSmallPrint]
+other = "Recordings and other settings stay on this device. Sign in with a passkey, an emailed code or a password. The {{ .Link }} says what is kept and how to delete it."
+
 [accountSignIn]
 other = "Sign in"
 
@@ -2226,9 +2240,6 @@ other = "Opening the page to create your account…"
 other = "An account syncs your devices and lets you publish to the community gallery."
 
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
-
-[syncSignInHint]
-other = "When you sign in, your favourites, routines, saved exercises, plan, range and check-ins are also kept in your account, so your other devices get them. Recordings and the other settings stay on this device."
 
 [syncLocalHint]
 other = "Favourites, your routines, saved exercises, plan, range and check-ins follow you to your other devices. Language, appearance, note names, the microphone check and recordings stay on each device."
@@ -2756,7 +2767,7 @@ other = "The site is run by gjed. For a question about your data, or to ask for 
 other = "project's issue tracker on GitHub"
 
 [accountPrivacy]
-other = "Signing in stores your email address, and your favourites, routines, saved exercises, plan, range and check-ins and anything you publish in your account. The {{ .Link }} says what is kept and how to delete it."
+other = "The {{ .Link }} says what is kept and how to delete it."
 
 [settingsPrivacy]
 other = "Privacy"

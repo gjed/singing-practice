@@ -1462,6 +1462,11 @@ output { font-size: 14px; font-weight: 600; }
 
 .pref { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .pref .band-link { min-height: 44px; }
+.pref-benefits { margin: 0; padding-inline-start: 1.25em; }
+.pref-benefits li + li { margin-top: 6px; }
+.pref-benefits + .hint { margin-top: 12px; }
+/* The account entry links here, and the card is on the first screen: a margin this big keeps the page where it is when it is, instead of scrolling the heading away. */
+#pref-account { scroll-margin-top: 50vh; }
 
 /* The "← Library" link of My range and My routine is a control on its own, not a link in a sentence, so it keeps to 44px. */
 .page-nav .back { min-height: 44px; }
