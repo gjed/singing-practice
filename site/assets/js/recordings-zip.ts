@@ -1,6 +1,6 @@
 import type { Entry } from "./db";
 import { slugOf } from "./files";
-import { canonical, extensionFor, isTake, stageOf } from "./take";
+import { canonical, extensionFor, isTake, stageOf, transposeOf } from "./take";
 import type { TakeRecord } from "./take";
 import { canonicalTrack, isTrack, kindOf } from "./track";
 import type { TrackRecord } from "./track";
@@ -11,7 +11,7 @@ import type { TrackRecord } from "./track";
  *
  *   { "format": "singing-practice-recordings", "version": 1, "exportedAt": "2026-12-07T10:00:00.000Z",
  *     "tracks": [{ "id": 1, "title": "Autumn Leaves", "artist": "Bill Evans", "album": "Portrait in Jazz", "key": "G minor", "kind": "song", "duration": 200.4, "addedAt": "…", "type": "audio/mpeg", "file": "tracks/t1-autumn-leaves.mp3" }],
- *     "takes":  [{ "id": 1, "track": 1, "name": "Take 1", "recordedAt": "…", "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045, "stage": "learning", "section": "Chorus", "file": "takes/k1-take-1.webm" }] }
+ *     "takes":  [{ "id": 1, "track": 1, "name": "Take 1", "recordedAt": "…", "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045, "transpose": 2, "stage": "learning", "section": "Chorus", "file": "takes/k1-take-1.webm" }] }
  *
  * The ids are the index's own: a take's `track` is the id of a track of the index, or `null` for a take whose track was deleted.
  * The keys the device gave them are not carried, since another device gives its own. The latency measured on the device is not in it
@@ -23,6 +23,8 @@ import type { TrackRecord } from "./track";
  * a field it does not know leaves it out, so an older build imports a newer zip without the stages rather than refusing it.
  * `artist` and `album` of a track were added the same way, and like `key` are written only when the track has them: a zip without them
  * imports as it always did, and one with a value that is not text, empty or longer than track.ts allows is `invalid`.
+ * `transpose` of a take, the key shift it was sung at in semitones, was added the same way and is written only when it is not 0: a zip
+ * without it imports as takes at 0, and one with a value that is not a whole number within transpose.ts MAX_TRANSPOSE is `invalid`.
  *
  * The archive is the plain, stored (method 0) kind: audio is already compressed, so deflate would cost time and gain nothing. A
  * writer builds it from Blob parts and reads each audio blob only in slices (for its CRC-32), so no copy of the audio is held; a
@@ -295,8 +297,9 @@ export async function packRecordings(tracks: readonly Entry<TrackRecord>[], take
   }
   for (const [i, { value }] of takes.entries()) {
     const file = `takes/k${i + 1}-${slugOf(value.name, "take")}.${extensionFor(value.type)}`;
-    const { blob, track, stage: _stage, section, ...fields } = value;
-    index.takes.push({ id: i + 1, track: ids.get(track) ?? null, ...fields, stage: stageOf(value), ...(section === undefined ? {} : { section }), file });
+    const { blob, track, stage: _stage, section, transpose: _transpose, ...fields } = value;
+    const shifted = transposeOf(value);
+    index.takes.push({ id: i + 1, track: ids.get(track) ?? null, ...fields, ...(shifted === 0 ? {} : { transpose: shifted }), stage: stageOf(value), ...(section === undefined ? {} : { section }), file });
     items.push({ name: file, blob });
   }
 
@@ -392,6 +395,7 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
       shift: item["shift"],
       ...(Object.hasOwn(item, "stage") ? { stage: item["stage"] } : {}),
       ...(Object.hasOwn(item, "section") ? { section: item["section"] } : {}),
+      ...(Object.hasOwn(item, "transpose") ? { transpose: item["transpose"] } : {}),
     };
     if (!isTake(candidate)) throw new RecordingsError("invalid", label);
     (track === null ? unpacked.orphans : (byId.get(track as number) as Unpacked["tracks"][number]).takes).push(canonical(candidate));

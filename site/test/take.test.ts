@@ -24,9 +24,11 @@ import {
   setSection,
   setStage,
   stageOf,
+  transposeOf,
 } from "../assets/js/take";
 import type { TakeRecord } from "../assets/js/take";
 import { MAX_DURATION, MAX_TITLE } from "../assets/js/track";
+import { MAX_TRANSPOSE } from "../assets/js/transpose";
 
 const AT = "2026-12-07T10:00:00.000Z";
 const record = (over: Partial<TakeRecord> = {}): TakeRecord => ({
@@ -77,6 +79,23 @@ describe("isTake", () => {
     expect(isTake({ ...record({ section: "Verse" }), kind: "song" })).toBe(false);
     const { shift: _shift, ...lacking } = record({ stage: "memorised", section: "Verse" });
     expect(isTake(lacking)).toBe(false);
+  });
+
+  it("accepts a key shift that is a whole number of semitones within the range, and one written as 0", () => {
+    for (const transpose of [0, 1, -1, 2, -2, MAX_TRANSPOSE, -MAX_TRANSPOSE]) expect(isTake(record({ transpose })), String(transpose)).toBe(true);
+    expect(isTake(record({ stage: "memorised", section: "Chorus", transpose: -3 }))).toBe(true);
+  });
+
+  it("refuses a key shift that is not a whole number or is out of range", () => {
+    for (const transpose of [0.5, -1.5, Number.NaN, Number.POSITIVE_INFINITY, MAX_TRANSPOSE + 1, -MAX_TRANSPOSE - 1, 12, "2", null, undefined, true]) {
+      expect(isTake({ ...record(), transpose }), String(transpose)).toBe(false);
+    }
+  });
+
+  it("still accepts a record of the shape before the key shift, as it was stored", () => {
+    const stored = { blob: new Blob(["voice"]), type: "audio/webm", track: 3, name: "Take 4", recordedAt: AT, duration: 10, shift: 0.05, stage: "memorised", section: "Verse" };
+    expect(isTake(stored)).toBe(true);
+    expect(isTake({ ...stored, extra: 1 })).toBe(false);
   });
 
   it("refuses what is not a record or has no audio", () => {
@@ -136,6 +155,19 @@ describe("newTake", () => {
     expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, section: "   " }, now)).not.toHaveProperty("section");
   });
 
+  it("records the key shift it is given, and has no field for 0", () => {
+    const now = new Date(AT);
+    expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, transpose: 2 }, now)).toMatchObject({ transpose: 2 });
+    expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, transpose: -3 }, now)).toMatchObject({ transpose: -3 });
+    expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, transpose: 0 }, now)).not.toHaveProperty("transpose");
+    expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0 }, now)).not.toHaveProperty("transpose");
+  });
+
+  it("refuses a key shift that is not a whole number or is out of range", () => {
+    const now = new Date(AT);
+    for (const transpose of [0.5, MAX_TRANSPOSE + 1, -MAX_TRANSPOSE - 1, Number.NaN]) expect(newTake(audio, { track: 1, name: "a", duration: 1, shift: 0, transpose }, now), String(transpose)).toBeUndefined();
+  });
+
   it("refuses a take with no audio, no name, no length or a shift that is not a latency", () => {
     const now = new Date(AT);
     expect(newTake({ blob: new Blob([]), type: "audio/mp4" }, { track: 1, name: "a", duration: 1, shift: 0 }, now)).toBeUndefined();
@@ -157,6 +189,14 @@ describe("stages", () => {
     expect(canonical(record({ stage: "learning" }))).not.toHaveProperty("stage");
     expect(canonical(record({ stage: "getting-there" }))).toHaveProperty("stage", "getting-there");
     expect(canonical(record())).not.toHaveProperty("stage");
+  });
+
+  it("are stored without the key shift for 0, and read a record with none as 0", () => {
+    expect(canonical(record({ transpose: 0 }))).not.toHaveProperty("transpose");
+    expect(canonical(record({ transpose: 2 }))).toHaveProperty("transpose", 2);
+    expect(canonical(record({ stage: "memorised", transpose: 0 }))).toEqual(record({ stage: "memorised" }));
+    expect(transposeOf({})).toBe(0);
+    expect(transposeOf({ transpose: -2 })).toBe(-2);
   });
 
   it("tidy a section, cut a long one, and read nothing as none", () => {
@@ -225,11 +265,39 @@ describe("the takes on the device", () => {
     const second = await addTake(record({ name: "Take 2", track: 2, shift: 0.1 }), idb);
     expect(first.id).not.toEqual(second.id);
     expect(await listTakes(idb)).toEqual([
-      { id: first.id, track: 1, name: "Take 1", recordedAt: AT, duration: 62.4, shift: 0.045, stage: "learning", size: 5, type: "audio/webm;codecs=opus" },
-      { id: second.id, track: 2, name: "Take 2", recordedAt: AT, duration: 62.4, shift: 0.1, stage: "learning", size: 5, type: "audio/webm;codecs=opus" },
+      { id: first.id, track: 1, name: "Take 1", recordedAt: AT, duration: 62.4, shift: 0.045, stage: "learning", transpose: 0, size: 5, type: "audio/webm;codecs=opus" },
+      { id: second.id, track: 2, name: "Take 2", recordedAt: AT, duration: 62.4, shift: 0.1, stage: "learning", transpose: 0, size: 5, type: "audio/webm;codecs=opus" },
     ]);
     expect(Object.keys((await listTakes(idb))[0] ?? {})).not.toContain("blob");
     expect(await listTakes(new IDBFactory())).toEqual([]);
+  });
+
+  it("list the key shift of a take that has one, and 0 for one that has none, without changing what is stored", async () => {
+    const idb = new IDBFactory();
+    const plain = await addTake(record({ name: "plain" }), idb);
+    const shifted = await addTake(record({ name: "shifted", transpose: -2 }), idb);
+    expect((await listTakes(idb)).map((take) => [take.id, take.transpose])).toEqual([
+      [plain.id, 0],
+      [shifted.id, -2],
+    ]);
+    expect(Object.keys((await get<Record<string, unknown>>(OBJECT_STORES.takes, plain.id, idb)) ?? {})).not.toContain("transpose");
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.takes, shifted.id, idb)).toMatchObject({ transpose: -2 });
+  });
+
+  it("keep the key shift when a take is renamed, given a stage or a section", async () => {
+    const idb = new IDBFactory();
+    const a = await addTake(record({ name: "a", transpose: 2 }), idb);
+    await renameTake(a.id, "b", idb);
+    await setStage(a.id, "memorised", idb);
+    await setSection(a.id, "Chorus", idb);
+    expect((await listTakes(idb))[0]).toMatchObject({ name: "b", stage: "memorised", section: "Chorus", transpose: 2 });
+  });
+
+  it("leave out a record whose key shift is not valid", async () => {
+    const idb = new IDBFactory();
+    await add(OBJECT_STORES.takes, { ...record(), transpose: 99 }, idb);
+    const good = await addTake(record({ transpose: 1 }), idb);
+    expect((await listTakes(idb)).map((take) => take.id)).toEqual([good.id]);
   });
 
   it("keep the audio and its type, read back by the key", async () => {
