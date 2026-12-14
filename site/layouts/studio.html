@@ -1,8 +1,9 @@
-{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts), and the takes the singer recorded over them (assets/js/take.ts, recorder.ts). A track can be a song to study: each take has a stage, and the page counts the takes and their time by stage (assets/js/study.ts). The tags of an uploaded file are read by a bundle of its own (assets/js/tag-reader.ts) that the page script imports from data-tag-reader once a file is picked, and no other page names. The page carries no data: the lists, the player, the recorder and the storage figures are drawn in the browser from what the device holds. */ -}}
+{{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts), and the takes the singer recorded over them (assets/js/take.ts, recorder.ts). A track can be a song to study: each take has a stage, and the page counts the takes and their time by stage (assets/js/study.ts). The tags of an uploaded file are read by a bundle of its own (assets/js/tag-reader.ts) that the page script imports from data-tag-reader once a file is picked, and no other page names. The key shift of a track is rendered by another (assets/js/transpose-engine.ts) that the page script imports from data-transpose the first time the singer shifts a track. The page carries no data: the lists, the player, the recorder and the storage figures are drawn in the browser from what the device holds. */ -}}
 {{ define "main" }}
   {{ $tags := resources.Get "js/tag-reader.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
+  {{ $shifter := resources.Get "js/transpose-engine.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
-    <article class="studio-page" data-studio data-tag-reader="{{ $tags.RelPermalink }}">
+    <article class="studio-page" data-studio data-tag-reader="{{ $tags.RelPermalink }}" data-transpose="{{ $shifter.RelPermalink }}">
       <header class="studio-head">
         <div class="player-head">
           <h1>{{ i18n "studio" }}</h1>
@@ -48,6 +49,23 @@
                 <input type="range" id="studio-volume" min="0" max="100" value="70" data-volume>
               </div>
             </div>
+            <div class="studio-shift" role="group" aria-labelledby="studio-shift-label" data-shift>
+              <span class="studio-shift-label" id="studio-shift-label">{{ i18n "studioShift" }}</span>
+              <p class="controls studio-shift-steps">
+                <button type="button" class="button-secondary" aria-label="{{ i18n "studioShiftDown" }}" data-shift-down>−</button>
+                <output class="studio-shift-value" data-shift-value>0</output>
+                <button type="button" class="button-secondary" aria-label="{{ i18n "studioShiftUp" }}" data-shift-up>+</button>
+              </p>
+              <p class="studio-shift-text" data-shift-text></p>
+              <p class="hint studio-shift-hint">{{ i18n "studioShiftHint" }}</p>
+              <div class="studio-shift-render" data-shift-render hidden>
+                <label for="studio-shift-progress" data-shift-label></label>
+                <progress id="studio-shift-progress" max="100" value="0" data-shift-progress></progress>
+                <p class="controls"><button type="button" class="button-secondary" data-shift-cancel>{{ i18n "studioShiftCancel" }}</button></p>
+              </div>
+              <p class="visually-hidden" role="status" aria-live="polite" data-shift-live></p>
+              <p class="studio-notice" role="alert" data-shift-message></p>
+            </div>
             <p class="studio-notice" role="alert" data-rec-message></p>
             <p class="visually-hidden" role="status" aria-live="polite" data-rec-live></p>
             <p class="hint" data-latency></p>
@@ -72,6 +90,7 @@
                   <select id="studio-compare-b" data-compare-pick="b"></select>
                 </div>
               </div>
+              <p class="hint" data-compare-shift-note hidden>{{ i18n "studioCompareSameShift" }}</p>
               <div class="studio-compare-row">
                 <p class="controls"><button type="button" class="button-play" data-compare-play>{{ i18n "studioComparePlay" }}</button></p>
                 <div class="period studio-compare-switch" role="group" aria-label="{{ i18n "studioCompareSwitch" }}">

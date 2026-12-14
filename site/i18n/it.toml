@@ -2202,6 +2202,68 @@ other = "Non è stato possibile leggere la base per riprodurla. Forse è troppo 
 [studioCompareGone]
 other = "Una registrazione che stavi confrontando è stata eliminata, quindi il confronto si è fermato. Scegli di nuovo due registrazioni."
 
+# Cambio di tonalità di una base (site/assets/js/studio-page.ts, transpose.ts, transpose-engine.ts).
+
+[studioShift]
+other = "Cambio di tonalità"
+
+[studioShiftDown]
+other = "Abbassa la tonalità di un semitono"
+
+[studioShiftUp]
+other = "Alza la tonalità di un semitono"
+
+[studioShiftHint]
+other = "Alza o abbassa la base senza cambiarne la velocità; il primo cambio richiede qualche secondo."
+
+[studioShiftNone]
+other = "Nessun cambio: la base suona nella sua tonalità."
+
+[studioShiftUpOne]
+other = "{shift} semitono, un semitono più in alto"
+
+[studioShiftUpTone]
+other = "{shift} semitoni, un tono intero più in alto"
+
+[studioShiftUpMany]
+other = "{shift} semitoni, {n} semitoni più in alto"
+
+[studioShiftDownOne]
+other = "{shift} semitono, un semitono più in basso"
+
+[studioShiftDownTone]
+other = "{shift} semitoni, un tono intero più in basso"
+
+[studioShiftDownMany]
+other = "{shift} semitoni, {n} semitoni più in basso"
+
+[studioShifting]
+other = "Cambio la tonalità della base a {shift}: {percent}%"
+
+[studioShiftStarted]
+other = "Cambio la tonalità della base a {shift}."
+
+[studioShiftCancel]
+other = "Annulla"
+
+[studioShiftDone]
+other = "La base ora è a {shift}."
+
+[studioShiftCancelled]
+other = "Annullato. Il cambio di tonalità resta a {shift}."
+
+[studioShiftFailed]
+other = "Non è stato possibile cambiare la tonalità della base. Una base molto lunga può essere troppo per questo dispositivo."
+
+[studioTakeShift]
+other = "Cambio di tonalità {shift}"
+
+[studioCompareSameShift]
+other = "Le registrazioni si confrontano solo con un'altra con lo stesso cambio di tonalità."
+
+[studioCompareMoved]
+other = "{side} ora è {name}: due registrazioni si confrontano solo con lo stesso cambio di tonalità."
+
 # Recordings as a zip: the Settings section and the Progress card (site/assets/js/recordings-page.ts, recordings.ts, recordings-zip.ts, progress-page.ts).
 
 [settingsRecordings]

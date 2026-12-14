@@ -7,6 +7,8 @@ import type { Playback, Problem, Recording } from "./recorder";
 import { STAGE_KEYS, study as studyOf } from "./study";
 import { STAGES, addTake, countByTrack, deleteTake, deleteTakesOf, exportName, isStage, listTakes, loadTake, newTake, nextName, renameTake, setSection, setStage } from "./take";
 import type { Stage, TakeInfo } from "./take";
+import { MAX_TRANSPOSE, ShiftCancelled, createShifter, transposeText, wavOf } from "./transpose";
+import type { Engine, Render } from "./transpose";
 import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration, trackLabel } from "./track";
 import type { FileTags, TrackInfo } from "./track";
 
@@ -37,6 +39,11 @@ import type { FileTags, TrackInfo } from "./track";
  * section label set from a prompt. "Redo" records a new take over the same track with the section of the take it was pressed on, and
  * keeps the old take: the timeline under the takes (their stages by date, oldest first) and the count and recorded time of each stage
  * are made of the takes that exist, so deleting one removes it from them.
+ * Key shift (transpose.ts): the Record section moves the selected track up or down by whole semitones, from − and +. The shifted copy is
+ * rendered once, by a bundle imported (from `data-transpose`) the first time the shift is changed and never before, with progress and a
+ * Cancel button, and kept: the player, Record, playing a take and the comparison all use it, so nothing is shifted live and `shift`,
+ * `playTogether` and `compareTogether` are as they were. A take records the shift it was sung at and plays over the track at that
+ * shift, whatever the control says; two takes are compared only at the same shift. Choosing a track starts at 0 again.
  * Nothing here throws into the page: what the browser refuses is said in words. The page opens on a take given in the address as
  * `?take=<id>` (the Progress page's Recordings card links so).
  */
@@ -66,6 +73,15 @@ const stageText = (stage: Stage): string => t(STAGE_KEYS[stage]);
 
 const countText = (count: number): string => t(count === 0 ? "studioTakeCountNone" : count === 1 ? "studioTakeCountOne" : "studioTakeCountMany", { n: count });
 
+/** The shifter failed, as opposed to being cancelled: the engine did not load, or the track was too much for the device. */
+class ShiftFailed extends Error {}
+
+/** How long after the last press of − or + the page waits before it renders, in milliseconds, so a shift of four semitones is one render and not four. */
+const SHIFT_DELAY = 600;
+
+/** Where a render was asked for: from the control (only Cancel stops it) or by playing, which Stop ends too. */
+type RenderOrigin = "control" | "player";
+
 const PROBLEM_TEXT: Record<Problem, string> = {
   unsupported: "studioMicUnsupported",
   denied: "studioMicDenied",
@@ -75,7 +91,16 @@ const PROBLEM_TEXT: Record<Problem, string> = {
   backing: "studioBackingFailed",
   unplayable: "studioTakeUnplayable",
 };
-const problemText = (error: unknown): string => t(PROBLEM_TEXT[error instanceof RecorderError ? error.reason : "recorder"]);
+const problemText = (error: unknown): string => (error instanceof ShiftFailed ? t("studioShiftFailed") : t(PROBLEM_TEXT[error instanceof RecorderError ? error.reason : "recorder"]));
+
+/** What a shift means, in words: `+2 semitones, a whole tone higher`. */
+function shiftWords(semitones: number): string {
+  if (semitones === 0) return t("studioShiftNone");
+  const size = Math.abs(semitones);
+  return t(`studioShift${semitones > 0 ? "Up" : "Down"}${size === 1 ? "One" : size === 2 ? "Tone" : "Many"}`, { shift: transposeText(semitones), n: size });
+}
+
+const newestFirst = (a: TakeInfo, b: TakeInfo): number => Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || b.id - a.id;
 
 /** How long the tags of a file may take to read before the track is added without them, in milliseconds. */
 const TAGS_TIMEOUT = 5000;
@@ -124,6 +149,16 @@ function start(page: HTMLElement): void {
   const recMessage = must<HTMLElement>(page, "[data-rec-message]");
   const recLive = must<HTMLElement>(page, "[data-rec-live]");
   const volumeInput = must<HTMLInputElement>(page, "[data-volume]");
+  const shiftDown = must<HTMLButtonElement>(page, "[data-shift-down]");
+  const shiftUp = must<HTMLButtonElement>(page, "[data-shift-up]");
+  const shiftValue = must<HTMLElement>(page, "[data-shift-value]");
+  const shiftText = must<HTMLElement>(page, "[data-shift-text]");
+  const shiftRender = must<HTMLElement>(page, "[data-shift-render]");
+  const shiftLabel = must<HTMLElement>(page, "[data-shift-label]");
+  const shiftProgress = must<HTMLProgressElement>(page, "[data-shift-progress]");
+  const shiftCancel = must<HTMLButtonElement>(page, "[data-shift-cancel]");
+  const shiftLive = must<HTMLElement>(page, "[data-shift-live]");
+  const shiftMessage = must<HTMLElement>(page, "[data-shift-message]");
   const latencyLine = must<HTMLElement>(page, "[data-latency]");
   const measureButton = must<HTMLButtonElement>(page, "[data-measure]");
   const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
@@ -143,6 +178,7 @@ function start(page: HTMLElement): void {
   const compareSides: Record<Side, HTMLButtonElement> = { a: must(page, '[data-compare-side="a"]'), b: must(page, '[data-compare-side="b"]') };
   const compareLive = must<HTMLElement>(page, "[data-compare-live]");
   const compareMessage = must<HTMLElement>(page, "[data-compare-message]");
+  const compareShiftNote = must<HTMLElement>(page, "[data-compare-shift-note]");
 
   if (!hasIndexedDB()) {
     unsupported.hidden = false;
@@ -165,6 +201,14 @@ function start(page: HTMLElement): void {
   let context: AudioContext | undefined;
   let gain: GainNode | undefined;
   let backing: { id: number; buffer: AudioBuffer } | undefined;
+  // The key shift of the selected track the page is set to, and the render of a shifted copy that is under way.
+  let transpose = 0;
+  let shifting: { semitones: number; from: RenderOrigin; render: Render } | undefined;
+  // The shift the singer has stepped to and the page has not rendered yet, and the wait that ends in the render.
+  let pending: number | undefined;
+  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+  // The shifter, which imports its bundle the first time it is asked for a shift and never otherwise.
+  const shifter = createShifter(() => import(page.dataset["transpose"] ?? "") as Promise<Engine>);
   let recording: Recording | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let playing: { id: number; playback?: Playback } | undefined;
@@ -182,6 +226,9 @@ function start(page: HTMLElement): void {
 
   const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" });
   const metaOf = (track: TrackInfo): string => [track.key, formatDuration(track.duration)].filter(Boolean).join(" · ");
+  /** The key of the track with the shift it is set to beside it, "G minor, +2", or the shift alone for a track with no key. */
+  const shiftedKey = (track: TrackInfo): string | undefined =>
+    transpose === 0 ? track.key : track.key ? `${track.key}, ${transposeText(transpose)}` : t("studioTakeShift", { shift: transposeText(transpose) });
   const kindText = (track: TrackInfo): string => t(track.kind === "instrumental" ? "studioKindInstrumental" : "studioKindSong");
   let takeCounts = new Map<number, number>();
 
@@ -207,6 +254,7 @@ function start(page: HTMLElement): void {
     resetCompare();
     stopPlayback();
     backing = undefined;
+    resetShift();
     releaseAudio();
     detail.hidden = true;
     formStatus.textContent = "";
@@ -214,7 +262,7 @@ function start(page: HTMLElement): void {
 
   function drawDetailHead(track: TrackInfo): void {
     detailTitle.textContent = trackLabel(track);
-    detailMeta.textContent = [kindText(track), track.album, metaOf(track)].filter(Boolean).join(" · ");
+    detailMeta.textContent = [kindText(track), track.album, [shiftedKey(track), formatDuration(track.duration)].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
     audio.setAttribute("aria-label", t("studioPlayer", { title: trackLabel(track) }));
   }
 
@@ -293,6 +341,7 @@ function start(page: HTMLElement): void {
       return;
     }
     releaseAudio();
+    resetShift();
     if (selected !== id) resetCompare();
     selected = id;
     objectUrl = URL.createObjectURL(loaded.blob);
@@ -308,6 +357,7 @@ function start(page: HTMLElement): void {
     detail.hidden = false;
     recMessage.textContent = "";
     drawLatency();
+    drawShift();
     drawTakes();
     for (const button of list.querySelectorAll<HTMLElement>("[data-id]")) {
       if (button.dataset["id"] === String(id)) button.setAttribute("aria-current", "true");
@@ -407,8 +457,8 @@ function start(page: HTMLElement): void {
     return { ctx: context, volume: gain };
   }
 
-  /** The decoded audio of track `id`, kept for the track that is selected so a take can be started at once. */
-  async function backingFor(ctx: AudioContext, id: number): Promise<AudioBuffer> {
+  /** The decoded audio of track `id`, as it is stored, kept for the track that is selected so a take can be started at once. */
+  async function originalFor(ctx: AudioContext, id: number): Promise<AudioBuffer> {
     if (backing?.id === id) return backing.buffer;
     try {
       const loaded = await loadAudio(id);
@@ -421,6 +471,120 @@ function start(page: HTMLElement): void {
     }
   }
 
+  /**
+   * The audio of track `id` shifted by `semitones`: the original for 0, else the copy the shifter holds or renders now, which shows
+   * its progress and the Cancel button. Rejects with ShiftCancelled when the render is cancelled and with ShiftFailed when it fails.
+   * `started` is called when a render begins, which a shift that is already held never does.
+   */
+  async function backingFor(ctx: AudioContext, id: number, semitones: number, from: RenderOrigin, started?: () => void): Promise<AudioBuffer> {
+    const original = await originalFor(ctx, id);
+    if (semitones === 0) return original;
+    const rendering = shifter.held(original, semitones) === undefined;
+    const render = shifter.request(original, semitones, rendering ? (fraction) => drawRender(fraction, semitones) : undefined);
+    if (rendering && shifting?.render !== render) {
+      shifting = { semitones, from, render };
+      shiftLive.textContent = t("studioShiftStarted", { shift: transposeText(semitones) });
+      drawShift();
+      started?.();
+    }
+    try {
+      return await render.result;
+    } catch (error) {
+      throw error instanceof ShiftCancelled ? error : new ShiftFailed("the track could not be shifted", { cause: error });
+    } finally {
+      if (shifting?.render === render) {
+        shifting = undefined;
+        drawShift();
+      }
+    }
+  }
+
+  function drawRender(fraction: number, semitones: number): void {
+    const percent = Math.round(fraction * 100);
+    shiftProgress.value = percent;
+    shiftLabel.textContent = t("studioShifting", { shift: transposeText(semitones), percent });
+  }
+
+  /** Draws the key shift: its value and what it means, the buttons (busy while a take is made or a render is under way), the render's progress, and the record button. */
+  function drawShift(): void {
+    const busy = phase !== "idle" || shifting !== undefined;
+    const shown = pending ?? transpose;
+    shiftValue.textContent = transposeText(shown);
+    shiftText.textContent = shiftWords(shown);
+    setBusy(shiftDown, busy || shown <= -MAX_TRANSPOSE);
+    setBusy(shiftUp, busy || shown >= MAX_TRANSPOSE);
+    shiftRender.hidden = shifting === undefined;
+    setBusy(recordButton, phase === "preparing" || phase === "saving" || shifting !== undefined || pending !== undefined);
+    const track = tracks.find((candidate) => candidate.id === selected);
+    if (track) drawDetailHead(track);
+  }
+
+  /** Forgets the shift of the track that was selected: the render under way is cancelled, the copy dropped and the key is the track's own again. */
+  function resetShift(): void {
+    const render = shifting?.render;
+    shifting = pending = undefined;
+    clearTimeout(pendingTimer);
+    render?.cancel();
+    shifter.drop();
+    transpose = 0;
+    shiftMessage.textContent = "";
+    shiftLive.textContent = "";
+  }
+
+  /** Shifts the selected track to `next` semitones and puts the result in the page's player. A render that is cancelled or fails leaves the shift where it was. */
+  async function changeShift(next: number, pressed: HTMLElement): Promise<void> {
+    const id = selected;
+    if (id === undefined || phase !== "idle" || shifting || Math.abs(next) > MAX_TRANSPOSE) return;
+    const mine = opening;
+    shiftMessage.textContent = "";
+    shiftLive.textContent = "";
+    stopPlayback();
+    audio.pause();
+    try {
+      const { ctx } = audioContext();
+      // The Cancel button takes the focus while it works, which is where a keyboard singer needs it, and gives it back.
+      const buffer = await backingFor(ctx, id, next, "control", () => shiftCancel.focus());
+      if (selected !== id || opening !== mine) return;
+      const source = next === 0 ? (await loadAudio(id))?.blob : wavOf(buffer);
+      if (!source) throw new RecorderError("backing");
+      if (selected !== id || opening !== mine) return;
+      releaseAudio();
+      objectUrl = URL.createObjectURL(source);
+      audio.src = objectUrl;
+      transpose = next;
+      shiftLive.textContent = next === 0 ? t("studioShiftNone") : t("studioShiftDone", { shift: transposeText(next) });
+    } catch (error) {
+      if (selected !== id || opening !== mine) return;
+      if (error instanceof ShiftCancelled) shiftLive.textContent = t("studioShiftCancelled", { shift: transposeText(transpose) });
+      else shiftMessage.textContent = problemText(error);
+    } finally {
+      drawShift();
+      if (document.activeElement === shiftCancel || document.activeElement === document.body) pressed.focus();
+    }
+  }
+  /** Moves the shift one semitone from where the singer has stepped to; the render starts when the pressing stops. */
+  function stepShift(delta: number, pressed: HTMLElement): void {
+    if (selected === undefined || phase !== "idle" || shifting) return;
+    const next = (pending ?? transpose) + delta;
+    if (Math.abs(next) > MAX_TRANSPOSE) return;
+    clearTimeout(pendingTimer);
+    pending = next === transpose ? undefined : next;
+    drawShift();
+    if (pending === undefined) return;
+    pendingTimer = setTimeout(() => {
+      const target = pending;
+      pending = undefined;
+      if (target !== undefined) void changeShift(target, pressed);
+    }, SHIFT_DELAY);
+  }
+  shiftDown.addEventListener("click", () => {
+    if (!isBusy(shiftDown)) stepShift(-1, shiftDown);
+  });
+  shiftUp.addEventListener("click", () => {
+    if (!isBusy(shiftUp)) stepShift(1, shiftUp);
+  });
+  shiftCancel.addEventListener("click", () => shifting?.render.cancel());
+
   volumeInput.addEventListener("input", () => {
     if (gain) gain.gain.value = Number(volumeInput.value) / 100;
   });
@@ -429,7 +593,6 @@ function start(page: HTMLElement): void {
 
   function setPhase(next: Phase): void {
     phase = next;
-    setBusy(recordButton, next === "preparing" || next === "saving");
     recordButton.dataset["phase"] = next;
     recordLabel.textContent = t(next === "recording" ? "studioRecordStop" : "studioRecord");
     recState.textContent = t(next === "recording" ? "studioStateRecording" : next === "preparing" ? "studioStatePreparing" : next === "saving" ? "studioStateSaving" : "studioStateReady");
@@ -439,6 +602,7 @@ function start(page: HTMLElement): void {
     setBusy(deleteButton, locked);
     setBusy(measureButton, locked);
     for (const button of list.querySelectorAll<HTMLButtonElement>("button")) button.disabled = locked;
+    drawShift();
     drawTakes();
   }
 
@@ -448,7 +612,7 @@ function start(page: HTMLElement): void {
 
   async function startRecording(section?: string): Promise<void> {
     const id = selected;
-    if (id === undefined || phase !== "idle") return;
+    if (id === undefined || phase !== "idle" || shifting || pending !== undefined) return;
     recMessage.textContent = "";
     announce("");
     if (!canRecord()) {
@@ -462,7 +626,9 @@ function start(page: HTMLElement): void {
     try {
       const { ctx, volume } = audioContext();
       await ctx.resume();
-      const buffer = await backingFor(ctx, id);
+      // A take is sung at the shift the page is set to; when the copy of it is gone (a take played at another shift replaced it) it is rendered again.
+      const semitones = transpose;
+      const buffer = await backingFor(ctx, id, semitones, "control");
       stream = await openMic();
       const shift = readLatency()?.seconds ?? (await measureAndKeep(ctx, stream));
       const session = await record(ctx, stream, buffer, volume);
@@ -480,7 +646,7 @@ function start(page: HTMLElement): void {
           recording = undefined;
         })
         .then(
-          (recorded) => saveTake(id, recorded, shift, section),
+          (recorded) => saveTake(id, recorded, shift, semitones, section),
           (error: unknown) => {
             recMessage.textContent = problemText(error);
             setPhase("idle");
@@ -488,15 +654,15 @@ function start(page: HTMLElement): void {
         );
     } catch (error) {
       stopStream(stream);
-      recMessage.textContent = problemText(error);
+      recMessage.textContent = error instanceof ShiftCancelled ? "" : problemText(error);
       setPhase("idle");
     }
   }
 
-  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number, section?: string): Promise<void> {
+  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number, semitones: number, section?: string): Promise<void> {
     setPhase("saving");
     const name = nextName((n) => t("studioTakeName", { n }), takes.filter((take) => take.track === id).map((take) => take.name));
-    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift, ...(section === undefined ? {} : { section }) }, new Date());
+    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift, transpose: semitones, ...(section === undefined ? {} : { section }) }, new Date());
     try {
       if (!made) throw new Error("not a take");
       const { usage, quota } = await estimateStorage();
@@ -549,7 +715,7 @@ function start(page: HTMLElement): void {
   function takeRow(take: TakeInfo): HTMLLIElement {
     const item = element("li", "studio-take");
     const info = element("span", "studio-take-info");
-    const meta = [dateFormat.format(new Date(take.recordedAt)), formatDuration(take.duration), take.section].filter(Boolean).join(" · ");
+    const meta = [dateFormat.format(new Date(take.recordedAt)), formatDuration(take.duration), take.section, take.transpose === 0 ? undefined : t("studioTakeShift", { shift: transposeText(take.transpose) })].filter(Boolean).join(" · ");
     info.append(element("b", "studio-take-name", take.name), element("span", "studio-take-meta", meta));
     const stage = element("select", "studio-take-stage");
     stage.dataset["take"] = String(take.id);
@@ -589,7 +755,6 @@ function start(page: HTMLElement): void {
   function drawTakes(): void {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     const focused = active?.dataset["take"] !== undefined ? { take: active.dataset["take"], action: active.dataset["action"] } : undefined;
-    const newestFirst = (a: TakeInfo, b: TakeInfo): number => Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || b.id - a.id;
     const track = tracks.find((candidate) => candidate.id === selected);
     const mine = takes.filter((take) => take.track === selected).sort(newestFirst);
     const lost = takes.filter((take) => !tracks.some((candidate) => candidate.id === take.track)).sort(newestFirst);
@@ -638,6 +803,7 @@ function start(page: HTMLElement): void {
     const current = playing;
     const compared = comparing;
     playing = comparing = undefined;
+    if (shifting?.from === "player") shifting.render.cancel();
     current?.playback?.stop();
     compared?.playback?.stop();
     if (compared) compareLive.textContent = t("studioCompareStopped");
@@ -649,11 +815,17 @@ function start(page: HTMLElement): void {
   const sideLetter = (side: Side): string => side.toUpperCase();
   const takeNamed = (side: Side): TakeInfo | undefined => takes.find((take) => take.id === picked[side]);
 
-  /** Draws the comparison of the takes `mine` of the selected track: whether it is offered, what is chosen as A and B and what is audible. Keeps the choice that is still valid. */
+  /**
+   * Draws the comparison of the takes `mine` of the selected track: whether it is offered, what is chosen as A and B and what is audible.
+   * Keeps the choice that is still valid. Two takes are compared over one copy of the track, so only takes sung at the same key shift
+   * are: a take with no other at its shift cannot be chosen, and B is always at the shift of A.
+   */
   function drawCompare(mine: TakeInfo[]): void {
-    const offered = mine.length >= 2;
+    const pool = mine.filter((take) => mine.some((other) => other.id !== take.id && other.transpose === take.transpose));
+    const offered = pool.length >= 2;
     const ids = new Set(mine.map((take) => take.id));
-    const valid = (id: number | undefined): number | undefined => (id !== undefined && ids.has(id) ? id : undefined);
+    const pairable = new Set(pool.map((take) => take.id));
+    const valid = (id: number | undefined): number | undefined => (id !== undefined && pairable.has(id) ? id : undefined);
     const lost = (picked.a !== undefined && !ids.has(picked.a)) || (picked.b !== undefined && !ids.has(picked.b));
     if (comparing && (lost || !offered)) {
       playToken++;
@@ -667,9 +839,13 @@ function start(page: HTMLElement): void {
       compareNotice = "";
     }
     // Without a valid choice, A is the take before the newest and B the newest: the last two, in the order they were sung.
-    const a = valid(picked.a);
-    const b = valid(picked.b) === a ? undefined : valid(picked.b);
-    const order = [mine[1], mine[0], ...mine.slice(2)].filter((take): take is TakeInfo => take !== undefined);
+    let a = valid(picked.a);
+    let b = valid(picked.b) === a ? undefined : valid(picked.b);
+    const shiftOf = (id: number | undefined): number | undefined => mine.find((take) => take.id === id)?.transpose;
+    if (a !== undefined && b !== undefined && shiftOf(a) !== shiftOf(b)) b = undefined;
+    const group = pool.filter((take) => take.transpose === (shiftOf(a ?? b) ?? pool[0]?.transpose));
+    if (a !== undefined && !group.some((take) => take.id === a)) a = undefined;
+    const order = [group[1], group[0], ...group.slice(2)].filter((take): take is TakeInfo => take !== undefined);
     picked = { a, b };
     picked.a ??= order.find((take) => take.id !== b)?.id;
     picked.b ??= order.find((take) => take.id !== picked.a)?.id;
@@ -678,21 +854,23 @@ function start(page: HTMLElement): void {
     compareToggle.setAttribute("aria-expanded", String(compareOpen));
     compareToggle.disabled = phase !== "idle";
     comparePanel.hidden = !compareOpen;
-    const options = JSON.stringify(mine.map((take) => [take.id, take.name]));
+    const labelOf = (take: TakeInfo): string => (take.transpose === 0 ? take.name : `${take.name} · ${t("studioTakeShift", { shift: transposeText(take.transpose) })}`);
+    const options = JSON.stringify(mine.map((take) => [take.id, labelOf(take)]));
     const locked = phase !== "idle";
     for (const side of ["a", "b"] as const) {
       const select = comparePicks[side];
-      if (options !== pickOptions) select.replaceChildren(...mine.map((take) => Object.assign(element("option", undefined, take.name), { value: String(take.id) })));
+      if (options !== pickOptions) select.replaceChildren(...mine.map((take) => Object.assign(element("option", undefined, labelOf(take)), { value: String(take.id) })));
       select.value = String(picked[side] ?? "");
       select.disabled = locked || comparing !== undefined;
       const rival = picked[side === "a" ? "b" : "a"];
-      for (const option of select.options) option.disabled = option.value === String(rival);
+      for (const option of select.options) option.disabled = option.value === String(rival) || !pairable.has(Number(option.value));
       const button = compareSides[side];
       button.textContent = t("studioCompareSide", { side: sideLetter(side), name: takeNamed(side)?.name ?? "" });
       button.setAttribute("aria-pressed", String(audible === side));
       button.disabled = locked;
     }
     pickOptions = options;
+    compareShiftNote.hidden = new Set(mine.map((take) => take.transpose)).size < 2;
     comparePlay.disabled = locked;
     comparePlay.textContent = t(comparing ? "studioTakeStop" : "studioComparePlay");
     comparePlay.classList.toggle("button-stop", comparing !== undefined);
@@ -740,7 +918,8 @@ function start(page: HTMLElement): void {
       const { ctx, volume } = audioContext();
       await ctx.resume();
       const [a, b] = await Promise.all([voice(ctx, "a"), voice(ctx, "b")]);
-      const over = await backingFor(ctx, id);
+      // The two takes were sung at one shift, which drawCompare keeps; the track plays at it.
+      const over = await backingFor(ctx, id, takeNamed("a")?.transpose ?? 0, "player");
       if (mine !== playToken) return;
       const playback = compareTogether(ctx, { a, b }, over, volume, audible);
       comparing = { playback };
@@ -753,9 +932,13 @@ function start(page: HTMLElement): void {
       comparing = undefined;
       const which = failed;
       compareNotice =
-        which !== undefined
-          ? t("studioCompareUnplayable", { side: sideLetter(which), name: takeNamed(which)?.name ?? "" })
-          : t(error instanceof RecorderError && error.reason === "backing" ? "studioCompareBackingFailed" : "studioPlayUnsupported");
+        error instanceof ShiftCancelled
+          ? ""
+          : which !== undefined
+            ? t("studioCompareUnplayable", { side: sideLetter(which), name: takeNamed(which)?.name ?? "" })
+            : error instanceof ShiftFailed
+              ? t("studioShiftFailed")
+              : t(error instanceof RecorderError && error.reason === "backing" ? "studioCompareBackingFailed" : "studioPlayUnsupported");
       drawTakes();
     }
   }
@@ -789,6 +972,14 @@ function start(page: HTMLElement): void {
     comparePicks[side].addEventListener("change", () => {
       picked[side] = Number(comparePicks[side].value);
       compareNotice = "";
+      // The other take must be at the same shift: when it is not, it becomes the newest other take that is.
+      const rival = side === "a" ? "b" : "a";
+      const chosen = takeNamed(side);
+      if (chosen && takeNamed(rival)?.transpose !== chosen.transpose) {
+        const next = takes.filter((take) => take.track === chosen.track && take.id !== chosen.id && take.transpose === chosen.transpose).sort(newestFirst)[0];
+        picked[rival] = next?.id;
+        if (next) compareNotice = t("studioCompareMoved", { side: sideLetter(rival), name: next.name });
+      }
       drawTakes();
     });
     compareSides[side].addEventListener("click", () => chooseSide(side));
@@ -820,7 +1011,7 @@ function start(page: HTMLElement): void {
       const loaded = await loadTake(take.id);
       if (!loaded) throw new RecorderError("unplayable");
       const voice = await decode(ctx, loaded.blob);
-      const over = tracks.some((candidate) => candidate.id === take.track) ? await backingFor(ctx, take.track) : undefined;
+      const over = tracks.some((candidate) => candidate.id === take.track) ? await backingFor(ctx, take.track, take.transpose, "player") : undefined;
       if (mine !== playToken) return;
       const playback = playTogether(ctx, voice, take.shift, over, volume);
       playing = { id: take.id, playback };
@@ -831,7 +1022,7 @@ function start(page: HTMLElement): void {
       if (mine !== playToken) return;
       playing = undefined;
       drawTakes();
-      say(problemText(error));
+      if (!(error instanceof ShiftCancelled)) say(problemText(error));
     }
   }
 
@@ -1007,6 +1198,8 @@ function start(page: HTMLElement): void {
   window.addEventListener("pagehide", () => {
     releaseAudio();
     stopPlayback();
+    shifting?.render.cancel();
+    shifter.drop();
     recording?.stop();
     void context?.close().catch(() => undefined);
     context = gain = undefined;
