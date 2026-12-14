@@ -138,6 +138,10 @@ The content is checked by the rules of this page when it is saved, restored from
 
 The store and the sync, which never have the library, check the copy without it: an exercise that the library has not (a newer one, or one since removed) is not a reason to refuse content from another device, and the exercise's own parameters are checked for a name and a value only. The Plan page checks with the library when the singer saves, so an unknown exercise and a setting the exercise does not take are refused there with a message. An exercise of a copy that the library no longer has is left out when the plan is read, and the page says which.
 
+### Changing a session of a planned plan
+
+From a session on the calendar the singer can also step the level of that session and every later one (`steps`) and edit the session (`edits`), for that session only or for it and the ones after. An edit holds the items of a session, `ContentItem[]` as above, and replaces the plan's `session` for the sessions it is for; the weeks, the sessions a week and the rules stay the plan's. They are in the instance's record by the session's number ([player.md](player.md#planned-instances)), are checked by the same rules as the content's `session` (`sessionProblemsOf` in `site/assets/js/plan-content.ts`) and have limits of their own: at most 30 edited sessions and 20 KiB of JSON for all of them, at most 100 steps of at most 99 either way. Changing the whole plan keeps them, and Put back to the library's plan removes them.
+
 ## Releases
 
 `vex midi` puts `plans/` in `exercises.zip` with `exercises/` and `collections/`.
