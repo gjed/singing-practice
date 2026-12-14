@@ -632,7 +632,7 @@ favourites, routines, saved exercises, plan, range and check-ins on all devices,
 [sync.md](sync.md#what-syncs-and-what-does-not); publish to the community gallery) and the small print (recordings and other settings stay on
 the device, the ways to sign in, the privacy page). A build with only the sign-in values has no API, so nothing syncs and
 nothing is published: its card says only that signing in is optional and links the privacy page. The page's subtitle says
-that most settings stay on the device and some are kept in the account. The link of the entry lands on the card, which is
+that most settings stay on the device and some are kept in the account, in a build with the sign-in values and the API's address; any other build says that they are kept on the device. The link of the entry lands on the card, which is
 on the first screen, without moving the page (`scroll-margin-top` on `#pref-account`).
 
 ## Back up and restore

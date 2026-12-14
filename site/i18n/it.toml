@@ -806,6 +806,10 @@ other = "Impostazioni"
 [settingsIntro]
 other = "La maggior parte delle impostazioni resta su questo dispositivo. Con un account, alcune vengono salvate anche lì."
 
+# The subtitle of a build without the sign-in values and the API's address, which keeps nothing in an account.
+[settingsIntroLocal]
+other = "Restano su questo dispositivo e valgono per tutte le pagine."
+
 [settingsNoteNames]
 other = "Nomi delle note"
 

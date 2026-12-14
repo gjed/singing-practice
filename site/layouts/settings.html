@@ -3,7 +3,9 @@
   <div class="page">
     <header class="player-head">
       <h1>{{ i18n "settingsTitle" }}</h1>
-      <p class="description">{{ i18n "settingsIntro" }}</p>
+      {{- /* "Some are kept in the account" is true only of a build that has the sign-in values and the API's address, the one with the benefits in the Account card. */}}
+      {{- $kept := false }}{{ with site.Params.auth }}{{ if and .loginbaseurl .clientid (site.Params.api).baseurl }}{{ $kept = true }}{{ end }}{{ end }}
+      <p class="description">{{ i18n (cond $kept "settingsIntro" "settingsIntroLocal") }}</p>
     </header>
 
     {{- /* Only when the build has the sign-in values (docs/auth.md): without them there is no Account section, and nothing else on the page changes. It is the first card, since the account entry of the shell links here and a phone's You is this page. */}}
