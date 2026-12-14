@@ -69,6 +69,15 @@ const PLANNED = [MIGRATED, { id: "p1k2j3h4g5f", plan: "range-builder", start: "2
 /** An instance with a time of day and two moved sessions, which a version before them cannot read. */
 const TIMED = { ...MIGRATED, time: "19:30", moves: { "4": "2026-03-20", "5": "2026-03-23" } };
 
+/** An instance with the plan the singer changed, which a version before it cannot read. */
+const CONTENT = {
+  weeks: 3,
+  sessionsPerWeek: 2,
+  session: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }, { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "88" }, progress: { end: 1, tempo: 4 } }],
+  rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] },
+};
+const CHANGED = { ...TIMED, content: CONTENT };
+
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
 /** A device with every store set, the check-ins in its IndexedDB. */
@@ -164,6 +173,7 @@ describe("the validators", () => {
     expect(accepts("planned", [])).toBe(true);
     expect(accepts("planned", [{ id: "p1", plan: "daily-warm-up-habit", start: "2024-02-29", days: [] }])).toBe(true);
     expect(accepts("planned", [TIMED, { ...MIGRATED, id: "p2", time: "07:05" }])).toBe(true);
+    expect(accepts("planned", [CHANGED, { ...MIGRATED, id: "p2", content: CONTENT }])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -213,6 +223,12 @@ describe("the validators", () => {
     expect(accepts("planned", [{ ...MIGRATED, moves: { "4": "2026-02-30" } }])).toBe(false);
     expect(accepts("planned", [{ ...MIGRATED, moves: { "4": "tomorrow" } }])).toBe(false);
     expect(accepts("planned", [MIGRATED, MIGRATED])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, weeks: 0 } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, session: [] } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, session: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "400" } }] } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, session: [{ kind: "exercise", id: "warm-up/siren", settings: { start: "C3" } }] } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, rules: { advance: ["easy"], hold: ["easy"] } } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, content: null }])).toBe(false);
   });
 
   it("keep an instance of a plan the library does not have, as the page only does not show it", () => {
@@ -486,6 +502,17 @@ describe("a backup", () => {
     expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual([TIMED, PLANNED[1]]);
   });
 
+  it("carries the plan an instance was changed to and restores it, whole", async () => {
+    const source = await device();
+    source.storage.setItem(KEYS.planned, JSON.stringify([CHANGED, PLANNED[1]]));
+    const backup = await createBackup(new Date(), source.storage, source.idb);
+    expect(backup.data["planned"]).toEqual([CHANGED, PLANNED[1]]);
+    const target = memory();
+    const result = await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory());
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual([CHANGED, PLANNED[1]]);
+  });
+
   it("restores a backup made by the version with the single plan into one instance, with the plan's id so that its check-ins still count", async () => {
     const written = JSON.stringify({
       format: BACKUP_FORMAT,
@@ -639,6 +666,27 @@ describe("a restore", () => {
     await refused(file({}, { planned: [{ ...MIGRATED, time: "25:00" }] }), "invalid", "planned");
     await refused(file({}, { mode: "dark", planned: [{ ...MIGRATED, moves: { "0": "2026-03-20" } }] }), "invalid", "planned");
     await refused(file({}, { planned: [{ ...MIGRATED, moves: ["2026-03-20"] }] }), "invalid", "planned");
+  });
+
+  it("refuses a backup whose instance has content that is not valid, as it refuses any other value its store does not take", async () => {
+    const bad = [
+      { ...CONTENT, weeks: 0 },
+      { ...CONTENT, sessionsPerWeek: 9 },
+      { ...CONTENT, session: [] },
+      { ...CONTENT, session: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "fast" } }] },
+      { ...CONTENT, session: [{ kind: "exercise", id: "warm-up/siren", settings: { voice: "bass" } }] },
+      { ...CONTENT, session: [{ kind: "exercise", id: "warm-up/siren", progress: {} }] },
+      { ...CONTENT, rules: { advance: ["easy"], hold: ["easy"] } },
+      { ...CONTENT, rules: { advance: [], hold: [] } },
+      { ...CONTENT, title: "Mine" },
+      "range-builder",
+    ];
+    for (const content of bad) {
+      const storage = memory({ ...before, [KEYS.planned]: JSON.stringify(PLANNED) });
+      const result = await restoreBackup(file({}, { mode: "dark", planned: [{ ...MIGRATED, content }] }), { plans: ["range-builder"] }, storage, new IDBFactory());
+      expect(result, JSON.stringify(content)).toEqual({ ok: false, error: "invalid", name: "planned" });
+      expect(JSON.parse(storage.map.get(KEYS.planned) as string)).toEqual(PLANNED);
+    }
   });
 
   it("puts back what was stored when the browser refuses a write part way, in localStorage and in IndexedDB", async () => {

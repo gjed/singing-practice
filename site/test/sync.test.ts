@@ -1787,6 +1787,54 @@ describe("planned instances", () => {
     expect(read(a, KEYS.planned)).toEqual([{ ...instance("p4"), time: "07:05", moves: { "4": "2026-03-20" } }]);
   });
 
+  const content = (weeks = 3) => ({
+    weeks,
+    sessionsPerWeek: 2,
+    session: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }, { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "88" }, progress: { end: 1, tempo: 4 } }],
+    rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] },
+  });
+
+  it("carries the plan an instance was changed to, a change of it and its being put back", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const changed = { ...instance("p1k2j3h4g5f"), content: content() };
+    write(a, KEYS.planned, [changed]);
+    await a.sync.syncNow();
+    expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toEqual(changed);
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([changed]);
+    later();
+    const shorter = { ...changed, content: content(2) };
+    write(b, KEYS.planned, [shorter]);
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect(read(a, KEYS.planned)).toEqual([shorter]);
+    later();
+    // Put back to the library's plan: the record is the four keys again.
+    write(a, KEYS.planned, [instance("p1k2j3h4g5f")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([instance("p1k2j3h4g5f")]);
+  });
+
+  it("skips an incoming instance whose content is not valid, and loads the valid one next to it", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    api.seed("alice", "planned", "p1", t, { ...instance("p1"), content: { ...content(), weeks: 0 } });
+    api.seed("alice", "planned", "p2", t, { ...instance("p2"), content: { ...content(), session: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "400" } }] } });
+    api.seed("alice", "planned", "p3", t, { ...instance("p3"), content: { ...content(), rules: { advance: ["easy"], hold: ["easy"] } } });
+    api.seed("alice", "planned", "p4", t, { ...instance("p4"), content: { ...content(), session: [{ kind: "exercise", id: "warm-up/siren", settings: { end: "C5" } }] } });
+    api.seed("alice", "planned", "p5", t, { ...instance("p5"), content: content() });
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.skipped).toBe(4);
+    expect(read(a, KEYS.planned)).toEqual([{ ...instance("p5"), content: content() }]);
+  });
+
   it("merges the instances two devices planned before they met, and keeps two of one plan apart", async () => {
     const api = new FakeApi();
     const [a, b] = [device(api), device(api)];

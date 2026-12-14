@@ -1,4 +1,5 @@
 import { announceChange } from "./changed";
+import { canonical, isContent } from "./plan-content";
 import { MAX_MOVES, parseDay } from "./schedule";
 import type { Planned, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
@@ -24,6 +25,11 @@ import { KEYS } from "./store-keys";
  * moved to another day, by session number: schedule.ts). Both are left out of the record when unset, so an instance the singer never
  * gave a time or moved is the four keys it always was, which every version of the site reads. A version before them reads a record with
  * either as not usable (below), so it is written only once the singer sets one.
+ *
+ * It may also hold `content`, the plan the singer changed: its own copy of the weeks, the sessions a week, the session and the rules (plan-content.ts), which the
+ * instance follows instead of the library's plan. It is left out until the singer changes something and again when they put it back, for the same
+ * reason as `time` and `moves`: a version before it reads a record that has it as not usable. A copy is checked as a plan is
+ * (`isContent`, with no library: the store never knows it) when it is stored, restored and synced.
  *
  * `isPlannedList` is the validator of the store (storage.ts) and of the reader: a value that is not a list of this shape, or a
  * start that is not a day of the calendar, is not usable. A reader treats it as no instance, and a restore drops it without
@@ -89,21 +95,22 @@ const SESSION = /^[1-9]\d{0,3}$/;
 const isMovesShape = (value: unknown): value is Record<string, string> =>
   isObject(value) && Object.keys(value).length <= MAX_MOVES && Object.entries(value).every(([session, day]) => SESSION.test(session) && typeof day === "string" && DAY.test(day));
 
-const OPTIONAL = ["time", "moves"];
+const OPTIONAL = ["time", "moves", "content"];
 
-/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, and the time of day and the moves when it has them. Whether the days are real ones is `isPlanned`'s. */
+/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, and the time of day, the moves and the content when it has them. Whether the days are real ones is `isPlanned`'s. */
 export function isPlannedShape(value: unknown): value is Planned {
   if (!isObject(value)) return false;
   const keys = Object.keys(value);
-  if (keys.length < 4 || keys.length > 6 || !keys.every((key) => ["id", "plan", "start", "days", ...OPTIONAL].includes(key))) return false;
-  const { id, time, moves } = value;
+  if (keys.length < 4 || keys.length > 7 || !keys.every((key) => ["id", "plan", "start", "days", ...OPTIONAL].includes(key))) return false;
+  const { id, time, moves, content } = value;
   return (
     typeof id === "string" &&
     id.length <= MAX_ID &&
     ID.test(id) &&
     hasWhen(value["plan"], value["start"], value["days"]) &&
     (!("time" in value) || (typeof time === "string" && TIME.test(time))) &&
-    (!("moves" in value) || isMovesShape(moves))
+    (!("moves" in value) || isMovesShape(moves)) &&
+    (!("content" in value) || isContent(content))
   );
 }
 
@@ -232,7 +239,7 @@ export function loadPlanned(storage?: Writer): Planned[] {
   }
 }
 
-/** The record of an instance as it is stored: its four keys, and the time and the moves only when it has them, so that an instance with neither is what older versions read. */
+/** The record of an instance as it is stored: its four keys, and the time, the moves and the content only when it has them, so that an instance with none is what older versions read. */
 const recordOf = (planned: Planned): Planned => ({
   id: planned.id,
   plan: planned.plan,
@@ -240,6 +247,7 @@ const recordOf = (planned: Planned): Planned => ({
   days: sorted(planned.days),
   ...(planned.time === undefined ? {} : { time: planned.time }),
   ...(planned.moves === undefined || Object.keys(planned.moves).length === 0 ? {} : { moves: planned.moves }),
+  ...(planned.content === undefined ? {} : { content: canonical(planned.content) }),
 });
 
 /** Stores `list`, or removes the key for the empty list. False when it is not usable or the browser refused it, and nothing is written then. */
