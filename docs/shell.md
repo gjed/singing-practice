@@ -288,8 +288,9 @@ carries the parsers of every format it reads and has no smaller entry.
 - A tag that is there fills its field, tidied and cut to the limit of the field; the
   title falls back to the file name when the file has no title tag, and the artist to
   the album artist tag when it has no artist tag.
-- A file with no tags, or one the reader cannot read, or one it takes more than five
-  seconds to read, gives the file name as the title and no artist or album.
+- A file with no tags, or one the reader cannot read, or one for which loading the
+  reader and reading the file take more than five seconds together, gives the file
+  name as the title and no artist or album.
 - If the bundle does not load (offline for the first time, blocked) the upload goes on
   as if the file had no tags. The failure is kept for the page, so a second file does
   not ask again; a reload does. The service worker saves the bundle the first time it
