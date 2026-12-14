@@ -62,7 +62,8 @@ export type RequestFacts = Pick<Request, "method" | "url" | "mode" | "headers" |
 /**
  * A request is handled only when it is a same-origin GET under the worker's scope. Navigations go network first;
  * everything else the pages load (scripts, stylesheets, fonts, the samples) goes cache first. A range request is left
- * to the network, since a saved whole file cannot answer it, and so is any address that carries a sign-in's `code`, `state` or `error`.
+ * to the network, since a saved whole file cannot answer it, and so is any address that carries a sign-in's `code`, `state` or `error`, and
+ * so are the model files under `models/`.
  */
 export function decide(request: RequestFacts, env: Pick<Env, "config" | "origin">): Handling {
   if (request.method !== "GET") return "pass";
@@ -76,6 +77,8 @@ export function decide(request: RequestFacts, env: Pick<Env, "config" | "origin"
   }
   if (url.origin !== env.origin || !url.pathname.startsWith(env.config.scope)) return "pass";
   if (url.pathname === env.config.worker) return "pass";
+  // The vocal-removal model (67 MB) is kept by the page in a cache of its own (vocal-worker.ts); saved here too it would take the space twice and go with each release.
+  if (url.pathname.startsWith(`${env.config.scope}models/`)) return "pass";
   // The way back from a sign-in is `?code=…&state=…` (or `?error=…`): one-time values that are never answered from a saved page and never saved.
   // The token, revoke and logout requests go to the user pool's own origin, which the origin check above already leaves to the network.
   if (SIGN_IN_PARAMS.some((name) => url.searchParams.has(name))) return "pass";

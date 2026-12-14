@@ -2762,6 +2762,26 @@ other = "Studio"
 [progressTakeNoTrack]
 other = "Backing track deleted"
 
+# Why the vocal remover could not run (site/assets/js/vocal-removal.ts, vocal-worker.ts; docs/shell.md#studio).
+
+[vocalNoAdapter]
+other = "The vocal remover needs WebGPU, and this browser has no graphics adapter for it. Nothing was downloaded or run."
+
+[vocalSoftwareAdapter]
+other = "This browser only offers software graphics, which would take hours for one song, so nothing was run. The vocal remover needs a real graphics chip with WebGPU."
+
+[vocalDownloadFailed]
+other = "The model could not be downloaded. Check your connection and try again."
+
+[vocalNotKept]
+other = "This browser would not keep the model (about 67 MB), so it cannot run here. Free some space, or allow the site to store data, and try again."
+
+[vocalOutOfMemory]
+other = "The device ran out of memory. Close other tabs and apps, or try a shorter song. Nothing was kept."
+
+[vocalFailed]
+other = "The vocal remover stopped with an error. Nothing was kept; try again."
+
 # Studying a song: the stage of each take, its section and the progress over time (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
 
 [studioStageLearning]

@@ -2755,6 +2755,26 @@ other = "Studio"
 [progressTakeNoTrack]
 other = "Base eliminata"
 
+# Perché il rimuovi-voce non è partito (site/assets/js/vocal-removal.ts, vocal-worker.ts; docs/shell.md#studio).
+
+[vocalNoAdapter]
+other = "Il rimuovi-voce richiede WebGPU, e questo browser non ha una scheda grafica utilizzabile. Non è stato scaricato né eseguito nulla."
+
+[vocalSoftwareAdapter]
+other = "Questo browser offre solo la grafica software, che per una canzone richiederebbe ore, quindi non è stato eseguito nulla. Il rimuovi-voce richiede una vera scheda grafica con WebGPU."
+
+[vocalDownloadFailed]
+other = "Non è stato possibile scaricare il modello. Controlla la connessione e riprova."
+
+[vocalNotKept]
+other = "Questo browser non conserverebbe il modello (circa 67 MB), quindi qui non può funzionare. Libera spazio, o consenti al sito di salvare dati, e riprova."
+
+[vocalOutOfMemory]
+other = "Il dispositivo ha esaurito la memoria. Chiudi altre schede e app, oppure prova con una canzone più corta. Non è stato conservato nulla."
+
+[vocalFailed]
+other = "Il rimuovi-voce si è fermato con un errore. Non è stato conservato nulla; riprova."
+
 # Studiare un brano: la fase di ogni registrazione, la sua sezione e i progressi nel tempo (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
 
 [studioStageLearning]

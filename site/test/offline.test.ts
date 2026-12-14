@@ -128,6 +128,11 @@ describe("decide", () => {
     expect(decide(request(`${SCOPE}samples/piano/C4.mp3`, { mode: "cors", headers: { range: "bytes=0-1" } }), e)).toBe("pass");
     expect(decide(request(`${SCOPE}a.js`, { mode: "no-cors", cache: "only-if-cached" }), e)).toBe("pass");
   });
+
+  it("leaves the vocal-removal model to the browser, which keeps it in a cache of its own", () => {
+    expect(decide(request(`${SCOPE}models/vocal-removal/UVR-MDX-NET-Inst_HQ_3.onnx?v=317554b0`, { mode: "cors" }), e)).toBe("pass");
+    expect(decide(request(`${SCOPE}vendor/onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm`, { mode: "cors" }), e)).toBe("asset");
+  });
 });
 
 describe("a sign-in", () => {
@@ -292,6 +297,12 @@ describe("activate", () => {
     const caches = fakeCaches({ "singing-practice:v1": {}, "singing-practice:v2": {}, "singing-practice:v0": {}, "other-app": {} });
     await activate(env({ caches: caches.store, fetch: fakeNetwork({}).fetcher }).env);
     expect(caches.names().sort()).toEqual(["other-app", "singing-practice:v2"]);
+  });
+
+  it("leaves the vocal-removal model's cache alone", async () => {
+    const caches = fakeCaches({ "singing-practice:v1": {}, "singing-practice:v2": {}, "web-demix2-models": {} });
+    await activate(env({ caches: caches.store, fetch: fakeNetwork({}).fetcher }).env);
+    expect(caches.names().sort()).toEqual(["singing-practice:v2", "web-demix2-models"]);
   });
 });
 
