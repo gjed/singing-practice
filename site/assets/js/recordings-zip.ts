@@ -25,6 +25,10 @@ import type { TrackRecord } from "./track";
  * imports as it always did, and one with a value that is not text, empty or longer than track.ts allows is `invalid`.
  * `transpose` of a take, the key shift it was sung at in semitones, was added the same way and is written only when it is not 0: a zip
  * without it imports as takes at 0, and one with a value that is not a whole number within transpose.ts MAX_TRANSPOSE is `invalid`.
+ * `from` of a track, the id of the track of the index it was made from (a karaoke copy, whose own audio is in the zip like any track's, so
+ * the takes sung over it keep their track), was added the same way and is written only when the track has one whose source is in the
+ * zip: a copy whose source was deleted is written with no `from`. A zip without it imports as it always did, one whose `from` is not a
+ * whole number from 1 is `invalid`, and one that names no track of the index, itself or a loop is read as a track with no source.
  *
  * The archive is the plain, stored (method 0) kind: audio is already compressed, so deflate would cost time and gain nothing. A
  * writer builds it from Blob parts and reads each audio blob only in slices (for its CRC-32), so no copy of the audio is held; a
@@ -291,8 +295,9 @@ export async function packRecordings(tracks: readonly Entry<TrackRecord>[], take
 
   for (const [i, { value }] of tracks.entries()) {
     const file = `tracks/t${i + 1}-${slugOf(value.title, "track")}.${extensionFor(value.type)}`;
-    const { blob, kind: _kind, ...fields } = value;
-    index.tracks.push({ id: i + 1, ...fields, kind: kindOf(value), file });
+    const { blob, kind: _kind, from, ...fields } = value;
+    const source = from === undefined ? undefined : ids.get(from);
+    index.tracks.push({ id: i + 1, ...fields, kind: kindOf(value), ...(source === undefined || source === i + 1 ? {} : { from: source }), file });
     items.push({ name: file, blob });
   }
   for (const [i, { value }] of takes.entries()) {
@@ -307,10 +312,39 @@ export async function packRecordings(tracks: readonly Entry<TrackRecord>[], take
   return writeZip([{ name: INDEX_NAME, blob: indexBlob }, ...items], now);
 }
 
-/** What a zip holds: each track with the takes sung over it, and the takes that have no track. Takes carry PLACEHOLDER_TRACK until they are stored. */
+/** A track of a zip with the takes sung over it, and the track of the zip it was made from when it has one. */
+export interface UnpackedTrack {
+  record: TrackRecord;
+  takes: TakeRecord[];
+  source?: UnpackedTrack;
+}
+
+/**
+ * What a zip holds: each track with the takes sung over it, a track after the one it was made from, and the takes that have no track.
+ * Takes carry PLACEHOLDER_TRACK until they are stored, and a record has no `from` until its source is: that is the key the device gives it.
+ */
 export interface Unpacked {
-  tracks: { record: TrackRecord; takes: TakeRecord[] }[];
+  tracks: UnpackedTrack[];
   orphans: TakeRecord[];
+}
+
+/** `entries` with each one after its source, and no `source` that is itself or leads back to it: the entry that would close a loop has none. */
+function sourcesFirst(entries: readonly UnpackedTrack[], links: ReadonlyMap<UnpackedTrack, UnpackedTrack | undefined>): UnpackedTrack[] {
+  const ordered: UnpackedTrack[] = [];
+  const state = new Map<UnpackedTrack, "open" | "done">();
+  const visit = (entry: UnpackedTrack): void => {
+    if (state.has(entry)) return;
+    state.set(entry, "open");
+    const source = links.get(entry);
+    if (source && state.get(source) !== "open") {
+      visit(source);
+      entry.source = source;
+    }
+    state.set(entry, "done");
+    ordered.push(entry);
+  };
+  entries.forEach(visit);
+  return ordered;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -351,7 +385,8 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
   };
 
   const unpacked: Unpacked = { tracks: [], orphans: [] };
-  const byId = new Map<number, Unpacked["tracks"][number]>();
+  const byId = new Map<number, UnpackedTrack>();
+  const wanted = new Map<UnpackedTrack, number>();
   for (const item of trackItems) {
     if (!isObject(item)) throw new RecordingsError("invalid", "tracks");
     const label = labelOf(item, "title");
@@ -368,12 +403,20 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
       ...(Object.hasOwn(item, "album") ? { album: item["album"] } : {}),
       ...(Object.hasOwn(item, "key") ? { key: item["key"] } : {}),
       ...(Object.hasOwn(item, "kind") ? { kind: item["kind"] } : {}),
+      ...(Object.hasOwn(item, "from") ? { from: item["from"] } : {}),
     };
     if (!isTrack(candidate)) throw new RecordingsError("invalid", label);
-    const entry = { record: canonicalTrack(candidate), takes: [] };
+    // The index's `from` is an id of the index, not a key of this device: it is kept apart from the record until the source is stored.
+    const { from, ...record } = canonicalTrack(candidate);
+    const entry: UnpackedTrack = { record, takes: [] };
     byId.set(id, entry);
+    if (from !== undefined) wanted.set(entry, from);
     unpacked.tracks.push(entry);
   }
+  unpacked.tracks = sourcesFirst(
+    unpacked.tracks,
+    new Map([...wanted].map(([entry, from]) => [entry, byId.get(from)])),
+  );
 
   const takeIds = new Set<unknown>();
   for (const item of takeItems) {
@@ -398,7 +441,7 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
       ...(Object.hasOwn(item, "transpose") ? { transpose: item["transpose"] } : {}),
     };
     if (!isTake(candidate)) throw new RecordingsError("invalid", label);
-    (track === null ? unpacked.orphans : (byId.get(track as number) as Unpacked["tracks"][number]).takes).push(canonical(candidate));
+    (track === null ? unpacked.orphans : (byId.get(track as number) as UnpackedTrack).takes).push(canonical(candidate));
   }
 
   for (const name of files) if (!(await zip.verify(name))) throw new RecordingsError("crc", name);
