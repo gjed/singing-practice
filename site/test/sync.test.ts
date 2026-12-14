@@ -6,10 +6,10 @@ import { CHANGED, announceChange } from "../assets/js/changed";
 import { addCheckin, loadCheckins } from "../assets/js/checkin";
 import type { CheckinRecord } from "../assets/js/checkin";
 import { toggleFavourite } from "../assets/js/favourites";
-import { saveChoice } from "../assets/js/plan-choice";
+import { savePlanned } from "../assets/js/plan-choice";
 import { RANGE_CHANGED } from "../assets/js/range";
 import { createRoutine, updateRoutines } from "../assets/js/routines";
-import type { Weekday } from "../assets/js/schedule";
+import type { Planned } from "../assets/js/schedule";
 import { STORES, KEYS, loadMyExercises } from "../assets/js/storage";
 import { applyBackup, createBackup, saveMyExercise } from "../assets/js/storage";
 import {
@@ -41,7 +41,13 @@ const SIREN = "{title: Siren}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 3 5 3 
 const FIFTHS = "{title: Fifths}\n{defaults: start=C3 end=C4 tempo=100}\n\n1 5 1 | 5:2 r:2\n";
 
 const RANGE = { start: "A2", end: "E4" };
+/** The single plan of versions before the planned instances, which a device that has not updated still syncs as `plan/_`. */
 const CHOICE = { plan: "range-builder", start: "2026-03-02", days: [1, 3, 5, 0] };
+/** Two overlapping instances of one plan: the migrated one, with the plan's id, and one planned since. */
+const PLANNED: Planned[] = [
+  { id: "range-builder", plan: "range-builder", start: "2026-03-02", days: [1, 3, 5, 0] },
+  { id: "p1k2j3h4g5f", plan: "range-builder", start: "2026-03-09", days: [2, 6] },
+];
 
 const exercise = (id: string, text = SIREN, title = "Siren") => ({ id, text, title, savedAt: "2026-03-01T10:00:00.000Z" });
 const routine = (id: string, title = "Morning") => ({ id, title, items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] });
@@ -350,18 +356,18 @@ describe("the first sign-in of a device", () => {
     write(a, KEYS.routines, [routine("r1"), routine("r2", "Evening")]);
     write(a, KEYS.myExercises, [exercise("x1")]);
     write(a, KEYS.range, RANGE);
-    write(a, KEYS.plan, CHOICE);
+    write(a, KEYS.planned, PLANNED);
     await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
     await addCheckin(session("2026-03-02T10:00:00.000Z", "mine/r1"), a.storage, a.idb);
     const status = await a.sync.syncNow();
     expect(status.state).toBe("synced");
     const posts = api.calls.filter((call) => call.method === "POST");
-    expect(posts.map((call) => call.keys.length)).toEqual([25, 25, 17]);
+    expect(posts.map((call) => call.keys.length)).toEqual([25, 25, 18]);
     expect(Math.max(...posts.map((call) => call.keys.length))).toBeLessThanOrEqual(BATCH);
     const pulls = api.calls.filter((call) => call.method === "GET");
     expect(pulls[0]?.path).toBe("/items?since=0&limit=100");
-    expect(api.all("alice")).toHaveLength(60 + 2 + 1 + 1 + 1 + 2);
-    expect(kindsOf(api)).toEqual(["checkins", "favourites", "myExercises", "plan", "range", "routines"]);
+    expect(api.all("alice")).toHaveLength(60 + 2 + 1 + 1 + 2 + 2);
+    expect(kindsOf(api)).toEqual(["checkins", "favourites", "myExercises", "planned", "range", "routines"]);
     const record = read(a, RECORD_KEY) as { cursor: number; sub: string };
     expect(record.sub).toBe("alice");
     expect(record.cursor).toBeGreaterThan(0);
@@ -374,12 +380,12 @@ describe("the first sign-in of a device", () => {
     write(a, KEYS.routines, [routine("r1")]);
     write(a, KEYS.myExercises, [exercise("x1"), exercise("x2", FIFTHS, "Fifths")]);
     write(a, KEYS.range, RANGE);
-    write(a, KEYS.plan, CHOICE);
+    write(a, KEYS.planned, PLANNED);
     await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
     await a.sync.syncNow();
     const keys = api.calls.find((call) => call.method === "POST")?.keys ?? [];
     expect(keys.at(-1)?.startsWith("checkins/")).toBe(true);
-    expect(keys).toEqual(expect.arrayContaining(["favourites/warm-up_siren", "favourites/range_major-arpeggio", "routines/r1", "myExercises/x1", "myExercises/x2", "range/_", "plan/_"]));
+    expect(keys).toEqual(expect.arrayContaining(["favourites/warm-up_siren", "favourites/range_major-arpeggio", "routines/r1", "myExercises/x1", "myExercises/x2", "range/_", "planned/range-builder", "planned/p1k2j3h4g5f"]));
     expect(api.item("alice", "favourites", "warm-up_siren")?.value).toBe("warm-up/siren");
     expect(api.item("alice", "myExercises", "x2")?.value).toEqual(exercise("x2", FIFTHS, "Fifths"));
     expect(api.item("alice", "range", "_")?.value).toEqual(RANGE);
@@ -402,7 +408,8 @@ describe("the first sign-in of a device", () => {
     expect(kindsOf(api)).toEqual(["favourites"]);
     expect(JSON.stringify(api.all("alice"))).not.toContain(secret);
     expect(WATCHED_KEYS).not.toContain(KEYS.mode);
-    expect([...WATCHED_KEYS].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.plan, KEYS.range, KEYS.routines].sort());
+    expect([...WATCHED_KEYS].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.planned, KEYS.range, KEYS.routines].sort());
+    expect(WATCHED_KEYS).not.toContain(KEYS.plan);
     expect(a.storage.gets).not.toContain(SESSION_KEY);
     expect(a.storage.gets).not.toContain("singing-practice-device.latency");
   });
@@ -428,13 +435,13 @@ describe("two devices of one account", () => {
     return { api, a, b };
   }
 
-  it("end with the same favourites, routines, saved exercises, range, plan and check-ins", async () => {
+  it("end with the same favourites, routines, saved exercises, range, planned instances and check-ins", async () => {
     const { a, b } = await pair();
     write(a, KEYS.favourites, ["warm-up/siren", "range/major-arpeggio"]);
     write(a, KEYS.routines, [routine("r1"), routine("r2", "Evening")]);
     write(a, KEYS.myExercises, [exercise("x1"), exercise("x2", FIFTHS, "Fifths")]);
     write(a, KEYS.range, RANGE);
-    write(a, KEYS.plan, CHOICE);
+    write(a, KEYS.planned, PLANNED);
     await addCheckin(session("2026-03-02T10:00:00.000Z", "mine/r1"), a.storage, a.idb);
     await addCheckin(session("2026-03-01T10:00:00.000Z"), a.storage, a.idb);
     await a.sync.syncNow();
@@ -444,13 +451,13 @@ describe("two devices of one account", () => {
     expect(read(b, KEYS.routines)).toEqual([routine("r1"), routine("r2", "Evening")]);
     expect(loadMyExercises(b.storage)).toEqual([exercise("x1"), exercise("x2", FIFTHS, "Fifths")]);
     expect(read(b, KEYS.range)).toEqual(RANGE);
-    expect(read(b, KEYS.plan)).toEqual(CHOICE);
+    expect(read(b, KEYS.planned)).toEqual(PLANNED);
     expect((await loadCheckins(b.storage, b.idb)).map((record) => record.at)).toEqual(["2026-03-01T10:00:00.000Z", "2026-03-02T10:00:00.000Z"]);
     // What the pulled values are is what the stores accept, and the pages that show them are told.
-    for (const store of STORES.filter((one) => ["favourites", "routines", "myExercises", "range", "plan"].includes(one.name))) {
+    for (const store of STORES.filter((one) => ["favourites", "routines", "myExercises", "range", "planned"].includes(one.name))) {
       expect(store.check(read(b, store.key), {}), store.name).toBe(true);
     }
-    expect([...new Set(b.announced)].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.plan, KEYS.range, KEYS.routines].sort());
+    expect([...new Set(b.announced)].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.planned, KEYS.range, KEYS.routines].sort());
   });
 
   it("do not send back what they just received", async () => {
@@ -539,22 +546,23 @@ describe("two devices of one account", () => {
     expect(favourites(a)).toEqual(["range/major-arpeggio", "warm-up/siren"]);
   });
 
-  it("learn that the range or the plan was cleared", async () => {
+  it("learn that the range was cleared and that an instance was stopped", async () => {
     const { a, b } = await pair();
     write(a, KEYS.range, RANGE);
-    write(a, KEYS.plan, CHOICE);
+    write(a, KEYS.planned, PLANNED);
     await a.sync.syncNow();
     later();
     await b.sync.syncNow();
     expect(read(b, KEYS.range)).toEqual(RANGE);
+    expect(read(b, KEYS.planned)).toEqual(PLANNED);
     later();
     a.storage.removeItem(KEYS.range);
-    a.storage.removeItem(KEYS.plan);
+    write(a, KEYS.planned, [PLANNED[1]]);
     await a.sync.syncNow();
     later();
     await b.sync.syncNow();
     expect(b.storage.map.has(KEYS.range)).toBe(false);
-    expect(b.storage.map.has(KEYS.plan)).toBe(false);
+    expect(read(b, KEYS.planned)).toEqual([PLANNED[1]]);
   });
 
   it("never delete a check-in from the account when one is gone from a device, and ignore a tombstone for one", async () => {
@@ -577,31 +585,27 @@ describe("two devices of one account", () => {
 
 describe("a device's first sync and the values that are the whole of a store", () => {
   const OLD = { start: "C3", end: "C4" };
-  const OLD_PLAN = { plan: "other-plan", start: "2026-01-05", days: [2, 4] };
   const accountWith = (api: FakeApi, sub = "alice") => {
     api.seed(sub, "range", "_", later(), RANGE);
-    api.seed(sub, "plan", "_", later(), CHOICE);
     api.seed(sub, "favourites", "range_major-arpeggio", later(), "range/major-arpeggio");
   };
   const phone = (api: FakeApi, options: Options = {}) => {
     const d = device(api, options);
     write(d, KEYS.range, OLD);
-    write(d, KEYS.plan, OLD_PLAN);
     write(d, KEYS.favourites, ["warm-up/siren"]);
     return d;
   };
 
-  it("takes the account's range and plan over the ones the device has, and leaves the account's as it was", async () => {
+  it("takes the account's range over the one the device has, and leaves the account's as it was", async () => {
     const api = new FakeApi();
     accountWith(api);
-    const before = [api.item("alice", "range", "_"), api.item("alice", "plan", "_")];
+    const before = [api.item("alice", "range", "_")];
     const b = phone(api);
     later();
     expect((await b.sync.syncNow()).state).toBe("synced");
     expect(read(b, KEYS.range)).toEqual(RANGE);
-    expect(read(b, KEYS.plan)).toEqual(CHOICE);
-    expect([api.item("alice", "range", "_"), api.item("alice", "plan", "_")]).toEqual(before);
-    expect(api.calls.some((call) => call.keys.some((key) => key === "range/_" || key === "plan/_"))).toBe(false);
+    expect([api.item("alice", "range", "_")]).toEqual(before);
+    expect(api.calls.some((call) => call.keys.some((key) => key === "range/_"))).toBe(false);
     // The lists still merge: each has the other's favourite, and the phone's went up.
     expect([...(favourites(b) as string[])].sort()).toEqual(["range/major-arpeggio", "warm-up/siren"]);
     expect(api.item("alice", "favourites", "warm-up_siren")?.value).toBe("warm-up/siren");
@@ -609,7 +613,6 @@ describe("a device's first sync and the values that are the whole of a store", (
     const laptop = device(api);
     await laptop.sync.syncNow();
     expect(read(laptop, KEYS.range)).toEqual(RANGE);
-    expect(read(laptop, KEYS.plan)).toEqual(CHOICE);
   });
 
   it("sends its own when the account holds none, or only a deleted one", async () => {
@@ -621,7 +624,6 @@ describe("a device's first sync and the values that are the whole of a store", (
     await b.sync.syncNow();
     expect(read(b, KEYS.range)).toEqual(OLD);
     expect(api.item("alice", "range", "_")).toMatchObject({ deleted: false, value: OLD });
-    expect(api.item("alice", "plan", "_")?.value).toEqual(OLD_PLAN);
   });
 
   it("is only for a first sync: later, a range set here is sent like any change", async () => {
@@ -761,7 +763,7 @@ describe("what comes from the account is checked", () => {
     api.seed("alice", "routines", "r8", t, { id: "other", title: "x", items: [] });
     api.seed("alice", "myExercises", "x9", t, { id: "x9", text: 3 });
     api.seed("alice", "range", "_", t, { start: "G9", end: "C0" });
-    api.seed("alice", "plan", "_", t, "nonsense");
+    api.seed("alice", "planned", "p1", t, "nonsense");
     api.seed("alice", "checkins", "abcdefghijklmnopqrstuv", t, { at: "yesterday" });
     api.seed("alice", "checkins", checkinId(session("2026-03-01T10:00:00.000Z")), t, session("2026-04-01T10:00:00.000Z"));
     const status = await a.sync.syncNow();
@@ -770,7 +772,7 @@ describe("what comes from the account is checked", () => {
     expect(favourites(a)).toEqual(["warm-up/siren"]);
     expect(a.storage.map.has(KEYS.routines)).toBe(false);
     expect(a.storage.map.has(KEYS.range)).toBe(false);
-    expect(a.storage.map.has(KEYS.plan)).toBe(false);
+    expect(a.storage.map.has(KEYS.planned)).toBe(false);
     expect(await loadCheckins(a.storage, a.idb)).toEqual([]);
   });
 
@@ -1337,7 +1339,7 @@ describe("when a run happens", () => {
       return heard;
     };
 
-    it("when a favourite, a routine, a saved exercise, the plan or a check-in is written, and when a backup is restored", async () => {
+    it("when a favourite, a routine, a saved exercise, the planned instances or a check-in is written, and when a backup is restored", async () => {
       const heard = page();
       const storage = memory();
       const idb = new IDBFactory();
@@ -1347,7 +1349,7 @@ describe("when a run happens", () => {
       expect(heard).toHaveLength(2);
       expect(saveMyExercise(SIREN, new Date(), storage).ok).toBe(true);
       expect(heard).toHaveLength(3);
-      expect(saveChoice({ ...CHOICE, days: [1, 3, 5, 0] as Weekday[] }, storage)).toBe(true);
+      expect(savePlanned(PLANNED, storage)).toBe(true);
       expect(heard).toHaveLength(4);
       expect(await addCheckin(session("2026-03-01T10:00:00.000Z"), storage, idb)).toBe(true);
       expect(heard).toHaveLength(5);
@@ -1360,7 +1362,7 @@ describe("when a run happens", () => {
       const storage = memory();
       expect(toggleFavourite("not an id", storage).ok).toBe(false);
       expect(saveMyExercise("{not exercise", new Date(), storage).ok).toBe(false);
-      expect(saveChoice({ plan: "x", start: "nonsense", days: [] as Weekday[] }, storage)).toBe(false);
+      expect(savePlanned([{ id: "x", plan: "x", start: "nonsense", days: [] }], storage)).toBe(false);
       expect(await addCheckin({ at: "yesterday" } as unknown as CheckinRecord, storage, new IDBFactory())).toBe(false);
       expect(heard).toEqual([]);
     });
@@ -1702,5 +1704,157 @@ describe("a deletion this device began and did not finish", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("planned instances", () => {
+  const instance = (id: string, plan = "range-builder", start = "2026-03-09", days: number[] = [2, 6]) => ({ id, plan, start, days });
+
+  it("syncs one item for each instance, whatever its plan, to a second device that ends with the same list", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const three = [instance("range-builder", "range-builder", "2026-03-02", [1, 3, 5, 0]), instance("p1k2j3h4g5f"), instance("pdaily", "daily-warm-up-habit", "2026-03-10", [1])];
+    write(a, KEYS.planned, three);
+    await a.sync.syncNow();
+    expect(api.all("alice").map((item) => `${item.kind}/${item.id}`).sort()).toEqual(["planned/p1k2j3h4g5f", "planned/pdaily", "planned/range-builder"]);
+    expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toEqual(three[1]);
+    later();
+    expect((await b.sync.syncNow()).state).toBe("synced");
+    expect(read(b, KEYS.planned)).toEqual(three);
+    expect(b.announced).toContain(KEYS.planned);
+  });
+
+  it("follows a change of one instance and the stopping of another, each by its own last change", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    write(a, KEYS.planned, PLANNED);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    // The phone moves the start of the second and stops the first; the laptop moves the days of the first at the same time.
+    write(a, KEYS.planned, [{ ...PLANNED[1], start: "2026-03-16" }]);
+    write(b, KEYS.planned, [{ ...PLANNED[0], days: [1] }, PLANNED[1]]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    // The list is the same on both, though an instance that arrives is added at the end, as a routine is; the laptop's later change of
+    // the first beats the phone's stopping of it, as any later change does.
+    const byId = (device_: Device) => [...(read(device_, KEYS.planned) as { id: string }[])].sort((x, y) => x.id.localeCompare(y.id));
+    expect(byId(a)).toEqual(byId(b));
+    expect(byId(a)).toEqual([{ ...PLANNED[1], start: "2026-03-16" }, { ...PLANNED[0], days: [1] }]);
+  });
+
+  it("merges the instances two devices planned before they met, and keeps two of one plan apart", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    write(a, KEYS.planned, [instance("p1aaaaaa")]);
+    write(b, KEYS.planned, [instance("p1bbbbbb", "range-builder", "2026-03-09", [2, 6])]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect((read(a, KEYS.planned) as { id: string }[]).map((one) => one.id).sort()).toEqual(["p1aaaaaa", "p1bbbbbb"]);
+    expect((read(b, KEYS.planned) as { id: string }[]).map((one) => one.id).sort()).toEqual(["p1aaaaaa", "p1bbbbbb"]);
+  });
+
+  it("sends the check-ins of an instance as it does the rest: `plan/<instance id>` is an ordinary played value", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    await addCheckin(session("2026-03-02T10:00:00.000Z", "plan/p1k2j3h4g5f"), a.storage, a.idb);
+    await addCheckin(session("2026-03-03T10:00:00.000Z", "plan/range-builder"), a.storage, a.idb);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    expect((await loadCheckins(b.storage, b.idb)).map((record) => record.played)).toEqual(["plan/p1k2j3h4g5f", "plan/range-builder"]);
+  });
+
+  describe("and the single plan of older versions", () => {
+    it("is moved into the list on the device before anything is sent, so the account gets the instance and no `plan/_`", async () => {
+      const api = new FakeApi();
+      const a = device(api);
+      write(a, KEYS.plan, CHOICE);
+      expect((await a.sync.syncNow()).state).toBe("synced");
+      expect(api.all("alice").map((item) => `${item.kind}/${item.id}`)).toEqual(["planned/range-builder"]);
+      expect(api.item("alice", "planned", "range-builder")?.value).toEqual(PLANNED[0]);
+      expect(a.storage.map.has(KEYS.plan)).toBe(false);
+      expect(read(a, KEYS.planned)).toEqual([PLANNED[0]]);
+    });
+
+    it("is left on the account, never read, written or deleted, and counts for nothing in the status", async () => {
+      const api = new FakeApi();
+      api.seed("alice", "plan", "_", later(), CHOICE);
+      const seeded = api.item("alice", "plan", "_");
+      const a = device(api);
+      write(a, KEYS.planned, PLANNED);
+      later();
+      const status = await a.sync.syncNow();
+      expect(status).toMatchObject({ state: "synced", skipped: 0 });
+      expect(api.item("alice", "plan", "_")).toEqual(seeded);
+      expect(api.calls.some((call) => call.keys.includes("plan/_"))).toBe(false);
+      expect(read(a, KEYS.planned)).toEqual(PLANNED);
+      expect(a.storage.map.has(KEYS.plan)).toBe(false);
+      // A change of it by a device that has not updated is ignored in the same way, and deleting the instances does not delete it.
+      later();
+      api.seed("alice", "plan", "_", later(), { ...CHOICE, plan: "agility-starter" });
+      a.storage.removeItem(KEYS.planned);
+      later();
+      await a.sync.syncNow();
+      expect(a.storage.map.has(KEYS.plan)).toBe(false);
+      expect(api.item("alice", "plan", "_")).toMatchObject({ deleted: false, value: { ...CHOICE, plan: "agility-starter" } });
+    });
+
+    it("is not planned on a device that signs in to an account that holds only it, which waits for the old device to update", async () => {
+      const api = new FakeApi();
+      api.seed("alice", "plan", "_", later(), CHOICE);
+      const a = device(api);
+      later();
+      expect((await a.sync.syncNow()).state).toBe("synced");
+      expect(a.storage.map.has(KEYS.planned)).toBe(false);
+      expect(a.storage.map.has(KEYS.plan)).toBe(false);
+    });
+  });
+
+  describe("and an API that does not take the kind yet", () => {
+    it("keeps them on the device, syncs the rest, and sends them when Sync now is pressed once the API takes them", async () => {
+      const api = new FakeApi();
+      api.kinds.delete("planned");
+      const a = device(api);
+      write(a, KEYS.favourites, ["warm-up/siren"]);
+      write(a, KEYS.planned, PLANNED);
+      later();
+      const status = await a.sync.syncNow();
+      expect(status.state).toBe("synced");
+      expect(status.kept.refused).toBe(2);
+      expect(api.all("alice").map((item) => item.kind)).toEqual(["favourites"]);
+      expect(read(a, KEYS.planned)).toEqual(PLANNED);
+      later();
+      api.kinds.add("planned");
+      const again = await a.sync.syncNow();
+      expect(again.state).toBe("synced");
+      expect(again.kept.refused).toBe(0);
+      expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toEqual(PLANNED[1]);
+      const b = device(api);
+      later();
+      await b.sync.syncNow();
+      expect(read(b, KEYS.planned)).toEqual(PLANNED);
+    });
+
+    it("sends an instance that changed after it was refused, without Sync now", async () => {
+      const api = new FakeApi();
+      api.kinds.delete("planned");
+      const a = device(api);
+      write(a, KEYS.planned, [PLANNED[1]]);
+      later();
+      await a.sync.syncNow();
+      api.kinds.add("planned");
+      later();
+      write(a, KEYS.planned, [{ ...PLANNED[1], start: "2026-03-16" }]);
+      await touch(a);
+      expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toMatchObject({ start: "2026-03-16" });
+    });
   });
 });
