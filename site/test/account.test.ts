@@ -130,6 +130,36 @@ describe("Create an account", () => {
     expect(buttons.signUp[0]?.disabled).toBe(false);
   });
 
+  it("leaves both buttons usable after a sign-in that could not start: each can be pressed again, and does what it did", async () => {
+    let attempts = 0;
+    const flow = {
+      signIn: vi.fn(async () => {
+        attempts += 1;
+        if (attempts === 1) throw new AuthError("storage");
+      }),
+      signUp: vi.fn(async () => undefined),
+    };
+    const { buttons, said } = setup(flow);
+    await buttons.signIn[0]?.click();
+    expect(said.at(-1)).toMatch(/would not keep what the sign-in needs/);
+    expect(buttons.signIn[0]?.disabled).toBe(false);
+    expect(buttons.signUp[0]?.disabled).toBe(false);
+    await buttons.signUp[0]?.click();
+    await buttons.signIn[0]?.click();
+    expect(flow.signUp).toHaveBeenCalledTimes(1);
+    expect(flow.signIn).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves both usable after a sign-in that was cancelled on managed login: the page the browser's back button restores is reset, and says nothing of the attempt", async () => {
+    const { buttons, said, reset } = setup({ signIn: vi.fn(never), signUp: vi.fn(never) });
+    void buttons.signIn[0]?.click();
+    expect(buttons.signUp[0]?.disabled).toBe(true);
+    reset();
+    expect(buttons.signIn[0]?.disabled).toBe(false);
+    expect(buttons.signUp[0]?.disabled).toBe(false);
+    expect(said).toEqual(["Opening the sign-in page…"]);
+  });
+
   it("is the same with Sign in, with its own words", async () => {
     const flow = { signIn: vi.fn(never), signUp: vi.fn(never) };
     const { buttons, said } = setup(flow);

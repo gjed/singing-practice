@@ -25,6 +25,10 @@
   {{- /* The shell is the sidebar and the tab bar. A page opts out with `shell: false` in its front matter, as the session player's focus mode will; the nav comes before the page so the Tab order is the nav, then the content. The skip link is the first stop and goes past the repeated nav to <main>. */}}
   {{ if $shell }}<a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>{{ partial "nav.html" . }}{{ end }}
   <div class="sheet">
+    {{- /* The line a page says "Signed in as …" in after the return from managed login (assets/js/account-entry.ts); empty, and so not shown, at any other time. Only where the script is loaded. */}}
+    {{- with site.Params.auth }}{{ if and $shell .loginbaseurl .clientid }}
+    <p class="account-flash" role="status" data-account-flash></p>
+    {{- end }}{{ end }}
     {{ partial "strings.html" . }}
     {{ partial "auth-config.html" . }}
     {{- /* Deferred, so it can set the controls on the settings page too; the inline script in theme-init.html has already set the theme before the first paint, so only the state of the controls follows it. */}}

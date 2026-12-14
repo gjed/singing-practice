@@ -6,6 +6,7 @@ import {
   REFRESH_LOCK,
   RETRY_AFTER_MS,
   SESSION_KEY,
+  SIGNED_IN_KEY,
   AuthError,
   authorizeUrl,
   base64url,
@@ -356,6 +357,41 @@ describe("the callback", () => {
     expect(t.auth.getSession()).toEqual({ signedIn: true, email: "singer@example.test", expiresAt: w.clock.now + 3_600_000 });
     expect(await t.auth.getAccessToken()).toBe("access-1");
     expect(t.session.map.has(PENDING_KEY)).toBe(false);
+  });
+
+  it("leaves a mark in the tab for the page it sends the visitor back to, which takes it once and says who is signed in", async () => {
+    const w = world();
+    const t = await signedIn(w);
+    expect(t.session.map.get(SIGNED_IN_KEY)).toBe("1");
+    expect(t.auth.takeSignedIn()).toBe(true);
+    expect(t.auth.takeSignedIn()).toBe(false);
+    expect(t.session.map.has(SIGNED_IN_KEY)).toBe(false);
+  });
+
+  it("leaves no mark after a sign-in that failed or was cancelled, so no page says someone signed in", async () => {
+    const w = world();
+    const denied = w.tab();
+    await denied.auth.startSignIn();
+    expect(await denied.auth.completeSignIn("?error=access_denied")).toMatchObject({ ok: false, reason: "denied" });
+    expect(denied.auth.takeSignedIn()).toBe(false);
+    const wrong = w.tab();
+    await wrong.auth.startSignIn();
+    expect(await wrong.auth.completeSignIn("?code=x&state=wrong")).toMatchObject({ ok: false, reason: "state" });
+    expect(wrong.auth.takeSignedIn()).toBe(false);
+    expect(denied.session.map.has(SIGNED_IN_KEY)).toBe(false);
+  });
+
+  it("says nothing when the session is gone by the time the page asks, and when the tab refuses to keep the mark", async () => {
+    const w = world();
+    const t = await signedIn(w);
+    w.local.map.delete(SESSION_KEY);
+    expect(t.auth.takeSignedIn()).toBe(false);
+    const refusing = w.tab("it", undefined, memory({}, SIGNED_IN_KEY));
+    const url = new URL(await refusing.auth.startSignIn(`${BASE}settings/`));
+    const pending = JSON.parse(refusing.session.map.get(PENDING_KEY) as string) as { verifier: string; redirectUri: string };
+    w.cognito.issueCode("code-2", pending.verifier, pending.redirectUri);
+    expect((await refusing.auth.completeSignIn(`?code=code-2&state=${url.searchParams.get("state")}`)).ok).toBe(true);
+    expect(refusing.auth.takeSignedIn()).toBe(false);
   });
 
   it("completes after a sign-up exactly as after a sign-in: the code that comes back is exchanged with the verifier of the sign-up", async () => {

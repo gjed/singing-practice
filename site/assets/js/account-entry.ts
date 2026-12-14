@@ -1,4 +1,4 @@
-import { getSession, isConfigured, onChange } from "./auth";
+import { getSession, isConfigured, onChange, takeSignedIn } from "./auth";
 import type { Session } from "./auth";
 import { t } from "./i18n";
 import { bindSignInButtons } from "./sign-in-buttons";
@@ -58,6 +58,15 @@ export function showEntry(view: EntryView, session: Session, t: Translate, quiet
 export const showPrompt = (prompt: Hideable, session: Session): void => {
   prompt.hidden = session.signedIn;
 };
+
+/**
+ * The page a sign-in comes back to says so: "Signed in as …", once, in its status line. A page has one in its Account card (`data-account-status`,
+ * Settings); every other page has the one the shell writes (`data-account-flash`), since the phone's pages no longer have an entry of their own.
+ */
+export function sayArrival(arrived: boolean, session: Session, line: { textContent: string | null } | null, t: Translate): void {
+  if (!arrived || !session.signedIn || !line) return;
+  line.textContent = session.email ? t("accountSignedInAs", { email: session.email }) : t("accountSignedIn");
+}
 
 /** What this module takes from auth.ts: the two reads, and no way to sign in or to refresh. */
 export interface Account {
@@ -149,6 +158,12 @@ function start(): void {
   const ownPrompt = (): boolean => own.some((place) => place.closest("[hidden]") === null);
   const watch = (changed: () => void): void => new MutationObserver(changed).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   const resync = followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null, ownPrompt, watch);
+  const flash = document.querySelector<HTMLElement>("[data-account-flash]");
+  sayArrival(takeSignedIn(), getSession(), document.querySelector<HTMLElement>("[data-account-status]") ?? flash, t);
+  // A line that says someone is signed in is not left on the page once they are not.
+  onChange((session) => {
+    if (!session.signedIn && flash) flash.textContent = "";
+  });
   // The browser's back button restores the page as it was: from the sign-in page with the buttons off, and with the session of the time it was left.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
