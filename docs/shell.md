@@ -122,7 +122,8 @@ sessions). The page lists the plans of the library and makes none; the singer ca
 change the content of one they planned. What the singer planned is one small store, `singing-practice.planned` in
 `localStorage`: a list of planned instances, each with an id of its own, the plan id,
 the start day as `YYYY-MM-DD`, the practice weekdays and, when the singer sets them, a
-time of day, the sessions moved to another day and the plan they changed
+time of day, the sessions moved to another day, the plan they changed and the level steps and
+edits of single sessions
 (`site/assets/js/plan-choice.ts`, [player.md](player.md#planned-instances)), and how
 far each has got is read from the check-ins in IndexedDB every time the page opens,
 so nothing is kept twice. What
@@ -167,8 +168,23 @@ singer changed and what its settings take.
   of that instance follows, at the same level, and the others are not touched. The
   calendar then shows the week the session is in now, with the focus on its entry,
   and the page says where it went. A day that is not possible, or too many moved
-  sessions, says so and changes nothing. A session already sung has none of these.
+  sessions, says so and changes nothing. A session already sung cannot be moved.
   A moved session says "Moved" on its entry and in its name.
+
+  Every session, one sung as well as one to come, also opens to **Easier from here**,
+  **Harder from here** and **Edit this session**, in a group of their own with one sentence
+  of help. Easier and harder make that session and every later one one level lower or higher
+  (never below 0, and a step that would change no session says so and changes nothing); the
+  entries and the coming weeks show the new levels at once, and a week whose sessions are not
+  all at one level says "Levels 1 to 2". Edit opens the plan's content form (below) with
+  only the items of that session, and asks whether the change is for **this session only**
+  (not offered for a session already sung) or for **this session and the ones after it**; an
+  edit made from a later session takes over from that session on. A session that follows an
+  edit says "Edited" on its entry and in its name, and opens to **Remove the edit**, which
+  removes the edit it follows. The changes are bound to the session's number, so they stay
+  with their session when a missed day or a move shifts the rest, and Today, the player and
+  the export of the calendar read the same changes; the instance keeps them in its record and
+  syncs them with it ([player.md](player.md#planned-instances)).
 
   **Export to your calendar** is one button under the calendar, with a sentence next to
   it that the file is a copy: changes made on the page reach the calendar only when the
@@ -223,7 +239,13 @@ singer changed and what its settings take.
   first and drops the copy, so the instance follows the library again. An exercise of the copy
   that the library no longer has is left out of the plan, and the card says which. The help
   is one sentence, and the rest is behind How it works. Every control is native with a name,
-  44 px high, and Escape closes the form and gives the focus back to its button.
+  44 px high, and Escape closes the form and gives the focus back to its button. The same form
+  edits one session when the calendar asks (Edit this session): its length and rules are left
+  out, its title says the day, and it has the scope choice and, for a session that follows an
+  edit, Remove the edit. Changing the whole plan leaves the steps and the edits of single
+  sessions as they are, which How it works says in one sentence, and Put back to the library's
+  plan removes them too (it is offered for an instance that has only those as well), and its
+  confirmation says so.
 
 - **How the plan climbs.** One bar a week from the scheduler's climb: the semitones
   the top note rises (or, for a plan that only changes tempo, the bpm), with the

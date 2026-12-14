@@ -387,8 +387,9 @@ A library plan is a template: the singer plans it as a **planned instance** (see
 different plans or from the same one. The scheduler (`site/assets/js/schedule.ts`,
 tests in `site/test/schedule.test.ts`) works out which session is next and at what
 level from four things: a library plan, one planned instance of it (its id, the
-plan, the day it started, the weekdays the singer practises and the sessions the
-singer moved), the check-ins and the time now. It runs once for each instance, with the rules below, and an
+plan, the day it started, the weekdays the singer practises, the sessions the
+singer moved and the level steps and edits the singer made to single sessions), the
+check-ins and the time now. It runs once for each instance, with the rules below, and an
 instance knows nothing of the others. It has no DOM, no storage and no clock of its
 own. The plan it is given is the one the instance follows: the library's plan, or the
 singer's own copy of its content when they changed it (see
@@ -437,6 +438,37 @@ which it was given.
   sessions already sung are ignored and are dropped when the instance is saved. An
   instance with no moves follows the rules above as they stand. The time of day of
   an instance never changes which session is due: a session is due all of its day.
+- **Level steps and edited sessions.** From a session on the calendar, sung or to
+  come, the singer may make that session and every later one one level easier or
+  harder, and may edit the session. Both are kept in the instance by the session's
+  number, as a move is, so they stay with their session when a missed day or a move
+  shifts the rest, and the scheduler and the projection are the one place that applies
+  them: the calendar, the coming weeks, the chart, Today, the player and the export
+  agree. An instance with none of them follows the rules here as they stand.
+  - *A step* is a whole number added to the level of the session it is from and of every
+    later one, on top of the level the weeks give: steps from different sessions add up,
+    the weekly climb of clean weeks goes on underneath, and a session is never played
+    below level 0. The sum may go below the level reached so far, and a step moves at
+    least one session: one that would change none (every session from there on is at
+    level 0 already and the step is down) is not made. The level of a week on the chart
+    and in the coming weeks is that of its first session still to sing; a week whose
+    sessions are not all at one level says "Levels 1 to 2" instead of what a level adds.
+  - *An edit* is the items a session plays instead of the plan's: exercises, pauses and
+    settings, checked as the content's session is. It is for that session only, or "and
+    later", for it and every later session. Of several edits a session follows the one
+    from the nearest session at or before it that is for it or for the ones after it
+    too: an edit of one session does not end an earlier "and later" edit for the
+    sessions after it, and a later "and later" edit takes over from its session on. The
+    weeks, the sessions a week, the rules and the whole-plan `content` stay the plan's,
+    and the edit replaces only the session: the level adds its offsets to the items of
+    the edit, from the `progress` they have, as to any others. An edit whose items say
+    what the session would play without it is no edit.
+  - *Sessions already sung.* An edit "and later" from a session already sung is for the
+    sessions to come, and one for that session only has nothing left to change and is
+    not offered. When the instance is saved (`pruneAdjust`) the steps from sessions sung
+    become a step from the next session, a sum of 0 goes, the edits of one session
+    already sung go, and of the "and later" edits from sessions already sung only the
+    nearest stays, since it over-rides the others for every session to come.
 - **What a rating does.** The plan lists ratings under `rules.hold` and
   `rules.advance`.
   - A session rated in **hold** (too hard, in the library plans) is sung but does
@@ -449,7 +481,8 @@ which it was given.
   up by one if the week was clean, that is if every session that counted in it was
   rated in `rules.advance` and none was rated in hold. After a week with a session
   in hold or in neither list the next week is sung at the same level again, so a
-  harder rating never climbs sooner than a milder one. A level never goes down. Each level adds
+  harder rating never climbs sooner than a milder one. The weeks' level never goes down (a level step
+  can take a session below it, never below 0). Each level adds
   the `progress` of an exercise once more: `progress.end` semitones on `end` and
   `progress.tempo` bpm on `tempo`, times the level.
 - **What it returns.** Whether today is a practice day, whether a session was
@@ -486,9 +519,10 @@ which it was given.
 ### Planned instances
 
 A planned instance is `{ id, plan, start, days }` and, when the singer sets them,
-`time`, `moves` and `content`: the instance's own id, the id of the library plan, the
-start day as `YYYY-MM-DD`, the practice weekdays, the time of day, the moved sessions
-and the plan the singer changed. The
+`time`, `moves`, `content`, `steps` and `edits`: the instance's own id, the id of the
+library plan, the start day as `YYYY-MM-DD`, the practice weekdays, the time of day, the
+moved sessions, the plan the singer changed, and the level steps and edits of single
+sessions. The
 singer's instances are one list in `localStorage` under `singing-practice.planned`
 (`site/assets/js/plan-choice.ts`, tests in `site/test/plan-choice.test.ts`), with a
 validator in `site/assets/js/storage.ts` like the other stores, at most 20 of
@@ -519,17 +553,42 @@ them. Two instances may overlap on the same days and come from the same plan.
   weeks) and to no day before the session ahead of it, so it never lands on another
   session of the same instance; it may land on a day another instance has a session
   on. Moving a session to the practice day it falls on anyway is no move: its entry,
-  if it had one, is removed. Changing the start day drops the moves, because the
+  if it had one, is removed. Changing the start day drops the moves (and the steps and edits below), because the
   numbers count the sessions from the start day on and would pin sessions the singer
   never moved. A session already sung cannot be moved, and the entries of sessions sung are
   dropped when the instance is saved. At most 100 entries; a key is a number from 1 to
   9999 and a value a `YYYY-MM-DD` day, and a backup or an item from the account that
   has a bad time or a bad move is refused like any other value the store refuses (a
-  value that is only a day not on the calendar is dropped, as a start is). Later
-  versions that change the content of an instance from a given session on use the same
-  numbers. When the singer makes the plan shorter, the entries of sessions it no longer
+  value that is only a day not on the calendar is dropped, as a start is). The level
+  steps and the edits of single sessions below use the same numbers. When the singer makes the plan shorter, the entries of sessions it no longer
   has (more than the sessions sung plus those left in its weeks) are dropped with the ones
   sung when the instance is saved.
+- **Level steps** are `steps`, an object from a session number to a whole number, not 0,
+  that is added to the level of that session and of every later one: `{"5": -1}` plays
+  session 5 on one level lower, `{"9": 1}` session 9 on one higher. The key is the
+  session number of `moves`. A step made from the calendar is the first that changes the
+  level of a session from there on, so Easier from a session that is above level 0 lowers
+  its level by one, and what the sum holds below 0 is never a step that does nothing.
+  At most 100 entries, each of at most 99 either way. The key is left out when no step is
+  left, as when two opposite steps from the same session cancel.
+- **Edited sessions** are `edits`, an object from a session number to
+  `{ "items": [...], "later": true }`: the items the session plays (the content's
+  `session` items, with no `seconds`, which the resolver works out as it does for a copy,
+  and which leaves out an exercise the library lacks, and an edit with nothing left), and
+  `later` when the edit is for the sessions after it too and left out when it is for that
+  session only. One edit for each session number: editing it again replaces it. At most
+  30 sessions and 20 KiB of JSON for all of them, whatever their items: the largest
+  instance, with the largest content, 100 moves, 100 steps and that much of edits, is about
+  58 KB against the API's limit of 96 KiB for an item, and a test holds it under three
+  quarters of it. The items are checked as the content's session is
+  (`sessionProblemsOf`, without the library in the store and the sync, with it when the
+  singer saves). Both keys are set from the calendar of the Plan page, kept by the
+  session's number, and dropped by `pruneAdjust` for what sessions already sung make
+  useless (see [Plans](#plans)).
+  - *Whole plan and single sessions.* Changing the whole plan (Change the plan) leaves the
+    steps and the edits as they are: a session the singer edited keeps its items, and the
+    page says so in the form's How it works. Put back to the library's plan removes the
+    copy, the steps and the edits together, so the instance follows the library again.
 - **Changed content** is `content`, the singer's own copy of the plan, shaped as a
   plan's content ([plan-format.md](plan-format.md#changing-a-planned-plan)): `weeks`
   (left out for an ongoing plan), `sessionsPerWeek`, the `session` as exercise items
@@ -566,8 +625,8 @@ them. Two instances may overlap on the same days and come from the same plan.
     saves. A backup with a copy that is refused is refused whole, as invalid under
     `planned`, and an item with one is skipped by the sync, as for any bad value; the
     instance is not loaded. The largest copy is about 37 KB, with the largest list of moves, well under
-    the API's limit of 96 KiB for an item.
-- **Older versions.** A version before the time, the moves and the content reads an
+    the API's limit of 96 KiB for an item (with the steps and the edits as well, see above).
+- **Older versions.** A version before the time, the moves, the content, the steps and the edits reads an
   instance with anything but its four keys as not usable. On the same device, a tab of that version
   that is still open reads the list as no instance at all until it loads the new
   release (it stores nothing by reading, but planning a plan in that tab would write
@@ -575,11 +634,13 @@ them. Two instances may overlap on the same days and come from the same plan.
   invalid under `planned`; and a device of that version that syncs skips the item
   and counts it, and keeps its own copy of the instance without the new fields, which
   it sends back if the singer changes that instance there. So the record is written
-  with `time`, `moves` and `content` only once the singer sets one, an instance with none
-  is the four keys that every version reads, and a time cleared, a move put back or a plan
-  put back to the library's returns it to them. A version that knows the time and the moves
-  but not the content does the same with an instance whose plan was changed. Nothing in
-  the validator is loosened for it: only that release could read it.
+  with `time`, `moves`, `content`, `steps` and `edits` only once the singer sets one, an instance with none
+  is the four keys that every version reads, and a time cleared, a move put back, a step
+  cancelled, an edit removed or a plan put back to the library's returns it to them. A version
+  that knows the time, the moves and the content but not the steps and the edits does the same with
+  an instance whose sessions were stepped or edited: it reads it as no plan until it loads this
+  release, and its sync skips the item and keeps its own copy. Nothing in the validator is loosened
+  for it: only that release could read it.
 - **The single plan of older versions** (`singing-practice.plan`, a plan id, a
   start and the weekdays) becomes one instance on the first read after the update:
   `{ id: <plan id>, plan: <plan id>, start, days }`. Its id is the plan's, so its
@@ -604,9 +665,10 @@ calendar model of the page, so the file holds exactly the sessions the calendar 
 instance, as far as the projection reaches (twelve weeks), a moved session on its moved day.
 Each is an event titled with the plan's name in the page language (with the start day
 when two instances have the same plan, as on the calendar), at the instance's time of day
-for as long as the plan's session lasts (`sessionMinutes`), or an all-day event when it
-has no time. Its description says the week, the session and the level, lists the
-exercises of the session at that level and ends with the link to the session's player
+for as long as that session lasts (`itemsMinutes` of its items: the plan's, or the
+singer's edit of that session), or an all-day event when it
+has no time. Its description says the week, the session and the level (with the singer's level
+steps), lists the exercises of the session, the edit's when it has one, and ends with the link to the session's player
 page (`routines/plan/?planned=<instance id>`, on the site's base address in the page
 language), which `URL` carries as well, since some calendars show only one of the two.
 The times are floating, with no `Z` and no `TZID`, like the instance's time: a calendar
@@ -647,7 +709,7 @@ opens, resolves the plan the instance follows with the exercises it parsed (its 
 without an exercise the library no longer has, or the library's plan) and plays the session
 of the instance the address names. A link with no
 `?planned=` plays the singer's one instance, and none when they have several. The queue is the items of
-the plan's next session, exercises and pauses in order, played as a routine's
+the plan's next session (the singer's edit of it when it has one, at the level the steps make), exercises and pauses in order, played as a routine's
 are: pauses play out, Next and Previous skip them, and the strip, the settings
 panel and the keyboard work as on any routine page.
 
