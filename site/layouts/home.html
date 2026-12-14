@@ -94,7 +94,7 @@
           {{- /* With no range saved: "Not set" and the voice presets; one tap saves the range of a voice, which turns the card into the band above and updates the nav's range card (range.ts). */}}
           <div class="today-setup" data-range-setup hidden>
             <p class="today-range-value">{{ i18n "rangeNotSet" }}</p>
-            <p class="today-card-text">{{ i18n "todaySetupBody" }}</p>
+            {{ partial "help.html" (dict "class" "today-card-text" "key" "todaySetupBody" "more" "todaySetupBodyMore") }}
             {{ partial "range-presets.html" . }}
             <p class="today-setup-error" role="alert" data-setup-error></p>
           </div>

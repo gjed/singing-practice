@@ -11,7 +11,7 @@ const strings = (lang: string): Record<string, string> =>
 const sentences = (text: string): number => text.match(/[.!?](\s|$)/g)?.length ?? 0;
 
 /** The pages whose help blocks are one sentence with the rest behind a toggle. */
-const PAGES = ["layouts/settings.html", "layouts/page.html", "layouts/editor.html", "layouts/_partials/editor-settings.html"];
+const PAGES = ["layouts/settings.html", "layouts/page.html", "layouts/editor.html", "layouts/_partials/editor-settings.html", "layouts/my-range.html", "layouts/home.html"];
 
 /** Every `help.html` call in a layout: the string of the sentence and of the rest. */
 function calls(html: string): { key: string; more: string }[] {

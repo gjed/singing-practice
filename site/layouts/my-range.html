@@ -22,9 +22,9 @@
 
       <section class="piano" aria-labelledby="piano-heading">
         <h2 id="piano-heading" class="section-label">{{ i18n "pianoKeys" }}</h2>
-        <p id="piano-hint" class="hint">{{ i18n "pianoHint" }}</p>
+        {{ partial "help.html" (dict "id" "piano-hint" "key" "pianoHint" "more" "pianoHintMore") }}
         <div class="piano-scroll">
-          <div class="piano-row" role="group" aria-labelledby="piano-heading" aria-describedby="piano-hint" data-piano></div>
+          <div class="piano-row" role="group" aria-labelledby="piano-heading" aria-describedby="piano-hint piano-hint-more" data-piano></div>
         </div>
         <p class="status" role="status" data-piano-status></p>
       </section>

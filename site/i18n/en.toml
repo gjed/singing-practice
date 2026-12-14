@@ -88,7 +88,7 @@ other = "Raise {name} by a semitone"
 other = "Piano keys"
 
 [pianoHint]
-other = "Press a key to hear its note. Find the lowest and highest notes you sing comfortably, then set them below. Left and right arrows move between keys."
+other = "Press a key to hear its note."
 
 [settingVoice]
 other = "Voice preset"
@@ -214,7 +214,7 @@ other = "Save my range"
 other = "Clear my range"
 
 [rangeStored]
-other = "Your range stays on this device. Nothing is sent anywhere."
+other = "Your range stays on this device and nothing is sent anywhere."
 
 [rangeCurrent]
 other = "Saved range: {start} to {end}."
@@ -356,6 +356,12 @@ other = "To"
 other = "More options"
 
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
+
+[todaySetupBodyMore]
+other = "Exercises and plans then start and end inside it, so nothing is too low or too high. You can fine-tune the notes at any time."
+
+[pianoHintMore]
+other = "Find the lowest and highest notes you sing comfortably, then set them below. Left and right arrows move between keys."
 
 [gridHintMore]
 other = "Press a note to change it below, or another row in its column to move it. Press a beat number to add or remove a bar line."
@@ -1148,7 +1154,7 @@ other = "Rename"
 other = "Items"
 
 [routineNoItems]
-other = "No items yet. Open an exercise, set it up, and use “Add to a routine” in its settings."
+other = "No items yet: open an exercise, set it up, and use “Add to a routine” in its settings."
 
 [routinePauseLabel]
 other = "Pause length (seconds)"
@@ -1301,7 +1307,7 @@ other = "This week's top note is {note}, down from {last} last week."
 other = "This week's top note is {note}."
 
 [todayRangeLast]
-other = "Your top note last week was {note}. Sing a session this week to see it move."
+other = "Your top note last week was {note}; sing a session this week to see it move."
 
 [todayRangeNone]
 other = "Rate a session Easy or Comfortable and your top note will show here."
@@ -1358,13 +1364,13 @@ other = "Browse the library"
 other = "Nothing planned yet"
 
 [todayNoPlanBody]
-other = "A plan picks the session for each day you choose and makes it a little harder every week. Or just warm up."
+other = "A plan picks the session for each day you choose and makes it a little harder every week, or just warm up."
 
 [todayWarmUp]
 other = "Warm up: {title} · {minutes}"
 
 [todaySetupBody]
-other = "Tap your voice to set it. Exercises and plans then start and end inside it, so nothing is too low or too high. You can fine-tune the notes at any time."
+other = "Tap your voice to set it."
 
 [rangeNotSet]
 other = "Not set"
