@@ -95,6 +95,17 @@ describe("the account entry of the shell", () => {
     expect(elsewhere.focus).toEqual([]);
   });
 
+  it("stays out of the way of a page that shows its own signed-out prompt, and shows the address of a signed-in visitor all the same", () => {
+    const { view } = entry();
+    showEntry(view, OUT, en, true);
+    expect(view.root.hidden).toBe(true);
+    showEntry(view, IN, en, true);
+    expect(view.root.hidden).toBe(false);
+    expect(view.signedIn.hidden).toBe(false);
+    showEntry(view, OUT, en);
+    expect(view.root.hidden).toBe(false);
+  });
+
   it("shows the prompt of Made by me and the gallery while signed out and takes it away once signed in", () => {
     const prompt: Hideable = { hidden: true };
     showPrompt(prompt, OUT);
@@ -182,6 +193,43 @@ describe("following the session", () => {
     expect(view.note.textContent).toBe("");
   });
 
+  it("shows one prompt on a screen: the entry is hidden while the page shows its own, and back when the page stops showing it", () => {
+    const a = account(OUT);
+    const side = entry();
+    const prompt: Hideable = { hidden: true };
+    let own = true;
+    let changed = () => undefined as void;
+    followSession(a.api, { entries: [side.view], prompts: [prompt] }, en, true, () => own, (call) => (changed = call));
+    expect(side.view.root.hidden).toBe(true);
+    // The Made by me tab is closed: the page's prompt is no longer shown.
+    own = false;
+    changed();
+    expect(side.view.root.hidden).toBe(false);
+    own = true;
+    changed();
+    expect(side.view.root.hidden).toBe(true);
+    // Signed in, the prompt is gone and the entry with the address is shown.
+    a.change(IN);
+    own = false;
+    changed();
+    expect(side.view.root.hidden).toBe(false);
+    expect(side.view.signedIn.hidden).toBe(false);
+  });
+
+  it("writes `hidden` only when it changes, since a watcher of the page sees every write and would never stop", () => {
+    const a = account(OUT);
+    const writes: boolean[] = [];
+    const side = entry();
+    let hidden = true;
+    Object.defineProperty(side.view.root, "hidden", { get: () => hidden, set: (value: boolean) => (writes.push(value), (hidden = value)) });
+    let changed = () => undefined as void;
+    followSession(a.api, { entries: [side.view], prompts: [] }, en, true, () => true, (call) => (changed = call));
+    const before = writes.length;
+    changed();
+    changed();
+    expect(writes.length).toBe(before);
+  });
+
   it("reads the session and follows it, and nothing else: it is given no way to sign in or to ask for a token", () => {
     const a = account(OUT);
     const { view } = entry();
@@ -203,9 +251,12 @@ describe("the account entry's markup", () => {
     expect(actions).toContain("data-account-sign-up");
   });
 
-  it("is in the sidebar's foot and above the page on a phone, and its script is loaded only with the shell and the sign-in values", () => {
+  it("is in the sidebar's foot and not above the pages of a phone, and its script is loaded only with the shell and the sign-in values", () => {
     const nav = read("layouts/_partials/nav.html");
-    expect(nav.match(/partial "account-entry\.html"/g)).toHaveLength(2);
+    expect(nav.match(/partial "account-entry\.html"/g)).toHaveLength(1);
+    expect(nav.indexOf('partial "account-entry.html"')).toBeLessThan(nav.indexOf('<nav class="tabbar"'));
+    expect(nav).not.toContain("account-bar");
+    expect(read("assets/css/main.css")).not.toContain("account-bar");
     const base = read("layouts/baseof.html");
     expect(base).toMatch(/if and \$shell \.loginbaseurl \.clientid[^]*js\/account-entry\.ts/);
   });
@@ -219,10 +270,16 @@ describe("the account entry's markup", () => {
     expect(actions).toMatch(/with \(site\.Params\.api\)\.baseurl[^]*accountEntryLine/);
   });
 
-  it("is not a new item of the navigation: nav.yaml and the tab bar are as they were", () => {
+  it("is not an item of the navigation, and its Sign in is an outline in the sidebar: the filled one is the page's own, and the prompts'", () => {
     expect(read("data/nav.yaml")).not.toMatch(/account/i);
-    const nav = read("layouts/_partials/nav.html");
-    expect(nav.slice(nav.indexOf('<nav class="tabbar"'), nav.indexOf("</nav>", nav.indexOf('<nav class="tabbar"')))).not.toMatch(/account/);
+    const css = read("assets/css/main.css");
+    expect(css).toMatch(/\.account-prompt \.account-button\.account-primary \{[^}]*background: var\(--accent\)/);
+    expect(css).not.toMatch(/^\.account-button\.account-primary/m);
+  });
+
+  it("says a page's own prompt in the page's markup, not in a list of pages: the prompts and the Account card of Settings", () => {
+    expect(read("layouts/settings.html")).toMatch(/data-account-out data-account-own/);
+    expect(read("assets/js/account-entry.ts")).toContain('querySelectorAll<HTMLElement>("[data-account-own]")');
   });
 });
 

@@ -1,4 +1,4 @@
-{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". Each item says where it is (`in`): the tab bar has five (Today, Library, Plan, Progress, You) and the sidebar the rest; a page of an item that is not in the bar marks the item `tabAs` names (Studio and the editor mark Library). The Create item, the range card and the settings button belong to pages the shell always has. The account entry (partials/account-entry.html) is in the sidebar's foot; a phone has it in a card above the page; it is empty when the build has no sign-in values. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
+{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". Each item says where it is (`in`): the tab bar has five (Today, Library, Plan, Progress, You) and the sidebar the rest; a page of an item that is not in the bar marks the item `tabAs` names (Studio and the editor mark Library). The Create item, the range card and the settings button belong to pages the shell always has. The account entry (partials/account-entry.html) is in the sidebar's foot and nowhere else: a phone has no entry at the top of its pages, it has You, which is the Settings page with the Account card first; the entry is empty when the build has no sign-in values. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
 {{- $current := .Params.nav -}}
 {{- if .IsHome }}{{ $current = "today" }}{{ end -}}
 {{- $marked := dict -}}
@@ -68,8 +68,3 @@
     {{- end }}{{ end }}
   </ul>
 </nav>
-
-{{- /* The account entry of a phone, where there is no room in the tab bar: a card above the page, in the page before <main>, shown below 900px (assets/css/main.css). Without the sign-in values the partial is empty and so is this. */ -}}
-{{- with partial "account-entry.html" . }}
-<div class="account-bar">{{ . }}</div>
-{{- end }}

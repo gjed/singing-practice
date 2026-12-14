@@ -69,7 +69,8 @@
     {{- with site.Params.auth }}{{ if and .loginbaseurl .clientid }}
     <section class="pref" aria-labelledby="pref-account" data-account-section>
       <h2 id="pref-account" class="section-label">{{ i18n "settingsAccount" }}</h2>
-      <div data-account-out>
+      {{- /* The card is this page's own signed-out prompt: while it is shown the shell's entry is not (assets/js/account-entry.ts). */}}
+      <div data-account-out data-account-own>
         <p class="hint" id="pref-account-hint">{{ i18n "accountHint" }}</p>
         {{- /* One sentence on what signing in stores, with the way to read the rest: said before signing in, not after. */}}
         {{- $privacy := printf `<a href="%s">%s</a>` ("privacy/" | relLangURL) (i18n "privacyLinkText") | safeHTML }}
