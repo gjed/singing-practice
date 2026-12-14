@@ -15,6 +15,9 @@ import type { Factory } from "./db";
  * a record with none is, so the records of older versions need no upgrade. `artist` and `album` are free text too, left out when empty
  * for the same reason: the Studio prefills them from the file's tags and the singer can change them. `key` is free text, left out when the singer sets none: the library has no one list of key names,
  * and a backing track is in whatever the singer calls it ("G minor", "Sol minore", "Bb"). `duration` is in seconds.
+ * `from` is the key of the track this one was made from, set on a karaoke copy (an instrumental made out of a song); it is left out of
+ * the record for every other track. Like a take's `track`, it is a key the browser never reuses, so a `from` that is not in the list any
+ * more names a source that was deleted, and the copy still plays alone.
  *
  * Nothing here throws into the page: every call that touches IndexedDB rejects when the browser will not open or write it
  * (a private window, blocked storage, a full disk), and the page treats that as "not stored".
@@ -56,6 +59,8 @@ export interface TrackRecord {
   key?: string;
   /** Left out for `song`. */
   kind?: TrackKind;
+  /** The key of the track this one was made from, left out for a track that was not made from another. */
+  from?: number;
   duration: number;
   addedAt: string;
 }
@@ -68,6 +73,8 @@ export interface TrackInfo {
   album?: string;
   key?: string;
   kind: TrackKind;
+  /** The key of the track this one was made from, left out for a track that was not made from another. */
+  from?: number;
   duration: number;
   addedAt: string;
   /** The size of the audio in bytes. */
@@ -80,13 +87,14 @@ const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 const isText = (value: unknown, max: number): boolean => typeof value === "string" && value.length > 0 && value.length <= max;
 
-/** Whether `value` is a stored track: a blob with the fields above, `artist`, `album`, `key` and `kind` when it has them, and nothing else. */
+/** Whether `value` is a stored track: a blob with the fields above, `artist`, `album`, `key`, `kind` and `from` when it has them, and nothing else. */
 export function isTrack(value: unknown): value is TrackRecord {
   if (!isObject(value) || typeof Blob === "undefined" || !(value["blob"] instanceof Blob)) return false;
   const hasKey = Object.hasOwn(value, "key");
   const hasKind = Object.hasOwn(value, "kind");
   const hasArtist = Object.hasOwn(value, "artist");
   const hasAlbum = Object.hasOwn(value, "album");
+  const hasFrom = Object.hasOwn(value, "from");
   const keys = [
     "blob",
     "type",
@@ -97,10 +105,12 @@ export function isTrack(value: unknown): value is TrackRecord {
     ...(hasKind ? ["kind"] : []),
     ...(hasArtist ? ["artist"] : []),
     ...(hasAlbum ? ["album"] : []),
+    ...(hasFrom ? ["from"] : []),
   ];
   if (Object.keys(value).length !== keys.length || !keys.every((name) => Object.hasOwn(value, name))) return false;
-  const { type, title, artist, album, key, kind, duration, addedAt } = value;
+  const { type, title, artist, album, key, kind, from, duration, addedAt } = value;
   return (
+    (!hasFrom || (typeof from === "number" && Number.isInteger(from) && from > 0)) &&
     (!hasKind || isKind(kind)) &&
     (!hasArtist || isText(artist, MAX_ARTIST)) &&
     (!hasAlbum || isText(album, MAX_ALBUM)) &&
@@ -210,8 +220,8 @@ export async function estimateStorage(): Promise<{ usage?: number; quota?: numbe
 
 const light = (value: unknown): Omit<TrackInfo, "id"> | undefined => {
   if (!isTrack(value)) return undefined;
-  const { blob, type, title, artist, album, key, duration, addedAt } = value;
-  return { title, ...(artist === undefined ? {} : { artist }), ...(album === undefined ? {} : { album }), ...(key === undefined ? {} : { key }), kind: kindOf(value), duration, addedAt, size: blob.size, type };
+  const { blob, type, title, artist, album, key, from, duration, addedAt } = value;
+  return { title, ...(artist === undefined ? {} : { artist }), ...(album === undefined ? {} : { album }), ...(key === undefined ? {} : { key }), kind: kindOf(value), ...(from === undefined ? {} : { from }), duration, addedAt, size: blob.size, type };
 };
 
 /** The tracks on the device, oldest first, without their audio. A record that is not a track is left out. */
@@ -236,7 +246,8 @@ export async function loadAudio(id: number, idb?: Factory): Promise<{ blob: Blob
 
 /**
  * Sets the title, the key and, when given, the artist, the album and the kind of track `id`: a title that is empty once tidied is refused
- * (`false`), an empty key, artist or album takes it off, and none given leaves the artist, the album or the kind as it is. Resolves with whether the track was changed, which it is not when it
+ * (`false`), an empty key, artist or album takes it off, and none given leaves the artist, the album or the kind as it is. The link to the
+ * source (`from`) is not editable and is kept. Resolves with whether the track was changed, which it is not when it
  * has been deleted meanwhile.
  */
 export async function editTrack(id: number, edit: { title: string; key: string; artist?: string; album?: string; kind?: TrackKind }, idb?: Factory): Promise<boolean> {
@@ -248,11 +259,11 @@ export async function editTrack(id: number, edit: { title: string; key: string; 
     id,
     (current) => {
       if (!isTrack(current)) return undefined;
-      const { blob, type, duration, addedAt } = current;
+      const { blob, type, from, duration, addedAt } = current;
       const kind = edit.kind !== undefined && isKind(edit.kind) ? edit.kind : kindOf(current);
       const artist = edit.artist === undefined ? current.artist : cleanArtist(edit.artist);
       const album = edit.album === undefined ? current.album : cleanAlbum(edit.album);
-      return canonicalTrack({ blob, type, title, ...(artist === undefined ? {} : { artist }), ...(album === undefined ? {} : { album }), ...(key === undefined ? {} : { key }), kind, duration, addedAt });
+      return canonicalTrack({ blob, type, title, ...(artist === undefined ? {} : { artist }), ...(album === undefined ? {} : { album }), ...(key === undefined ? {} : { key }), kind, ...(from === undefined ? {} : { from }), duration, addedAt });
     },
     idb,
   );
