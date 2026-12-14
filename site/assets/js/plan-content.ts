@@ -192,6 +192,9 @@ export function problemsOf(value: unknown, library?: Library): Problem[] {
   return out;
 }
 
+/** What is wrong with `items` as the session of one edit (`Planned.edits`): the item rules of a plan's session, and nothing about the rest of a plan. `item` counts from 1 in the list. */
+export const sessionProblemsOf = (items: unknown, library?: Library): Problem[] => problemsOf({ sessionsPerWeek: 1, session: items, rules: { advance: ["easy"], hold: [] } }, library);
+
 /** Whether `value` is content the store can hold: `problemsOf` with no library has nothing to say. */
 export const isContent = (value: unknown): value is PlanContent => problemsOf(value).length === 0;
 
@@ -221,6 +224,9 @@ export function canonical(content: PlanContent): PlanContent {
     rules: { advance: order(content.rules.advance), hold: order(content.rules.hold) },
   };
 }
+
+/** `items` as an edit stores them: each item as `canonical` writes it. */
+export const canonicalSession = (items: readonly ContentItem[]): ContentItem[] => canonical({ sessionsPerWeek: 1, session: [...items], rules: { advance: [], hold: [] } }).session;
 
 /** The content of `plan`, as a singer's copy would hold it: what the library's plan says, with no `seconds`. */
 export const contentOf = (plan: Pick<SitePlan, "weeks" | "sessionsPerWeek" | "session" | "rules">): PlanContent =>

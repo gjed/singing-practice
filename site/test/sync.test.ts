@@ -1835,6 +1835,52 @@ describe("planned instances", () => {
     expect(read(a, KEYS.planned)).toEqual([{ ...instance("p5"), content: content() }]);
   });
 
+  const adjusted = (id: string) => ({
+    ...instance(id),
+    steps: { "4": -1 },
+    edits: { "5": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "80" } }, { kind: "pause", seconds: 20 }], later: true } },
+  });
+
+  it("carries the level steps and the edited sessions of an instance, a change of them and their being put back", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const changed = adjusted("p1k2j3h4g5f");
+    write(a, KEYS.planned, [changed]);
+    await a.sync.syncNow();
+    expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toEqual(changed);
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([changed]);
+    later();
+    const stepped = { ...changed, steps: { "4": -1, "8": 1 } };
+    write(b, KEYS.planned, [stepped]);
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect(read(a, KEYS.planned)).toEqual([stepped]);
+    later();
+    write(a, KEYS.planned, [instance("p1k2j3h4g5f")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([instance("p1k2j3h4g5f")]);
+  });
+
+  it("skips an incoming instance whose level steps or edits are not valid, and loads the valid one next to it", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    api.seed("alice", "planned", "p1", t, { ...instance("p1"), steps: { "4": 0 } });
+    api.seed("alice", "planned", "p2", t, { ...instance("p2"), steps: { "0": 1 } });
+    api.seed("alice", "planned", "p3", t, { ...instance("p3"), edits: { "4": { items: [] } } });
+    api.seed("alice", "planned", "p4", t, { ...instance("p4"), edits: { "4": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "400" } }] } } });
+    api.seed("alice", "planned", "p5", t, adjusted("p5"));
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.skipped).toBe(4);
+    expect(read(a, KEYS.planned)).toEqual([adjusted("p5")]);
+  });
+
   it("merges the instances two devices planned before they met, and keeps two of one plan apart", async () => {
     const api = new FakeApi();
     const [a, b] = [device(api), device(api)];

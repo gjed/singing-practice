@@ -21,7 +21,8 @@ import {
   withStart,
   withTime,
 } from "../assets/js/plan-choice";
-import { MAX_MOVES } from "../assets/js/schedule";
+import { MAX_ITEMS } from "../assets/js/plan-content";
+import { MAX_EDITS, MAX_EDITS_BYTES, MAX_MOVES, MAX_STEP, MAX_STEPS } from "../assets/js/schedule";
 import type { PlanContent, Planned } from "../assets/js/schedule";
 import { KEYS } from "../assets/js/store-keys";
 
@@ -358,6 +359,102 @@ describe("a planned instance with the plan the singer changed", () => {
     expect(withDay(CHANGED, 2, true).content).toEqual(CONTENT);
     expect(withTime(CHANGED, undefined).content).toEqual(CONTENT);
     expect(withStart(CHANGED, "2026-12-21").content).toEqual(CONTENT);
+  });
+});
+
+describe("a planned instance with level steps and edited sessions", () => {
+  const SIREN = { kind: "exercise", id: "warm-up/siren" } as const;
+  const ADJUSTED: Planned = { ...PLANNED, steps: { "4": -1, "9": 2 }, edits: { "4": { items: [SIREN, { kind: "pause", seconds: 20 }] }, "6": { items: [SIREN], later: true } } };
+
+  it("is an instance with up to nine keys, the steps and the edits being two", () => {
+    const all: Planned = { ...ADJUSTED, time: "19:30", moves: { "5": "2026-12-20" }, content: { weeks: 3, sessionsPerWeek: 2, session: [SIREN], rules: { advance: ["easy"], hold: [] } } };
+    expect(Object.keys(all)).toHaveLength(9);
+    expect(isPlannedShape(ADJUSTED)).toBe(true);
+    expect(isPlanned(all)).toBe(true);
+    expect(isPlannedList([ADJUSTED, SECOND])).toBe(true);
+    expect(isPlannedShape({ ...all, extra: 1 })).toBe(false);
+    expect(isPlannedShape({ ...PLANNED, steps: {} })).toBe(true);
+    expect(isPlannedShape({ ...PLANNED, edits: {} })).toBe(true);
+  });
+
+  it("refuses steps that are not whole numbers other than 0, within the limit, of session numbers 1 to 9999", () => {
+    const many = (count: number): Record<string, number> => Object.fromEntries(Array.from({ length: count }, (_, n) => [String(n + 1), 1]));
+    expect(isPlanned({ ...PLANNED, steps: many(MAX_STEPS) })).toBe(true);
+    expect(isPlannedShape({ ...PLANNED, steps: many(MAX_STEPS + 1) })).toBe(false);
+    expect(isPlannedShape({ ...PLANNED, steps: { "4": MAX_STEP } })).toBe(true);
+    expect(isPlannedShape({ ...PLANNED, steps: { "4": -MAX_STEP } })).toBe(true);
+    for (const steps of [{ "4": 0 }, { "4": MAX_STEP + 1 }, { "4": 1.5 }, { "4": "1" }, { "4": null }, { "0": 1 }, { "05": 1 }, { "10000": 1 }, { four: 1 }, [1], 1, null]) {
+      expect(isPlannedShape({ ...PLANNED, steps }), JSON.stringify(steps)).toBe(false);
+    }
+  });
+
+  it("refuses edits with items a session may not have, a key it does not know, a `later` that is not true, or more than the limits", () => {
+    const edit = (items: unknown, more: object = {}): unknown => ({ "4": { items, ...more } });
+    expect(isPlanned({ ...PLANNED, edits: edit([SIREN]) })).toBe(true);
+    expect(isPlanned({ ...PLANNED, edits: edit([SIREN], { later: true }) })).toBe(true);
+    const bad: unknown[] = [
+      edit([]),
+      edit("siren"),
+      edit([{ kind: "exercise", id: "siren" }]),
+      edit([{ kind: "exercise", id: "warm-up/siren", settings: { start: "C3" } }]),
+      edit([{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "400" } }]),
+      edit([{ kind: "pause", seconds: 0 }]),
+      edit(Array.from({ length: MAX_ITEMS + 1 }, () => SIREN)),
+      edit([SIREN], { later: false }),
+      edit([SIREN], { from: 4 }),
+      { "0": { items: [SIREN] } },
+      { "4": [SIREN] },
+      { "4": null },
+      [{ items: [SIREN] }],
+    ];
+    for (const edits of bad) expect(isPlannedShape({ ...PLANNED, edits }), JSON.stringify(edits)).toBe(false);
+    const sessions = (count: number): Record<string, unknown> => Object.fromEntries(Array.from({ length: count }, (_, n) => [String(n + 1), { items: [SIREN] }]));
+    expect(isPlanned({ ...PLANNED, edits: sessions(MAX_EDITS) })).toBe(true);
+    expect(isPlannedShape({ ...PLANNED, edits: sessions(MAX_EDITS + 1) })).toBe(false);
+  });
+
+  it("refuses edits that take more than MAX_EDITS_BYTES of JSON", () => {
+    const settings = Object.fromEntries(Array.from({ length: 16 }, (_, n) => [`s${String(n).padStart(2, "0")}`, "9".repeat(32)]));
+    const heavy = { kind: "exercise", id: "warm-up/siren", settings };
+    const fits = Object.fromEntries(Array.from({ length: 3 }, (_, n) => [String(n + 1), { items: Array.from({ length: 8 }, () => heavy) }]));
+    expect(new TextEncoder().encode(JSON.stringify(fits)).length).toBeGreaterThan(MAX_EDITS_BYTES / 2);
+    expect(new TextEncoder().encode(JSON.stringify(fits)).length).toBeLessThanOrEqual(MAX_EDITS_BYTES);
+    expect(isPlannedShape({ ...PLANNED, edits: fits })).toBe(true);
+    const over = Object.fromEntries(Array.from({ length: 8 }, (_, n) => [String(n + 1), { items: Array.from({ length: 8 }, () => heavy) }]));
+    expect(isPlannedShape({ ...PLANNED, edits: over })).toBe(false);
+  });
+
+  it("is stored with its steps and its edits as the canonical text, and without the keys when it has none", () => {
+    const storage = memory();
+    const loose: Planned = { ...PLANNED, steps: { "4": -1 }, edits: { "6": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "80", direction: "up" } }], later: true } } };
+    expect(savePlanned([loose, SECOND, { ...PLANNED, id: "p3", steps: {}, edits: {} }], storage)).toBe(true);
+    const stored = JSON.parse(storage.map.get(KEYS.planned) as string);
+    expect(stored[0].steps).toEqual({ "4": -1 });
+    expect(Object.keys(stored[0].edits["6"].items[0].settings)).toEqual(["direction", "tempo"]);
+    expect(Object.keys(stored[1])).toEqual(["id", "plan", "start", "days"]);
+    expect(Object.keys(stored[2])).toEqual(["id", "plan", "start", "days"]);
+    expect(loadPlanned(storage)[0]).toMatchObject({ steps: { "4": -1 } });
+  });
+
+  it("is not stored when its steps or its edits are not valid, and nothing is written", () => {
+    const storage = memory();
+    expect(savePlanned([{ ...PLANNED, steps: { "4": 0 } }], storage)).toBe(false);
+    expect(savePlanned([{ ...PLANNED, edits: { "4": { items: [] } } }], storage)).toBe(false);
+    expect(storage.map.size).toBe(0);
+  });
+
+  it("is read as no instances when the storage holds steps or edits that are not valid", () => {
+    expect(loadPlanned(memory({ [KEYS.planned]: JSON.stringify([{ ...PLANNED, steps: { "4": 0 } }]) }))).toEqual([]);
+    expect(loadPlanned(memory({ [KEYS.planned]: JSON.stringify([{ ...PLANNED, edits: { "4": { items: [] } } }]) }))).toEqual([]);
+  });
+
+  it("keeps its steps and edits when the days or the time change, and drops them with the moves when the start changes", () => {
+    expect(withDay(ADJUSTED, 2, true).steps).toEqual(ADJUSTED.steps);
+    expect(withTime(ADJUSTED, "19:30").edits).toEqual(ADJUSTED.edits);
+    const moved = withStart({ ...ADJUSTED, moves: { "6": "2026-12-26" } }, "2026-12-21");
+    expect(moved).toEqual({ ...PLANNED, start: "2026-12-21" });
+    expect(Object.keys(moved)).toEqual(["id", "plan", "start", "days"]);
+    expect(withStart(ADJUSTED, ADJUSTED.start)).toBe(ADJUSTED);
   });
 });
 
