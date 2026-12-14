@@ -354,6 +354,27 @@ other = "Altre opzioni"
 
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
 
+[planCalAssumeMore]
+other = "Se cambi un giorno o canti una sessione, il calendario si aggiorna."
+
+[studioLatencyMore]
+other = "Ogni registrazione viene spostata della latenza con cui è stata fatta, così resta a tempo con la base."
+
+[galleryNameHintMore]
+other = "Da 2 a 32 caratteri, che iniziano con una lettera o un numero: lettere, numeri, spazi, punti, trattini bassi, apostrofi e trattini. Niente @, quindi non si può usare un indirizzo email."
+
+[studioKindHintMore]
+other = "Lo Studio non controlla cosa c'è nel file: va bene anche una traccia con la voce."
+
+[studioStudyHintMore]
+other = "Il tempo è la durata delle registrazioni, non il tempo che hai passato a studiare, e qui nulla ascolta come canti."
+
+[studioCompareHintMore]
+other = "Passa dall'una all'altra mentre suonano e l'audio prosegue dallo stesso punto. Tasti: A e B, mentre il focus è in questa sezione."
+
+[studioEmptyMore]
+other = "Carica un file audio e resterà su questo dispositivo: potrai ascoltarlo qui, dargli un titolo e una tonalità, ed eliminarlo quando vuoi."
+
 [todaySetupBodyMore]
 other = "Gli esercizi e gli allenamenti partono e finiscono al suo interno, così niente è troppo basso o troppo alto. Puoi rifinire le note quando vuoi."
 
@@ -1464,7 +1485,7 @@ other = "Questo browser non riesce a leggere i tuoi check-in, quindi la pagina d
 other = "Giorni di pratica"
 
 [planDaysHint]
-other = "Hai saltato un giorno? La sessione passa al prossimo giorno di pratica: non si perde niente."
+other = "Se salti un giorno, la sessione passa al prossimo giorno di pratica e non si perde niente."
 
 [planNoDays]
 other = "Scegli almeno un giorno di pratica, altrimenti l'allenamento non sa quando proporti una sessione."
@@ -1625,7 +1646,7 @@ other = "Mese precedente"
 other = "Mese successivo"
 
 [planCalAssume]
-other = "Le sessioni ancora da fare presuppongono che tu canti ciascuna nel suo giorno di pratica e che il livello salga ogni settimana. Si vedono per {n} settimane. Se cambi un giorno o canti una sessione, il calendario si aggiorna."
+other = "Le sessioni ancora da fare si vedono per {n} settimane e presuppongono che tu canti ciascuna nel suo giorno di pratica e che il livello salga ogni settimana."
 
 [planCalLegend]
 other = "Allenamenti nel calendario"
@@ -1696,7 +1717,7 @@ other = "Nessuna settimana in arrivo: l'allenamento è finito, oppure non hai sc
 other = "Ora (facoltativa)"
 
 [planTimeHint]
-other = "Si vede sul calendario. La sessione resta in programma per tutta la giornata."
+other = "Si vede sul calendario; la sessione resta in programma per tutta la giornata."
 
 [planTimeClear]
 other = "Nessuna ora"
@@ -1741,7 +1762,7 @@ other = "Sposta o salta questa sessione"
 other = "Sposta a un altro giorno"
 
 [planMoveHint]
-other = "Giorni possibili: da {from} a {to}. Le sessioni successive la seguono."
+other = "Giorni possibili: da {from} a {to}; le sessioni successive la seguono."
 
 [planMoveButton]
 other = "Sposta"
@@ -1940,7 +1961,7 @@ other = "Carica una base musicale"
 other = "Basi"
 
 [studioEmpty]
-other = "Ancora nessuna base. Carica un file audio e resterà su questo dispositivo: potrai ascoltarlo qui, dargli un titolo e una tonalità, ed eliminarlo quando vuoi."
+other = "Ancora nessuna base."
 
 [studioPlayer]
 other = "Ascolta {title}"
@@ -2018,10 +2039,10 @@ other = "Questo browser non dice quanto spazio può usare il sito, perciò lo St
 other = "Il browser ha accettato di conservare le tue basi e registrazioni finché non le elimini."
 
 [studioPersistNo]
-other = "Se il dispositivo resta a corto di spazio, il browser potrebbe cancellare le tue basi e registrazioni. Quando aggiungi la prima, gli chiediamo di non farlo."
+other = "Se il dispositivo resta a corto di spazio, il browser potrebbe cancellare le tue basi e registrazioni; quando aggiungi la prima, gli chiediamo di non farlo."
 
 [studioPersistDenied]
-other = "Il browser non ha accettato di conservare le tue basi e registrazioni, quindi potrebbe cancellarle se il dispositivo resta a corto di spazio. Tieni da parte i file originali ed esporta le registrazioni che vuoi tenere."
+other = "Il browser non ha accettato di conservare le tue basi e registrazioni, quindi potrebbe cancellarle se il dispositivo resta a corto di spazio; tieni da parte i file originali ed esporta le registrazioni che vuoi tenere."
 
 [studioPersistUnavailable]
 other = "Questo browser non può garantire di conservare le tue basi e registrazioni: tieni da parte i file originali ed esporta le registrazioni che vuoi tenere."
@@ -2050,7 +2071,7 @@ other = "Registra"
 other = "Ferma"
 
 [studioHeadphones]
-other = "Usa le cuffie, così la base non finisce nella tua registrazione. Il microfono viene richiesto solo quando premi Registra."
+other = "Usa le cuffie, così la base non finisce nella tua registrazione; il microfono viene richiesto solo quando premi Registra."
 
 [studioVolume]
 other = "Volume della base"
@@ -2098,10 +2119,10 @@ other = "Non è stato possibile salvare «{name}» su questo dispositivo. Forse 
 other = "Salvare «{name}» farebbe superare al sito la soglia di avviso ({percent}%) dello spazio concesso dal browser: sarebbero in uso {usage} su {quota}. Salvarla comunque? Se annulli, la registrazione viene scartata."
 
 [studioLatency]
-other = "Latenza di questo dispositivo: {ms} ms, misurata {date}. Ogni registrazione viene spostata della latenza con cui è stata fatta, così resta a tempo con la base."
+other = "Latenza di questo dispositivo: {ms} ms, misurata {date}."
 
 [studioLatencyNone]
-other = "Latenza non ancora misurata. Viene misurata la prima volta che registri e rimane su questo dispositivo."
+other = "Latenza non ancora misurata: viene misurata la prima volta che registri e rimane su questo dispositivo."
 
 [studioMeasure]
 other = "Misura di nuovo"
@@ -2122,13 +2143,13 @@ other = "Registrazioni"
 other = "Registrazioni su «{title}»"
 
 [studioTakesEmpty]
-other = "Ancora nessuna registrazione. Premi Registra e canta su questa base."
+other = "Ancora nessuna registrazione: premi Registra e canta su questa base."
 
 [studioOrphans]
 other = "Registrazioni senza base"
 
 [studioOrphansHint]
-other = "La base su cui sono state cantate è stata eliminata. Le registrazioni sono conservate e si ascoltano anche da sole."
+other = "La base su cui sono state cantate è stata eliminata, ma le registrazioni sono conservate e si ascoltano anche da sole."
 
 [studioTakeName]
 other = "Registrazione {n}"
@@ -2208,7 +2229,7 @@ other = "Confronta registrazioni"
 other = "Confronta due registrazioni"
 
 [studioCompareHint]
-other = "Le due registrazioni partono insieme alla base dallo stesso istante, ciascuna con la propria compensazione della latenza, e ne ascolti una. Passa dall'una all'altra mentre suonano e l'audio prosegue dallo stesso punto. Tasti: A e B, mentre il focus è in questa sezione."
+other = "Le due registrazioni partono insieme alla base dallo stesso istante, ciascuna con la propria compensazione della latenza, e ne ascolti una."
 
 [studioCompareTakeA]
 other = "Registrazione A"
@@ -2366,7 +2387,7 @@ other = "La base di un brano"
 other = "Una strumentale"
 
 [studioKindHint]
-other = "Cambia solo le parole usate. Lo Studio non controlla cosa c'è nel file: va bene anche una traccia con la voce."
+other = "Cambia solo le parole usate."
 
 [studioTakesOverInstrumental]
 other = "Registrazioni sulla strumentale «{title}»"
@@ -2405,7 +2426,7 @@ other = "I tuoi progressi su «{title}»"
 other = "I tuoi progressi sulla strumentale «{title}»"
 
 [studioStudyHint]
-other = "Le fasi le decidi tu: cambia la fase di una registrazione man mano che conosci il brano. Il tempo è la durata delle registrazioni, non il tempo che hai passato a studiare, e qui nulla ascolta come canti."
+other = "Le fasi le decidi tu: cambia la fase di una registrazione man mano che conosci il brano."
 
 [studioTimeline]
 other = "Registrazioni per data, dalla più vecchia"
@@ -2764,7 +2785,7 @@ other = "Scegli un nome visibile"
 other = "Nome visibile"
 
 [galleryNameHint]
-other = "Gli altri vedono questo nome accanto ai tuoi esercizi. Da 2 a 32 caratteri, che iniziano con una lettera o un numero: lettere, numeri, spazi, punti, trattini bassi, apostrofi e trattini. Niente @, quindi non si può usare un indirizzo email."
+other = "Gli altri vedono questo nome accanto ai tuoi esercizi."
 
 [galleryNameSave]
 other = "Salva il nome e pubblica"

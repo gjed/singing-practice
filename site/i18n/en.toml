@@ -357,6 +357,27 @@ other = "More options"
 
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
 
+[planCalAssumeMore]
+other = "Change a day or sing a session and the calendar moves with it."
+
+[studioLatencyMore]
+other = "Each take is shifted by the latency it was recorded with, so it lines up with the track."
+
+[galleryNameHintMore]
+other = "2 to 32 characters, starting with a letter or a number: letters, numbers, spaces, dots, underscores, apostrophes and hyphens. No @, so an email address cannot be used."
+
+[studioKindHintMore]
+other = "The Studio does not check what is in the file, so a track with a voice on it works too."
+
+[studioStudyHintMore]
+other = "The time is the length of the takes you recorded, not the time you practised, and nothing here listens to your singing."
+
+[studioCompareHintMore]
+other = "Switch between them while they play and the sound carries on from the same point. Keys: A and B, while the focus is in this section."
+
+[studioEmptyMore]
+other = "Upload an audio file and it stays on this device: you can play it here, give it a title and a key, and delete it whenever you like."
+
 [todaySetupBodyMore]
 other = "Exercises and plans then start and end inside it, so nothing is too low or too high. You can fine-tune the notes at any time."
 
@@ -1471,7 +1492,7 @@ other = "This browser cannot read your check-ins, so the Plan page cannot tell w
 other = "Practice days"
 
 [planDaysHint]
-other = "Missed a day? The session moves to your next practice day; nothing is lost."
+other = "If you miss a day, the session moves to your next practice day and nothing is lost."
 
 [planNoDays]
 other = "Choose at least one practice day, or the plan cannot tell when to ask for a session."
@@ -1632,7 +1653,7 @@ other = "Previous month"
 other = "Next month"
 
 [planCalAssume]
-other = "Sessions still to come assume you sing each one on its practice day and go up a level every week. They are shown {n} weeks ahead. Change a day or sing a session and the calendar moves with it."
+other = "Sessions still to come are shown {n} weeks ahead, and assume you sing each one on its practice day and go up a level every week."
 
 [planCalLegend]
 other = "Plans on the calendar"
@@ -1703,7 +1724,7 @@ other = "No weeks to come: the plan is finished, or no practice day is chosen."
 other = "Time of day (optional)"
 
 [planTimeHint]
-other = "Shown on the calendar. A session is still due all day."
+other = "Shown on the calendar; a session is still due all day."
 
 [planTimeClear]
 other = "No time"
@@ -1748,7 +1769,7 @@ other = "Move or skip this session"
 other = "Move to another day"
 
 [planMoveHint]
-other = "Any day from {from} to {to}. Later sessions follow it."
+other = "Any day from {from} to {to}; later sessions follow it."
 
 [planMoveButton]
 other = "Move"
@@ -1947,7 +1968,7 @@ other = "Upload a backing track"
 other = "Tracks"
 
 [studioEmpty]
-other = "No backing tracks yet. Upload an audio file and it stays on this device: you can play it here, give it a title and a key, and delete it whenever you like."
+other = "No backing tracks yet."
 
 [studioPlayer]
 other = "Play {title}"
@@ -2025,10 +2046,10 @@ other = "This browser does not say how much space the site may use, so the Studi
 other = "The browser has agreed to keep your tracks and takes until you delete them."
 
 [studioPersistNo]
-other = "The browser may clear your tracks and takes if the device runs short of space. Adding your first track asks it not to."
+other = "The browser may clear your tracks and takes if the device runs short of space; adding your first track asks it not to."
 
 [studioPersistDenied]
-other = "The browser did not agree to keep your tracks and takes, so it may clear them if the device runs short of space. Keep the original files, and export takes you want to keep."
+other = "The browser did not agree to keep your tracks and takes, so it may clear them if the device runs short of space; keep the original files, and export takes you want to keep."
 
 [studioPersistUnavailable]
 other = "This browser cannot promise to keep your tracks and takes, so keep the original files, and export takes you want to keep."
@@ -2057,7 +2078,7 @@ other = "Record"
 other = "Stop"
 
 [studioHeadphones]
-other = "Wear headphones so the backing track stays out of your take. The microphone is only asked for when you press Record."
+other = "Wear headphones so the backing track stays out of your take; the microphone is only asked for when you press Record."
 
 [studioVolume]
 other = "Backing volume"
@@ -2105,10 +2126,10 @@ other = "“{name}” could not be stored on this device. The browser may be out
 other = "Saving “{name}” would take the site past the warning level ({percent}%) of the space the browser allows: {usage} of {quota} would be in use. Save it anyway? If you cancel, the take is thrown away."
 
 [studioLatency]
-other = "Latency of this device: {ms} ms, measured {date}. Each take is shifted by the latency it was recorded with, so it lines up with the track."
+other = "Latency of this device: {ms} ms, measured {date}."
 
 [studioLatencyNone]
-other = "Latency not measured yet. It is measured the first time you record, and kept on this device."
+other = "Latency not measured yet: it is measured the first time you record, and kept on this device."
 
 [studioMeasure]
 other = "Measure again"
@@ -2129,13 +2150,13 @@ other = "Takes"
 other = "Takes of “{title}”"
 
 [studioTakesEmpty]
-other = "No takes yet. Press Record and sing over this track."
+other = "No takes yet: press Record and sing over this track."
 
 [studioOrphans]
 other = "Takes without a track"
 
 [studioOrphansHint]
-other = "The track these were sung over was deleted. They are kept and still play on their own."
+other = "The track these were sung over was deleted, but they are kept and still play on their own."
 
 [studioTakeName]
 other = "Take {n}"
@@ -2215,7 +2236,7 @@ other = "Compare takes"
 other = "Compare two takes"
 
 [studioCompareHint]
-other = "Both takes play over the track from the same moment, each with its own latency shift, and you hear one of them. Switch between them while they play and the sound carries on from the same point. Keys: A and B, while the focus is in this section."
+other = "Both takes play over the track from the same moment, each with its own latency shift, and you hear one of them."
 
 [studioCompareTakeA]
 other = "Take A"
@@ -2373,7 +2394,7 @@ other = "A song base"
 other = "An instrumental"
 
 [studioKindHint]
-other = "Only changes the wording. The Studio does not check what is in the file, so a track with a voice on it works too."
+other = "Only changes the wording."
 
 [studioTakesOverInstrumental]
 other = "Takes over the instrumental “{title}”"
@@ -2412,7 +2433,7 @@ other = "Your progress on “{title}”"
 other = "Your progress over “{title}”"
 
 [studioStudyHint]
-other = "The stages are yours to set: change a take's stage as you get to know the song. The time is the length of the takes you recorded, not the time you practised, and nothing here listens to your singing."
+other = "The stages are yours to set: change a take's stage as you get to know the song."
 
 [studioTimeline]
 other = "Takes by date, oldest first"
@@ -2772,7 +2793,7 @@ other = "Choose a display name"
 other = "Display name"
 
 [galleryNameHint]
-other = "Others see this name next to your exercises. 2 to 32 characters, starting with a letter or a number: letters, numbers, spaces, dots, underscores, apostrophes and hyphens. No @, so an email address cannot be used."
+other = "Others see this name next to your exercises."
 
 [galleryNameSave]
 other = "Save name and publish"

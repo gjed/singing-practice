@@ -6,8 +6,8 @@
     <p data-publish-signin hidden>{{ i18n "galleryPublishSignIn" }}</p>
     <div class="gallery-field" data-publish-name-group hidden>
       <label for="publish-name">{{ i18n "galleryNameLabel" }}</label>
-      <p class="hint" id="publish-name-hint">{{ i18n "galleryNameHint" }}</p>
-      <input type="text" id="publish-name" autocomplete="nickname" spellcheck="false" aria-describedby="publish-name-hint publish-name-error" data-publish-name>
+      {{ partial "help.html" (dict "id" "publish-name-hint" "key" "galleryNameHint" "more" "galleryNameHintMore") }}
+      <input type="text" id="publish-name" autocomplete="nickname" spellcheck="false" aria-describedby="publish-name-hint publish-name-hint-more publish-name-error" data-publish-name>
       <p class="gallery-field-error" id="publish-name-error" role="status" data-publish-name-error></p>
     </div>
     <p class="gallery-status" role="status" data-publish-dialog-status></p>

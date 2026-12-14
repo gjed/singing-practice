@@ -34,7 +34,7 @@
             <button type="button" aria-pressed="false" data-cal-mode="month">{{ i18n "planCalMonth" }}</button>
           </div>
         </div>
-        <p class="hint" data-cal-assume></p>
+        {{ partial "help.html" (dict "hook" "data-cal-assume" "more" "planCalAssumeMore") }}
         <ul class="plan-cal-legend" aria-label="{{ i18n "planCalLegend" }}" data-cal-legend></ul>
         <div class="plan-cal-nav">
           <button type="button" class="band-link" data-cal-prev>{{ i18n "planCalPrev" }}</button>

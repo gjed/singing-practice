@@ -24,7 +24,7 @@
         <section class="studio-card studio-list" aria-labelledby="studio-tracks-title">
           <h2 id="studio-tracks-title" class="section-label">{{ i18n "studioTracks" }}</h2>
           <ul class="studio-tracks" data-tracks></ul>
-          <p class="hint" data-empty>{{ i18n "studioEmpty" }}</p>
+          {{ partial "help.html" (dict "attr" "data-empty" "key" "studioEmpty" "more" "studioEmptyMore") }}
         </section>
 
         <section class="studio-card studio-detail" aria-labelledby="studio-detail-title" data-detail hidden>
@@ -50,7 +50,7 @@
             </div>
             <p class="studio-notice" role="alert" data-rec-message></p>
             <p class="visually-hidden" role="status" aria-live="polite" data-rec-live></p>
-            <p class="hint" data-latency></p>
+            {{ partial "help.html" (dict "hook" "data-latency" "more" "studioLatencyMore") }}
             <p class="controls"><button type="button" class="button-secondary" data-measure></button></p>
           </div>
 
@@ -61,7 +61,7 @@
             </div>
             <section class="studio-compare" id="studio-compare" aria-labelledby="studio-compare-title" data-compare hidden>
               <h4 class="studio-compare-title" id="studio-compare-title">{{ i18n "studioCompareHeading" }}</h4>
-              <p class="hint">{{ i18n "studioCompareHint" }}</p>
+              {{ partial "help.html" (dict "key" "studioCompareHint" "more" "studioCompareHintMore") }}
               <div class="studio-compare-picks">
                 <div class="studio-field">
                   <label for="studio-compare-a">{{ i18n "studioCompareTakeA" }}</label>
@@ -89,7 +89,7 @@
 
           <section class="studio-study" aria-labelledby="studio-study-title" data-study hidden>
             <h3 class="section-label" id="studio-study-title" data-study-title></h3>
-            <p class="hint">{{ i18n "studioStudyHint" }}</p>
+            {{ partial "help.html" (dict "key" "studioStudyHint" "more" "studioStudyHintMore") }}
             <ul class="studio-stages" data-study-stages></ul>
             <h4 class="studio-study-sub">{{ i18n "studioTimeline" }}</h4>
             <ol class="studio-timeline" data-study-timeline></ol>
@@ -115,11 +115,11 @@
             </div>
             <div class="studio-field">
               <label for="studio-kind">{{ i18n "studioFieldKind" }}</label>
-              <select id="studio-kind" aria-describedby="studio-kind-hint" data-kind>
+              <select id="studio-kind" aria-describedby="studio-kind-hint studio-kind-hint-more" data-kind>
                 <option value="song">{{ i18n "studioKindSong" }}</option>
                 <option value="instrumental">{{ i18n "studioKindInstrumental" }}</option>
               </select>
-              <span class="hint" id="studio-kind-hint">{{ i18n "studioKindHint" }}</span>
+              {{ partial "help.html" (dict "id" "studio-kind-hint" "key" "studioKindHint" "more" "studioKindHintMore") }}
             </div>
             <p class="controls">
               <button type="submit">{{ i18n "studioSave" }}</button>

@@ -1,7 +1,7 @@
-{{- /* A help block: one sentence, and the rest behind a native details, "How it works". Takes `key` (the sentence), `more` (the rest, written as a string of its own in both languages), `id` (optional: the sentence's id, and `<id>-more` the rest's, so a control can name both in aria-describedby; the toggle is described by the sentence), `class` (the paragraphs' class, `hint` unless given) and `attr` (optional: a hook for the page's script, put on the block, so a script that hides the block hides both). The details keeps its own open state. */ -}}
+{{- /* A help block: one sentence, and the rest behind a native details, "How it works". Takes `key` (the sentence; left out when a script writes the sentence, and then `hook` names the attribute it finds the paragraph by), `more` (the rest, written as a string of its own in both languages), `id` (optional: the sentence's id, and `<id>-more` the rest's, so a control can name both in aria-describedby; the toggle is described by the sentence), `class` (the paragraphs' class, `hint` unless given) and `attr` (optional: a hook for the page's script, put on the block, so a script that hides the block hides both). The details keeps its own open state. */ -}}
 {{- $class := .class | default "hint" }}
 <div class="help-block"{{ with .attr }} {{ . | safeHTMLAttr }}{{ end }}>
-  <p class="{{ $class }}"{{ with .id }} id="{{ . }}"{{ end }}>{{ i18n .key }}</p>
+  <p class="{{ $class }}"{{ with .id }} id="{{ . }}"{{ end }}{{ with .hook }} {{ . | safeHTMLAttr }}{{ end }}>{{ with .key }}{{ i18n . }}{{ end }}</p>
   <details class="help">
     <summary{{ with .id }} aria-describedby="{{ . }}"{{ end }}>{{ i18n "howItWorks" }}</summary>
     <p class="{{ $class }}"{{ with .id }} id="{{ . }}-more"{{ end }}>{{ i18n .more }}</p>
