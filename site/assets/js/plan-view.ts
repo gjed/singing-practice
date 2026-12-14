@@ -28,7 +28,7 @@ import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan,
  * up. Each instance gets a `marker`, its number in the order they were planned, so that two instances are told apart by more than
  * their colour, and `shared` says that its plan's title is also another instance's, so that the page names it by its start day too.
  * A coming session is keyed by its number in the instance, not by its day, so that one the singer moved stays the same entry, and open;
- * a session sung is keyed by its day. Within a day the sessions with a time of day come first, by time, then those without, in the
+ * a session sung is keyed by its day. Both carry the session's number, which the singer's changes from it (steps, edits) belong to. Within a day the sessions with a time of day come first, by time, then those without, in the
  * order the instances were planned.
  * Only the instance's due session today is offered Start; the others, and the one of a day off, are not. A finished instance has
  * only the sessions it sang, an instance that has not started has only its coming ones, and one with no practice day has no coming
@@ -58,6 +58,8 @@ export interface ActivePlan {
   template: SitePlan;
   /** The singer changed the content, so the instance does not follow the template. */
   changed: boolean;
+  /** The singer stepped the level of some sessions or edited some of them on their own (`Planned.steps`, `Planned.edits`). */
+  adjusted: boolean;
   /** The exercises of the singer's copy that the library no longer has, which `plan` leaves out. */
   dropped: string[];
   planned: Planned;
@@ -117,6 +119,7 @@ export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly Ch
     plan,
     template,
     changed: planned.content !== undefined,
+    adjusted: planned.steps !== undefined || planned.edits !== undefined,
     dropped,
     planned,
     schedule: next,
@@ -169,6 +172,8 @@ export interface CalendarEntry {
   key: string;
   instance: CalendarInstance;
   day: string;
+  /** The number of the session in the instance, from 1, which `Planned.moves`, `steps` and `edits` are keyed by: a session sung and one to come alike. */
+  session: number;
   kind: "sung" | "coming";
   /** The rating of a session that was sung. */
   rating?: Rating;
@@ -207,9 +212,9 @@ export function calendarOf(instances: readonly ActivePlan[], checkins: readonly 
       projection,
     };
     made.push(instance);
-    for (const past of projection.past) entries.push({ key: `${instance.id}/${past.day}`, instance, day: past.day, kind: "sung", rating: past.rating, due: false });
+    projection.past.forEach((past, at) => entries.push({ key: `${instance.id}/${past.day}`, instance, day: past.day, session: at + 1, kind: "sung", rating: past.rating, due: false }));
     projection.coming.forEach((coming, at) => {
-      entries.push({ key: `${instance.id}/s${coming.session}`, instance, day: coming.day, kind: "coming", coming, due: at === 0 && one.status === "due" });
+      entries.push({ key: `${instance.id}/s${coming.session}`, instance, day: coming.day, session: coming.session, kind: "coming", coming, due: at === 0 && one.status === "due" });
     });
   });
   entries.sort((a, b) => (a.day === b.day ? byTime(a, b) || a.instance.marker - b.instance.marker : a.day < b.day ? -1 : 1));

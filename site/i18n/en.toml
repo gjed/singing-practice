@@ -358,7 +358,7 @@ other = "More options"
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
 
 [planCalAssumeMore]
-other = "Change a day or sing a session and the calendar moves with it."
+other = "Change a day or sing a session and the calendar moves with it. Open a session to move it, make it easier or harder from there on, or edit it for that session only or for it and the ones after; a change stays with its session when a missed day moves the rest."
 
 [studioLatencyMore]
 other = "Each take is shifted by the latency it was recorded with, so it lines up with the track."
@@ -1680,7 +1680,7 @@ other = "Nothing planned this month."
 other = "Sung"
 
 [planCalAriaSung]
-other = "{date}: {plan}, sung, rated {rating}"
+other = "{date}: {plan}, sung, rated {rating}. Show or hide what you can change from it"
 
 [planCalDaySung]
 other = "{plan} sung"
@@ -1800,6 +1800,104 @@ other = "That day is not possible. Choose a day from {from} to {to}."
 
 [planMoveTooMany]
 other = "Too many sessions are moved. Put some back on their usual day first."
+
+# Changing a session from the calendar: easier or harder from it, and editing it (site/assets/js/plan-calendar.ts, plan-page.ts, plan-editor.ts).
+
+[planCalLevels]
+other = "Levels {from} to {to}"
+
+[planCalEdited]
+other = "Edited"
+
+[planCalEditedSpoken]
+other = "edited"
+
+[planAdjustGroup]
+other = "Change from this session on"
+
+[planAdjustHint]
+other = "Easier and harder change this session and every later one by one level, and an edit can be for this session only or for it and the ones after."
+
+[planEasier]
+other = "Easier from here"
+
+[planHarder]
+other = "Harder from here"
+
+[planEasierLabel]
+other = "Make {plan}, {date}, and every later session one level easier"
+
+[planHarderLabel]
+other = "Make {plan}, {date}, and every later session one level harder"
+
+[planEditThisSession]
+other = "Edit this session"
+
+[planEditThisSessionLabel]
+other = "Edit {plan}, {date}"
+
+[planEditedOnly]
+other = "Edited for this session only."
+
+[planEditedLater]
+other = "Edited from this session on."
+
+[planEditedEarlier]
+other = "Edited from an earlier session on."
+
+[planEditUnset]
+other = "Remove the edit"
+
+[planEditUnsetLabel]
+other = "Remove the edit that {plan}, {date}, follows"
+
+[planStepEasier]
+other = "{plan}, {date}: this session and every later one are now one level easier."
+
+[planStepHarder]
+other = "{plan}, {date}: this session and every later one are now one level harder."
+
+[planStepNoLower]
+other = "Every session from there on is at level 0 already, so none can be easier."
+
+[planStepNoHigher]
+other = "No session from there on can be harder."
+
+[planSessionEditTitle]
+other = "Change the session: {date}"
+
+[planScopeLegend]
+other = "Apply the change to"
+
+[planScopeOnly]
+other = "This session only"
+
+[planScopeLater]
+other = "This session and the ones after it"
+
+[planScopeHint]
+other = "An edit made from a later session takes over from that session on."
+
+[planScopeSung]
+other = "This session is already sung, so the change is for the ones after it."
+
+[planSessionSavedOnly]
+other = "{plan}: the session on {date} is changed."
+
+[planSessionSavedLater]
+other = "{plan}: the session on {date} and the ones after it are changed."
+
+[planSessionEditSame]
+other = "Nothing changed in this session."
+
+[planSessionEditRefused]
+other = "That change cannot be saved: too many sessions are changed. Remove some edits first."
+
+[planSessionUnset]
+other = "{plan}: the edit of the session on {date} is removed."
+
+[planEditHowSessions]
+other = "A session you changed on its own and the levels you stepped stay as they are when you change the plan, and Put back to the library's plan removes them too."
 
 [planExport]
 other = "Export to your calendar"
@@ -1975,7 +2073,7 @@ other = "{plan} matches the library's plan, so it follows it again."
 other = "Your practice days now match the sessions a week: {days}."
 
 [planEditResetConfirm]
-other = "Put {plan} back to the library's plan? Your changes to it are lost, and your sessions stay in your history."
+other = "Put {plan} back to the library's plan? Your changes to it, to single sessions and to its levels are lost, and your sessions stay in your history."
 
 [planEditResetDone]
 other = "{plan} follows the library's plan again."
