@@ -1628,6 +1628,15 @@ other = "Tempo {change}"
 [planCalDirection]
 other = "Direzione {direction}"
 
+[planWeeksComing]
+other = "Prossime settimane"
+
+[planWeeksComingHint]
+other = "Le date presuppongono che tu canti ogni sessione nel suo giorno di pratica."
+
+[planWeeksComingNone]
+other = "Nessuna settimana in arrivo: l'allenamento è finito, oppure non hai scelto un giorno di pratica."
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

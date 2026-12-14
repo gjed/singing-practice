@@ -92,6 +92,15 @@
             <p>{{ i18n "planFlat" }}</p>
           </section>
 
+          <section class="plan-card plan-coming" data-coming>
+            <div class="plan-card-head">
+              <h3 class="section-label" data-coming-title>{{ i18n "planWeeksComing" }}</h3>
+              <p class="hint">{{ i18n "planWeeksComingHint" }}</p>
+            </div>
+            <ol class="plan-coming-weeks" data-coming-weeks></ol>
+            <p data-coming-none hidden>{{ i18n "planWeeksComingNone" }}</p>
+          </section>
+
           <div class="plan-columns">
             <section class="plan-card plan-week" data-week-section>
               <h3 class="section-label" data-week-title></h3>

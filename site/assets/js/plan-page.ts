@@ -5,9 +5,9 @@ import { startCalendar } from "./plan-calendar";
 import { MAX_PLANNED, WEEK, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
 import { calendarOf, sessionMinutes, viewOf } from "./plan-view";
-import type { ActivePlan, SessionRow } from "./plan-view";
+import type { ActivePlan, CalendarInstance, SessionRow } from "./plan-view";
 import { dayOf, parseDay } from "./schedule";
-import type { Planned, SitePlan, Weekday } from "./schedule";
+import type { Planned, Projection, SitePlan, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
 /*
@@ -23,6 +23,9 @@ import { KEYS } from "./store-keys";
  * player's page for the session (routines/plan/?planned=<instance id>), which reads the instance itself. The practice days are toggle
  * buttons that save at once; the start day is a date field in "Change schedule". Stopping an instance asks first and leaves its
  * check-ins in the history. A browser that cannot read the check-ins gets a message and nothing else. Nothing here evaluates text.
+ *
+ * Each instance also lists the weeks still to come, with their dates, level and what they add (from the projection, schedule.ts `project`), next to the climb chart and not instead of it: the chart
+ * shows the whole climb at a glance, bars and past weeks included, and the list adds the dates.
  *
  * Above the instances is the calendar of their sessions (plan-calendar.ts), redrawn with everything else: when the page opens, after
  * any change to what is planned, and when the page is shown again from the back/forward cache after a session was sung.
@@ -59,7 +62,7 @@ const hasIndexedDB = (): boolean => {
 interface Card {
   root: HTMLElement;
   title: HTMLElement;
-  update(view: ActivePlan): void;
+  update(view: ActivePlan, projection: Projection): void;
 }
 
 function start(page: HTMLElement): void {
@@ -80,7 +83,7 @@ function start(page: HTMLElement): void {
 
   const lang = document.documentElement.lang || undefined;
   const list = new Intl.ListFormat(lang, { style: "long", type: "disjunction" });
-  const { dayText, factsText, climbText, whenText, statusText } = planWords(t, lang);
+  const { dayText, rangeText, factsText, climbText, whenText, statusText } = planWords(t, lang);
   const titleOf = (id: string): string => data.exercises[id] ?? id;
 
   const ratingKeys: Readonly<Record<string, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
@@ -165,6 +168,10 @@ function start(page: HTMLElement): void {
     const climbHint = must<HTMLElement>(root, "[data-climb-hint]");
     const chart = must<HTMLElement>(root, "[data-chart]");
     const rules = must<HTMLElement>(root, "[data-rules]");
+    const coming = must<HTMLElement>(root, "[data-coming]");
+    const comingTitle = must<HTMLElement>(root, "[data-coming-title]");
+    const comingWeeks = must<HTMLElement>(root, "[data-coming-weeks]");
+    const comingNone = must<HTMLElement>(root, "[data-coming-none]");
     const flat = must<HTMLElement>(root, "[data-flat]");
     const weekSection = must<HTMLElement>(root, "[data-week-section]");
     const weekTitle = must<HTMLElement>(root, "[data-week-title]");
@@ -190,6 +197,8 @@ function start(page: HTMLElement): void {
     weekSection.setAttribute("aria-labelledby", weekTitle.id);
     daysTitle.id = `${uid}-days-title`;
     daysView.setAttribute("aria-labelledby", daysTitle.id);
+    comingTitle.id = `${uid}-coming-title`;
+    coming.setAttribute("aria-labelledby", comingTitle.id);
 
     // ---- the practice days: seven toggles, built once so that the focus stays on the one pressed ----
     const dayButtons = new Map<Weekday, HTMLButtonElement>();
@@ -278,6 +287,20 @@ function start(page: HTMLElement): void {
       rules.textContent = parts.join(" ");
     }
 
+    function drawComing(projection: Projection): void {
+      comingNone.hidden = projection.weeks.length > 0;
+      comingWeeks.replaceChildren(
+        ...projection.weeks.map((week) => {
+          const item = element("li", "plan-coming-week");
+          if (week.current) item.setAttribute("aria-current", "step");
+          const when = [rangeText(week.days[0] as string, week.days[week.days.length - 1] as string), t("planCalLevel", { n: week.level }), climbText(week) || t("planAsWritten")];
+          item.append(element("b", "plan-coming-n", t("planWeekN", { n: week.week })), element("span", "plan-coming-text", when.join(" · ")));
+          if (week.current) item.append(element("span", "plan-coming-now", t("planCurrentWeek")));
+          return item;
+        }),
+      );
+    }
+
     function sessionRow(now: ActivePlan, row: SessionRow): HTMLElement {
       const item = element("li", "plan-session");
       item.dataset["state"] = row.state;
@@ -315,7 +338,7 @@ function start(page: HTMLElement): void {
       return item;
     }
 
-    function update(now: ActivePlan): void {
+    function update(now: ActivePlan, projection: Projection): void {
       view = now;
       const started = t(now.status === "not-started" ? "planStarts" : "planStarted", { facts: factsText(now.plan), date: dayText(now.planned.start) });
       instanceTitle.textContent = now.plan.title;
@@ -328,6 +351,7 @@ function start(page: HTMLElement): void {
       noDays.hidden = !now.noDays;
 
       drawChart(now);
+      drawComing(projection);
 
       weekSection.hidden = now.status === "finished";
       const { schedule } = now;
@@ -342,6 +366,7 @@ function start(page: HTMLElement): void {
   function render(): void {
     const now = new Date();
     const view = viewOf(data.plans, planned, checkins, now);
+    const calendarModel = calendarOf(view.instances, checkins, now);
     const shown = new Set(view.instances.map((one) => one.planned.id));
     for (const [id, card] of cards) {
       if (shown.has(id)) continue;
@@ -349,20 +374,20 @@ function start(page: HTMLElement): void {
       cards.delete(id);
     }
     const ordered: HTMLElement[] = [];
-    for (const one of view.instances) {
+    view.instances.forEach((one, index) => {
       let card = cards.get(one.planned.id);
       if (card === undefined) {
         card = createCard();
         cards.set(one.planned.id, card);
       }
-      card.update(one);
+      card.update(one, (calendarModel.instances[index] as CalendarInstance).projection);
       ordered.push(card.root);
-    }
+    });
     // Only a change of order moves the cards: moving one that holds the focus would take the focus away.
     if (ordered.some((root, index) => instances.children[index] !== root) || instances.children.length !== ordered.length) instances.replaceChildren(...ordered);
     instances.hidden = ordered.length === 0;
 
-    calendar.update(calendarOf(view.instances, checkins, now), now);
+    calendar.update(calendarModel, now);
 
     const count = view.instances.length;
     summary.textContent = count === 0 ? "" : t(count === 1 ? "planSummaryOne" : "planSummaryMany", { n: count });

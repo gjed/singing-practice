@@ -1881,6 +1881,15 @@ output { font-size: 14px; font-weight: 600; }
   .plan-cal-cell-button[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
+/* The weeks still to come of an instance (assets/js/plan-page.ts): one line a week with its dates, level and what it adds; the
+   week being sung has an outline and its own word as well as the weight. */
+.plan-coming-weeks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.plan-coming-week { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.plan-coming-n { min-width: 7.5ch; }
+.plan-coming-text { min-width: 0; color: var(--ink2); }
+.plan-coming-now { padding: 0 10px; border: 2px solid var(--ink); border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; }
+.plan-coming-week[aria-current] .plan-coming-text { color: var(--ink); font-weight: 600; }
+
 @media (max-width: 719px) {
   .plan-page, .plan-instance { gap: 20px; }
   .plan-instances { gap: 36px; }

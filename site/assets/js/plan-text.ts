@@ -15,10 +15,30 @@ export type Translate = (key: string, values?: Readonly<Record<string, string | 
 /** `+2` for 2, `-1` for -1 and `0` for 0. */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
+/** `from` to `to` as `format` writes a range, with the day numbers as they are (some locales pad them: `01–08`). */
+export const rangeOf = (format: Intl.DateTimeFormat, from: Date, to: Date): string =>
+  format
+    .formatRangeToParts(from, to)
+    .map((part) => (part.type === "day" ? String(Number(part.value)) : part.value))
+    .join("");
+
 export function planWords(t: Translate, lang?: string, now: () => Date = () => new Date()) {
   const short = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
   const withYear = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
   const long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" });
+
+  const rangeShort = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
+  const rangeYear = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
+
+  /** The days from `first` to `last` as a range, `21–27 December`, with the year when it is not this year's; one day when they are the same. */
+  const rangeText = (first: string, last: string): string => {
+    const from = parseDay(first);
+    const to = parseDay(last);
+    if (from === undefined || to === undefined) return first === last ? first : `${first} – ${last}`;
+    const year = now().getFullYear();
+    const format = from.getFullYear() !== year || to.getFullYear() !== year ? rangeYear : rangeShort;
+    return first === last ? format.format(from) : rangeOf(format, from, to);
+  };
 
   /** A day as the singer reads it: `16 November`, with the year when it is not this year's, or `Monday 16 November` with `weekday`. A text that is no day comes back as it is. */
   const dayText = (day: string, weekday = false): string => {
@@ -82,5 +102,5 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
     }
   }
 
-  return { dayText, weeksText, sessionsText, factsText, climbText, settingsText, whenText, statusText };
+  return { dayText, rangeText, weeksText, sessionsText, factsText, climbText, settingsText, whenText, statusText };
 }
