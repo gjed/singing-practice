@@ -26,7 +26,10 @@ import type { SessionItem } from "./session";
 import { startAddToRoutine } from "./add-to-routine";
 import { exerciseAt, favouritesQueue, following, itemLayers, neighbour, position, queueSeconds, routineQueue, settingsAway } from "./queue";
 import type { ExerciseItem, PauseItem, QueueItem } from "./queue";
+import { shareLink, withRange } from "./share";
+import { mountShareMenu } from "./share-menu";
 import { startStars, syncStars } from "./star";
+import { issueLink } from "./submit";
 import { screenWake } from "./wake-lock";
 
 /*
@@ -984,6 +987,18 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
       announce(message) {
         queueStatus.textContent = message;
       },
+    });
+  }
+
+  // Only an exercise page has the Share menu. Copy link is a link to the Exercise editor with this exercise and the settings in the panel, as the
+  // editor makes one; Suggest opens the fix form for it, a library exercise. There is no Publish: the exercise is the library's already.
+  const sharer = page.querySelector<HTMLElement>("[data-share-menu]");
+  if (sharer) {
+    const source = data.exercises[queued.id]?.source ?? "";
+    mountShareMenu(sharer, "player", {
+      t,
+      link: () => shareLink(`${location.origin}${sharer.dataset["editor"] ?? ""}`, source, withRange(panel.layer(), rangeOf(panel.layer()).settings)),
+      issue: () => issueLink(source, queued.id, data.exercises[queued.id]?.title ?? queued.id),
     });
   }
 

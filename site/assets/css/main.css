@@ -2193,3 +2193,6 @@ output { font-size: 14px; font-weight: 600; }
 .tile-foot .share-menu-button { margin-left: auto; }
 .tile-foot:has(.gallery-slot) .share-menu-button { margin-left: 0; }
 .tile-foot .share-status, .tile-foot .share-fallback { position: relative; z-index: 1; }
+
+/* On an exercise's page the menu sits under its description. */
+.player-share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
