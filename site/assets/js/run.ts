@@ -53,6 +53,9 @@ export function passSettings(settings: Settings, again: boolean): Settings {
   return again ? { ...settings, countIn: 0 } : settings;
 }
 
+/** Whether `event` is the `{cue}` chord, which has its own box: a chord, a drone or an arpeggio tone under the pattern is not. */
+export const isCueChord = (event: Event): boolean => event.kind === "chord" && event.cue === true;
+
 /**
  * The event that holds the sounding mark once `event` fires. The latest event takes it, except that a body
  * chord (a chord that is not the cue, `cue` false) leaves a note or glide that is still sounding where it is:
