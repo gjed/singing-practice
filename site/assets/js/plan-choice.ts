@@ -155,8 +155,15 @@ export const withDay = (planned: Planned, day: Weekday, on: boolean): Planned =>
   days: sorted(on ? [...new Set([...planned.days, day])] : planned.days.filter((other) => other !== day)),
 });
 
-/** `planned` starting on `start`. */
-export const withStart = (planned: Planned, start: string): Planned => ({ ...planned, start });
+/**
+ * `planned` starting on `start`. Its moves go: they are keyed by the number of the session, which counts the check-ins from the start day on, so
+ * with another start they would pin sessions the singer never moved.
+ */
+export function withStart(planned: Planned, start: string): Planned {
+  if (start === planned.start) return planned;
+  const { moves: _moves, ...rest } = planned;
+  return { ...rest, start };
+}
 
 /** `planned` at `time` of day, `HH:MM`; with no time, or one that is not, the instance has none and the key is left out. */
 export function withTime(planned: Planned, time: string | undefined): Planned {
