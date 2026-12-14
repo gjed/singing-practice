@@ -15,7 +15,7 @@ import { parseDay } from "./schedule";
 import { KEYS } from "./store-keys";
 import { listTakes } from "./take";
 import type { TakeInfo } from "./take";
-import { listTracks } from "./track";
+import { listTracks, trackLabel } from "./track";
 import type { TrackInfo } from "./track";
 import { DAILY_WARM_UP, greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, routineMinutes, stripLabel, stripOf, takeDay, weekOf } from "./today";
 import type { ExerciseInfo, LibraryRoutine, RangeCard } from "./today";
@@ -287,7 +287,7 @@ function start(page: HTMLElement): void {
     takeCard.hidden = take === undefined;
     if (take === undefined) return;
     const track = tracks.find((candidate) => candidate.id === take.track);
-    takeName.textContent = track?.title ?? take.name;
+    takeName.textContent = track === undefined ? take.name : trackLabel(track);
     takeMeta.textContent = ["", ...(track === undefined ? [] : [take.name]), takeDay(take.recordedAt, now, lang)].join(" · ");
   }
 

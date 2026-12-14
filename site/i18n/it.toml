@@ -1821,6 +1821,12 @@ other = "Dettagli"
 [studioFieldTitle]
 other = "Titolo"
 
+[studioFieldArtist]
+other = "Artista"
+
+[studioFieldAlbum]
+other = "Album"
+
 [studioFieldKey]
 other = "Tonalità"
 

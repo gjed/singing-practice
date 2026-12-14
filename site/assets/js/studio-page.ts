@@ -7,14 +7,15 @@ import type { Playback, Problem, Recording } from "./recorder";
 import { STAGE_KEYS, study as studyOf } from "./study";
 import { STAGES, addTake, countByTrack, deleteTake, deleteTakesOf, exportName, isStage, listTakes, loadTake, newTake, nextName, renameTake, setSection, setStage } from "./take";
 import type { Stage, TakeInfo } from "./take";
-import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
+import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration, trackLabel } from "./track";
 import type { TrackInfo } from "./track";
 
 /*
  * The Studio page (studio/): the backing tracks (track.ts) and the takes sung over them (take.ts) on the device, read when the page
  * opens and again after every change, so the lists are what is stored and nothing is kept twice. A track is added from a file
  * picked with the Upload button, played with the browser's own audio controls (a track the browser cannot play was refused at
- * upload), and renamed, given a key or deleted from the details beside the player. Before an upload or a take that would take the
+ * upload), and renamed, given an artist, an album or a key, or deleted from the details beside the player. Wherever the page names a
+ * track in a list or a heading it writes `trackLabel` (track.ts), the artist before the title; the album only shows in the details. Before an upload or a take that would take the
  * site past QUOTA_WARNING of what the browser allows, the singer is asked; the first upload also asks the browser to keep the
  * site's data (`navigator.storage.persist`). A browser without IndexedDB gets a message and nothing else; one without the Storage
  * API only loses the figures and the warning.
@@ -100,6 +101,8 @@ function start(page: HTMLElement): void {
   const audio = must<HTMLAudioElement>(page, "[data-audio]");
   const form = must<HTMLFormElement>(page, "[data-form]");
   const titleInput = must<HTMLInputElement>(page, "[data-title]");
+  const artistInput = must<HTMLInputElement>(page, "[data-artist]");
+  const albumInput = must<HTMLInputElement>(page, "[data-album]");
   const keyInput = must<HTMLInputElement>(page, "[data-key]");
   const kindInput = must<HTMLSelectElement>(page, "[data-kind]");
   const formStatus = must<HTMLElement>(page, "[data-form-status]");
@@ -204,9 +207,9 @@ function start(page: HTMLElement): void {
   }
 
   function drawDetailHead(track: TrackInfo): void {
-    detailTitle.textContent = track.title;
-    detailMeta.textContent = `${kindText(track)} · ${metaOf(track)}`;
-    audio.setAttribute("aria-label", t("studioPlayer", { title: track.title }));
+    detailTitle.textContent = trackLabel(track);
+    detailMeta.textContent = [kindText(track), track.album, metaOf(track)].filter(Boolean).join(" · ");
+    audio.setAttribute("aria-label", t("studioPlayer", { title: trackLabel(track) }));
   }
 
   function drawList(): void {
@@ -219,7 +222,7 @@ function start(page: HTMLElement): void {
         button.dataset["id"] = String(track.id);
         button.disabled = phase !== "idle";
         if (track.id === selected) button.setAttribute("aria-current", "true");
-        button.append(element("b", "studio-track-title", track.title), element("span", "studio-track-meta", `${metaOf(track)} · ${countText(takeCounts.get(track.id) ?? 0)}`));
+        button.append(element("b", "studio-track-title", trackLabel(track)), element("span", "studio-track-meta", `${metaOf(track)} · ${countText(takeCounts.get(track.id) ?? 0)}`));
         item.append(button);
         return item;
       }),
@@ -291,6 +294,8 @@ function start(page: HTMLElement): void {
     drawDetailHead(track);
     titleInput.value = track.title;
     titleInput.removeAttribute("aria-invalid");
+    artistInput.value = track.artist ?? "";
+    albumInput.value = track.album ?? "";
     keyInput.value = track.key ?? "";
     kindInput.value = track.kind;
     formStatus.textContent = "";
@@ -558,7 +563,7 @@ function start(page: HTMLElement): void {
     const track = tracks.find((candidate) => candidate.id === selected);
     const mine = takes.filter((take) => take.track === selected).sort(newestFirst);
     const lost = takes.filter((take) => !tracks.some((candidate) => candidate.id === take.track)).sort(newestFirst);
-    takesTitle.textContent = track ? t(track.kind === "instrumental" ? "studioTakesOverInstrumental" : "studioTakesOf", { title: track.title }) : t("studioTakes");
+    takesTitle.textContent = track ? t(track.kind === "instrumental" ? "studioTakesOverInstrumental" : "studioTakesOf", { title: trackLabel(track) }) : t("studioTakes");
     takesEmpty.hidden = mine.length > 0;
     takeList.replaceChildren(...mine.map(takeRow));
     drawCompare(mine);
@@ -573,7 +578,7 @@ function start(page: HTMLElement): void {
     studyBlock.hidden = !track || mine.length === 0;
     if (!track || mine.length === 0) return;
     const { stages, timeline } = studyOf(mine);
-    studyTitle.textContent = t(track.kind === "instrumental" ? "studioStudyInstrumental" : "studioStudySong", { title: track.title });
+    studyTitle.textContent = t(track.kind === "instrumental" ? "studioStudyInstrumental" : "studioStudySong", { title: trackLabel(track) });
     const mark = (stage: Stage): HTMLElement => {
       const shape = element("span", "studio-mark");
       shape.dataset["stage"] = stage;
@@ -927,7 +932,7 @@ function start(page: HTMLElement): void {
       return;
     }
     titleInput.removeAttribute("aria-invalid");
-    void editTrack(id, { title: titleInput.value, key: keyInput.value, ...(isKind(kindInput.value) ? { kind: kindInput.value } : {}) })
+    void editTrack(id, { title: titleInput.value, artist: artistInput.value, album: albumInput.value, key: keyInput.value, ...(isKind(kindInput.value) ? { kind: kindInput.value } : {}) })
       .then((changed) => {
         if (!changed) throw new Error("not changed");
         return refresh();
@@ -937,6 +942,8 @@ function start(page: HTMLElement): void {
         if (!track || selected !== id) return;
         drawDetailHead(track);
         titleInput.value = track.title;
+        artistInput.value = track.artist ?? "";
+        albumInput.value = track.album ?? "";
         keyInput.value = track.key ?? "";
         kindInput.value = track.kind;
         formStatus.textContent = t("studioSaved");
@@ -951,14 +958,14 @@ function start(page: HTMLElement): void {
   deleteButton.addEventListener("click", () => {
     const id = selected;
     const track = tracks.find((candidate) => candidate.id === id);
-    if (id === undefined || !track || phase !== "idle" || !window.confirm(t("studioDeleteConfirm", { title: track.title }))) return;
+    if (id === undefined || !track || phase !== "idle" || !window.confirm(t("studioDeleteConfirm", { title: trackLabel(track) }))) return;
     const count = takeCounts.get(id) ?? 0;
-    const withTakes = count > 0 && window.confirm(t("studioDeleteTakesConfirm", { title: track.title, count: countText(count) }));
+    const withTakes = count > 0 && window.confirm(t("studioDeleteTakesConfirm", { title: trackLabel(track), count: countText(count) }));
     void (async () => {
       if (withTakes) await deleteTakesOf(id);
       await deleteTrack(id);
       closeDetail();
-      say(t(count === 0 ? "studioDeleted" : withTakes ? "studioDeletedWithTakes" : "studioDeletedKeepTakes", { title: track.title }));
+      say(t(count === 0 ? "studioDeleted" : withTakes ? "studioDeletedWithTakes" : "studioDeletedKeepTakes", { title: trackLabel(track) }));
       upload.focus();
       await refresh();
     })().catch(() => {

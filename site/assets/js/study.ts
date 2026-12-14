@@ -73,6 +73,7 @@ export function study(takes: readonly StudyTake[]): Study {
 export interface SongSummary extends Pick<Study, "takes" | "seconds"> {
   track: number;
   title: string;
+  artist?: string;
   latest: Stage;
 }
 
@@ -80,14 +81,14 @@ export interface SongSummary extends Pick<Study, "takes" | "seconds"> {
  * What each track that has takes comes to: its takes, their time and the stage of the newest, the song with the newest take first. A take
  * whose track is not in `tracks` is in none of them, and a track with no take is left out.
  */
-export function songSummaries(tracks: readonly { id: number; title: string }[], takes: readonly (StudyTake & { track: number })[]): SongSummary[] {
+export function songSummaries(tracks: readonly { id: number; title: string; artist?: string }[], takes: readonly (StudyTake & { track: number })[]): SongSummary[] {
   const summaries: (SongSummary & { at: number })[] = [];
   for (const track of tracks) {
     const mine = takes.filter((take) => take.track === track.id);
     const { takes: count, seconds, latest } = study(mine);
     const newest = timeline(mine).at(-1);
     if (latest === undefined || newest === undefined) continue;
-    summaries.push({ track: track.id, title: track.title, takes: count, seconds, latest, at: Date.parse(newest.recordedAt) });
+    summaries.push({ track: track.id, title: track.title, ...(track.artist === undefined ? {} : { artist: track.artist }), takes: count, seconds, latest, at: Date.parse(newest.recordedAt) });
   }
   return summaries.sort((a, b) => b.at - a.at || b.track - a.track).map(({ at: _at, ...summary }) => summary);
 }
