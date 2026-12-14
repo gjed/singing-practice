@@ -352,6 +352,29 @@ other = "A"
 [moreOptions]
 other = "Altre opzioni"
 
+# Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
+
+[syncLocalHintMore]
+other = "Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
+
+[accountSmallPrintMore]
+other = "Accedi con una passkey, un codice via email o una password."
+
+[accountHintMore]
+other = "Nella pagina di accesso puoi usare una passkey, un codice inviato al tuo indirizzo email o una password. L'accesso resta su questo dispositivo e non fa parte del backup."
+
+[settingsRecordingsHintMore]
+other = "L'importazione aggiunge quello che c'è nello zip e conserva ciò che è già su questo dispositivo: ripetuta, la seconda volta non aggiunge niente."
+
+[settingsBackupHintMore]
+other = "Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
+
+[settingsPitchHintMore]
+other = "Servono le cuffie, con il filo o Bluetooth: senza, il microfono sente la nota di riferimento dall'altoparlante. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure cuffie con il filo, perché il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Non è attivo di default. Qui dici solo che lo vuoi: il browser chiede il microfono nel lettore, quando premi Attiva il microfono."
+
+[howItWorks]
+other = "Come funziona"
+
 [runProgress]
 other = "Avanzamento"
 
@@ -844,7 +867,7 @@ other = "Restano su questo dispositivo e valgono per tutte le pagine."
 other = "Nomi delle note"
 
 [settingsNoteNamesHint]
-other = "Come il lettore e l'Editor di esercizi chiamano le note. I pulsanti nel lettore cambiano la scelta solo per quella pagina."
+other = "Come il lettore e l'Editor di esercizi chiamano le note; i pulsanti nel lettore cambiano la scelta solo per quella pagina."
 
 [pitchCheck]
 other = "Controlla l'intonazione"
@@ -859,7 +882,7 @@ other = "Non attivo"
 other = "Usa le cuffie, con il filo o Bluetooth. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure usa cuffie con il filo: il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Senza cuffie il microfono sente la nota di riferimento dall'altoparlante e il controllo non vale niente."
 
 [pitchPrivacy]
-other = "L'audio viene elaborato nel tuo browser. Non viene salvato né inviato da nessuna parte."
+other = "L'audio viene elaborato nel tuo browser e non viene salvato né inviato da nessuna parte."
 
 [pitchStart]
 other = "Attiva il microfono"
@@ -925,7 +948,7 @@ other = "Controllo dell'intonazione"
 other = "Controlla la mia intonazione con il microfono mentre canto"
 
 [settingsPitchHint]
-other = "Nel lettore mostra quanto la tua voce è lontana dalla nota corrente, in qualsiasi ottava. Servono le cuffie, con il filo o Bluetooth: senza, il microfono sente la nota di riferimento dall'altoparlante. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure cuffie con il filo, perché il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Non è attivo di default. Qui dici solo che lo vuoi: il browser chiede il microfono nel lettore, quando premi Attiva il microfono."
+other = "Nel lettore mostra quanto la tua voce è lontana dalla nota corrente, in qualsiasi ottava."
 
 [settingsRangeLink]
 other = "Imposta o cambia la mia estensione"
@@ -934,7 +957,7 @@ other = "Imposta o cambia la mia estensione"
 other = "Backup e ripristino"
 
 [settingsBackupHint]
-other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, gli allenamenti, la scelta del controllo dell'intonazione e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
+other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, gli allenamenti, la scelta del controllo dell'intonazione e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo."
 
 [backupButton]
 other = "Salva i miei dati"
@@ -2485,7 +2508,7 @@ other = "{side} ora è {name}: due registrazioni si confrontano solo con lo stes
 other = "Registrazioni"
 
 [settingsRecordingsHint]
-other = "Le tue basi e le tue registrazioni dello Studio, in un solo zip con un indice di titoli, tonalità, date, fasi, scarti di latenza e di quale base è cantata ogni registrazione. L'importazione aggiunge quello che c'è nello zip e conserva ciò che è già su questo dispositivo: ripetuta, la seconda volta non aggiunge niente."
+other = "Le tue basi e le tue registrazioni dello Studio, in un solo zip con un indice di titoli, tonalità, date, fasi, scarti di latenza e di quale base è cantata ogni registrazione."
 
 [recordingsExport]
 other = "Esporta le registrazioni"
@@ -2708,7 +2731,7 @@ other = "Torna alle Impostazioni"
 other = "Account"
 
 [accountHint]
-other = "Accedere è facoltativo e ciò che il sito conserva su questo dispositivo resta com'è. Nella pagina di accesso puoi usare una passkey, un codice inviato al tuo indirizzo email o una password. L'accesso resta su questo dispositivo e non fa parte del backup."
+other = "Accedere è facoltativo e ciò che il sito conserva su questo dispositivo resta com'è."
 
 # La scheda Account della pagina delle impostazioni con l'indirizzo dell'API: cosa dà un account, nell'ordine dell'elenco di docs/sync.md, poi le note in piccolo.
 
@@ -2722,7 +2745,7 @@ other = "Ritrovare preferiti, routine, esercizi salvati, allenamenti, estensione
 other = "Pubblicare esercizi nella galleria della community"
 
 [accountSmallPrint]
-other = "Registrazioni e altre impostazioni restano su questo dispositivo. Accedi con una passkey, un codice via email o una password. La {{ .Link }} spiega cosa viene conservato e come cancellarlo."
+other = "Registrazioni e altre impostazioni restano su questo dispositivo."
 
 [accountSignIn]
 other = "Accedi"
@@ -2779,7 +2802,7 @@ other = "Chiudi questo suggerimento"
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncLocalHint]
-other = "Preferiti, le tue routine, gli esercizi salvati, gli allenamenti, l'estensione e i check-in ti seguono sugli altri dispositivi. Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
+other = "Preferiti, le tue routine, gli esercizi salvati, gli allenamenti, l'estensione e i check-in ti seguono sugli altri dispositivi."
 
 [syncSyncing]
 other = "Sincronizzazione in corso…"

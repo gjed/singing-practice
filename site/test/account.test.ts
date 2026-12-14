@@ -263,18 +263,18 @@ describe("the Account card of Settings", () => {
       "Free and optional. With an account you can:",
       "Keep your favourites, routines, saved exercises, plans, range and check-ins on all your devices",
       "Publish exercises to the community gallery",
-      "Recordings and other settings stay on this device. Sign in with a passkey, an emailed code or a password. The {{ .Link }} says what is kept and how to delete it.",
+      "Recordings and other settings stay on this device. Sign in with a passkey, an emailed code or a password.",
     ],
     [
       "it",
       "Gratuito e facoltativo. Con un account puoi:",
       "Ritrovare preferiti, routine, esercizi salvati, allenamenti, estensione e check-in su tutti i tuoi dispositivi",
       "Pubblicare esercizi nella galleria della community",
-      "Registrazioni e altre impostazioni restano su questo dispositivo. Accedi con una passkey, un codice via email o una password. La {{ .Link }} spiega cosa viene conservato e come cancellarlo.",
+      "Registrazioni e altre impostazioni restano su questo dispositivo. Accedi con una passkey, un codice via email o una password.",
     ],
   ])("leads with the benefits in %s: the line, two bullets, then the small print", (lang, intro, keep, publish, small) => {
     const own = strings(lang);
-    expect([own["accountBenefitsIntro"], own["accountBenefitSync"], own["accountBenefitGallery"], own["accountSmallPrint"]]).toEqual([intro, keep, publish, small]);
+    expect([own["accountBenefitsIntro"], own["accountBenefitSync"], own["accountBenefitGallery"], `${own["accountSmallPrint"]} ${own["accountSmallPrintMore"]}`]).toEqual([intro, keep, publish, small]);
     expect(card.indexOf("accountBenefitsIntro")).toBeLessThan(card.indexOf("accountBenefitSync"));
     expect(card.indexOf("accountBenefitGallery")).toBeLessThan(card.indexOf("accountSmallPrint"));
     expect(card.indexOf("accountSmallPrint")).toBeLessThan(card.indexOf("data-account-sign-in"));

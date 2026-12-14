@@ -23,14 +23,15 @@
           <li>{{ i18n "accountBenefitSync" }}</li>
           <li>{{ i18n "accountBenefitGallery" }}</li>
         </ul>
-        <p class="hint" id="pref-account-privacy">{{ i18n "accountSmallPrint" (dict "Link" $privacy) | safeHTML }}</p>
+        {{ partial "help.html" (dict "id" "pref-account-small" "key" "accountSmallPrint" "more" "accountSmallPrintMore") }}
+        <p class="hint" id="pref-account-privacy">{{ i18n "accountPrivacy" (dict "Link" $privacy) | safeHTML }}</p>
         {{- else }}
-        <p class="hint" id="pref-account-hint">{{ i18n "accountHint" }}</p>
+        {{ partial "help.html" (dict "id" "pref-account-hint" "key" "accountHint" "more" "accountHintMore") }}
         {{- /* One sentence on the way to read what is stored: said before signing in, not after. */}}
         <p class="hint" id="pref-account-privacy">{{ i18n "accountPrivacy" (dict "Link" $privacy) | safeHTML }}</p>
         {{- end }}
         {{- /* The buttons are described by all of it, the benefits included. */}}
-        {{- $described := cond $syncing "pref-account-hint pref-account-benefits pref-account-privacy" "pref-account-hint pref-account-privacy" }}
+        {{- $described := cond $syncing "pref-account-hint pref-account-benefits pref-account-small pref-account-small-more pref-account-privacy" "pref-account-hint pref-account-hint-more pref-account-privacy" }}
         <p class="controls">
           <button type="button" data-account-sign-in aria-describedby="{{ $described }}">{{ i18n "accountSignIn" }}</button>
           <button type="button" class="button-secondary" data-account-sign-up aria-describedby="{{ $described }}">{{ i18n "accountSignUp" }}</button>
@@ -44,7 +45,7 @@
         {{- /* Only when the build has the API's address too (docs/sync.md): the line is a live region, so a change of it is read out without the focus moving. */}}
         {{- with site.Params.api }}{{ if .baseurl }}
         <div data-sync>
-          <p class="hint" id="sync-local-hint">{{ i18n "syncLocalHint" }}</p>
+          {{ partial "help.html" (dict "id" "sync-local-hint" "key" "syncLocalHint" "more" "syncLocalHintMore") }}
           <p class="hint" role="status" data-sync-status></p>
           <p class="hint" data-sync-kept hidden></p>
           <p class="controls">
@@ -123,9 +124,10 @@
 
     <section class="pref" aria-labelledby="pref-pitch" data-pitch-setting>
       <h2 id="pref-pitch" class="section-label">{{ i18n "settingsPitch" }}</h2>
-      <p class="hint" id="pref-pitch-hint">{{ i18n "settingsPitchHint" }} {{ i18n "pitchPrivacy" }}</p>
+      {{ partial "help.html" (dict "id" "pref-pitch-hint" "key" "settingsPitchHint" "more" "settingsPitchHintMore") }}
+      <p class="hint" id="pref-pitch-privacy">{{ i18n "pitchPrivacy" }}</p>
       <p class="field field-check">
-        <input type="checkbox" id="pref-pitch-check" data-pitch-check aria-describedby="pref-pitch-hint">
+        <input type="checkbox" id="pref-pitch-check" data-pitch-check aria-describedby="pref-pitch-hint pref-pitch-hint-more pref-pitch-privacy">
         <label for="pref-pitch-check">{{ i18n "settingsPitchLabel" }}</label>
       </p>
     </section>
@@ -140,7 +142,7 @@
     {{- $plans := slice }}{{ range hugo.Data.exercises.plans }}{{ $plans = $plans | append .id }}{{ end }}
     <section class="pref" aria-labelledby="pref-backup" data-backup-section data-plans="{{ delimit $plans " " }}">
       <h2 id="pref-backup" class="section-label">{{ i18n "settingsBackup" }}</h2>
-      <p class="hint">{{ i18n "settingsBackupHint" }}</p>
+      {{ partial "help.html" (dict "key" "settingsBackupHint" "more" "settingsBackupHintMore") }}
       <p class="controls">
         <button type="button" class="button-secondary" data-backup>{{ i18n "backupButton" }}</button>
         <button type="button" class="button-secondary" data-restore>{{ i18n "restoreButton" }}</button>
@@ -151,7 +153,7 @@
 
     <section class="pref" aria-labelledby="pref-recordings" data-recordings-section>
       <h2 id="pref-recordings" class="section-label">{{ i18n "settingsRecordings" }}</h2>
-      <p class="hint">{{ i18n "settingsRecordingsHint" }}</p>
+      {{ partial "help.html" (dict "key" "settingsRecordingsHint" "more" "settingsRecordingsHintMore") }}
       <p class="controls recordings-actions">
         <button type="button" class="button-secondary" data-recordings-export>{{ i18n "recordingsExport" }}</button>
         <button type="button" class="button-secondary" data-recordings-import>{{ i18n "recordingsImport" }}</button>

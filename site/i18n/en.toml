@@ -355,6 +355,29 @@ other = "To"
 [moreOptions]
 other = "More options"
 
+# Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
+
+[syncLocalHintMore]
+other = "Language, appearance, note names, the microphone check and recordings stay on each device."
+
+[accountSmallPrintMore]
+other = "Sign in with a passkey, an emailed code or a password."
+
+[accountHintMore]
+other = "On the sign-in page you can use a passkey, a code sent to your email address or a password. The sign-in stays on this device and is not part of the backup."
+
+[settingsRecordingsHintMore]
+other = "Importing adds what is in a zip and keeps what is already on this device; running it twice adds nothing the second time."
+
+[settingsBackupHintMore]
+other = "Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
+
+[settingsPitchHintMore]
+other = "It needs headphones, wired or Bluetooth: without them the microphone hears the reference note from the speaker. With Bluetooth headphones use the device's built-in microphone, or wear wired ones, because a Bluetooth headset's own microphone drops it to call quality and changes the delay. Off by default. This only says you want the check: the browser asks for the microphone in the player, when you press Start the microphone."
+
+[howItWorks]
+other = "How it works"
+
 [runProgress]
 other = "Run progress"
 
@@ -851,7 +874,7 @@ other = "Kept on this device. They apply to every page."
 other = "Note names"
 
 [settingsNoteNamesHint]
-other = "How the player and the Exercise editor name notes. The buttons in the player change it for that page only."
+other = "How the player and the Exercise editor name notes; the buttons in the player change it for that page only."
 
 [pitchCheck]
 other = "Check my pitch"
@@ -866,7 +889,7 @@ other = "Off"
 other = "Wear headphones, wired or Bluetooth. With Bluetooth headphones use the device's built-in microphone, or wear wired ones: a Bluetooth headset's own microphone drops it to call quality and changes the delay. Without headphones the microphone hears the reference note from the speaker and the check means nothing."
 
 [pitchPrivacy]
-other = "Audio is processed in your browser. It is not stored or sent anywhere."
+other = "Audio is processed in your browser and is not stored or sent anywhere."
 
 [pitchStart]
 other = "Start the microphone"
@@ -932,7 +955,7 @@ other = "Pitch check"
 other = "Check my pitch with the microphone while I sing"
 
 [settingsPitchHint]
-other = "Shows in the player how far your voice is from the current note, in any octave. It needs headphones, wired or Bluetooth: without them the microphone hears the reference note from the speaker. With Bluetooth headphones use the device's built-in microphone, or wear wired ones, because a Bluetooth headset's own microphone drops it to call quality and changes the delay. Off by default. This only says you want the check: the browser asks for the microphone in the player, when you press Start the microphone."
+other = "Shows in the player how far your voice is from the current note, in any octave."
 
 [settingsRangeLink]
 other = "Set or change my range"
@@ -941,7 +964,7 @@ other = "Set or change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range, favourites, routines, plans, pitch-check choice and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
+other = "Your language, colours, note names, range, favourites, routines, plans, pitch-check choice and saved exercises, in one file you can restore on another device."
 
 [backupButton]
 other = "Back up my data"
@@ -2492,7 +2515,7 @@ other = "{side} is now {name}: two takes are compared only at the same key shift
 other = "Recordings"
 
 [settingsRecordingsHint]
-other = "Your backing tracks and takes from the Studio, in one zip with an index of titles, keys, dates, stages, latency shifts and which take was sung over which track. Importing adds what is in a zip and keeps what is already on this device; running it twice adds nothing the second time."
+other = "Your backing tracks and takes from the Studio, in one zip with an index of titles, keys, dates, stages, latency shifts and which take was sung over which track."
 
 [recordingsExport]
 other = "Export recordings"
@@ -2716,7 +2739,7 @@ other = "Back to Settings"
 other = "Account"
 
 [accountHint]
-other = "Signing in is optional, and what this site keeps on this device stays as it is. On the sign-in page you can use a passkey, a code sent to your email address or a password. The sign-in stays on this device and is not part of the backup."
+other = "Signing in is optional, and what this site keeps on this device stays as it is."
 
 # The Account card of the settings page with the API's address: what an account gives, in the order of the list in docs/sync.md, then the small print.
 
@@ -2730,7 +2753,7 @@ other = "Keep your favourites, routines, saved exercises, plans, range and check
 other = "Publish exercises to the community gallery"
 
 [accountSmallPrint]
-other = "Recordings and other settings stay on this device. Sign in with a passkey, an emailed code or a password. The {{ .Link }} says what is kept and how to delete it."
+other = "Recordings and other settings stay on this device."
 
 [accountSignIn]
 other = "Sign in"
@@ -2787,7 +2810,7 @@ other = "Dismiss this suggestion"
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncLocalHint]
-other = "Favourites, your routines, saved exercises, plans, range and check-ins follow you to your other devices. Language, appearance, note names, the microphone check and recordings stay on each device."
+other = "Favourites, your routines, saved exercises, plans, range and check-ins follow you to your other devices."
 
 [syncSyncing]
 other = "Syncing…"
