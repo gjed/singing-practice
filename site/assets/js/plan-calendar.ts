@@ -1,6 +1,6 @@
 import { t } from "./i18n";
 import { plannedQuery } from "./plan-choice";
-import { planWords } from "./plan-text";
+import { planWords, rangeOf } from "./plan-text";
 import { monthWeeks, sessionMinutes, shiftMonth, weekDays } from "./plan-view";
 import type { Calendar, CalendarEntry, CalendarInstance } from "./plan-view";
 import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
@@ -258,7 +258,7 @@ export function startCalendar(section: HTMLElement, options: { playHref: string;
   function periodText(): string {
     if (mode === "month") return monthFormat.format(dateOf(`${(anchor ?? today).slice(0, 7)}-01`));
     const days = weekDays(anchor ?? today);
-    return rangeFormat.formatRange(dateOf(days[0] as string), dateOf(days[6] as string));
+    return rangeOf(rangeFormat, dateOf(days[0] as string), dateOf(days[6] as string));
   }
 
   function legendItem(instance: CalendarInstance): HTMLElement {

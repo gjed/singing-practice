@@ -146,3 +146,16 @@ describe("the settings of a coming exercise", () => {
     expect(words.settingsText(exercise({ direction: "up" }, { end: 1, tempo: 0 }))).toEqual(["Top note +1 semitone", "Direction up"]);
   });
 });
+
+describe("a range of days", () => {
+  it("writes the days of a week, with the year only when it is not this year's", () => {
+    // The dash and the spaces round it are the ICU data's, which differ between versions of Node.
+    expect(words.rangeText("2026-12-21", "2026-12-27")).toMatch(/^21\s*–\s*27 December$/);
+    expect(words.rangeText("2026-12-28", "2027-01-03")).toMatch(/^28 December 2026\s*–\s*3 January 2027$/);
+    expect(words.rangeText("2027-01-04", "2027-01-08")).toMatch(/^4\s*–\s*8 January 2027$/);
+  });
+
+  it("writes one day when the week has one session", () => {
+    expect(words.rangeText("2026-12-21", "2026-12-21")).toBe("21 December");
+  });
+});

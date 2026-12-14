@@ -1635,6 +1635,15 @@ other = "Tempo {change}"
 [planCalDirection]
 other = "Direction {direction}"
 
+[planWeeksComing]
+other = "Coming weeks"
+
+[planWeeksComingHint]
+other = "Dates assume you sing every session on its practice day."
+
+[planWeeksComingNone]
+other = "No weeks to come: the plan is finished, or no practice day is chosen."
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]
