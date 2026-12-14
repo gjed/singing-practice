@@ -220,7 +220,10 @@ other = "Your range stays on this device. Nothing is sent anywhere."
 other = "Saved range: {start} to {end}."
 
 [rangeNone]
-other = "No range saved. Each exercise uses its own start and end."
+other = "Until you set it, each exercise uses its own start and end."
+
+[rangePresetsHint]
+other = "Tap your voice to start from its range, then adjust the notes below if you like."
 
 [rangeSaved]
 other = "Saved."
@@ -804,9 +807,6 @@ other = "You"
 [navYouLabel]
 other = "You: account and settings"
 
-[rangeInvite]
-other = "Set your range"
-
 [languageSwitchTo]
 other = "{{ .Code }}. Language: {{ .Current }}. Switch to {{ .Other }}"
 
@@ -914,7 +914,7 @@ other = "Check my pitch with the microphone while I sing"
 other = "Shows in the player how far your voice is from the current note, in any octave. It needs headphones, wired or Bluetooth: without them the microphone hears the reference note from the speaker. With Bluetooth headphones use the device's built-in microphone, or wear wired ones, because a Bluetooth headset's own microphone drops it to call quality and changes the delay. Off by default. This only says you want the check: the browser asks for the microphone in the player, when you press Start the microphone."
 
 [settingsRangeLink]
-other = "Change my range"
+other = "Set or change my range"
 
 [settingsBackup]
 other = "Back up and restore"

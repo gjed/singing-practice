@@ -35,7 +35,7 @@
     {{ partial "account-entry.html" . }}
     <a class="range-card" href="{{ "my-range/" | relLangURL }}"{{ with index $marked "range" }} aria-current="{{ . }}"{{ end }}>
       <span class="range-card-label">{{ i18n "myRange" }}</span>
-      <span class="range-card-value" data-saved-range>{{ i18n "rangeInvite" }}</span>
+      <span class="range-card-value" data-saved-range>{{ i18n "rangeNotSet" }}</span>
     </a>
     <div class="nav-tools">
       {{- with $other }}

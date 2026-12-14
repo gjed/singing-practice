@@ -3,14 +3,16 @@ import { loadRange, RANGE_CHANGED } from "./range";
 
 /*
  * Shows the saved range wherever a page has a `[data-saved-range]` element: the sidebar's range card and the
- * settings page. The element holds its text for "no range saved" from the build; a usable range replaces it with
- * `A2 – E4`. It follows a range saved or forgotten on this page (range.ts fires RANGE_CHANGED) and in another tab.
+ * settings page. The element holds "Not set" from the build; a usable range replaces it with `A2 – E4`. An element
+ * marked `[data-range-unset]` (the sentence that says what happens with no range) is shown only while none is saved.
+ * It follows a range saved or forgotten on this page (range.ts fires RANGE_CHANGED) and in another tab.
  */
 
 function start(): void {
   const views = [...document.querySelectorAll<HTMLElement>("[data-saved-range]")];
   if (views.length === 0) return;
   const empty = views.map((view) => view.textContent ?? "");
+  const unset = [...document.querySelectorAll<HTMLElement>("[data-range-unset]")];
 
   const show = (): void => {
     const range = loadRange();
@@ -18,6 +20,7 @@ function start(): void {
       view.textContent = range ? `${range.start} – ${range.end}` : (empty[index] ?? "");
       view.toggleAttribute("data-has-range", range !== undefined);
     });
+    for (const note of unset) note.hidden = range !== undefined;
   };
 
   show();
