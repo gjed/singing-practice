@@ -782,8 +782,11 @@ other = "Vai al contenuto"
 [navCreate]
 other = "Crea un esercizio"
 
-[navCreateShort]
-other = "Crea"
+[navYou]
+other = "Tu"
+
+[navYouLabel]
+other = "Tu: account e impostazioni"
 
 [rangeInvite]
 other = "Imposta la tua estensione"

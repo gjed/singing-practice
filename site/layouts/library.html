@@ -1,4 +1,4 @@
-{{- /* The Library page, at library/ (assets/js/library.ts): the intro band, the tabs (`?tab=`), the filters (the hash), the legend and the tiles of every exercise and routine. It was the home page; the home page is Today now, and a link to the root that carries a tab or a filter is sent here (assets/js/old-link.ts). */ -}}
+{{- /* The Library page, at library/ (assets/js/library.ts): the intro band (with the links to My range, Create, the Studio and the gallery), the tabs (`?tab=`), the filters (the hash), the legend and the tiles of every exercise and routine. It was the home page; the home page is Today now, and a link to the root that carries a tab or a filter is sent here (assets/js/old-link.ts). */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{- /* The community gallery is linked only when the build has the sign-in values and the API's address (docs/gallery.md). */}}
@@ -9,7 +9,12 @@
     <p class="lede">{{ i18n "siteTagline" }}</p>
     <p class="band-links">
       <a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
-      <a class="band-link" href="{{ "editor/" | relLangURL }}">{{ i18n "editor" }}</a>
+      {{- /* Create and the Studio are here for a phone, whose tab bar has no item for either (docs/shell.md#items): two taps from any page. */}}
+      <a class="band-link band-create" href="{{ "editor/" | relLangURL }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        {{ i18n "navCreate" }}
+      </a>
+      <a class="band-link" href="{{ "studio/" | relLangURL }}">{{ i18n "studio" }}</a>
       {{ if $gallery }}<a class="band-link" href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a>{{ end }}
     </p>
   </section>

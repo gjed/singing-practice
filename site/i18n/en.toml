@@ -786,8 +786,11 @@ other = "Skip to the content"
 [navCreate]
 other = "Create an exercise"
 
-[navCreateShort]
-other = "Create"
+[navYou]
+other = "You"
+
+[navYouLabel]
+other = "You: account and settings"
 
 [rangeInvite]
 other = "Set your range"

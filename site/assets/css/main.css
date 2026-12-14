@@ -313,9 +313,8 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 
 .tabbar a { padding: 0 2px; }
 .tabbar span { white-space: nowrap; }
-/* Seven items on a phone: a little less padding and type, to give the labels what room there is. The columns are as wide as their labels
-   and share what is left, so no label is cut, even the Italian "Impostazioni" at 320px. From 380px up every item is at least 44px wide,
-   as the seven Italian labels still fit; below that an item is as wide as its label. */
+/* Five items on a phone (data/nav.yaml): the columns are as wide as their labels and share what is left, so no label is cut, even the longest Italian
+   one at 320px. At 11px below 480px, to give the labels what room there is; from 380px up every item is at least 44px wide. */
 @media (max-width: 479px) {
   .tabbar ul { padding-inline: 2px; }
   .tabbar a { font-size: 11px; }
@@ -548,6 +547,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .band .lede { max-width: 52ch; color: var(--ink); }
 .band-links { display: flex; flex-wrap: wrap; gap: 12px; }
 .band-link { border-color: var(--accent-strong); }
+.band-create svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
 
 /* The tabs under the hero band (Exercises, Routines, Favourites, Made by me) and the panel they switch. The tabs are the segmented
    control of the editor's tabs; a tab says how many it holds. */

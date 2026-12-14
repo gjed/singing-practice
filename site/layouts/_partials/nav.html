@@ -1,8 +1,12 @@
-{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". The Create item, the range card and the settings button belong to pages the shell always has. The account entry (partials/account-entry.html) is in the sidebar's foot and, for a phone, in a card above the page; it is empty when the build has no sign-in values. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
+{{- /* The app shell's navigation: a sidebar from 900px up and a tab bar below it. Both are in the page, before <main>, so the Tab order is the navigation and then the content; the stylesheet shows one of them. The items come from data/nav.yaml. A page names its own item in its `nav` front matter (the home page is Today); `navDeep: true` marks a page below the item, as an exercise is below the library, which gets aria-current="true" where the item's own page gets "page". Each item says where it is (`in`): the tab bar has five (Today, Library, Plan, Progress, You) and the sidebar the rest; a page of an item that is not in the bar marks the item `tabAs` names (Studio and the editor mark Library). The Create item, the range card and the settings button belong to pages the shell always has. The account entry (partials/account-entry.html) is in the sidebar's foot; a phone has it in a card above the page; it is empty when the build has no sign-in values. assets/js/nav.ts fills the range card and assets/js/theme.ts works the colour mode button, which stays hidden until it does. */ -}}
 {{- $current := .Params.nav -}}
 {{- if .IsHome }}{{ $current = "today" }}{{ end -}}
 {{- $marked := dict -}}
 {{- with $current }}{{ $marked = dict . (cond $.Params.navDeep "true" "page") }}{{ end -}}
+{{- /* What the tab bar marks: the same, and for a page of an item that has no tab (Studio, the editor) the tab that stands for it. */ -}}
+{{- $tabMarked := $marked -}}
+{{- range hugo.Data.nav }}{{ if and .tabAs (index $marked .id) }}{{ $tabMarked = merge $tabMarked (dict .tabAs "true") }}{{ end }}{{ end -}}
+{{- if index $marked "create" }}{{ $tabMarked = merge $tabMarked (dict "library" "true") }}{{ end -}}
 {{- $other := "" -}}
 {{- range .AllTranslations }}{{ if ne .Language.Lang site.Language.Lang }}{{ $other = . }}{{ end }}{{ end -}}
 <nav class="sidebar" aria-label="{{ i18n "navMain" }}">
@@ -12,14 +16,14 @@
   </a>
 
   <ul class="nav-items">
-    {{- range hugo.Data.nav }}
+    {{- range hugo.Data.nav }}{{ if in .in "sidebar" }}
     <li>
       <a href="{{ .path | relLangURL }}"{{ with index $marked .id }} aria-current="{{ . }}"{{ end }}>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ .icon }}"></path></svg>
         <span>{{ i18n .titleKey }}</span>
       </a>
     </li>
-    {{- end }}
+    {{- end }}{{ end }}
   </ul>
 
   <a class="nav-create" href="{{ "editor/" | relLangURL }}"{{ with index $marked "create" }} aria-current="{{ . }}"{{ end }}>
@@ -54,26 +58,14 @@
 
 <nav class="tabbar" aria-label="{{ i18n "navMain" }}">
   <ul>
-    {{- range hugo.Data.nav }}
+    {{- range hugo.Data.nav }}{{ if in .in "tabbar" }}
     <li>
-      <a href="{{ .path | relLangURL }}"{{ with index $marked .id }} aria-current="{{ . }}"{{ end }}>
+      <a href="{{ .path | relLangURL }}"{{ with .labelKey }} aria-label="{{ i18n . }}"{{ end }}{{ with index $tabMarked .id }} aria-current="{{ . }}"{{ end }}>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ .icon }}"></path></svg>
         <span>{{ i18n .titleKey }}</span>
       </a>
     </li>
-    {{- end }}
-    <li>
-      <a href="{{ "editor/" | relLangURL }}"{{ with index $marked "create" }} aria-current="{{ . }}"{{ end }}>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-        <span>{{ i18n "navCreateShort" }}</span>
-      </a>
-    </li>
-    <li>
-      <a href="{{ "settings/" | relLangURL }}"{{ with index $marked "settings" }} aria-current="{{ . }}"{{ end }}>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
-        <span>{{ i18n "settingsTitle" }}</span>
-      </a>
-    </li>
+    {{- end }}{{ end }}
   </ul>
 </nav>
 
