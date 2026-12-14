@@ -9,7 +9,9 @@ import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
  * The calendar of the Plan page (#245), drawn from `calendarOf` (plan-view.ts): the sessions of every planned instance, by week or
  * by month, like appointments. A session that was sung says so and how it was rated; one to come is where the projection puts it
  * (schedule.ts `project`), and opens to the exercises it asks for and their settings at its level, with Start only when it is the
- * instance's session for today. The week is the first view, on a phone as well: a week has room for each session's name, which a
+ * instance's session for today, and to the controls that move it to another day, skip it to the next practice day or, when it was moved,
+ * put it back (the page does it, plan-page.ts; the calendar only asks). A session with a time of day says it, and one that was moved says
+ * so, in its entry and in its accessible name. The week is the first view, on a phone as well: a week has room for each session's name, which a
  * month at 390 px has not (it shows a marker for each session of a day, and the day opens to the same entries below the grid).
  *
  * Instances are told apart by their name and a marker, their number in the order they were planned, whose shape and the style of
@@ -20,6 +22,17 @@ import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
 
 export interface CalendarPage {
   update(calendar: Calendar, now: Date): void;
+  /** Shows the week or month of `day`, with that day selected, and puts the focus on the entry `key` when it is there. */
+  show(day: string, key: string): void;
+}
+
+/** What the page does when the singer moves, skips or puts back a coming session: each asks the page to change the instance. */
+export interface CalendarActions {
+  playHref: string;
+  titleOf: (id: string) => string;
+  onMove: (entry: CalendarEntry, day: string) => void;
+  onSkip: (entry: CalendarEntry) => void;
+  onUndo: (entry: CalendarEntry) => void;
 }
 
 type Mode = "week" | "month";
@@ -41,9 +54,9 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: stri
 
 const ratingKeys: Readonly<Record<string, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
 
-export function startCalendar(section: HTMLElement, options: { playHref: string; titleOf: (id: string) => string }): CalendarPage {
+export function startCalendar(section: HTMLElement, options: CalendarActions): CalendarPage {
   const lang = document.documentElement.lang || undefined;
-  const { dayText, climbText, settingsText } = planWords(t, lang);
+  const { dayText, timeText, climbText, settingsText } = planWords(t, lang);
   const list = new Intl.ListFormat(lang, { style: "long", type: "conjunction" });
   const fullDate = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const shortDay = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric" });
@@ -90,7 +103,64 @@ export function startCalendar(section: HTMLElement, options: { playHref: string;
     const plan = nameOf(entry.instance);
     if (entry.kind === "sung") return t("planCalAriaSung", { date, plan, rating: ratingText(entry.rating).toLowerCase() });
     const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
-    return t(entry.due ? "planCalAriaDue" : "planCalAriaComing", { date, plan, week: at.week, n: at.n });
+    return t("planCalAriaCome", { date, plan, week: at.week, n: at.n, state: stateOf(entry).join(", ") });
+  }
+
+  /** What is read out of a session to come besides its place in the plan: that it is due, its time of day and that it was moved. */
+  function stateOf(entry: CalendarEntry): string[] {
+    const time = entry.instance.planned.time;
+    return [
+      t(entry.due ? "planCalStateDue" : "planCalStateComing"),
+      ...(time === undefined ? [] : [t("planCalAt", { time: timeText(time) })]),
+      ...(entry.coming?.moved === true ? [t("planCalMovedSpoken")] : []),
+    ];
+  }
+
+  /** Move, skip and put back: the controls of a session to come, in a group of their own, each named for its session. */
+  function controlsOf(entry: CalendarEntry, id: string): HTMLElement {
+    const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
+    const { horizon } = entry.instance.projection;
+    const plan = nameOf(entry.instance);
+    const group = element("div", "plan-cal-move");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", `${t("planMoveGroup")}: ${plan}, ${t("planWeekN", { n: at.week }).toLowerCase()}, ${t("planSessionN", { n: at.n }).toLowerCase()}`);
+
+    const field = element("div", "plan-field");
+    const label = element("label", undefined, t("planMoveLabel"));
+    const input = element("input");
+    input.type = "date";
+    input.id = `${id}-day`;
+    input.min = at.earliest;
+    input.max = horizon;
+    input.value = at.day;
+    label.htmlFor = input.id;
+    const hint = element("span", "hint", t("planMoveHint", { from: dayText(at.earliest), to: dayText(horizon) }));
+    hint.id = `${id}-hint`;
+    input.setAttribute("aria-describedby", hint.id);
+    field.append(label, input, hint);
+
+    const buttons = element("div", "plan-cal-move-buttons");
+    const move = element("button", "band-link", t("planMoveButton"));
+    move.type = "button";
+    move.setAttribute("aria-label", t("planMoveButtonLabel", { plan, week: at.week, n: at.n }));
+    move.addEventListener("click", () => options.onMove(entry, input.value));
+    buttons.append(move);
+    if (at.skipTo !== null && at.skipTo <= horizon) {
+      const skip = element("button", "band-link", t("planSkip"));
+      skip.type = "button";
+      skip.setAttribute("aria-label", t("planSkipLabel", { plan, week: at.week, n: at.n, day: dayText(at.skipTo, true) }));
+      skip.addEventListener("click", () => options.onSkip(entry));
+      buttons.append(skip);
+    }
+    if (at.moved) {
+      const undo = element("button", "band-link", t("planMoveUndo"));
+      undo.type = "button";
+      undo.setAttribute("aria-label", t("planMoveUndoLabel", { plan, week: at.week, n: at.n }));
+      undo.addEventListener("click", () => options.onUndo(entry));
+      buttons.append(undo);
+    }
+    group.append(field, buttons);
+    return group;
   }
 
   function detailOf(entry: CalendarEntry, id: string): HTMLElement {
@@ -119,6 +189,7 @@ export function startCalendar(section: HTMLElement, options: { playHref: string;
       start.setAttribute("aria-label", `${t("planStart")}: ${nameOf(entry.instance)}`);
       panel.append(start);
     }
+    panel.append(controlsOf(entry, id));
     return panel;
   }
 
@@ -146,7 +217,10 @@ export function startCalendar(section: HTMLElement, options: { playHref: string;
     toggle.setAttribute("aria-controls", id);
     toggle.setAttribute("aria-label", spokenOf(entry));
     const meta = [t("planSessionN", { n: at.n }), t("planWeekN", { n: at.week })];
+    const time = entry.instance.planned.time;
+    if (time !== undefined) meta.unshift(timeText(time));
     if (entry.due) meta.unshift(t("planToday"));
+    if (at.moved) meta.push(t("planCalMoved"));
     toggle.append(marker(entry.instance), name, element("span", "plan-cal-meta", meta.join(" · ")));
     const detail = detailOf(entry, id);
     toggle.addEventListener("click", () => {
@@ -234,7 +308,9 @@ export function startCalendar(section: HTMLElement, options: { playHref: string;
         button.setAttribute("aria-pressed", String(day === chosen));
         button.setAttribute("aria-controls", panel.id);
         if (day === today) button.setAttribute("aria-current", "date");
-        const sessions = entries.map((entry) => t(entry.kind === "sung" ? "planCalDaySung" : "planCalDayComing", { plan: nameOf(entry.instance) }));
+        const sessions = entries.map((entry) =>
+          entry.kind === "sung" ? t("planCalDaySung", { plan: nameOf(entry.instance) }) : [t("planCalDayComing", { plan: nameOf(entry.instance) }), ...stateOf(entry).slice(1)].join(", "),
+        );
         button.setAttribute("aria-label", t("planCalDayAria", { date: longText(day), sessions: list.format(sessions) }));
         const marks = element("span", "plan-cal-marks");
         marks.append(...entries.map((entry) => marker(entry.instance, entry.kind === "sung")));
@@ -312,6 +388,12 @@ export function startCalendar(section: HTMLElement, options: { playHref: string;
       model = calendar;
       today = dayOf(now);
       draw();
+    },
+    show(day, key) {
+      anchor = day;
+      selected = day;
+      draw();
+      body.querySelector<HTMLElement>(`[data-focus="${CSS.escape(`e:${key}`)}"]`)?.focus();
     },
   };
 }

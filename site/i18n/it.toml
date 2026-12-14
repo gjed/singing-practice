@@ -1598,12 +1598,6 @@ other = "Cantata"
 [planCalAriaSung]
 other = "{date}: {plan}, cantata, valutata {rating}"
 
-[planCalAriaComing]
-other = "{date}: {plan}, settimana {week}, sessione {n}, in programma. Mostra o nascondi cosa chiede"
-
-[planCalAriaDue]
-other = "{date}: {plan}, settimana {week}, sessione {n}, pronta da cantare oggi. Mostra o nascondi cosa chiede"
-
 [planCalDaySung]
 other = "{plan} cantata"
 
@@ -1639,6 +1633,89 @@ other = "Le date presuppongono che tu canti ogni sessione nel suo giorno di prat
 
 [planWeeksComingNone]
 other = "Nessuna settimana in arrivo: l'allenamento è finito, oppure non hai scelto un giorno di pratica."
+
+# L'ora di un allenamento pianificato e lo spostamento o il salto di una sessione (site/assets/js/plan-page.ts, plan-calendar.ts).
+
+[planTimeLabel]
+other = "Ora (facoltativa)"
+
+[planTimeHint]
+other = "Si vede sul calendario. La sessione resta in programma per tutta la giornata."
+
+[planTimeClear]
+other = "Nessuna ora"
+
+[planTimeClearLabel]
+other = "Togli l'ora di {plan}"
+
+[planTimeSaved]
+other = "{plan}: ora impostata, {time}."
+
+[planTimeCleared]
+other = "{plan}: nessuna ora impostata."
+
+[planStatusAt]
+other = "Ora prevista: {time}."
+
+[planStatusRestMoved]
+other = "Per oggi non c'è nessuna sessione: è stata spostata a un altro giorno. Puoi comunque cantare la prossima sessione, e conta lo stesso."
+
+[planCalAriaCome]
+other = "{date}: {plan}, settimana {week}, sessione {n}, {state}. Mostra o nascondi cosa chiede"
+
+[planCalStateComing]
+other = "in programma"
+
+[planCalStateDue]
+other = "pronta da cantare oggi"
+
+[planCalAt]
+other = "ore {time}"
+
+[planCalMovedSpoken]
+other = "spostata dal giorno abituale"
+
+[planCalMoved]
+other = "Spostata"
+
+[planMoveGroup]
+other = "Sposta o salta questa sessione"
+
+[planMoveLabel]
+other = "Sposta a un altro giorno"
+
+[planMoveHint]
+other = "Giorni possibili: da {from} a {to}. Le sessioni successive la seguono."
+
+[planMoveButton]
+other = "Sposta"
+
+[planMoveButtonLabel]
+other = "Sposta {plan}, settimana {week}, sessione {n}, al giorno scelto"
+
+[planSkip]
+other = "Salta"
+
+[planSkipLabel]
+other = "Salta {plan}, settimana {week}, sessione {n}: passa a {day}"
+
+[planMoveUndo]
+other = "Rimetti nel giorno abituale"
+
+[planMoveUndoLabel]
+other = "Rimetti {plan}, settimana {week}, sessione {n}, nel giorno abituale"
+
+[planMoved]
+other = "{plan}, settimana {week}, sessione {n}: ora è {day}."
+
+[planMoveUndone]
+other = "{plan}, settimana {week}, sessione {n}: di nuovo nel giorno abituale."
+
+[planMoveRefused]
+other = "Quel giorno non è possibile. Giorni possibili: da {from} a {to}."
+
+[planMoveTooMany]
+other = "Ci sono troppe sessioni spostate. Rimettine prima qualcuna nel giorno abituale."
 
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 

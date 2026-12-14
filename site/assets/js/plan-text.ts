@@ -5,8 +5,9 @@ import type { Offsets, ScheduledItem, SitePlan } from "./schedule";
 /*
  * The words of a plan, with no DOM: how the Plan page (plan-page.ts) and the Today page (today-page.ts) say how long a plan is,
  * what a week adds to an exercise, which day a session is on and where today stands. They share one set of strings and one
- * wording, so the two pages never disagree. The strings come from a translator (i18n.ts `translator`), the days are formatted with
- * `Intl` in the page language, and `now` is only read for the year, so a day of another year is written with its year.
+ * wording, so the two pages never disagree. The strings come from a translator (i18n.ts `translator`), the days and the time of day are
+ * formatted with `Intl` in the page language (the time as the singer's own clock writes it, 24 or 12 hours), and `now` is only read for the
+ * year, so a day of another year is written with its year.
  */
 
 /** What i18n.ts `t` is: the string of a key with its `{placeholders}` filled in. */
@@ -27,6 +28,8 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
   const withYear = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
   const long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" });
 
+  const clock = new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" });
+
   const rangeShort = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
   const rangeYear = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
 
@@ -46,6 +49,12 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
     if (date === undefined) return day;
     if (weekday) return long.format(date);
     return date.getFullYear() !== now().getFullYear() ? withYear.format(date) : short.format(date);
+  };
+
+  /** A time of day, `HH:MM` as an instance keeps it, as the page language writes a time: `7:30 PM` or `19:30`. A text that is no time comes back as it is. */
+  const timeText = (time: string): string => {
+    const match = /^(\d{2}):(\d{2})$/.exec(time);
+    return match === null ? time : clock.format(new Date(2000, 0, 1, Number(match[1]), Number(match[2])));
   };
 
   const weeksText = (plan: Pick<SitePlan, "weeks">): string =>
@@ -86,6 +95,9 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
     return view.schedule.next === null ? "" : dayText(view.schedule.next, true);
   }
 
+  /** `Planned for 7:30 PM.` when the instance has a time of day, for the end of a sentence about the session; nothing without one. */
+  const atText = (view: ActivePlan): string => (view.planned.time === undefined ? "" : ` ${t("planStatusAt", { time: timeText(view.planned.time) })}`);
+
   /** The sentence that says where today stands in the plan. */
   function statusText(view: ActivePlan): string {
     switch (view.status) {
@@ -94,13 +106,14 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
       case "not-started":
         return t("planStatusNotStarted", { date: dayText(view.planned.start) });
       case "due":
-        return t("planStatusDue");
+        return `${t("planStatusDue")}${atText(view)}`;
       case "rest":
-        return t("planStatusRest");
+        // A practice day with no session: the session was moved or skipped to another day.
+        return t(view.schedule.practiceDay ? "planStatusRestMoved" : "planStatusRest");
       default:
-        return view.schedule.next === null ? t("planStatusDoneNoNext") : t("planStatusDone", { day: dayText(view.schedule.next, true) });
+        return view.schedule.next === null ? t("planStatusDoneNoNext") : `${t("planStatusDone", { day: dayText(view.schedule.next, true) })}${atText(view)}`;
     }
   }
 
-  return { dayText, rangeText, weeksText, sessionsText, factsText, climbText, settingsText, whenText, statusText };
+  return { dayText, timeText, rangeText, weeksText, sessionsText, factsText, climbText, settingsText, whenText, statusText };
 }

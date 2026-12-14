@@ -92,15 +92,21 @@ export interface WeekCard {
  * The calendar week of `now`, Monday first, in the singer's own days: a dot for each day, filled when a session of the plan counted
  * on it (`sessionsOf`: the first of a local day, from the start day on), a practice day otherwise. The plan's own week is a run of
  * sessions and not a calendar week (schedule.ts), so this is the week as the singer lives it, not the plan's "week 2 of 6".
+ *
+ * When a session still to come was moved or skipped (`planned.moves`), the days that ask for a session are where the scheduler puts the
+ * sessions to come, `coming` (the days of the projection's coming sessions), and not the practice days; and a day already past with none
+ * sung is not called missed, since the session may have been moved away from it. An instance with no such move is as it always was.
  */
-export function weekOf(planned: Planned, checkins: readonly CheckinRecord[], now: Date): WeekCard {
+export function weekOf(planned: Planned, checkins: readonly CheckinRecord[], now: Date, coming: readonly string[] = []): WeekCard {
   const today = dayOf(now);
   const monday = dayOf(weekStart(now));
-  const sung = new Set(sessionsOf(planPlayed(planned.id), planned.start, checkins).map((session) => session.day));
+  const counted = sessionsOf(planPlayed(planned.id), planned.start, checkins);
+  const sung = new Set(counted.map((session) => session.day));
+  const moved = Object.keys(planned.moves ?? {}).some((session) => Number(session) > counted.length);
   const days = Array.from({ length: 7 }, (_, index): WeekDay => {
     const day = addDays(monday, index);
     const weekday = (parseDay(day) as Date).getDay() as Weekday;
-    const practice = planned.days.includes(weekday) && day >= planned.start;
+    const practice = moved ? coming.includes(day) : planned.days.includes(weekday) && day >= planned.start;
     const state: DayState = sung.has(day) ? "done" : !practice ? "off" : day < today ? "missed" : "todo";
     return { day, weekday, state, today: day === today };
   });

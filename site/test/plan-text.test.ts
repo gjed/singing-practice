@@ -27,6 +27,8 @@ const strings: Record<string, string> = {
   planStatusNotStarted: "Starts on {date}.",
   planStatusDue: "Due today.",
   planStatusRest: "Rest day.",
+  planStatusRestMoved: "Moved away.",
+  planStatusAt: "Planned for {time}.",
   planStatusDone: "Done. Next: {day}.",
   planStatusDoneNoNext: "Done.",
 };
@@ -130,6 +132,35 @@ describe("where today stands", () => {
     const view = active(new Date(2026, 11, 7, 10), sung(7), { ...choice, days: [] });
     expect(words.statusText(view)).toBe("Done.");
     expect(words.whenText(view)).toBe("");
+  });
+});
+
+describe("a time of day", () => {
+  it("is written as the page language writes a time, on 24 or on 12 hours", () => {
+    expect(words.timeText("19:30")).toBe("19:30");
+    expect(words.timeText("07:05")).toBe("7:05");
+    expect(planWords(t, "en-US").timeText("19:30")).toMatch(/^7:30\sPM$/);
+    expect(planWords(t, "en-US").timeText("00:00")).toMatch(/^12:00\sAM$/);
+    expect(planWords(t, "it").timeText("19:30")).toBe("19:30");
+  });
+
+  it("comes back as it is when it is no time", () => {
+    expect(words.timeText("soon")).toBe("soon");
+  });
+
+  it("ends the sentence about the session that is due, or about the next, with the time, and says nothing without one", () => {
+    const timed: Planned = { ...choice, time: "19:30" };
+    expect(words.statusText(active(new Date(2026, 11, 7, 10), [], timed))).toBe("Due today. Planned for 19:30.");
+    expect(words.statusText(active(new Date(2026, 11, 7, 20), sung(7), timed))).toBe("Done. Next: Wednesday 9 December. Planned for 19:30.");
+    expect(words.statusText(active(new Date(2026, 11, 8, 10), [], timed))).toBe("Rest day.");
+    expect(words.statusText(active(new Date(2026, 11, 7, 10)))).toBe("Due today.");
+  });
+
+  it("says a rest on a practice day is for a session that was moved away, and a day off as it did", () => {
+    const skipped: Planned = { ...choice, moves: { "1": "2026-12-09" } };
+    expect(words.statusText(active(new Date(2026, 11, 7, 10), [], skipped))).toBe("Moved away.");
+    expect(words.statusText(active(new Date(2026, 11, 8, 10), [], skipped))).toBe("Rest day.");
+    expect(words.statusText(active(new Date(2026, 11, 9, 10), [], skipped))).toBe("Due today.");
   });
 });
 
