@@ -257,14 +257,14 @@ describe("the Account card of Settings", () => {
     [
       "en",
       "Free and optional. With an account you can:",
-      "Keep your favourites, routines, saved exercises, plan, range and check-ins on all your devices",
+      "Keep your favourites, routines, saved exercises, plans, range and check-ins on all your devices",
       "Publish exercises to the community gallery",
       "Recordings and other settings stay on this device. Sign in with a passkey, an emailed code or a password. The {{ .Link }} says what is kept and how to delete it.",
     ],
     [
       "it",
       "Gratuito e facoltativo. Con un account puoi:",
-      "Ritrovare preferiti, routine, esercizi salvati, allenamento, estensione e check-in su tutti i tuoi dispositivi",
+      "Ritrovare preferiti, routine, esercizi salvati, allenamenti, estensione e check-in su tutti i tuoi dispositivi",
       "Pubblicare esercizi nella galleria della community",
       "Registrazioni e altre impostazioni restano su questo dispositivo. Accedi con una passkey, un codice via email o una password. La {{ .Link }} spiega cosa viene conservato e come cancellarlo.",
     ],
@@ -284,10 +284,10 @@ describe("the Account card of Settings", () => {
       .filter((cells) => cells.length === 6 && cells[4] === "yes")
       .map((cells) => (cells[2] as string).replaceAll("`", ""))
       .sort();
-    expect(synced).toEqual(["checkins", "favourites", "myExercises", "plan", "range", "routines"]);
+    expect(synced).toEqual(["checkins", "favourites", "myExercises", "planned", "range", "routines"]);
     const words: Record<string, Record<string, string>> = {
-      en: { favourites: "favourites", routines: "routines", myExercises: "saved exercises", range: "range", plan: "plan", checkins: "check-ins" },
-      it: { favourites: "preferiti", routines: "routine", myExercises: "esercizi salvati", range: "estensione", plan: "allenamento", checkins: "check-in" },
+      en: { favourites: "favourites", routines: "routines", myExercises: "saved exercises", range: "range", planned: "plans", checkins: "check-ins" },
+      it: { favourites: "preferiti", routines: "routine", myExercises: "esercizi salvati", range: "estensione", planned: "allenamenti", checkins: "check-in" },
     };
     for (const lang of LANGUAGES) {
       const text = strings(lang)["accountBenefitSync"] as string;
