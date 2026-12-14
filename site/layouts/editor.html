@@ -50,7 +50,7 @@
               </select>
             </p>
           </div>
-          <p class="hint">{{ i18n "gridHint" }}</p>
+          {{ partial "help.html" (dict "key" "gridHint" "more" "gridHintMore") }}
           <div class="ed-grids" data-grid></div>
           <form class="ed-inspector" data-inspector></form>
           <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-inspector-live></p>

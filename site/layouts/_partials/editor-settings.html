@@ -68,6 +68,6 @@
     </p>
     <div class="params" data-params></div>
   </fieldset>
-  <p class="hint">{{ i18n "settingsNote" }}</p>
+  {{ partial "help.html" (dict "key" "settingsNote" "more" "settingsNoteMore") }}
   <p class="hint" role="status" data-settings-status></p>
 </form>

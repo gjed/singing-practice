@@ -181,7 +181,7 @@ other = "{n} bars"
 other = "That value was not used: it does not fit the settings around it. A start, for one, cannot be above the end."
 
 [settingsNote]
-other = "A change applies to the next run. While a run plays, press Restart to hear it from the first root; with Loop on, the next pass uses it."
+other = "A change applies to the next run."
 
 [restart]
 other = "Restart"
@@ -357,6 +357,15 @@ other = "More options"
 
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
 
+[gridHintMore]
+other = "Press a note to change it below, or another row in its column to move it. Press a beat number to add or remove a bar line."
+
+[settingsNoteMore]
+other = "While a run plays, press Restart to hear it from the first root; with Loop on, the next pass uses it."
+
+[pitchHeadphonesMore]
+other = "With Bluetooth headphones use the device's built-in microphone, or wear wired ones: a Bluetooth headset's own microphone drops it to call quality and changes the delay. Without headphones the microphone hears the reference note from the speaker and the check means nothing."
+
 [syncLocalHintMore]
 other = "Language, appearance, note names, the microphone check and recordings stay on each device."
 
@@ -404,7 +413,7 @@ other = "Playing"
 other = "The sound could not start. Check the console and try again."
 
 [noRepetition]
-other = "No repetition fits the current range. Widen the range or raise the highest note."
+other = "No repetition fits the current range: widen the range or raise the highest note."
 
 [rangeTooNarrow]
 other = "This exercise needs {needed} semitones; your range has {available}. Widen From / To or raise the highest note to play it."
@@ -588,7 +597,7 @@ other = "½ beat"
 other = "¼ beat"
 
 [gridHint]
-other = "Press a cell to place a note. Press a note to change it below, or another row in its column to move it. Press a beat number to add or remove a bar line."
+other = "Press a cell to place a note."
 
 [gridLabel]
 other = "Notes, chords and bar lines"
@@ -703,7 +712,7 @@ other = "Cue length"
 other = "Exercise text"
 
 [textHint]
-other = "The .vex format. Each change that reads correctly shows in the grid and in the preview straight away."
+other = "The .vex format: each change that reads correctly shows in the grid and in the preview straight away."
 
 [errorsHeading]
 other = "Problems"
@@ -886,7 +895,7 @@ other = "On"
 other = "Off"
 
 [pitchHeadphones]
-other = "Wear headphones, wired or Bluetooth. With Bluetooth headphones use the device's built-in microphone, or wear wired ones: a Bluetooth headset's own microphone drops it to call quality and changes the delay. Without headphones the microphone hears the reference note from the speaker and the check means nothing."
+other = "Wear headphones, wired or Bluetooth."
 
 [pitchPrivacy]
 other = "Audio is processed in your browser and is not stored or sent anywhere."
