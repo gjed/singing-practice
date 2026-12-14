@@ -63,6 +63,31 @@ both languages and in every palette and mode:
   starring a tile or pressing "Fits my range" with the same result says nothing; the saved or
   cleared range is said by the form's status alone; the result of a restore is written again, once the page has
   loaded, by the page that follows the reload.
+- Help text is one sentence, and the rest sits behind a native `details` whose summary is "How it
+  works" (`howItWorks`, "Come funziona"), made by `_partials/help.html` and drawn as the player's
+  other folds are, 44px tall with a visible focus. The sentence is the first of the old text, in the
+  key it always had; the rest is a key of its own with `More` added (`settingsPitchHintMore`), in
+  both languages, so no fact is lost, only folded. A text of two sentences and 22 words or fewer is
+  joined into one sentence instead, and a hint a script fills (the plan calendar's, the latency
+  line) has its sentence written by the script and its rest in the page. The toggle is described by
+  the sentence, a control that names the sentence in `aria-describedby` also names `<id>-more`, and
+  the `details` keeps its own open state. A browser leaves the text of a closed `details` out of
+  a description, so a screen reader hears the rest of a closed block at its toggle, and in the
+  control's description when the toggle is open. A privacy line stays visible as a sentence of its
+  own (`pitchPrivacy`, `accountPrivacy`). A status line that announces what has just happened (a
+  sync, a backup, a microphone or storage error) is left whole: its live region reads all of it,
+  and a cause cut from its fix would be worse than a long line. `site/test/help-blocks.test.ts`
+  fails for a template hint of more than one sentence.
+- How to type a note (`noteHint`) is written once, in `_partials/note-picker.html`, as a tooltip
+  (`role="tooltip"`) that `aria-describedby` of every note input names, so a screen reader says it
+  on every picker, and the page body does not repeat it. The tooltip is shown while the picker
+  has the focus or a pointer is over it, and it is the focus that opens it, not a button of its
+  own: a tap on a phone focuses the input and a Tab on a keyboard does too, the picker keeps its
+  one tab stop, and a row of two steps and an input has no room for a 44px info button at 390px.
+  The pointer can move onto the tooltip without closing it, and it stays until the focus or the
+  pointer leaves. Escape closes it and moves nothing: not the focus, and not the phone's settings
+  sheet, which hears no Escape that closed a tooltip (WCAG 1.4.13). It opens over the picker,
+  below it when something above would cut it off, and grows leftwards from the right half of a row.
 - Escape closes a library dropdown and the plan's schedule and puts the focus back on the button
   that opened it. Clearing the range on My range moves the focus to the lowest note, since the
   Clear button turns off. Choosing a plan moves it to the plan's title.
@@ -622,7 +647,8 @@ every take stored before this, compares as it did.
   the whole page). They do not work with Control, Command, Alt or Shift held, nor
   as the repeat of a held key, nor while a select, a text field or another field
   that reads letters has focus, and Space and Enter keep their job of pressing the
-  focused button. The keys are in the hint above the controls and in
+  focused button. The keys are in the hint above the controls (the part behind its
+  "How it works" toggle) and in
   `aria-keyshortcuts` of the buttons. A screen reader in browse mode keeps single
   letters for itself: the buttons work there.
 - **What is heard.** The pressed button is filled and marked with a dot, and a line
