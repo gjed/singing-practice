@@ -172,7 +172,7 @@ A chord is a Roman numeral in brackets. The numeral names the scale degree of th
 - The numeral is `I` to `VII` in upper case or `i` to `vii` in lower case.
 - The suffix is empty, `7`, `maj7` or `dim`. `maj7` needs an upper-case numeral and `dim` a lower-case one.
 - Chromatic roots such as `bVII` are not in version 1.
-- The voicing is the engine's decision, not the format's. Chords are always block chords.
+- The voicing is the engine's decision, not the format's. A chord sounds as a block chord unless the `accompaniment` setting breaks it or replaces it with a drone; see [Accompaniment](#accompaniment). The `{cue}` is always a block chord.
 
 **In the body**, a chord takes no time. It sounds from where it is written until the next chord, `[-]` or the end of the pattern, whichever comes first. An optional duration `[V7:2]` caps the hold at that many beats. The chord does not move the beat position, and a chord that is replaced early is simply cut off.
 
@@ -221,7 +221,7 @@ The pattern is the union of the branches: the engine picks one branch per `{if}`
 
 - A name is lowercase letters, digits and hyphens, starting with a letter. A value is lowercase letters, digits and hyphens, starting with a letter or a digit.
 
-- A name must not be a setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`).
+- A name must not be a setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`, `accompaniment`).
 
 - `scale` is special: it selects the scale for degree resolution, and its values must come from the scale list above. Without it the scale is `major`.
 
@@ -247,23 +247,25 @@ The file has two layers. The **pattern** is what the exercise is: the body lines
 
 A rule of thumb: if changing a value changes which exercise it is, it belongs in the pattern, and the singer can only reach it through a `{param}` the author offers. If it only changes how the run goes, it is a setting.
 
-| Setting        | Meaning                                                  | Value syntax                                            | Built-in   |
-| -------------- | -------------------------------------------------------- | ------------------------------------------------------- | ---------- |
-| `start`, `end` | Lowest and highest root of the run, with `start` ≤ `end` | Note name: `C3`, `Bb2`, `F#4`                           | `C3`, `C4` |
-| `voice`        | Preset that fills `start` and `end`                      | `soprano`, `mezzo`, `alto`, `tenor`, `baritone`, `bass` | none       |
-| `tempo`        | Beats per minute                                         | Integer, 20 to 300                                      | `100`      |
-| `step`         | Semitones between repetitions                            | `+1` to `+12`, with the sign                            | `+1`       |
-| `direction`    | Order of roots                                           | `up`, `down`, `up-down`, `down-up`                      | `up-down`  |
-| `flip`         | Turn the pattern upside down inside its range            | `on`, `off`                                             | `off`      |
-| `cue`          | Play the `{cue}` before each repetition                  | `on`, `off`                                             | `on`       |
-| `count-in`     | Clicks before the first cue                              | `off`, or `1bar` to `4bar`                              | `1bar`     |
+| Setting         | Meaning                                                  | Value syntax                                            | Built-in   |
+| --------------- | -------------------------------------------------------- | ------------------------------------------------------- | ---------- |
+| `start`, `end`  | Lowest and highest root of the run, with `start` ≤ `end` | Note name: `C3`, `Bb2`, `F#4`                           | `C3`, `C4` |
+| `voice`         | Preset that fills `start` and `end`                      | `soprano`, `mezzo`, `alto`, `tenor`, `baritone`, `bass` | none       |
+| `tempo`         | Beats per minute                                         | Integer, 20 to 300                                      | `100`      |
+| `step`          | Semitones between repetitions                            | `+1` to `+12`, with the sign                            | `+1`       |
+| `direction`     | Order of roots                                           | `up`, `down`, `up-down`, `down-up`                      | `up-down`  |
+| `flip`          | Turn the pattern upside down inside its range            | `on`, `off`                                             | `off`      |
+| `cue`           | Play the `{cue}` before each repetition                  | `on`, `off`                                             | `on`       |
+| `count-in`      | Clicks before the first cue                              | `off`, or `1bar` to `4bar`                              | `1bar`     |
+| `accompaniment` | What plays under the pattern                             | `block`, `arpeggio`, `drone`                            | `block`    |
 
 - A note name is a letter `A`–`G`, an optional `#` or `b`, an optional `-`, and one octave digit, in scientific pitch notation: `C4` is middle C, MIDI 60. The result must be MIDI 0 to 127.
-- `end` also caps what the singer sings: a run leaves out every root whose highest sung note would pass `end`. Accompaniment chords are not sung and do not count, and notes below `start` are not checked. A root is also left out when any of its notes, accompaniment included, would fall outside MIDI 0 to 127.
+- `end` also caps what the singer sings: a run leaves out every root whose highest sung note would pass `end`. Accompaniment is not sung and does not count, whether it is block chords, an arpeggio or a drone, and notes below `start` are not checked. A root is also left out when any of its notes, accompaniment included, would fall outside MIDI 0 to 127: for `drone` that is a root below MIDI 12, whose tonic an octave down would be below 0.
 - `direction` orders the roots, which run from `start` upward by `step`. `up-down` and `down-up` turn without repeating the root at the turn: `C D E D C`. With no `direction` set anywhere, a run goes up and then back down. An exercise that should only climb says `direction=up` in its `{defaults}`.
 - `step` is always positive. The `direction` setting decides which way the roots run. A step of `+1` moves one semitone after each repetition.
 - `tempo` sets the speed of the pattern and the count-in. The `{cue}` and the pause after it last the same seconds at any tempo; see [Chords](#chords).
 - `flip` turns the pattern upside down in its own range; see [Flip](#flip).
+- `accompaniment` chooses how the chords of the body sound, or a drone in their place; see [Accompaniment](#accompaniment).
 - A bar for `count-in` is `{meter}` beats, or 4 beats without `{meter}`. The panel shows `1bar` as "1 bar".
 - `voice` and `cue` here are settings. They are not the `voice` facet directive and the `{cue}` directive, which are separate things.
 - The preset ranges behind `voice` are not listed on this page; the engine defines them in `engine/src/voices.ts`. `range-order` uses them (see [File-level errors](#file-level-errors)).
@@ -286,6 +288,22 @@ The mirror works on scale degrees. A note on step `s` of the scale moves to step
 - Rests and syllables keep their place in time and only the pitches change. A glide flips both ends.
 - Chords in the pattern are not flipped, and neither is the `{cue}`: they are the harmony under the exercise, and keeping them as written keeps them in the key. The count-in is unchanged.
 - The roots step as without flip, and a run is as long.
+
+### Accompaniment
+
+`accompaniment` says what plays under the pattern. It is a setting like `flip`, so the singer sets it in the panel, a link, a collection item or a plan item carries it, and `{defaults: accompaniment=drone}` seeds it. There is no marker in the pattern itself, and any other value is `invalid-value` in `{defaults}`.
+
+| Value      | What plays under the pattern                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `block`    | The body chords as written, as always. The default, so every exercise written before the setting sounds the same.                 |
+| `arpeggio` | The body chords broken: their notes one after another from the lowest, an eighth note apart, each held until the chord ends.      |
+| `drone`    | The tonic of each repetition (degree 1 of its root), an octave below the root, held for the whole pattern, instead of the chords. |
+
+- The `{cue}` is a block chord whatever the setting is, and it keeps its fixed time.
+- `arpeggio` changes only how a body chord sounds. The chord still starts where it is written and ends where a block chord would, and a chord that is cut off early cuts its notes off with it. An eighth note is half a beat. A chord too short for its notes at that distance, such as a seventh chord held for one beat, spreads its notes evenly over its own length instead, so every note of the chord sounds.
+- `drone` sounds from the start of the pattern, after the cue and its pause, to the end of the pattern: under rests and glides too, and also in an exercise with no chords. It plays the tonic of the root of the repetition, so it follows the roots, not the `scale`, and it replaces the body chords: none of them sounds.
+- The arpeggio and the drone are accompaniment, so they are not sung and `end` does not apply to them. They are in MIDI 0 to 127 like any other pitch: a root whose drone would fall below MIDI 0 is left out of the run.
+- An exercise with no chords sounds the same at `block` and at `arpeggio`.
 
 ### Defaults
 
@@ -501,14 +519,13 @@ For example, `{defaults: foo=1 start=G4 end=C4}` gives `unknown-key` at `foo` an
 
 ## Reserved
 
-Accompaniment styles are an open decision and not part of version 1. Dynamics, tuning and raw Strudel were decided on 14 December 2026: they are not part of the format. All four stay reserved: the parser rejects any syntax for them, so a later version can add one without changing a valid file.
+Dynamics, tuning and raw Strudel were decided on 14 December 2026: they are not part of the format. All three stay reserved: the parser rejects any syntax for them, so a later version can add one without changing a valid file.
 
-| Topic                                                                            | Version 1 rule                                                                                                                                                                   | Rejected as                                                                                   |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Dynamics ([#35](https://github.com/gjed/singing-practice/issues/35))             | Decided, not part of the format: no dynamics syntax, no hairpins, no velocity directive ([decision](https://github.com/gjed/singing-practice/issues/35#issuecomment-7697284269)) | `1:8<>` is `expected-blank` at the `<`; a `{dynamics: …}` directive is `unknown-directive`    |
-| Accompaniment styles ([#36](https://github.com/gjed/singing-practice/issues/36)) | Block chords only                                                                                                                                                                | A style directive is `unknown-directive`; a style setting in `{defaults}` is `unknown-key`    |
-| Tuning ([#37](https://github.com/gjed/singing-practice/issues/37))               | Decided, not part of the format: A = 440 Hz, fixed ([decision](https://github.com/gjed/singing-practice/issues/37#issuecomment-7697285232))                                      | A `{tuning: …}` directive is `unknown-directive`; a `tuning=` pair is `unknown-key`           |
-| Raw Strudel ([#38](https://github.com/gjed/singing-practice/issues/38))          | Decided, not part of the format: no raw Strudel blocks, not even in library files ([decision](https://github.com/gjed/singing-practice/issues/38#issuecomment-7697286404))       | A `{strudel: …}` directive is `unknown-directive`. Nothing in a `.vex` file is ever evaluated |
+| Topic                                                                   | Version 1 rule                                                                                                                                                                   | Rejected as                                                                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Dynamics ([#35](https://github.com/gjed/singing-practice/issues/35))    | Decided, not part of the format: no dynamics syntax, no hairpins, no velocity directive ([decision](https://github.com/gjed/singing-practice/issues/35#issuecomment-7697284269)) | `1:8<>` is `expected-blank` at the `<`; a `{dynamics: …}` directive is `unknown-directive`    |
+| Tuning ([#37](https://github.com/gjed/singing-practice/issues/37))      | Decided, not part of the format: A = 440 Hz, fixed ([decision](https://github.com/gjed/singing-practice/issues/37#issuecomment-7697285232))                                      | A `{tuning: …}` directive is `unknown-directive`; a `tuning=` pair is `unknown-key`           |
+| Raw Strudel ([#38](https://github.com/gjed/singing-practice/issues/38)) | Decided, not part of the format: no raw Strudel blocks, not even in library files ([decision](https://github.com/gjed/singing-practice/issues/38#issuecomment-7697286404))       | A `{strudel: …}` directive is `unknown-directive`. Nothing in a `.vex` file is ever evaluated |
 
 Every unknown directive name and settings key is an error, so these names stay free for later.
 
