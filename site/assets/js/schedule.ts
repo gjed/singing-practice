@@ -30,6 +30,11 @@ import type { CheckinRecord, Rating } from "./checkin";
  * - A start in the future: nothing is due, no check-in counts yet, and the next practice day is the first one on or after
  *   the start.
  *
+ * The projection (`project`) lays the coming sessions out with the same rules, for the Plan page's calendar (#245). It cannot know what
+ * will be sung, so it assumes every coming session is sung on its practice day and every coming week goes up a level, which is
+ * what `schedule` reports as the climb of the weeks to come. Its first coming session is the one `schedule` reports as next, and it
+ * goes no further than the last week of the plan, or than `HORIZON_DAYS` from today.
+ *
  * The level adds `progress.end` semitones and `progress.tempo` bpm per level to an exercise: they are returned as offsets
  * to apply on top of the item's own settings, and the voice range is not resolved here.
  */
@@ -140,6 +145,15 @@ export function addDays(day: string, count: number): string {
 
 const weekdayOf = (day: string): number => (parseDay(day) as Date).getDay();
 
+/** The first day on or after `from` whose weekday is in `days`, or `null` when `days` is empty. */
+function firstPracticeDay(days: ReadonlySet<number>, from: string): string | null {
+  for (let count = 0; count < 7 && days.size > 0; count += 1) {
+    const day = addDays(from, count);
+    if (days.has(weekdayOf(day))) return day;
+  }
+  return null;
+}
+
 /** The sessions that count toward the plan, oldest first: its check-ins from the start day on, the first of each local day. The Today page's week reads the days from it. */
 export function sessionsOf(played: string, start: string, checkins: readonly CheckinRecord[]): { day: string; rating: Rating }[] {
   const first = new Map<string, Rating>();
@@ -155,17 +169,17 @@ export function sessionsOf(played: string, start: string, checkins: readonly Che
   return [...first].map(([day, rating]) => ({ day, rating }));
 }
 
-/**
- * The schedule of `plan` for `planned`, one instance of it, as of `now`. Throws a RangeError when `planned.start` is not a `YYYY-MM-DD` date: the
- * page takes it from a date input, so it is the caller's to get right.
- */
-export function schedule(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): Schedule {
-  const start = parseDay(planned.start);
-  if (start === undefined) throw new RangeError(`The start day is not a YYYY-MM-DD date: ${planned.start}`);
-  const today = dayOf(now);
-  const { sessionsPerWeek, weeks } = plan;
-  const sessions = sessionsOf(planPlayed(planned.id), planned.start, checkins);
+/** Where the sessions that counted leave the plan: the level of each week so far, the week being sung, how many sessions have counted in it, whether it is still clean and whether the plan is over. */
+interface Replay {
+  levels: number[];
+  week: number;
+  done: number;
+  clean: boolean;
+  finished: boolean;
+}
 
+function replay(plan: SitePlan, sessions: readonly { rating: Rating }[]): Replay {
+  const { sessionsPerWeek, weeks } = plan;
   const levels = [0];
   let week = 1;
   let done = 0;
@@ -188,10 +202,44 @@ export function schedule(plan: SitePlan, planned: Planned, checkins: readonly Ch
     done = 0;
     clean = true;
   }
+  return { levels, week, done, clean, finished };
+}
+
+/** What a level adds to an exercise: the `progress` of the first item that has one, which the chart and the weeks show. */
+function progressOf(plan: Pick<SitePlan, "session">): { end?: number; tempo?: number } | undefined {
+  const climbed = plan.session.find((item) => item.kind === "exercise" && item.progress !== undefined);
+  return climbed?.kind === "exercise" ? climbed.progress : undefined;
+}
+
+/** The items of a session at `level`, each exercise with the offsets the level adds. */
+const itemsAt = (plan: Pick<SitePlan, "session">, level: number): ScheduledItem[] =>
+  plan.session.map((item) =>
+    item.kind === "pause"
+      ? { kind: "pause", seconds: item.seconds }
+      : {
+          kind: "exercise",
+          id: item.id,
+          settings: { ...item.settings },
+          offsets: { end: (item.progress?.end ?? 0) * level, tempo: (item.progress?.tempo ?? 0) * level },
+          seconds: item.seconds,
+        },
+  );
+
+/**
+ * The schedule of `plan` for `planned`, one instance of it, as of `now`. Throws a RangeError when `planned.start` is not a `YYYY-MM-DD` date: the
+ * page takes it from a date input, so it is the caller's to get right.
+ */
+export function schedule(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): Schedule {
+  const start = parseDay(planned.start);
+  if (start === undefined) throw new RangeError(`The start day is not a YYYY-MM-DD date: ${planned.start}`);
+  const today = dayOf(now);
+  const { sessionsPerWeek, weeks } = plan;
+  const sessions = sessionsOf(planPlayed(planned.id), planned.start, checkins);
+
+  const { levels, week, done, clean, finished } = replay(plan, sessions);
   const level = levels[week - 1] as number;
 
-  const climbed = plan.session.find((item) => item.kind === "exercise" && item.progress !== undefined);
-  const progress = climbed?.kind === "exercise" ? climbed.progress : undefined;
+  const progress = progressOf(plan);
   const climb: ClimbWeek[] = [];
   for (let number = 1; number <= (weeks ?? week); number += 1) {
     const at = number <= levels.length ? (levels[number - 1] as number) : level + (number - week) - (clean ? 0 : 1);
@@ -204,30 +252,14 @@ export function schedule(plan: SitePlan, planned: Planned, checkins: readonly Ch
     });
   }
 
-  const items: ScheduledItem[] = finished
-    ? []
-    : plan.session.map((item) =>
-        item.kind === "pause"
-          ? { kind: "pause", seconds: item.seconds }
-          : {
-              kind: "exercise",
-              id: item.id,
-              settings: { ...item.settings },
-              offsets: { end: (item.progress?.end ?? 0) * level, tempo: (item.progress?.tempo ?? 0) * level },
-              seconds: item.seconds,
-            },
-      );
+  const items = finished ? [] : itemsAt(plan, level);
 
   const days = new Set<number>(planned.days);
   const started = today >= planned.start;
   const practiceDay = started && days.has(weekdayOf(today));
   const doneToday = sessions.some(({ day }) => day === today);
   const from = addDays(today, 1) > planned.start ? addDays(today, 1) : planned.start;
-  let next: string | null = null;
-  for (let count = 0; count < 7 && days.size > 0 && next === null; count += 1) {
-    const day = addDays(from, count);
-    if (days.has(weekdayOf(day))) next = day;
-  }
+  const next = firstPracticeDay(days, from);
 
   return {
     started,
@@ -244,4 +276,87 @@ export function schedule(plan: SitePlan, planned: Planned, checkins: readonly Ch
     items,
     climb,
   };
+}
+
+/**
+ * How far ahead `project` looks, in days from today: twelve weeks, twice the longest library plan, so a plan with `weeks` is seen to
+ * its end from the day it starts, and an ongoing one far enough to plan a month or two ahead, in few enough sessions (84 at most) to
+ * draw. A plan with `weeks` stops at its last week if that comes first.
+ */
+export const HORIZON_DAYS = 84;
+
+/** A session of the plan sung on `day`, as `sessionsOf` counts it. */
+export interface PastSession {
+  day: string;
+  rating: Rating;
+}
+
+/** A session still to sing: where the projection puts it. */
+export interface ComingSession {
+  day: string;
+  /** The plan week it is in, from 1. */
+  week: number;
+  /** Which session of that week it is, from 1. */
+  n: number;
+  level: number;
+  /** What it asks for at `level`: the plan's items with the offsets the level adds. */
+  items: ScheduledItem[];
+}
+
+/** A plan week, as far as the projection reaches, with the days of its coming sessions. */
+export interface ComingWeek extends Offsets {
+  week: number;
+  level: number;
+  /** The week being sung now, not one of the weeks after it. */
+  current: boolean;
+  /** The days of its coming sessions, in order: the first and the last bound the week. */
+  days: string[];
+}
+
+export interface Projection {
+  /** The sessions that counted, oldest first. */
+  past: PastSession[];
+  /** The sessions to come, in order, none when the plan is finished or has no practice day. */
+  coming: ComingSession[];
+  weeks: ComingWeek[];
+  /** The last day the projection reaches, as `YYYY-MM-DD`. */
+  horizon: string;
+}
+
+/**
+ * The sessions of `planned`, an instance of `plan`, as of `now`: those sung, and those to come on the practice days up to the
+ * horizon, the first being the one `schedule` calls next. Throws a RangeError for a start that is not a `YYYY-MM-DD` date.
+ */
+export function project(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): Projection {
+  const state = schedule(plan, planned, checkins, now);
+  const today = dayOf(now);
+  const horizon = addDays(today, HORIZON_DAYS);
+  const past = sessionsOf(planPlayed(planned.id), planned.start, checkins);
+  const { clean } = replay(plan, past);
+  const days = new Set<number>(planned.days);
+  const progress = progressOf(plan);
+
+  const coming: ComingSession[] = [];
+  let day = state.finished ? null : state.due ? today : state.next;
+  let week = state.week;
+  let done = state.sessionsDone;
+  while (day !== null && day <= horizon) {
+    const level = week === state.week ? state.level : state.level + (week - state.week) - (clean ? 0 : 1);
+    coming.push({ day, week, n: done + 1, level, items: itemsAt(plan, level) });
+    done += 1;
+    if (done === plan.sessionsPerWeek) {
+      if (plan.weeks !== undefined && week >= plan.weeks) break;
+      week += 1;
+      done = 0;
+    }
+    day = firstPracticeDay(days, addDays(day, 1));
+  }
+
+  const weeks: ComingWeek[] = [];
+  for (const session of coming) {
+    const last = weeks[weeks.length - 1];
+    if (last?.week === session.week) last.days.push(session.day);
+    else weeks.push({ week: session.week, level: session.level, current: session.week === state.week, days: [session.day], end: (progress?.end ?? 0) * session.level, tempo: (progress?.tempo ?? 0) * session.level });
+  }
+  return { past, coming, weeks, horizon };
 }
