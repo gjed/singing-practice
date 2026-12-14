@@ -6,21 +6,24 @@ import type { Factory } from "./db";
  * in the `tracks` object store of the site's database (db.ts), one record per track, read and written one at a time because a
  * record holds the audio. Tracks are not in the JSON backup (storage.ts).
  *
- *   { "blob": Blob, "type": "audio/mpeg", "title": "Autumn Leaves", "key": "G minor", "duration": 200.4,
- *     "addedAt": "2026-12-05T10:00:00.000Z" }
+ *   { "blob": Blob, "type": "audio/mpeg", "title": "Autumn Leaves", "artist": "Bill Evans", "album": "Portrait in Jazz",
+ *     "key": "G minor", "duration": 200.4, "addedAt": "2026-12-05T10:00:00.000Z" }
  *
  * `type` is the MIME type the browser gave the file, empty when it gave none. `title` is the file name without its extension
  * until the singer renames it. `kind` says what the singer takes the file for, `song` (a base to learn a song over) or `instrumental`;
  * it only changes the wording of the Studio and nothing checks the audio. It is left out of the record for `song`, which is also what
- * a record with none is, so the records of older versions need no upgrade. `key` is free text, left out when the singer sets none: the library has no one list of key names,
+ * a record with none is, so the records of older versions need no upgrade. `artist` and `album` are free text too, left out when empty
+ * for the same reason: the Studio prefills them from the file's tags and the singer can change them. `key` is free text, left out when the singer sets none: the library has no one list of key names,
  * and a backing track is in whatever the singer calls it ("G minor", "Sol minore", "Bb"). `duration` is in seconds.
  *
  * Nothing here throws into the page: every call that touches IndexedDB rejects when the browser will not open or write it
  * (a private window, blocked storage, a full disk), and the page treats that as "not stored".
  */
 
-/** The longest title and key, in characters. Longer text is cut. */
+/** The longest title, artist, album and key, in characters. Longer text is cut. */
 export const MAX_TITLE = 120;
+export const MAX_ARTIST = 120;
+export const MAX_ALBUM = 120;
 export const MAX_KEY = 40;
 
 /** The longest a track can last, in seconds: a day. A record that claims more is refused. */
@@ -48,6 +51,8 @@ export interface TrackRecord {
   blob: Blob;
   type: string;
   title: string;
+  artist?: string;
+  album?: string;
   key?: string;
   /** Left out for `song`. */
   kind?: TrackKind;
@@ -59,6 +64,8 @@ export interface TrackRecord {
 export interface TrackInfo {
   id: number;
   title: string;
+  artist?: string;
+  album?: string;
   key?: string;
   kind: TrackKind;
   duration: number;
@@ -71,21 +78,35 @@ export interface TrackInfo {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
-/** Whether `value` is a stored track: a blob with the fields above, `key` and `kind` when it has them, and nothing else. */
+const isText = (value: unknown, max: number): boolean => typeof value === "string" && value.length > 0 && value.length <= max;
+
+/** Whether `value` is a stored track: a blob with the fields above, `artist`, `album`, `key` and `kind` when it has them, and nothing else. */
 export function isTrack(value: unknown): value is TrackRecord {
   if (!isObject(value) || typeof Blob === "undefined" || !(value["blob"] instanceof Blob)) return false;
   const hasKey = Object.hasOwn(value, "key");
   const hasKind = Object.hasOwn(value, "kind");
-  const keys = ["blob", "type", "title", "duration", "addedAt", ...(hasKey ? ["key"] : []), ...(hasKind ? ["kind"] : [])];
+  const hasArtist = Object.hasOwn(value, "artist");
+  const hasAlbum = Object.hasOwn(value, "album");
+  const keys = [
+    "blob",
+    "type",
+    "title",
+    "duration",
+    "addedAt",
+    ...(hasKey ? ["key"] : []),
+    ...(hasKind ? ["kind"] : []),
+    ...(hasArtist ? ["artist"] : []),
+    ...(hasAlbum ? ["album"] : []),
+  ];
   if (Object.keys(value).length !== keys.length || !keys.every((name) => Object.hasOwn(value, name))) return false;
-  const { type, title, key, kind, duration, addedAt } = value;
+  const { type, title, artist, album, key, kind, duration, addedAt } = value;
   return (
     (!hasKind || isKind(kind)) &&
+    (!hasArtist || isText(artist, MAX_ARTIST)) &&
+    (!hasAlbum || isText(album, MAX_ALBUM)) &&
     typeof type === "string" &&
-    typeof title === "string" &&
-    title.length > 0 &&
-    title.length <= MAX_TITLE &&
-    (!hasKey || (typeof key === "string" && key.length > 0 && key.length <= MAX_KEY)) &&
+    isText(title, MAX_TITLE) &&
+    (!hasKey || isText(key, MAX_KEY)) &&
     typeof duration === "number" &&
     Number.isFinite(duration) &&
     duration > 0 &&
@@ -96,10 +117,10 @@ export function isTrack(value: unknown): value is TrackRecord {
   );
 }
 
-/** `record` as it is stored: `kind` only when it is not `song`. */
+/** `record` as it is stored: `kind` only when it is not `song`, `artist` and `album` only when they are not empty. */
 export function canonicalTrack(record: TrackRecord): TrackRecord {
-  const { kind, ...rest } = record;
-  return kind === undefined || kind === DEFAULT_KIND ? rest : { ...rest, kind };
+  const { kind, artist, album, ...rest } = record;
+  return { ...rest, ...(artist ? { artist } : {}), ...(album ? { album } : {}), ...(kind === undefined || kind === DEFAULT_KIND ? {} : { kind }) };
 }
 
 const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -110,6 +131,15 @@ export const cleanTitle = (text: string): string => squash(text).slice(0, MAX_TI
 /** A key as typed: spaces tidied and cut to MAX_KEY. `undefined` when nothing is left, which is no key. */
 export const cleanKey = (text: string): string | undefined => squash(text).slice(0, MAX_KEY).trim() || undefined;
 
+/** An artist as typed or read from a file's tags: spaces tidied and cut to MAX_ARTIST. `undefined` when nothing is left, which is no artist. */
+export const cleanArtist = (text: string): string | undefined => squash(text).slice(0, MAX_ARTIST).trim() || undefined;
+
+/** An album as typed or read from a file's tags: spaces tidied and cut to MAX_ALBUM. `undefined` when nothing is left, which is no album. */
+export const cleanAlbum = (text: string): string | undefined => squash(text).slice(0, MAX_ALBUM).trim() || undefined;
+
+/** How every list of the site names a track: `Bill Evans – Autumn Leaves` with an artist, the title alone without. */
+export const trackLabel = (track: { title: string; artist?: string }): string => (track.artist ? `${track.artist} – ${track.title}` : track.title);
+
 /** The title a file gets: its name without the extension, `Autumn Leaves.mp3` is `Autumn Leaves`. A name with nothing before the dot keeps it. */
 export function titleOf(fileName: string): string {
   const dot = fileName.lastIndexOf(".");
@@ -119,12 +149,26 @@ export function titleOf(fileName: string): string {
 /** Whether a browser could give a file of this MIME type to a player: audio, or no type at all, which the player then decides. */
 export const isAudioType = (type: string): boolean => type === "" || type.startsWith("audio/");
 
-/** The record of a file of `duration` seconds added at `now`, or `undefined` when the file has no name to make a title of or no usable length. */
-export function newTrack(file: Blob & { name?: string }, duration: number, now: Date): TrackRecord | undefined {
+/** What the tags of an audio file say of it, each only when the file has it. */
+export interface FileTags {
+  title?: string;
+  artist?: string;
+  album?: string;
+}
+
+/**
+ * The record of a file of `duration` seconds added at `now`, or `undefined` when the file has no name to make a title of or no usable length.
+ * The title is the one in the file's `tags` when it has one, else the file name; the artist and the album are the tags' when they have them.
+ */
+export function newTrack(file: Blob & { name?: string }, duration: number, now: Date, tags: FileTags = {}): TrackRecord | undefined {
+  const artist = tags.artist === undefined ? undefined : cleanArtist(tags.artist);
+  const album = tags.album === undefined ? undefined : cleanAlbum(tags.album);
   const record: TrackRecord = {
     blob: file.slice(0, file.size, file.type),
     type: file.type,
-    title: titleOf(file.name ?? ""),
+    title: (tags.title === undefined ? "" : cleanTitle(tags.title)) || titleOf(file.name ?? ""),
+    ...(artist === undefined ? {} : { artist }),
+    ...(album === undefined ? {} : { album }),
     duration,
     addedAt: now.toISOString(),
   };
@@ -166,8 +210,8 @@ export async function estimateStorage(): Promise<{ usage?: number; quota?: numbe
 
 const light = (value: unknown): Omit<TrackInfo, "id"> | undefined => {
   if (!isTrack(value)) return undefined;
-  const { blob, type, title, key, duration, addedAt } = value;
-  return { title, ...(key === undefined ? {} : { key }), kind: kindOf(value), duration, addedAt, size: blob.size, type };
+  const { blob, type, title, artist, album, key, duration, addedAt } = value;
+  return { title, ...(artist === undefined ? {} : { artist }), ...(album === undefined ? {} : { album }), ...(key === undefined ? {} : { key }), kind: kindOf(value), duration, addedAt, size: blob.size, type };
 };
 
 /** The tracks on the device, oldest first, without their audio. A record that is not a track is left out. */
@@ -191,11 +235,11 @@ export async function loadAudio(id: number, idb?: Factory): Promise<{ blob: Blob
 }
 
 /**
- * Sets the title, the key and, when given, the kind of track `id`: a title that is empty once tidied is refused (`false`), an empty
- * key takes the key off, and no kind leaves the kind as it is. Resolves with whether the track was changed, which it is not when it
+ * Sets the title, the key and, when given, the artist, the album and the kind of track `id`: a title that is empty once tidied is refused
+ * (`false`), an empty key, artist or album takes it off, and none given leaves the artist, the album or the kind as it is. Resolves with whether the track was changed, which it is not when it
  * has been deleted meanwhile.
  */
-export async function editTrack(id: number, edit: { title: string; key: string; kind?: TrackKind }, idb?: Factory): Promise<boolean> {
+export async function editTrack(id: number, edit: { title: string; key: string; artist?: string; album?: string; kind?: TrackKind }, idb?: Factory): Promise<boolean> {
   const title = cleanTitle(edit.title);
   if (title === "") return false;
   const key = cleanKey(edit.key);
@@ -206,7 +250,9 @@ export async function editTrack(id: number, edit: { title: string; key: string; 
       if (!isTrack(current)) return undefined;
       const { blob, type, duration, addedAt } = current;
       const kind = edit.kind !== undefined && isKind(edit.kind) ? edit.kind : kindOf(current);
-      return canonicalTrack({ blob, type, title, ...(key === undefined ? {} : { key }), kind, duration, addedAt });
+      const artist = edit.artist === undefined ? current.artist : cleanArtist(edit.artist);
+      const album = edit.album === undefined ? current.album : cleanAlbum(edit.album);
+      return canonicalTrack({ blob, type, title, ...(artist === undefined ? {} : { artist }), ...(album === undefined ? {} : { album }), ...(key === undefined ? {} : { key }), kind, duration, addedAt });
     },
     idb,
   );
