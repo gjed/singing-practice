@@ -501,14 +501,14 @@ For example, `{defaults: foo=1 start=G4 end=C4}` gives `unknown-key` at `foo` an
 
 ## Reserved
 
-Four decisions are open and are not part of version 1. Each is reserved: the parser rejects any syntax for it, so a later version can add it without changing a valid file.
+Accompaniment styles are an open decision and not part of version 1. Dynamics, tuning and raw Strudel were decided on 14 December 2026: they are not part of the format. All four stay reserved: the parser rejects any syntax for them, so a later version can add one without changing a valid file.
 
-| Topic                                                                            | Version 1 rule                                         | Rejected as                                                                                   |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Dynamics ([#35](https://github.com/gjed/singing-practice/issues/35))             | No dynamics syntax: no hairpins, no velocity directive | `1:8<>` is `expected-blank` at the `<`; a `{dynamics: …}` directive is `unknown-directive`    |
-| Accompaniment styles ([#36](https://github.com/gjed/singing-practice/issues/36)) | Block chords only                                      | A style directive is `unknown-directive`; a style setting in `{defaults}` is `unknown-key`    |
-| Tuning ([#37](https://github.com/gjed/singing-practice/issues/37))               | A = 440 Hz, fixed                                      | A `{tuning: …}` directive is `unknown-directive`; a `tuning=` pair is `unknown-key`           |
-| Raw Strudel ([#38](https://github.com/gjed/singing-practice/issues/38))          | No raw Strudel blocks                                  | A `{strudel: …}` directive is `unknown-directive`. Nothing in a `.vex` file is ever evaluated |
+| Topic                                                                            | Version 1 rule                                                                                                                                                                   | Rejected as                                                                                   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Dynamics ([#35](https://github.com/gjed/singing-practice/issues/35))             | Decided, not part of the format: no dynamics syntax, no hairpins, no velocity directive ([decision](https://github.com/gjed/singing-practice/issues/35#issuecomment-7697284269)) | `1:8<>` is `expected-blank` at the `<`; a `{dynamics: …}` directive is `unknown-directive`    |
+| Accompaniment styles ([#36](https://github.com/gjed/singing-practice/issues/36)) | Block chords only                                                                                                                                                                | A style directive is `unknown-directive`; a style setting in `{defaults}` is `unknown-key`    |
+| Tuning ([#37](https://github.com/gjed/singing-practice/issues/37))               | Decided, not part of the format: A = 440 Hz, fixed ([decision](https://github.com/gjed/singing-practice/issues/37#issuecomment-7697285232))                                      | A `{tuning: …}` directive is `unknown-directive`; a `tuning=` pair is `unknown-key`           |
+| Raw Strudel ([#38](https://github.com/gjed/singing-practice/issues/38))          | Decided, not part of the format: no raw Strudel blocks, not even in library files ([decision](https://github.com/gjed/singing-practice/issues/38#issuecomment-7697286404))       | A `{strudel: …}` directive is `unknown-directive`. Nothing in a `.vex` file is ever evaluated |
 
 Every unknown directive name and settings key is an error, so these names stay free for later.
 
