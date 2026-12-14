@@ -2227,7 +2227,7 @@ other = "Signing in is optional, and what this site keeps on this device stays a
 other = "Free and optional. With an account you can:"
 
 [accountBenefitSync]
-other = "Keep your favourites, routines, saved exercises, plan, range and check-ins on all your devices"
+other = "Keep your favourites, routines, saved exercises, plans, range and check-ins on all your devices"
 
 [accountBenefitGallery]
 other = "Publish exercises to the community gallery"
