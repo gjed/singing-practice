@@ -2,14 +2,13 @@
 <form data-settings>
   <fieldset>
     <legend class="section-label">{{ i18n "settings" }}</legend>
-    <p id="note-hint" class="hint">{{ i18n "noteHint" }}</p>
     <p class="field field-half">
       <label for="setting-start">{{ i18n "settingStart" }}</label>
-      {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingStart") "attr" "data-setting" "value" "start" "hint" "note-hint") }}
+      {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingStart") "attr" "data-setting" "value" "start") }}
     </p>
     <p class="field field-half">
       <label for="setting-end">{{ i18n "settingEnd" }}</label>
-      {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingEnd") "attr" "data-setting" "value" "end" "hint" "note-hint") }}
+      {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingEnd") "attr" "data-setting" "value" "end") }}
     </p>
     <p class="field">
       <label for="setting-voice">{{ i18n "settingVoice" }}</label>

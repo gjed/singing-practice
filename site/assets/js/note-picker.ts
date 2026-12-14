@@ -12,6 +12,12 @@ import { NOTE_MAX, NOTE_MIN, parseNoteText } from "./range";
  *
  * Every committed value fires a bubbling `change` event on the input, so a panel or a form listens the way
  * it does for a plain field. No DOM at import time: the helpers below are plain functions.
+ *
+ * How to type a note is written once, in the partial, as a tooltip that the input's `aria-describedby` names, so a
+ * screen reader says it on every picker. The tooltip is shown while the picker has the focus (a tap on a phone, a
+ * Tab on a keyboard) or the pointer, and Escape closes it without moving the focus (WCAG 1.4.13). It is the
+ * input's focus that opens it, not a button of its own: the picker keeps one tab stop, and a row of two steps and
+ * an input has no room for a 44px info button at 390px.
  */
 
 /** Where a step starts from when the field holds no note: middle C. */
@@ -79,6 +85,9 @@ export function syncNote(input: HTMLInputElement): void {
   input.removeAttribute("aria-invalid");
 }
 
+/** Whether a picker's tooltip is shown: while it has the focus or the pointer, unless Escape closed it. */
+export const tipOpen = (state: { focused: boolean; hovered: boolean; dismissed: boolean }): boolean => (state.focused || state.hovered) && !state.dismissed;
+
 /** Moves a picker's note by `delta` semitones and tells the page, as if the singer had typed the new name. */
 function step(input: HTMLInputElement, delta: number): void {
   showNote(input, formatNote(stepNote(input.value, delta)));
@@ -91,9 +100,79 @@ const pickerInput = (target: EventTarget | null): HTMLInputElement | undefined =
   return input ?? undefined;
 };
 
+const fieldOf = (target: EventTarget | null): HTMLElement | undefined => {
+  const element = target instanceof Element ? target : null;
+  return element?.closest<HTMLElement>("[data-note-field]") ?? undefined;
+};
+
+/** Draws a field's tooltip from the three marks on the field: `data-focus`, `data-hover` and `data-dismissed`. */
+function drawTip(field: HTMLElement): void {
+  const tip = field.querySelector<HTMLElement>('[role="tooltip"]');
+  if (!tip) return;
+  const open = tipOpen({ focused: field.hasAttribute("data-focus"), hovered: field.hasAttribute("data-hover"), dismissed: field.hasAttribute("data-dismissed") });
+  if (!open && field.hasAttribute("data-dismissed") && !field.hasAttribute("data-focus") && !field.hasAttribute("data-hover")) field.removeAttribute("data-dismissed");
+  tip.hidden = !open;
+  if (!open) return;
+  // Opens over the picker, from its left edge. A picker in the right half of a row would run off the screen, so that one grows
+  // leftwards; and one near the top of a scrolling panel (the phone's settings sheet) would be cut off, so that one opens below.
+  tip.classList.remove("note-tip-end", "note-tip-below");
+  if (tip.getBoundingClientRect().right > document.documentElement.clientWidth - 8) tip.classList.add("note-tip-end");
+  if (tip.getBoundingClientRect().top < clipTop(tip)) tip.classList.add("note-tip-below");
+}
+
+/** The top edge of the nearest ancestor that cuts off what overflows it, or the window's. */
+function clipTop(element: HTMLElement): number {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowY !== "visible") return parent.getBoundingClientRect().top;
+  }
+  return 0;
+}
+
+function mark(field: HTMLElement, name: string, on: boolean): void {
+  field.toggleAttribute(name, on);
+  drawTip(field);
+}
+
+/** The tooltips of the pickers under `root`: open while the picker has the focus or the pointer, closed by Escape. */
+function initTips(root: ParentNode & EventTarget): void {
+  root.addEventListener("focusin", (event) => {
+    const field = fieldOf(event.target);
+    if (field) mark(field, "data-focus", true);
+  });
+  root.addEventListener("focusout", (event) => {
+    const field = fieldOf(event.target);
+    if (field && !field.contains((event as FocusEvent).relatedTarget as Node | null)) mark(field, "data-focus", false);
+  });
+  // A touch screen sends mouse events after a tap: only a real pointer hovers, a finger opens the tip with the focus it gives the input.
+  root.addEventListener("pointerover", (event) => {
+    const field = fieldOf(event.target);
+    if (field && (event as PointerEvent).pointerType !== "touch") mark(field, "data-hover", true);
+  });
+  root.addEventListener("pointerout", (event) => {
+    const field = fieldOf(event.target);
+    if (field && !field.contains((event as PointerEvent).relatedTarget as Node | null)) mark(field, "data-hover", false);
+  });
+  // On the document, so Escape also closes a tip the pointer opened while the focus is elsewhere, and in the capture
+  // phase, so the settings sheet and the player do not take the same Escape to close themselves.
+  const keys: EventTarget = typeof document !== "undefined" && typeof document.addEventListener === "function" ? document : root;
+  keys.addEventListener(
+    "keydown",
+    (event) => {
+      if ((event as KeyboardEvent).key !== "Escape") return;
+      const open = [...root.querySelectorAll<HTMLElement>("[data-note-field]")].filter((field) => field.querySelector<HTMLElement>('[role="tooltip"]:not([hidden])'));
+      if (open.length === 0) return;
+      event.stopPropagation();
+      event.preventDefault();
+      for (const field of open) mark(field, "data-dismissed", true);
+    },
+    true,
+  );
+}
+
 /** Wires every picker under `root`, including the ones added later. Safe to call once per page. */
 export function initNotePickers(root: ParentNode & EventTarget): void {
   for (const input of root.querySelectorAll<HTMLInputElement>('[data-note-picker] input[role="spinbutton"]')) syncNote(input);
+  initTips(root);
 
   root.addEventListener("keydown", (event) => {
     const { target, key, altKey, ctrlKey, metaKey } = event as KeyboardEvent;
