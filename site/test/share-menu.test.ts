@@ -192,7 +192,12 @@ describe("placeMenu", () => {
 describe("the strings of the menu", () => {
   it.each(["en", "it"])("exist in %s", (lang) => {
     const own = strings(lang);
-    for (const key of ["share", "shareCopyLink", "galleryPublish", "shareSuggest", "shareSuggestNewTab"]) expect(own[key], `${lang} ${key}`).toBeTruthy();
+    for (const key of ["share", "shareLabel", "shareCopyLink", "galleryPublish", "shareSuggest", "shareSuggestNewTab"]) expect(own[key], `${lang} ${key}`).toBeTruthy();
+  });
+
+  it("name the exercise in the button of a tile, and start with the visible word", () => {
+    expect(en("shareLabel", { title: "Mine one" })).toBe("Share: Mine one");
+    expect(translator(strings("it"))("shareLabel", { title: "Mine one" })).toBe("Condividi: Mine one");
   });
 
   it("say in the name of the GitHub item that it opens a new tab", () => {
