@@ -106,7 +106,8 @@ describe("the links to the privacy page", () => {
     expect(out).toMatch(link);
     expect(out.indexOf("accountPrivacy")).toBeLessThan(out.indexOf("data-account-sign-in"));
     expect(out.indexOf("accountSmallPrint")).toBeLessThan(out.indexOf("data-account-sign-in"));
-    expect(out).toContain('aria-describedby="pref-account-hint pref-account-privacy');
+    expect(out).toContain('aria-describedby="{{ $described }}"');
+    expect(out).toContain('"pref-account-hint pref-account-benefits pref-account-privacy"');
     expect(settings.slice(settings.indexOf('aria-labelledby="pref-privacy"'))).toMatch(link);
   });
 

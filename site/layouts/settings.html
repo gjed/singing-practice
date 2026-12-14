@@ -17,7 +17,7 @@
         {{- $syncing := false }}{{ with site.Params.api }}{{ if .baseurl }}{{ $syncing = true }}{{ end }}{{ end }}
         {{- if $syncing }}
         <p id="pref-account-hint">{{ i18n "accountBenefitsIntro" }}</p>
-        <ul class="pref-benefits">
+        <ul class="pref-benefits" id="pref-account-benefits">
           <li>{{ i18n "accountBenefitSync" }}</li>
           <li>{{ i18n "accountBenefitGallery" }}</li>
         </ul>
@@ -27,9 +27,11 @@
         {{- /* One sentence on the way to read what is stored: said before signing in, not after. */}}
         <p class="hint" id="pref-account-privacy">{{ i18n "accountPrivacy" (dict "Link" $privacy) | safeHTML }}</p>
         {{- end }}
+        {{- /* The buttons are described by all of it, the benefits included. */}}
+        {{- $described := cond $syncing "pref-account-hint pref-account-benefits pref-account-privacy" "pref-account-hint pref-account-privacy" }}
         <p class="controls">
-          <button type="button" data-account-sign-in aria-describedby="pref-account-hint pref-account-privacy">{{ i18n "accountSignIn" }}</button>
-          <button type="button" class="button-secondary" data-account-sign-up aria-describedby="pref-account-hint pref-account-privacy">{{ i18n "accountSignUp" }}</button>
+          <button type="button" data-account-sign-in aria-describedby="{{ $described }}">{{ i18n "accountSignIn" }}</button>
+          <button type="button" class="button-secondary" data-account-sign-up aria-describedby="{{ $described }}">{{ i18n "accountSignUp" }}</button>
         </p>
       </div>
       <div data-account-in hidden>
