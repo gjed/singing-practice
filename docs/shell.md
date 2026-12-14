@@ -144,6 +144,14 @@ language.
   sessions, says so and changes nothing. A session already sung has none of these.
   A moved session says "Moved" on its entry and in its name.
 
+  **Export to your calendar** is one button under the calendar, with a sentence next to
+  it that the file is a copy: changes made on the page reach the calendar only when the
+  singer exports again, and a date can move after a missed session. It downloads
+  `singing-practice-plans.ics`, one event for each session to come of every instance, with
+  a status message that says the file was saved; the keyboard is enough. It is not shown when
+  no instance has a session to come. What the file holds and how a calendar app
+  updates it are in [player.md](player.md#exporting-to-a-calendar).
+
 - **Plan another.** The library's plans, each with its length, its sessions a
   week and its description, and a Plan it button, under the instances (or on its
   own, headed "Pick a plan", when none is planned). A plan starts today as a new
