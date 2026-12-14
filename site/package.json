@@ -6,7 +6,9 @@
   "dependencies": {
     "@singing-practice/engine": "*",
     "music-metadata": "^13.5.1",
-    "signalsmith-stretch": "^1.3.2"
+    "onnxruntime-web": "1.29.0",
+    "signalsmith-stretch": "^1.3.2",
+    "web-audio-separation": "0.3.0"
   },
   "scripts": {
     "test": "vitest run",
