@@ -200,3 +200,11 @@ describe("the Library's intro", () => {
     expect(read("assets/css/main.css")).toMatch(/\.band-link-main \{ border-color: transparent; background: var\(--accent\); color: var\(--accent-ink\);/);
   });
 });
+
+describe("the Settings page's made-by mark", () => {
+  it("is shown only where the sidebar, which has the same mark, is not: below 900px", () => {
+    expect(read("layouts/settings.html")).toContain('<div class="pref-credit pref-credit-narrow">{{ partial "made-by.html" . }}</div>');
+    expect(read("assets/css/main.css")).toContain("@media (min-width: 900px) { .pref-credit-narrow { display: none; } }");
+    expect(read("layouts/_partials/nav.html")).toContain('{{ partial "made-by.html" . }}');
+  });
+});

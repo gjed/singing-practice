@@ -837,7 +837,9 @@ without a track" again.
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the pitch check, the
-saved range, back up and restore, and export and import of recordings. The range line says "Not set", and that
+saved range, back up and restore, and export and import of recordings. It ends with "made by
+gjed", but only below 900px, where there is no sidebar: from 900px up the sidebar's mark is
+the one on screen. The range line says "Not set", and that
 each exercise uses its own start and end, until a range is saved; the same "Not set" is on the sidebar's range card and
 on My range (`nav.ts` shows the saved range or "Not set" in every `data-saved-range` element and the sentence in every
 `data-range-unset` one, and follows `RANGE_CHANGED` and other tabs). All of it stays on the device unless the visitor

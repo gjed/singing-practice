@@ -168,7 +168,8 @@
       <p><a class="band-link" href="{{ "privacy/" | relLangURL }}">{{ i18n "settingsPrivacyLink" }}</a></p>
     </section>
 
-    <div class="pref-credit">{{ partial "made-by.html" . }}</div>
+    {{- /* The sidebar has the mark from 900px up, so this one is for the phone, whose tab bar has none (main.css: .pref-credit-narrow). */}}
+    <div class="pref-credit pref-credit-narrow">{{ partial "made-by.html" . }}</div>
   </div>
   {{ range slice "js/settings.ts" "js/backup.ts" "js/recordings-page.ts" }}
   {{ with resources.Get . | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
