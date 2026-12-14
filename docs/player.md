@@ -386,8 +386,8 @@ A library plan is a template: the singer plans it as a **planned instance** (see
 different plans or from the same one. The scheduler (`site/assets/js/schedule.ts`,
 tests in `site/test/schedule.test.ts`) works out which session is next and at what
 level from four things: a library plan, one planned instance of it (its id, the
-plan, the day it started and the weekdays the singer practises), the check-ins and
-the time now. It runs once for each instance, with the rules below, and an
+plan, the day it started, the weekdays the singer practises and the sessions the
+singer moved), the check-ins and the time now. It runs once for each instance, with the rules below, and an
 instance knows nothing of the others. It has no DOM, no storage and no clock of its
 own. Plans are library-only: it never sees a plan the singer made.
 
@@ -416,6 +416,21 @@ own. Plans are library-only: it never sees a plan the singer made.
   day that is not a practice day nothing is due, and the next practice day is the
   first one after today. With the start day in the future nothing is due and no
   check-in counts yet; the next practice day is the first on or after the start.
+- **Moved and skipped sessions.** The singer may move one session to another day, or
+  skip it, from the calendar. A move is kept in the instance by the session's number
+  (see [Planned instances](#planned-instances)). The session goes on the day it was
+  moved to, which need not be a practice day, and every later session follows it on
+  the next practice days, as after a missed session; a skip is a move to the next
+  practice day. The level is unchanged, because it depends only on how many sessions
+  counted, and no session is lost or doubled. A session is never placed before today
+  (or tomorrow, once a session was sung today), before the start day or before the day
+  after the session ahead of it: a move that would be is not honoured, and the session
+  falls on its practice day as a missed one does. So a session moved away from today
+  is not due today, and one moved onto today is due, whether or not today is a
+  practice day, and the scheduler and the projection agree on it. The moves of
+  sessions already sung are ignored and are dropped when the instance is saved. An
+  instance with no moves follows the rules above as they stand. The time of day of
+  an instance never changes which session is due: a session is due all of its day.
 - **What a rating does.** The plan lists ratings under `rules.hold` and
   `rules.advance`.
   - A session rated in **hold** (too hard, in the library plans) is sung but does
@@ -432,8 +447,8 @@ own. Plans are library-only: it never sees a plan the singer made.
   the `progress` of an exercise once more: `progress.end` semitones on `end` and
   `progress.tempo` bpm on `tempo`, times the level.
 - **What it returns.** Whether today is a practice day, whether a session was
-  already sung today, whether the next session is due today, and the next practice
-  day. The week (from 1) and the level, and the sessions done this week of
+  already sung today, whether the next session is due today, and the next day with a session
+  (a practice day, or the day a session was moved to). The week (from 1) and the level, and the sessions done this week of
   `sessionsPerWeek`. Whether the plan is finished. The items of the next session:
   each exercise with its own `settings` and the level's `offsets` (`end` in
   semitones and `tempo` in bpm), which the page applies through the settings
@@ -464,8 +479,9 @@ own. Plans are library-only: it never sees a plan the singer made.
 
 ### Planned instances
 
-A planned instance is `{ id, plan, start, days }`: the instance's own id, the id of
-the library plan, the start day as `YYYY-MM-DD` and the practice weekdays. The
+A planned instance is `{ id, plan, start, days }` and, when the singer sets them,
+`time` and `moves`: the instance's own id, the id of the library plan, the start day
+as `YYYY-MM-DD`, the practice weekdays, the time of day and the moved sessions. The
 singer's instances are one list in `localStorage` under `singing-practice.planned`
 (`site/assets/js/plan-choice.ts`, tests in `site/test/plan-choice.test.ts`), with a
 validator in `site/assets/js/storage.ts` like the other stores, at most 20 of
@@ -476,6 +492,44 @@ them. Two instances may overlap on the same days and come from the same plan.
   for every version of the site. A new instance gets a generated one, `p` and a
   base 36 number made of the time and a random part, that is none of the ids in
   use and none of the library's plan ids.
+- **The time of day** is `"HH:MM"` on 24 hours, local time, such as `"19:30"`: the
+  time the singer plans to sing. It is set in Change schedule and is left out of the
+  record when there is none, so an instance that never had one needs no upgrade. The
+  calendar shows it, in the page language's way of writing a time, on the sessions
+  to come and in their accessible names, and Today and the Plan page say it after
+  the session due or the next one. It is kept for exporting the sessions to a
+  calendar file ([issue 248](https://github.com/gjed/singing-practice/issues/248)),
+  which does not exist yet. It has no time zone: it is the singer's own clock, as the
+  days are.
+- **Moved sessions** are `moves`, an object from a session number to the day it is on,
+  `{"5": "2026-12-20"}`. The number is the count of sessions of the instance, sung
+  and to come, from 1, and not the plan week's (session 5 of a plan of four a week is
+  the first of week 2). Every day a session was sung counts, one rated in hold
+  included, and the next is the number after them, so a number does not change when
+  an earlier session is moved. A skip is stored as a move
+  to the next practice day, so a skip and a move are one thing, the calendar says
+  "Moved" for both and Back to its usual day undoes either, by removing the entry.
+  A session may be moved from today up to the end of what the calendar shows (twelve
+  weeks) and to no day before the session ahead of it, so it never lands on another
+  session of the same instance; it may land on a day another instance has a session
+  on. A session already sung cannot be moved, and the entries of sessions sung are
+  dropped when the instance is saved. At most 100 entries; a key is a number from 1 to
+  9999 and a value a `YYYY-MM-DD` day, and a backup or an item from the account that
+  has a bad time or a bad move is refused like any other value the store refuses (a
+  value that is only a day not on the calendar is dropped, as a start is). Later
+  versions that change the content of an instance from a given session on use the same
+  numbers.
+- **Older versions.** A version before the time and the moves reads an instance with
+  anything but its four keys as not usable. On the same device, a tab of that version
+  that is still open reads the list as no instance at all until it loads the new
+  release (it stores nothing by reading, but planning a plan in that tab would write
+  a new list over it); a backup with such an instance is refused whole by that version, as
+  invalid under `planned`; and a device of that version that syncs skips the item
+  and counts it, and keeps its own copy of the instance without the new fields, which
+  it sends back if the singer changes that instance there. So the record is written
+  with `time` and `moves` only once the singer sets one, an instance with neither is
+  the four keys that every version reads, and a time cleared or a move put back
+  returns it to them.
 - **The single plan of older versions** (`singing-practice.plan`, a plan id, a
   start and the weekdays) becomes one instance on the first read after the update:
   `{ id: <plan id>, plan: <plan id>, start, days }`. Its id is the plan's, so its

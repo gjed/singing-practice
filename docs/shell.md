@@ -77,7 +77,8 @@ follows them (see [player.md](player.md#plans) for how a plan schedules its
 sessions). Plans are library-only: the page lists the plans of the library and
 makes none. What the singer planned is one small store, `singing-practice.planned` in
 `localStorage`: a list of planned instances, each with an id of its own, the plan id,
-the start day as `YYYY-MM-DD` and the practice weekdays
+the start day as `YYYY-MM-DD`, the practice weekdays and, when the singer sets them, a
+time of day and the sessions moved to another day
 (`site/assets/js/plan-choice.ts`, [player.md](player.md#planned-instances)), and how
 far each has got is read from the check-ins in IndexedDB every time the page opens,
 so nothing is kept twice. What
@@ -110,6 +111,20 @@ language.
   week 1, session 3, ready to sing today"), and the month's days name their sessions.
   A finished instance shows what it sang and nothing to come; one that has not
   started shows its coming sessions from its start day.
+
+  A session with a time of day says it on its entry (`19:30`, or `7:30 PM` in English,
+  as `Intl` writes it) and in its accessible name; the sessions of a day are in order of
+  time, those with none last. A session to come opens to its exercises and to
+  controls to change it: **Move to another day**, a date field limited to the days
+  the session may go to (not before today or the session ahead of it, not past what the
+  calendar shows) with a Move button, **Skip**, which puts it on the next practice day,
+  and, for a session that was moved, **Back to its usual day**. Every later session
+  of that instance follows, at the same level, and the others are not touched. The
+  calendar then shows the week the session is in now, with the focus on its entry,
+  and the page says where it went. A day that is not possible, or too many moved
+  sessions, says so and changes nothing. A session already sung has none of these.
+  A moved session says "Moved" on its entry and in its name.
+
 - **Plan another.** The library's plans, each with its length, its sessions a
   week and its description, and a Plan it button, under the instances (or on its
   own, headed "Pick a plan", when none is planned). A plan starts today as a new
@@ -117,11 +132,19 @@ language.
   can be changed after. A plan can be planned again while it is planned, and
   instances overlap on the same days. An instance of a plan the library no longer
   has is not shown.
+
 - **Each planned instance** is a card in the order they were planned, with the parts
   below. Its title, its length, sessions a week and start day, and a line
   that says where today stands: the session is ready, today is not a practice
-  day, a session was sung today and the next is on a day, the plan has not
-  started, or it is finished.
+  day (or its session was moved to another day), a session was sung today and the
+  next is on a day, the plan has not started, or it is finished. When the instance has
+  a time of day the line ends with it. Today shows the same line on its session card.
+
+- **Change schedule.** Opens the start date and the time of day. The time is optional,
+  a native time field with a No time button, saved at once; it is only what the
+  calendar and Today say, and never decides which session is due, which is due all of its
+  day. A start date earlier or later moves the sessions as before.
+
 - **How the plan climbs.** One bar a week from the scheduler's climb: the semitones
   the top note rises (or, for a plan that only changes tempo, the bpm), with the
   tempo under it when both change. The weeks done are in ink, the current week is
@@ -131,6 +154,7 @@ language.
   line under it says which ratings move the level up and which repeat a session. A
   plan none of whose items has a `progress` never gets harder, so it has no chart
   and says so.
+
 - **Coming weeks.** Under the chart, each instance lists the weeks still to come
   from the projection (see [player.md](player.md#plans)): a line a week with its
   dates, its level and what it adds ("Week 3: 28 December 2026 – 4 January 2027,
@@ -142,6 +166,7 @@ language.
   the dates. The weeks are those of the projection, so a spoiled week repeats its level
   and the dates move with the sessions sung. A finished instance, or one with no
   practice day, says there are no weeks to come.
+
 - **The week.** One row for each session of the current week: those done, the next
   one with its items, its length and what the level adds, and those to come.
   Start is on the next session's row and plays it in the player at
@@ -151,15 +176,19 @@ language.
   It is not offered once a session was sung today, since a second one does not
   count and the next is not for today, before the start day, or when the plan is
   finished. A session missed on its day is the next one on the next practice day.
+
 - **Practice days.** Seven toggle buttons, Monday first, with `aria-pressed` and the
   weekday as their label. They save at once and are said in a polite live region.
   With none chosen the page says the plan cannot tell when to ask for a session.
+
 - **Change schedule** opens a start date field. Sessions from before that day do
   not count toward the plan.
+
 - **Stop** asks first and removes the instance; its check-ins stay in the history,
   and the Progress page still shows them. A finished instance stays on the page until
   it is stopped, and its plan can be planned again from "Plan another" as a new
   instance, which counts only the sessions sung for it.
+
 - **A browser that cannot read the check-ins** (no IndexedDB, or a private window
   that refuses it) gets a message and nothing else, because the page could not tell
   which session is next.
