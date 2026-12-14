@@ -82,7 +82,7 @@ Each `{param: name = …}` becomes a control in the panel, with no code. A list 
 {param: speed = 1..3}
 ```
 
-Pattern lines can switch on a parameter: `{if speed=3} 1 2 3 4 5 4 3 2 1:2 {else} 1 3 5 3 1:2 {end}`. This one construct is the limit for v1; anything more complex is written in raw Strudel (see Engine).
+Pattern lines can switch on a parameter: `{if speed=3} 1 2 3 4 5 4 3 2 1:2 {else} 1 3 5 3 1:2 {end}`. This one construct is the limit for v1; anything more complex is not part of the format, and raw Strudel is not an escape hatch (see Security).
 
 ### More examples
 
@@ -136,7 +136,7 @@ Strudel gives a reliable Web Audio scheduler, samplers and effects, and its REPL
 
 ### Security
 
-Raw Strudel is JavaScript and gets evaluated. It is therefore never accepted from share links or imported files: those carry only `.vex`, which the parser turns into data. If raw Strudel blocks are kept at all, they are allowed only in library files reviewed by PR (see open questions).
+Raw Strudel is JavaScript and gets evaluated. It is therefore never accepted from share links, imported files or library files: those carry only `.vex`, which the parser turns into data. Raw Strudel blocks are not allowed at all ([decided in #38](https://github.com/gjed/singing-practice/issues/38#issuecomment-7697286404)).
 
 ## User experience
 
