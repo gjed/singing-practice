@@ -2590,14 +2590,14 @@ other = "You have not published anything yet. Publish a saved exercise from Made
 [galleryPublish]
 other = "Publish to the community"
 
-[galleryPublishLabel]
-other = "Publish to the community: {title}"
-
 [galleryPublishTitle]
 other = "Publish to the community"
 
 [galleryPublishNotice]
 other = "This makes the exercise's text and title public, under your display name, to anyone. If three other people report it, it is hidden."
+
+[galleryPublishSignIn]
+other = "Publishing to the community needs an account. Sign in to publish this exercise."
 
 [galleryPublishConfirm]
 other = "Publish"

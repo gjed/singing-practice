@@ -1,21 +1,26 @@
-import { onChange } from "./auth";
+import { AuthError, onChange, signIn } from "./auth";
 import type { Entry, Gallery } from "./gallery-client";
 import { failureText, publishText } from "./gallery-text";
 import { t } from "./i18n";
 import { loadMyExercises } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
+import { PUBLISH_EVENT } from "./share-menu";
+import type { PublishRequest } from "./share-menu";
 
 /*
- * Publishing from the Made by me tab of the Library (layouts/library.html, docs/gallery.md). It is a script of its own, loaded by the
- * Library page only in a build with the community gallery, so a build without it carries none of this; it finds the tiles that
- * library.ts makes (`data-mine-id`) and decorates them, again when the list is rebuilt. Each saved exercise gets a "Publish to the
- * community" button, only while someone is signed in and only in a build with the community gallery; a published one carries a mark
- * instead. The first publish after the page was opened says first, in one sentence, what becomes public. A `profile_required` opens the
- * display-name step, and the publish goes on once the name is saved.
+ * Publishing to the community (layouts/_partials/publish-dialog.html, docs/gallery.md). It is a script of its own, loaded by the Library
+ * page and the Exercise editor only in a build with the community gallery, so a build without it carries none of this. The Publish item
+ * of a Share menu (share-menu.ts) raises `PUBLISH_EVENT` with the text to publish, and this answers it; the menu is the one way to publish,
+ * on the editor (the text on screen) and on Made by me (a saved exercise), signed in or not. Signed out, the dialog says that publishing
+ * needs an account and its button goes to sign in, coming back to the page. The first publish after the page was opened says first, in one
+ * sentence, what becomes public. A `profile_required` opens the display-name step, and the publish goes on once the name is saved.
+ *
+ * On the Library page it also finds the tiles that library.ts makes (`data-mine-id`) and marks the ones the account has published, again
+ * when the list is rebuilt, but only while someone is signed in.
  *
  * It is a dialog (`<dialog>`, so the page behind it is inert and Escape closes it) that is only opened when there is a question to ask:
- * the first publish, and a name. Everything else is said in the live region of the tab. Closing a dialog returns the focus to the
- * button that opened it, and when that button is gone (the exercise is published now) to the exercise's title link.
+ * signing in, the first publish, and a name. Everything else is said where the page asked (`PublishRequest.say`). Closing a dialog
+ * returns the focus to the button that opened it, the Share button.
  *
  * The list of what the account has published (`GET /gallery/mine`) lags the table by a moment, so what a publish answers is kept here
  * and merged with that list, never replaced by it.
@@ -27,17 +32,25 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
   return element;
 }
 
-type Step = "confirm" | "name" | "message";
+export type Step = "signin" | "confirm" | "name" | "message";
 type Choice = { go: true; name: string } | { go: false };
 
-/** Starts publishing on the Library page. Does nothing when the build has no community gallery or the page has no dialog for it. */
+/** The question a Publish starts with: to sign in when nobody is, otherwise what becomes public until that has been said once, otherwise none. */
+export function firstStep(signedIn: boolean, acknowledged: boolean): Step | undefined {
+  if (!signedIn) return "signin";
+  return acknowledged ? undefined : "confirm";
+}
+
+/** Starts publishing on a page. Does nothing when the build has no community gallery or the page has no dialog for it. */
 export function startPublishing(client: Gallery): void {
   const dialog = document.querySelector<HTMLDialogElement>("[data-publish-dialog]");
+  // Only the Library page has the Made by me tiles to mark, and a tab to say a failed read in.
   const pageStatus = document.querySelector<HTMLElement>("[data-publish-status]");
   const list = document.querySelector<HTMLElement>("[data-mine-list]");
-  if (!dialog || !pageStatus || !list || !client.enabled()) return;
+  if (!dialog || !client.enabled()) return;
   const title = must<HTMLElement>(dialog, "[data-publish-title]");
   const notice = must<HTMLElement>(dialog, "[data-publish-notice]");
+  const signInNotice = must<HTMLElement>(dialog, "[data-publish-signin]");
   const nameGroup = must<HTMLElement>(dialog, "[data-publish-name-group]");
   const nameInput = must<HTMLInputElement>(dialog, "[data-publish-name]");
   const nameError = must<HTMLElement>(dialog, "[data-publish-name-error]");
@@ -53,17 +66,20 @@ export function startPublishing(client: Gallery): void {
   let running = false;
   let waiting: ((choice: Choice) => void) | undefined;
 
-  const say = (text: string): void => {
-    const region = dialog.open ? dialogStatus : pageStatus;
-    if (region.textContent === text) region.textContent = "";
-    region.textContent = text;
+  /** Says `text` in the dialog while it is open, otherwise where `elsewhere` says. The same words again are announced again. */
+  const speak = (text: string, elsewhere: ((text: string) => void) | undefined): void => {
+    if (dialog.open) {
+      if (dialogStatus.textContent === text) dialogStatus.textContent = "";
+      dialogStatus.textContent = text;
+      return;
+    }
+    elsewhere?.("");
+    elsewhere?.(text);
   };
 
-  const titleLink = (from: Element | null): HTMLElement | null => from?.closest("li")?.querySelector<HTMLElement>(".tile-title") ?? null;
+  // ---- the marks of the tiles
 
-  // ---- the marks and buttons of the tiles
-
-  /** Whether what the account has published has been read since the session last changed. Until it has, a tile shows neither a button nor a mark, so a published one never offers Publish for a moment. */
+  /** Whether what the account has published has been read since the session last changed. Until it has, a tile shows no mark. */
   let ready = false;
   let wanted = false;
   let loaded = false;
@@ -77,13 +93,7 @@ export function startPublishing(client: Gallery): void {
       mark.textContent = found.status === "hidden" ? t("galleryMarkHidden") : t("galleryMarkPublished");
       return slot.replaceChildren(mark);
     }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "tile-edit";
-    button.textContent = t("galleryPublish");
-    button.setAttribute("aria-label", t("galleryPublishLabel", { title: entry.title === "" ? entry.id : entry.title }));
-    button.addEventListener("click", () => void publish(entry, button));
-    slot.replaceChildren(button);
+    return slot.replaceChildren();
   };
 
   const paintAll = (): void => {
@@ -109,7 +119,7 @@ export function startPublishing(client: Gallery): void {
         ready = true;
       } else {
         loaded = false;
-        say(failureText(result, t));
+        speak(failureText(result, t), (text) => void (pageStatus && (pageStatus.textContent = text)));
       }
     }
     paintAll();
@@ -120,11 +130,12 @@ export function startPublishing(client: Gallery): void {
   const show = (step: Step): void => {
     title.textContent = step === "name" ? t("galleryNameTitle") : t("galleryPublishTitle");
     notice.hidden = step !== "confirm";
+    signInNotice.hidden = step !== "signin";
     nameGroup.hidden = step !== "name";
     go.hidden = step === "message";
-    go.textContent = step === "name" ? t("galleryNameSave") : t("galleryPublishConfirm");
+    go.textContent = step === "name" ? t("galleryNameSave") : step === "signin" ? t("accountSignIn") : t("galleryPublishConfirm");
     cancel.textContent = step === "message" ? t("galleryClose") : t("galleryCancel");
-    (step === "confirm" ? go : step === "name" ? nameInput : cancel).focus();
+    (step === "confirm" || step === "signin" ? go : step === "name" ? nameInput : cancel).focus();
   };
 
   const settle = (choice: Choice): void => {
@@ -171,10 +182,11 @@ export function startPublishing(client: Gallery): void {
     }
   };
 
-  const publish = async (entry: MyExercise, opener: HTMLElement): Promise<void> => {
+  /** Publishes `request.text`: signing in first when nobody is signed in, saying what becomes public the first time, and asking for a name when the account has none. */
+  const publish = async (request: PublishRequest): Promise<void> => {
     if (running) return;
     running = true;
-    const item = opener.closest("li");
+    const { text, opener } = request;
     let modal = false;
     const open = (): void => {
       if (modal) return;
@@ -185,16 +197,27 @@ export function startPublishing(client: Gallery): void {
       if (dialog.open) dialog.close();
     };
     try {
-      if (!acknowledged) {
+      const first = firstStep(client.signedIn(), acknowledged);
+      if (first !== undefined) {
         open();
         dialogStatus.textContent = "";
-        const choice = await ask("confirm");
+        const choice = await ask(first);
         if (!choice.go) return close();
+        if (first === "signin") {
+          try {
+            await signIn(request.returnTo ?? `${location.pathname}${location.search}`);
+          } catch (error) {
+            dialogStatus.textContent = error instanceof AuthError && error.reason === "unconfigured" ? t("galleryUnavailableBuild") : t("gallerySignInFailed");
+            await ask("message");
+            close();
+          }
+          return;
+        }
         acknowledged = true;
       }
       for (let named = false; ; ) {
-        say(t("galleryPublishing"));
-        const result = await client.publish(entry.text);
+        speak(t("galleryPublishing"), request.say);
+        const result = await client.publish(text);
         if (result.kind === "profile_required" && !named) {
           open();
           if (!(await askName())) return close();
@@ -202,23 +225,21 @@ export function startPublishing(client: Gallery): void {
           continue;
         }
         if (result.kind === "published" || result.kind === "already") {
-          published.set(entry.text, result.entry);
+          published.set(text, result.entry);
           dialogStatus.textContent = "";
           close();
-          pageStatus.textContent = "";
-          pageStatus.textContent = publishText(result, t);
+          speak(publishText(result, t), request.say);
           paintAll();
-          titleLink(item)?.focus();
           return;
         }
-        // Anything else is told in the dialog if it is open, and in the tab if not; the exercise stays as it was.
-        const text = publishText(result.kind === "profile_required" ? { kind: "failed", status: 422, code: "profile_required" } : result, t);
+        // Anything else is told in the dialog if it is open, and where the page asked if not; the exercise stays as it was.
+        const failure = publishText(result.kind === "profile_required" ? { kind: "failed", status: 422, code: "profile_required" } : result, t);
         if (dialog.open) {
-          dialogStatus.textContent = text;
+          dialogStatus.textContent = failure;
           await ask("message");
           close();
         } else {
-          say(text);
+          speak(failure, request.say);
         }
         return;
       }
@@ -228,15 +249,19 @@ export function startPublishing(client: Gallery): void {
     }
   };
 
-  // ---- the tiles of Made by me
+  document.addEventListener(PUBLISH_EVENT, (event) => void publish((event as CustomEvent<PublishRequest>).detail));
 
-  /** Adds the publish button, or the mark, to the foot of the tile of a saved exercise that has none yet. */
+  // ---- the tiles of Made by me: the editor has none
+
+  if (!list) return;
+
+  /** Adds the mark of a published exercise to the foot of the tile of a saved exercise that has none yet, before the Share menu's button. */
   const decorate = (item: Element, entry: MyExercise): void => {
     const foot = item.querySelector<HTMLElement>(".tile-foot");
     if (!foot || item.querySelector(".gallery-slot")) return;
     const slot = document.createElement("span");
     slot.className = "gallery-slot";
-    foot.append(slot);
+    foot.insertBefore(slot, foot.querySelector("[data-share-menu]"));
     const known = { slot, entry };
     slots.push(known);
     paint(known);

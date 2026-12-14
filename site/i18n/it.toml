@@ -2585,14 +2585,14 @@ other = "Non hai ancora pubblicato niente. Pubblica un esercizio salvato da Crea
 [galleryPublish]
 other = "Pubblica nella community"
 
-[galleryPublishLabel]
-other = "Pubblica nella community: {title}"
-
 [galleryPublishTitle]
 other = "Pubblica nella community"
 
 [galleryPublishNotice]
 other = "Così il testo e il titolo dell'esercizio diventano pubblici, con il tuo nome visibile, per chiunque. Se tre altre persone lo segnalano, viene nascosto."
+
+[galleryPublishSignIn]
+other = "Per pubblicare nella community serve un account. Accedi per pubblicare questo esercizio."
 
 [galleryPublishConfirm]
 other = "Pubblica"

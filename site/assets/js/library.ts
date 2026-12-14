@@ -8,7 +8,10 @@ import { loadRange } from "./range";
 import { exerciseCount, loadRoutines, routineQuery } from "./routines";
 import type { UserRoutine } from "./routines";
 import { rememberLibrary } from "./session";
+import { shareLink } from "./share-link";
+import { mountShareMenu } from "./share-menu";
 import { startStars, syncStars } from "./star";
+import { issueLink } from "./submit";
 import { searchWithTab, tabAfter, tabOf } from "./tabs";
 import type { TabId } from "./tabs";
 
@@ -20,15 +23,15 @@ import type { TabId } from "./tabs";
  * The tabs are Exercises (the tiles by category), Routines (the library's collections, rendered by Hugo as cards that open
  * the session queue, then the singer's own routines from the device, each with links to play and to edit), Favourites (the starred exercises, in the order they were starred, as
  * copies of their tiles) and Made by me (the exercises saved from the editor, newest first, each linking to the editor
- * with `?mine=<id>`). The tab is in the query of the address (tabs.ts). The filter bar is a dropdown button per facet,
+ * with `?mine=<id>`, and with the Share menu of share-menu.ts to copy its link, publish it or suggest it). The tab is in the query of the address (tabs.ts). The filter bar is a dropdown button per facet,
  * each opening a group of checkboxes, and a "Fits my range" toggle; it applies to the tiles of the Exercises and Favourites
  * tabs, and the Routines and Made by me tabs have none of it, since neither a routine nor a saved exercise is filtered.
  *
  * The filters live in the URL hash and are read back on load, on back and forward, and when the hash is edited. The
  * active values are listed as removable chips under the bar. Nothing here evaluates text: values only ever select
  * elements or compare as strings, and a saved exercise's title is set as text. In a build with the community gallery, a
- * saved exercise also gets a Publish button while someone is signed in, from a script of its own that reads `data-mine-id`
- * (gallery-publish.ts).
+ * saved exercise's menu also has Publish to the community, and a script of its own that reads `data-mine-id` marks the
+ * published ones (gallery-publish.ts).
  */
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -58,6 +61,7 @@ function start(bar: HTMLElement): void {
   const emptyRoutines = must<HTMLElement>(document, "[data-empty-routines]");
   const mineList = must<HTMLElement>(document, "[data-mine-list]");
   const emptyMine = must<HTMLElement>(document, "[data-empty-mine]");
+  const shareMenu = must<HTMLTemplateElement>(document, "[data-share-template]");
   // Only a build with the community gallery has it (layouts/library.html).
   const mineGallery = document.querySelector<HTMLElement>("[data-mine-gallery]");
   const menus = [...bar.querySelectorAll<HTMLElement>("[data-group]")].map((element) => ({
@@ -239,6 +243,17 @@ function start(bar: HTMLElement): void {
     chip.setAttribute("aria-hidden", "true");
     chip.textContent = `${t("openInEditor")} ▸`;
     foot.append(chip);
+    const menu = shareMenu.content.querySelector<HTMLElement>("[data-share-menu]")?.cloneNode(true) as HTMLElement | undefined;
+    if (menu) {
+      foot.append(menu);
+      // A saved exercise is the singer's own, so suggesting it is a new exercise, not a fix. It parsed when it was saved.
+      mountShareMenu(menu, "mine", {
+        t,
+        link: () => shareLink(`${location.origin}${mineList.dataset["editor"] ?? ""}`, entry.text),
+        issue: () => issueLink(entry.text, undefined, entry.title),
+        publish: () => ({ text: entry.text }),
+      });
+    }
     item.append(when, title, foot);
     item.dataset["mineId"] = entry.id;
     return item;

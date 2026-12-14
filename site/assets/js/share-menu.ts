@@ -258,3 +258,56 @@ export function attachShareMenu(root: HTMLElement, handlers: Handlers): void {
     });
   }
 }
+
+/** What a page gives its menu: the words, what the text is, and what to publish. */
+export interface ShareMount {
+  t: ShareDeps["t"];
+  /** Whether the text has errors, so there is nothing to share yet. Never, when absent. */
+  blocked?: ShareDeps["blocked"];
+  link: ShareDeps["link"];
+  issue: ShareDeps["issue"];
+  /** What to publish, and where sign-in comes back to. Without it the page has no Publish item. */
+  publish?: () => Pick<PublishRequest, "text" | "returnTo"> | Promise<Pick<PublishRequest, "text" | "returnTo">>;
+}
+
+/**
+ * Makes the menu in `root` work for `page`: the items `shareItems` says (Publish only when the markup has it, which is the build with the
+ * gallery), each doing what `shareActions` says, with the status line and the field of the markup. Returns `clear`, which empties them,
+ * for a page whose text changes under them.
+ */
+export function mountShareMenu(root: HTMLElement, page: SharePage, mount: ShareMount): { clear: () => void } {
+  const { status, fallback, field } = shareMenuParts(root);
+  const button = root.querySelector<HTMLButtonElement>("[data-share-button]");
+  if (!button) throw new Error("share menu markup is missing its button");
+  const say = (text: string): void => void (status.textContent = text);
+  const showLink = (link: string | undefined): void => {
+    fallback.hidden = link === undefined;
+    if (link === undefined) return;
+    field.value = link;
+    field.select();
+  };
+  const actions = shareActions({
+    t: mount.t,
+    blocked: mount.blocked ?? (() => false),
+    link: mount.link,
+    issue: mount.issue,
+    clipboard: typeof navigator === "undefined" ? undefined : navigator.clipboard,
+    open: (url) => void window.open(url, "_blank", "noopener"),
+    say,
+    showLink,
+    publish: mount.publish
+      ? async () => {
+          const what = await (mount.publish as NonNullable<ShareMount["publish"]>)();
+          document.dispatchEvent(new CustomEvent<PublishRequest>(PUBLISH_EVENT, { detail: { ...what, opener: button, say } }));
+        }
+      : undefined,
+  });
+  const offered = shareItems(page, root.querySelector('[data-share-item="publish"]') !== null && mount.publish !== undefined);
+  attachShareMenu(root, Object.fromEntries(offered.map((item) => [item, actions[item]])));
+  return {
+    clear: () => {
+      say("");
+      showLink(undefined);
+    },
+  };
+}

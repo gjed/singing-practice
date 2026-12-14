@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { firstStep } from "../assets/js/gallery-publish";
 import { translator } from "../assets/js/i18n";
 import { MAX_BYTES, ShareError, shareLink } from "../assets/js/share-link";
 import { moveFocus, placeMenu, shareActions, shareItems } from "../assets/js/share-menu";
@@ -111,6 +112,26 @@ describe("Publish to the community", () => {
     expect(log.published).toBe(1);
     expect(log.opened).toEqual([]);
     expect(log.copied).toEqual([]);
+  });
+});
+
+describe("where a Publish starts", () => {
+  it("asks a visitor who is signed out to sign in, however often the page said what becomes public", () => {
+    expect(firstStep(false, false)).toBe("signin");
+    expect(firstStep(false, true)).toBe("signin");
+  });
+
+  it("says what becomes public to a signed-in singer once, and then goes straight on", () => {
+    expect(firstStep(true, false)).toBe("confirm");
+    expect(firstStep(true, true)).toBeUndefined();
+  });
+
+  it("has the words for each step in both languages", () => {
+    for (const lang of ["en", "it"]) {
+      const own = strings(lang);
+      for (const key of ["galleryPublishSignIn", "galleryPublishNotice", "accountSignIn", "galleryUnavailableBuild", "gallerySignInFailed"]) expect(own[key], `${lang} ${key}`).toBeTruthy();
+    }
+    expect(en("galleryPublishSignIn")).toMatch(/needs an account/);
   });
 });
 

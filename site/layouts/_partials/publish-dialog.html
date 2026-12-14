@@ -1,0 +1,19 @@
+{{- /* Publishing to the community (assets/js/gallery-publish.ts), on the Library page and the Exercise editor in a build with the community gallery: the one sentence of what becomes public, the display-name step, and for a visitor who is signed out the sentence that says publishing needs an account. Opened only when there is a question to ask. */ -}}
+<dialog class="gallery-dialog" aria-labelledby="publish-title" data-publish-dialog>
+  <form class="gallery-form" novalidate data-publish-form>
+    <h2 id="publish-title" data-publish-title>{{ i18n "galleryPublishTitle" }}</h2>
+    <p data-publish-notice>{{ i18n "galleryPublishNotice" }}</p>
+    <p data-publish-signin hidden>{{ i18n "galleryPublishSignIn" }}</p>
+    <div class="gallery-field" data-publish-name-group hidden>
+      <label for="publish-name">{{ i18n "galleryNameLabel" }}</label>
+      <p class="hint" id="publish-name-hint">{{ i18n "galleryNameHint" }}</p>
+      <input type="text" id="publish-name" autocomplete="nickname" spellcheck="false" aria-describedby="publish-name-hint publish-name-error" data-publish-name>
+      <p class="gallery-field-error" id="publish-name-error" role="status" data-publish-name-error></p>
+    </div>
+    <p class="gallery-status" role="status" data-publish-dialog-status></p>
+    <div class="gallery-buttons">
+      <button type="submit" class="gallery-button gallery-primary" data-publish-go>{{ i18n "galleryPublishConfirm" }}</button>
+      <button type="button" class="gallery-button" data-publish-cancel>{{ i18n "galleryCancel" }}</button>
+    </div>
+  </form>
+</dialog>
