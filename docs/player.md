@@ -497,10 +497,9 @@ them. Two instances may overlap on the same days and come from the same plan.
   record when there is none, so an instance that never had one needs no upgrade. The
   calendar shows it, in the page language's way of writing a time, on the sessions
   to come and in their accessible names, and Today and the Plan page say it after
-  the session due or the next one. It is kept for exporting the sessions to a
-  calendar file ([issue 248](https://github.com/gjed/singing-practice/issues/248)),
-  which does not exist yet. It has no time zone: it is the singer's own clock, as the
-  days are.
+  the session due or the next one. The export to a calendar file
+  ([below](#exporting-to-a-calendar)) puts it on the events. It has no time zone: it is
+  the singer's own clock, as the days are.
 - **Moved sessions** are `moves`, an object from a session number to the day it is on,
   `{"5": "2026-12-20"}`. The number is the count of sessions of the instance, sung
   and to come, from 1, and not the plan week's (session 5 of a plan of four a week is
@@ -546,6 +545,32 @@ them. Two instances may overlap on the same days and come from the same plan.
   is a new instance with a new id, so it starts at its first session.
 - **An instance of a plan the library no longer has** stays in the list and is not
   shown, as the single choice did.
+
+### Exporting to a calendar
+
+The Export button under the Plan page's calendar downloads the sessions still to come
+as one `singing-practice-plans.ics` file, made on the device when it is pressed: no
+server, no sign-in and no calendar API, and nothing stored changes. The writer is
+`site/assets/js/plan-ics.ts` (tests in `site/test/plan-ics.test.ts`); it takes the
+calendar model of the page, so the file holds exactly the sessions the calendar shows, of every
+instance, as far as the projection reaches (twelve weeks), a moved session on its moved day.
+Each is an event titled with the plan's name in the page language (with the start day
+when two instances have the same plan, as on the calendar), at the instance's time of day
+for as long as the plan's session lasts (`sessionMinutes`), or an all-day event when it
+has no time. Its description says the week, the session and the level, lists the
+exercises of the session at that level and ends with the link to the session's player
+page (`routines/plan/?planned=<instance id>`, on the site's base address in the page
+language), which `URL` carries as well, since some calendars show only one of the two.
+The times are floating, with no `Z` and no `TZID`, like the instance's time: a calendar
+reads them in its own time zone, which is the singer's, and a 19:30 session stays at
+19:30 when the clocks change. The UID is `<instance id>-<session number>@<host of the site>`, with
+the number the session has in `moves`, so a second export of the same session has the same UID
+and a calendar that matches on UID updates the event, a session moved after a missed one
+included: it keeps its UID and has a new date. `SEQUENCE` is the minute of the export, which
+only grows. The file is a copy and the page says so next to the button: what changes on the site reaches the calendar
+only by exporting again, events of sessions already sung and of instances stopped stay in
+the calendar until the singer deletes them, and a calendar that does not match on UID adds
+the events again. With no session to come there is no button.
 
 ### The base range
 
