@@ -226,6 +226,7 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
       const input = element("input");
       input.type = "text";
       input.value = setting.value;
+      input.dataset["focus"] = `value-${index}-${at}`;
       input.addEventListener("input", () => void (setting.value = input.value));
       const label = SETTING_KEYS[setting.key] === undefined ? setting.key : t(SETTING_KEYS[setting.key] as string);
       const made = field(label, input, settingHint(exercise, setting.key, t));
