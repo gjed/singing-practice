@@ -1,0 +1,193 @@
+{
+  "settings": {
+    "start": 48,
+    "end": 59,
+    "tempo": 100,
+    "step": 12,
+    "direction": "up-down",
+    "cue": true,
+    "countIn": 0,
+    "params": {}
+  },
+  "events": [
+    {
+      "kind": "chord",
+      "time": 0,
+      "duration": 2,
+      "midi": [
+        55,
+        59,
+        62,
+        65
+      ],
+      "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 3,
+      "duration": 2,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        48,
+        52,
+        55
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 3,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 4,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52
+    },
+    {
+      "kind": "chord",
+      "time": 5,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        50,
+        53,
+        57,
+        60
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 5,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 6,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52
+    },
+    {
+      "kind": "chord",
+      "time": 7,
+      "duration": 0.5,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        48,
+        52,
+        55,
+        59
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 7,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "chord",
+      "time": 9,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        59,
+        62,
+        65
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 9,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 47
+    },
+    {
+      "kind": "chord",
+      "time": 10,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        53,
+        57,
+        60
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 10,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 53
+    },
+    {
+      "kind": "chord",
+      "time": 11,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 11,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "chord",
+      "time": 12,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        57,
+        60,
+        64
+      ]
+    },
+    {
+      "kind": "note",
+      "time": 12,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 57
+    }
+  ]
+}

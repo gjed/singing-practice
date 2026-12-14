@@ -1,0 +1,145 @@
+{
+  "settings": {
+    "start": 48,
+    "end": 59,
+    "tempo": 100,
+    "step": 3,
+    "direction": "up",
+    "cue": true,
+    "countIn": 0,
+    "accompaniment": "drone",
+    "params": {}
+  },
+  "events": [
+    {
+      "kind": "chord",
+      "time": 0,
+      "duration": 2,
+      "midi": [
+        48,
+        52,
+        55
+      ],
+      "repetition": 0,
+      "root": 48,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 3,
+      "duration": 6,
+      "midi": [
+        36
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "note",
+      "time": 3,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 4,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52
+    },
+    {
+      "kind": "note",
+      "time": 5,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "glide",
+      "time": 8,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": [
+        48,
+        55
+      ]
+    },
+    {
+      "kind": "chord",
+      "time": 9,
+      "duration": 2,
+      "midi": [
+        51,
+        55,
+        58
+      ],
+      "repetition": 1,
+      "root": 51,
+      "cue": true
+    },
+    {
+      "kind": "pause",
+      "time": 11,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51
+    },
+    {
+      "kind": "chord",
+      "time": 12,
+      "duration": 6,
+      "midi": [
+        39
+      ],
+      "repetition": 1,
+      "root": 51
+    },
+    {
+      "kind": "note",
+      "time": 12,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 51
+    },
+    {
+      "kind": "note",
+      "time": 13,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 14,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": 58
+    },
+    {
+      "kind": "glide",
+      "time": 17,
+      "duration": 1,
+      "repetition": 1,
+      "root": 51,
+      "midi": [
+        51,
+        58
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "start": "C3",
+  "end": "G3",
+  "step": 12,
+  "cue": false,
+  "countIn": 0,
+  "accompaniment": "arpeggio"
+}

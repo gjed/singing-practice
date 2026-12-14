@@ -1,0 +1,3 @@
+{title: Drone from defaults}
+{defaults: start=C3 end=G3 step=+4 direction=up count-in=off cue=off accompaniment=drone}
+1 3

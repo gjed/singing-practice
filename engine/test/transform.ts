@@ -50,9 +50,8 @@ export const expandTransform: Transform = (source, ctx) => {
   const settings = settingsFor(result.exercise, ctx.vexPath.replace(/\.vex$/, SETTINGS_SUFFIX));
   // `flip` is written only when it is on and `accompaniment` only when it is not `block`, so the fixtures of the runs
   // that never flip and play block chords stay as they were.
-  const { flip, accompaniment, ...rest } = settings;
-  return {
-    settings: { ...rest, ...(flip ? { flip } : {}), ...(accompaniment === "block" ? {} : { accompaniment }) },
-    events: expand(result.exercise, settings),
-  };
+  const written: Partial<Settings> = { ...settings };
+  if (!written.flip) delete written.flip;
+  if (written.accompaniment === "block") delete written.accompaniment;
+  return { settings: written, events: expand(result.exercise, settings) };
 };

@@ -1,0 +1,41 @@
+{
+  "settings": {
+    "start": 0,
+    "end": 19,
+    "tempo": 100,
+    "step": 1,
+    "direction": "up",
+    "cue": false,
+    "countIn": 0,
+    "accompaniment": "drone",
+    "params": {}
+  },
+  "events": [
+    {
+      "kind": "chord",
+      "time": 0,
+      "duration": 2,
+      "midi": [
+        0
+      ],
+      "repetition": 0,
+      "root": 12
+    },
+    {
+      "kind": "note",
+      "time": 0,
+      "duration": 1,
+      "repetition": 0,
+      "root": 12,
+      "midi": 12
+    },
+    {
+      "kind": "note",
+      "time": 1,
+      "duration": 1,
+      "repetition": 0,
+      "root": 12,
+      "midi": 19
+    }
+  ]
+}
