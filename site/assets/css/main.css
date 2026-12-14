@@ -200,7 +200,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 }
 
 .range-card:hover { background: var(--surface-2); color: var(--ink); }
-.range-card-label { color: var(--ink2); font-size: 13px; }
+.range-card-label { color: var(--ink2); font-size: 14px; }
 
 /* "A2 – E4" is set at 18 px; "Not set", which stands in for it before a range is saved, keeps the surrounding size. */
 [data-saved-range] { font-weight: 600; }
@@ -229,14 +229,14 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 :root[data-theme="dark"] .icon-sun { display: inline; }
 :root[data-theme="dark"] .label-sun { display: inline; }
 
-.sidebar .made-by { padding: 0 10px; color: var(--ink2); font-size: 13px; }
+.sidebar .made-by { padding: 0 10px; color: var(--ink2); font-size: 14px; }
 
 /* The account entry (layouts/_partials/account-entry.html, docs/shell.md#account): a card at the head of the sidebar's foot. Signed out it says what an
    account gives and has "Sign in" and "Create an account"; signed in it is a link to the Account section of Settings with the address, shortened by
    the ellipsis (the whole address is its accessible name). The account is the secondary task of a page, so neither button is filled here: the filled
    one is the page's own action, and the prompts of Made by me and the gallery, which are the page's own, keep theirs. */
 .account-entry { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); }
-.account-line { color: var(--ink2); font-size: 13px; line-height: 1.4; }
+.account-line { color: var(--ink2); font-size: 14px; line-height: 1.4; }
 .account-actions { display: flex; flex-direction: column; gap: 8px; }
 .account-line + .account-actions { margin-top: 10px; }
 
@@ -265,11 +265,11 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .account-in:hover { color: var(--ink); }
 .account-in svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .account-in-text { display: flex; flex-direction: column; min-width: 0; }
-.account-in-label { color: var(--ink2); font-size: 13px; }
+.account-in-label { color: var(--ink2); font-size: 14px; }
 .account-in-email { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Said when the session ends in another tab, or when the browser could not go to managed login. It takes no room while it is empty. */
-.account-note { margin-top: 8px; color: var(--ink2); font-size: 13px; line-height: 1.4; }
+.account-note { margin-top: 8px; color: var(--ink2); font-size: 14px; line-height: 1.4; }
 .account-note:empty { display: none; }
 
 /* "Signed in as …", said once by the page a sign-in comes back to. It takes no room while it is empty. */
