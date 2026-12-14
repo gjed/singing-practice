@@ -1,6 +1,6 @@
-{{- /* What a signed-out visitor is offered, in the shell's account entry and in the prompts of Made by me and the gallery (assets/js/account-entry.ts, docs/shell.md#account): one line on what an account gives, which needs the API's address (without it an account holds nothing the site uses), then "Sign in" and "Create an account". The line that says what is happening (`<p class="account-note" role="status" data-account-note>`) is the includer's, outside the part that is hidden when signed in. The line is the Account section's own sentence on sync and the gallery in few words. */ -}}
+{{- /* The context is a dict with `line`, the key of the string that says what an account gives: `accountEntryLine` (the shell's entry and the gallery) or `accountMineLine` (Made by me). What a signed-out visitor is offered, in the shell's account entry and in the prompts of Made by me and the gallery (assets/js/account-entry.ts, docs/shell.md#account): one line on what an account gives, which needs the API's address (without it an account holds nothing the site uses), then "Sign in" and "Create an account". The line that says what is happening (`<p class="account-note" role="status" data-account-note>`) is the includer's, outside the part that is hidden when signed in. The line is the Account section's own sentence on sync and the gallery in few words. */ -}}
 {{- with (site.Params.api).baseurl }}
-<p class="account-line">{{ i18n "accountEntryLine" }}</p>
+<p class="account-line">{{ i18n $.line }}</p>
 {{- end }}
 <div class="account-actions">
   <button type="button" class="account-button account-primary" data-account-sign-in>{{ i18n "accountSignIn" }}</button>

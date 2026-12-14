@@ -2,7 +2,7 @@
 {{- with site.Params.auth }}{{ if and .loginbaseurl .clientid }}
 <div class="account-entry" role="group" aria-label="{{ i18n "settingsAccount" }}" data-account-entry hidden>
   <div class="account-out" data-account-out>
-    {{ partial "account-actions.html" . }}
+    {{ partial "account-actions.html" (dict "line" "accountEntryLine") }}
   </div>
   <a class="account-in" href="{{ "settings/" | relLangURL }}#pref-account" data-account-in hidden>
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"></path></svg>

@@ -2378,6 +2378,9 @@ other = "The gallery needs JavaScript."
 [galleryMineHint]
 other = "Share an exercise you saved with other singers, or look for ones to save:"
 
+[accountMineLine]
+other = "Sign in to publish your exercises and keep them on all your devices"
+
 [galleryLoading]
 other = "Loading the gallery…"
 

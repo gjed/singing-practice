@@ -203,7 +203,7 @@ describe("Create an account", () => {
 
   it.each(LANGUAGES)("has its strings in %s, written and not copied from English", (lang) => {
     const own = strings(lang);
-    for (const key of ["accountSignUp", "accountOpeningSignUp", "accountEntryLine"]) {
+    for (const key of ["accountSignUp", "accountOpeningSignUp", "accountEntryLine", "accountMineLine", "accountNudgeLine", "accountNudgeLabel", "accountNudgeDismiss"]) {
       expect(own[key], `${lang} ${key}`).toBeTruthy();
       if (lang !== "en") expect(own[key], key).not.toBe(strings("en")[key]);
     }

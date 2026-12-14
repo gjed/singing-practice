@@ -156,10 +156,11 @@
   <ul class="tiles" data-mine-list data-editor="{{ "editor/" | relLangURL }}" hidden></ul>
   {{ if $gallery }}
   <div class="gallery-mine-note" data-mine-gallery hidden>
-    <p class="hint">{{ i18n "galleryMineHint" }} <a href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a></p>
-    {{- /* Signed out: one line on what an account gives and the two ways in, the same as in the shell (assets/js/account-entry.ts). Shown with the tab, by the script above, and gone once signed in. */}}
-    <div class="account-prompt" data-account-prompt hidden>
-      {{ partial "account-actions.html" . }}
+    {{- /* Signed in: the way to the gallery. Signed out it is the prompt's line instead, so the tab says one thing, not two (assets/js/account-entry.ts). */}}
+    <p class="hint" data-account-signed-in hidden>{{ i18n "galleryMineHint" }} <a href="{{ "gallery/" | relLangURL }}">{{ i18n "galleryTitle" }}</a></p>
+    {{- /* Signed out: one line on what the account gives here, with the two ways in right under it. Shown with the tab, by the script above, and gone once signed in. */}}
+    <div class="account-prompt account-prompt-stacked" data-account-prompt hidden>
+      {{ partial "account-actions.html" (dict "line" "accountMineLine") }}
       <p class="account-note" role="status" data-account-note></p>
     </div>
     <p class="gallery-status" role="status" data-publish-status></p>
