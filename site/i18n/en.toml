@@ -150,6 +150,18 @@ other = "Off"
 [flipOn]
 other = "On"
 
+[settingAccompaniment]
+other = "Accompaniment"
+
+[accompanimentBlock]
+other = "Chords"
+
+[accompanimentArpeggio]
+other = "Arpeggio"
+
+[accompanimentDrone]
+other = "Drone"
+
 [settingCue]
 other = "Play the cue before each repetition"
 

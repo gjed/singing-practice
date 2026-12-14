@@ -15,9 +15,9 @@ const exercise = (() => {
 describe("settingText", () => {
   it("writes every setting in the syntax of a layer, so the engine reads it back", () => {
     const settings = resolveSettings(exercise, {
-      panel: { start: "Bb2", end: "F#4", tempo: "90", step: "+3", direction: "down-up", flip: "on", cue: "off", "count-in": "2bar", scale: "minor", speed: "3" },
+      panel: { start: "Bb2", end: "F#4", tempo: "90", step: "+3", direction: "down-up", flip: "on", cue: "off", "count-in": "2bar", accompaniment: "arpeggio", scale: "minor", speed: "3" },
     });
-    const keys = ["start", "end", "tempo", "step", "direction", "flip", "cue", "count-in", "scale", "speed"];
+    const keys = ["start", "end", "tempo", "step", "direction", "flip", "cue", "count-in", "accompaniment", "scale", "speed"];
     const layer = Object.fromEntries(keys.map((key) => [key, settingText(settings, key)]));
     expect(layer).toEqual({
       start: "A#2",
@@ -28,6 +28,7 @@ describe("settingText", () => {
       flip: "on",
       cue: "off",
       "count-in": "2bar",
+      accompaniment: "arpeggio",
       scale: "minor",
       speed: "3",
     });
@@ -180,6 +181,20 @@ describe("createPanel on the range being played", () => {
     const { panel, fields } = panelOf(true);
     expect(panel.apply({ end: "B3" })).toBe(true);
     expect([fields[0]?.value, fields[1]?.value]).toEqual(["G2", "B3"]);
+  });
+
+  it("takes accompaniment from the panel, refuses a value that is none, and reads a link's accompaniment under the panel", () => {
+    const { panel } = panelOf(true);
+    expect(panel.settings().accompaniment).toBe("block");
+    for (const value of ["arpeggio", "drone", "block"] as const) {
+      expect(panel.apply({ accompaniment: value })).toBe(true);
+      expect(panel.settings().accompaniment).toBe(value);
+    }
+    expect(panel.apply({ accompaniment: "strings" })).toBe(false);
+    expect(panel.settings().accompaniment).toBe("block");
+    expect(planRange(rossini, { saved, url: urlLayer("?accompaniment=drone") }).settings.accompaniment).toBe("drone");
+    expect(planRange(rossini, { saved, url: urlLayer("?accompaniment=drone"), panel: { accompaniment: "arpeggio" } }).settings.accompaniment).toBe("arpeggio");
+    expect(planRange(rossini, { saved, url: urlLayer("") }).settings.accompaniment).toBe("block");
   });
 
   it("takes flip, and a link's flip=on turns it on under the panel", () => {

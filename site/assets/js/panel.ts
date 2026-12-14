@@ -81,6 +81,8 @@ export function settingText(settings: Settings, key: string): string | undefined
       return settings.cue ? "on" : "off";
     case "count-in":
       return settings.countIn === 0 ? "off" : `${settings.countIn}bar`;
+    case "accompaniment":
+      return settings.accompaniment;
     default:
       return Object.hasOwn(settings.params, key) ? settings.params[key] : undefined;
   }

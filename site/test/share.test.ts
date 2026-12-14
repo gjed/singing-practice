@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse, parseNote, print } from "@singing-practice/engine";
+import { parse, parseNote, print, resolveSettings } from "@singing-practice/engine";
 import type { Exercise, PatternItem } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import { layoutOf, placeNote, reparse, segmentsOf, setAlter, setChord, setGlide, setSyllable, toggleBar, withCue, withSegment, withTitle } from "../assets/js/editor-model";
@@ -123,6 +123,18 @@ describe("shareLink and readShare", () => {
     const link = await shareLink(BASE, "{title: Così}\n1 3 5\n", layer);
     const shared = await readShare(new URL(link).hash);
     expect(shared).toEqual({ text: "{title: Così}\n1 3 5\n", layer });
+  });
+
+  it("carries the accompaniment, and a link written before it opens as block", async () => {
+    const text = "{title: T}\n[I] 1 3 5\n";
+    for (const accompaniment of ["block", "arpeggio", "drone"]) {
+      const shared = await readShare(new URL(await shareLink(BASE, text, { tempo: "90", accompaniment })).hash);
+      expect(shared?.layer).toEqual({ tempo: "90", accompaniment });
+      expect(resolveSettings(exerciseOf(text), { url: shared?.layer ?? {} }).accompaniment).toBe(accompaniment);
+    }
+    const old = await readShare(new URL(await shareLink(BASE, text, { tempo: "90", cue: "off" })).hash);
+    expect(old?.layer).toEqual({ tempo: "90", cue: "off" });
+    expect(resolveSettings(exerciseOf(text), { url: old?.layer ?? {} }).accompaniment).toBe("block");
   });
 
   it("has no settings when the link has none, and nothing to read when the hash has no x", async () => {

@@ -263,6 +263,14 @@
                         {{ end }}
                       </div>
                     </div>
+                    <div class="field" role="group" aria-labelledby="accompaniment-label">
+                      <span id="accompaniment-label" class="chip-label">{{ i18n "settingAccompaniment" }}</span>
+                      <div class="chips" data-setting="accompaniment">
+                        {{ range slice (slice "block" "accompanimentBlock") (slice "arpeggio" "accompanimentArpeggio") (slice "drone" "accompanimentDrone") }}
+                        <button type="button" class="chip" data-value="{{ index . 0 }}" aria-pressed="false">{{ i18n (index . 1) }}</button>
+                        {{ end }}
+                      </div>
+                    </div>
                     <p class="field field-check">
                       <input type="checkbox" id="setting-cue" data-setting="cue">
                       <label for="setting-cue">{{ i18n "settingCue" }}</label>

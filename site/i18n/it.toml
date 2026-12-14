@@ -147,6 +147,18 @@ other = "No"
 [flipOn]
 other = "Sì"
 
+[settingAccompaniment]
+other = "Accompagnamento"
+
+[accompanimentBlock]
+other = "Accordi"
+
+[accompanimentArpeggio]
+other = "Arpeggio"
+
+[accompanimentDrone]
+other = "Bordone"
+
 [settingCue]
 other = "Suona l'accordo guida prima di ogni ripetizione"
 
