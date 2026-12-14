@@ -10,7 +10,7 @@ import type { TrackRecord } from "./track";
  * (take.ts) as audio files plus one JSON index, `recordings.json`, written first:
  *
  *   { "format": "singing-practice-recordings", "version": 1, "exportedAt": "2026-12-07T10:00:00.000Z",
- *     "tracks": [{ "id": 1, "title": "Autumn Leaves", "key": "G minor", "kind": "song", "duration": 200.4, "addedAt": "…", "type": "audio/mpeg", "file": "tracks/t1-autumn-leaves.mp3" }],
+ *     "tracks": [{ "id": 1, "title": "Autumn Leaves", "artist": "Bill Evans", "album": "Portrait in Jazz", "key": "G minor", "kind": "song", "duration": 200.4, "addedAt": "…", "type": "audio/mpeg", "file": "tracks/t1-autumn-leaves.mp3" }],
  *     "takes":  [{ "id": 1, "track": 1, "name": "Take 1", "recordedAt": "…", "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045, "stage": "learning", "section": "Chorus", "file": "takes/k1-take-1.webm" }] }
  *
  * The ids are the index's own: a take's `track` is the id of a track of the index, or `null` for a take whose track was deleted.
@@ -21,6 +21,8 @@ import type { TrackRecord } from "./track";
  * without a new version: a zip with none of them (the first ones written) is read as `song` and `learning`, which is what a record
  * without them means on the device, and an index with one that is not in the lists is `invalid`. A reader of this version that meets
  * a field it does not know leaves it out, so an older build imports a newer zip without the stages rather than refusing it.
+ * `artist` and `album` of a track were added the same way, and like `key` are written only when the track has them: a zip without them
+ * imports as it always did, and one with a value that is not text, empty or longer than track.ts allows is `invalid`.
  *
  * The archive is the plain, stored (method 0) kind: audio is already compressed, so deflate would cost time and gain nothing. A
  * writer builds it from Blob parts and reads each audio blob only in slices (for its CRC-32), so no copy of the audio is held; a
@@ -359,6 +361,8 @@ export async function unpackRecordings(file: Blob): Promise<Unpacked> {
       title: item["title"],
       duration: item["duration"],
       addedAt: item["addedAt"],
+      ...(Object.hasOwn(item, "artist") ? { artist: item["artist"] } : {}),
+      ...(Object.hasOwn(item, "album") ? { album: item["album"] } : {}),
       ...(Object.hasOwn(item, "key") ? { key: item["key"] } : {}),
       ...(Object.hasOwn(item, "kind") ? { kind: item["kind"] } : {}),
     };
