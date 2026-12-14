@@ -771,10 +771,25 @@ describe("moved and skipped sessions", () => {
     it("move a session to a later day, to the day it is on now, or to an earlier one after the session before it", () => {
       expect(moveSession(plan(), choice(), [], now, 2, "2026-12-12")?.moves).toEqual({ "2": "2026-12-12" });
       expect(moveSession(plan(), choice(), [], now, 3, "2026-12-10")?.moves).toEqual({ "3": "2026-12-10" });
-      expect(moveSession(plan(), choice(), [], now, 1, "2026-12-07")?.moves).toEqual({ "1": "2026-12-07" });
+      expect(moveSession(plan(), choice(), [], now, 1, "2026-12-07")).toEqual(choice());
       expect(moveSession(plan(), choice(), [], now, 2, "2026-12-08")?.moves).toEqual({ "2": "2026-12-08" });
       const both = moveSession(plan(), moveSession(plan(), choice(), [], now, 2, "2026-12-12") as Planned, [], now, 4, "2026-12-20");
       expect(both?.moves).toEqual({ "2": "2026-12-12", "4": "2026-12-20" });
+    });
+
+    it("make no move of a session sent to the practice day it falls on, and remove the one it had, so that it follows the sessions ahead of it", () => {
+      const once = moveSession(plan(), choice(), [], now, 3, "2026-12-12") as Planned;
+      expect(moveSession(plan(), once, [], now, 3, "2026-12-11")).toEqual(choice());
+      // After the skip of session 1, session 2 falls on Friday the 11th: sent there it is not moved, so it follows the session ahead of it.
+      const skipped = skipSession(plan(), choice(), [], now, 1) as Planned;
+      expect(moveSession(plan(), skipped, [], now, 2, "2026-12-11")).toEqual(skipped);
+      expect(Object.keys(moveSession(plan(), choice(), [], now, 2, "2026-12-09") as Planned)).toEqual(["id", "plan", "start", "days"]);
+      // A day that is not a practice day, or one that is not where it falls, is a move.
+      expect(moveSession(plan(), choice(), [], now, 2, "2026-12-10")?.moves).toEqual({ "2": "2026-12-10" });
+      expect(moveSession(plan(), choice(), [], now, 2, "2026-12-11")?.moves).toEqual({ "2": "2026-12-11" });
+      // After an earlier skip the usual day of session 2 is Friday the 11th, so Wednesday is a move.
+      expect(moveSession(plan(), skipped, [], now, 2, "2026-12-14")?.moves).toEqual({ "1": "2026-12-09", "2": "2026-12-14" });
+      expect(moveSession(plan(), skipped, [], now, 2, "2026-12-09")).toBeUndefined();
     });
 
     it("refuse a session already sung, one that is not coming, and a day before today, before the session ahead of it or beyond the horizon", () => {

@@ -435,7 +435,8 @@ export function pruneMoves(planned: Planned, checkins: readonly CheckinRecord[])
 
 /**
  * `planned` with `session` (the number in the instance, as `ComingSession.session`) moved to `day`, the other moves kept and those of sessions
- * sung dropped; later sessions shift after it when the scheduler runs. `undefined`, and nothing changed, when the session is not one to come
+ * sung dropped; later sessions shift after it when the scheduler runs. A move to the practice day the session falls on without a move of its own
+ * is no move: its entry is removed, if it has one. `undefined`, and nothing changed, when the session is not one to come
  * within the projection (it was sung already, or is past the horizon), when `day` is not a day, is before the session's `earliest` (the past,
  * or the day of the session before it) or is past the projection's horizon, or when the instance would hold more than MAX_MOVES.
  */
@@ -443,7 +444,10 @@ export function moveSession(plan: SitePlan, planned: Planned, checkins: readonly
   const projection = project(plan, planned, checkins, now);
   const coming = projection.coming.find((one) => one.session === session);
   if (coming === undefined || parseDay(day) === undefined || day < coming.earliest || day > projection.horizon) return undefined;
-  const moves = { ...keptMoves(planned, projection.past.length), [String(session)]: day };
+  const moves = keptMoves(planned, projection.past.length);
+  // The day the session falls on with no move of its own is not a move: the entry goes, so the session follows the ones before it.
+  if (day === firstPracticeDay(new Set<number>(planned.days), coming.earliest)) delete moves[String(session)];
+  else moves[String(session)] = day;
   return Object.keys(moves).length > MAX_MOVES ? undefined : withMoves(planned, moves);
 }
 
