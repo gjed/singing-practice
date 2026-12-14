@@ -375,6 +375,12 @@ describe("the prompts of Made by me and the gallery", () => {
     expect(read("assets/js/account-nudge.ts")).toContain("[data-account-own]:not([data-account-nudge])");
   });
 
+  it("keep the buttons of the suggestion of an account as quiet as the sidebar's, since the filled one is the page's own", () => {
+    const css = read("assets/css/main.css");
+    expect(css).not.toMatch(/\.account-nudge \.account-primary \{[^}]*background/);
+    expect(css).toMatch(/\.account-nudge \[data-account-sign-up\] \{[^}]*border-color: transparent/);
+  });
+
   it("start hidden, so a signed-in visitor never sees them flash and a page without the script never has a button that does nothing", () => {
     for (const path of ["layouts/library.html", "layouts/gallery.html"]) expect(read(path)).toMatch(/data-account-prompt hidden/);
   });
