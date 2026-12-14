@@ -531,7 +531,7 @@ The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the pitch check, the
 saved range, back up and restore, and export and import of recordings. All of it stays on the device unless the visitor
 signs in: when the build has the sign-in values it also has an Account section, the first card ([auth.md](auth.md)), which with the API's
-address also syncs the favourites, routines, saved exercises, plan, range and check-ins across devices and shows its state
+address also syncs the favourites, routines, saved exercises, plans, range and check-ins across devices and shows its state
 ([sync.md](sync.md)); with the API's address and the user pool's region it also has **Delete my account**, an inline confirmation that
 deletes the account's data and the sign-in account and leaves what is on the device ([privacy.md](privacy.md#delete-my-account)). A
 Privacy section links the privacy page (`site/content/privacy.md`, `layouts/privacy.html`: what the site keeps, who can see it, where
@@ -633,7 +633,7 @@ gallery (the API's address too).
 **Settings** has its Sign in button in the Account card, the first card, with **Create an account** beside it, and the same
 "Opening…" line and back-button handling (`assets/js/sign-in-buttons.ts` is the one place that does it). The card leads
 with what an account gives, then the small print: "Free and optional. With an account you can:", two bullets (keep the
-favourites, routines, saved exercises, plan, range and check-ins on all devices, which is the table of
+favourites, routines, saved exercises, plans, range and check-ins on all devices, which is the table of
 [sync.md](sync.md#what-syncs-and-what-does-not); publish to the community gallery) and the small print (recordings and other settings stay on
 the device, the ways to sign in, the privacy page). A build with only the sign-in values has no API, so nothing syncs and
 nothing is published: its card says only that signing in is optional and links the privacy page. The page's subtitle says
