@@ -93,18 +93,19 @@ both languages and in every palette and mode:
 The Plan page (`site/content/plan.md`, `site/layouts/plan.html`,
 `site/assets/js/plan-page.ts`) is where a singer plans the library's plans, as many as they like at once, and
 follows them (see [player.md](player.md#plans) for how a plan schedules its
-sessions). Plans are library-only: the page lists the plans of the library and
-makes none. What the singer planned is one small store, `singing-practice.planned` in
+sessions). The page lists the plans of the library and makes none; the singer can
+change the content of one they planned. What the singer planned is one small store, `singing-practice.planned` in
 `localStorage`: a list of planned instances, each with an id of its own, the plan id,
 the start day as `YYYY-MM-DD`, the practice weekdays and, when the singer sets them, a
-time of day and the sessions moved to another day
+time of day, the sessions moved to another day and the plan they changed
 (`site/assets/js/plan-choice.ts`, [player.md](player.md#planned-instances)), and how
 far each has got is read from the check-ins in IndexedDB every time the page opens,
 so nothing is kept twice. What
 the page shows is decided with no DOM and with the time passed in
 (`site/assets/js/plan-view.ts`, tested in `site/test/plan-view.test.ts`); the page
-carries only the library's plans and the titles of their exercises, in the page
-language.
+carries only the library's plans, the titles of their exercises in the page language
+and the text of the exercises, which gives the length of an exercise in a plan the
+singer changed and what its settings take.
 
 - **The calendar.** Above the instances, the sessions of every planned instance by
   week or by month, like appointments (`site/assets/js/plan-calendar.ts`; the model is
@@ -171,6 +172,33 @@ language.
   a native time field with a No time button, saved at once; it is only what the
   calendar and Today say, and never decides which session is due, which is due all of its
   day. A start date earlier or later moves the sessions as before.
+
+- **Change the plan.** Opens a form for the instance's content, drawn by
+  `site/assets/js/plan-editor.ts` (the words and the reading of the fields are
+  `plan-edit.ts`, the rules are `plan-content.ts`):
+
+  - the length in weeks or Ongoing, and the sessions a week;
+  - the session as a list of its exercises and pauses, each with buttons to move it up and
+    down and to remove it, the focus staying on the button after a move; an exercise has a
+    list of the library's exercises, by category, to swap it for, its settings (a row for
+    each, with what it takes under the field, and a list to add another, never `start`,
+    `end` or `voice`) and what each level adds to it (the top note in semitones, the
+    tempo in bpm, a field left empty adds nothing); a pause has its seconds. Add exercise
+    and Add pause put one at the end;
+  - for each of the four ratings, whether it moves the plan on, holds the level or does
+    neither, so a rating cannot be in both lists.
+
+  Save checks the form against the plan format's rules, with the library, and lists what
+  is wrong with the item it is about ("Item 2 (Major arpeggio): “fast” is not a value of
+  tempo. A whole number, 20 to 300."), moves the focus to the list and saves nothing.
+  Saved, the calendar, the coming weeks, the chart, the week and Today follow, and the page
+  says so, and says the practice days too when they followed a new number of sessions a week
+  (they do only while they are still the ones suggested for the old number). The card then
+  says it was changed by the singer, and Put back to the library's plan appears: it asks
+  first and drops the copy, so the instance follows the library again. An exercise of the copy
+  that the library no longer has is left out of the plan, and the card says which. The help
+  is one sentence, and the rest is behind How it works. Every control is native with a name,
+  44 px high, and Escape closes the form and gives the focus back to its button.
 
 - **How the plan climbs.** One bar a week from the scheduler's climb: the semitones
   the top note rises (or, for a plan that only changes tempo, the bpm), with the
