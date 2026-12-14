@@ -298,8 +298,9 @@ trimmed.
   exercise the library no longer has is skipped and stays in the routine. A
   routine that is not on the device, or has no exercise left to play, says so and
   links to the Routines tab or to the routine page.
-- **Plans** stay in the library for now: there are no user-made plans. Their
-  sessions are played from the Plan page (see [Plans](#plans)).
+- **Plans** come from the library, and the singer may change the content of one they
+  planned (see [Planned instances](#planned-instances)); there are no user-made plans
+  yet. Their sessions are played from the Plan page (see [Plans](#plans)).
 
 ## The check-in
 
@@ -389,7 +390,12 @@ level from four things: a library plan, one planned instance of it (its id, the
 plan, the day it started, the weekdays the singer practises and the sessions the
 singer moved), the check-ins and the time now. It runs once for each instance, with the rules below, and an
 instance knows nothing of the others. It has no DOM, no storage and no clock of its
-own. Plans are library-only: it never sees a plan the singer made.
+own. The plan it is given is the one the instance follows: the library's plan, or the
+singer's own copy of its content when they changed it (see
+[Planned instances](#planned-instances)), which one resolver
+(`site/assets/js/plan-resolve.ts`) picks for every reader, so the scheduler, the
+calendar, the coming weeks, Today and the player agree. The scheduler does not know
+which it was given.
 
 - **A session of an instance** is a check-in whose `played` is `plan/<instance id>`
   (so `plan/range-builder` for the instance whose id is `range-builder`), made on
@@ -480,8 +486,9 @@ own. Plans are library-only: it never sees a plan the singer made.
 ### Planned instances
 
 A planned instance is `{ id, plan, start, days }` and, when the singer sets them,
-`time` and `moves`: the instance's own id, the id of the library plan, the start day
-as `YYYY-MM-DD`, the practice weekdays, the time of day and the moved sessions. The
+`time`, `moves` and `content`: the instance's own id, the id of the library plan, the
+start day as `YYYY-MM-DD`, the practice weekdays, the time of day, the moved sessions
+and the plan the singer changed. The
 singer's instances are one list in `localStorage` under `singing-practice.planned`
 (`site/assets/js/plan-choice.ts`, tests in `site/test/plan-choice.test.ts`), with a
 validator in `site/assets/js/storage.ts` like the other stores, at most 20 of
@@ -520,18 +527,59 @@ them. Two instances may overlap on the same days and come from the same plan.
   has a bad time or a bad move is refused like any other value the store refuses (a
   value that is only a day not on the calendar is dropped, as a start is). Later
   versions that change the content of an instance from a given session on use the same
-  numbers.
-- **Older versions.** A version before the time and the moves reads an instance with
-  anything but its four keys as not usable. On the same device, a tab of that version
+  numbers. When the singer makes the plan shorter, the entries of sessions it no longer
+  has (more than the sessions sung plus those left in its weeks) are dropped with the ones
+  sung when the instance is saved.
+- **Changed content** is `content`, the singer's own copy of the plan, shaped as a
+  plan's content ([plan-format.md](plan-format.md#changing-a-planned-plan)): `weeks`
+  (left out for an ongoing plan), `sessionsPerWeek`, the `session` as exercise items
+  (`id`, `settings`, `progress`) and pauses, and `rules` with `advance` and `hold`, both
+  lists. It has no `seconds`: the site works the length of an item out from the exercise
+  at the item's settings, with the engine, as the build does for a library plan (the
+  exercise's own range, count-in included), so a slower tempo or another exercise
+  changes the minutes the pages show. It is set in Change the plan on the Plan page, and
+  is kept only once the singer has changed something: saving content that says what the
+  library's plan says, or Put back to the library's plan, removes the key, so an instance
+  never changed follows the library's plan, and a later change to the plan in the library
+  reaches it, while a changed one keeps its own copy. The copy is the whole content, not a
+  list of differences, so what the library later adds to the plan does not reach it either.
+  - *Which plan an instance follows* is the copy over the library plan's title and
+    translations, or the library plan itself. An exercise in the copy that the
+    library no longer has is left out when the plan is read, and the Plan page says
+    which; the copy itself is not rewritten, so an exercise a device's library lacks is
+    still in what it syncs.
+  - *The whole instance.* A change counts for the sessions already sung too: they are
+    read again with the new length, sessions a week and rules (a plan made shorter than
+    the weeks sung is finished). The check-ins, the `played` name, `time` and `moves`
+    keep their meaning. The practice days follow a new number of sessions a week when
+    they were still the ones suggested for the old (`defaultDays`) and stay as they are
+    otherwise.
+  - *Validation.* `problemsOf` in `site/assets/js/plan-content.ts` applies the rules of
+    `vex lint` for a plan to the copy: the length, at most 30 items, a pause of 1 to 3600
+    seconds, `start`, `end` and `voice` refused on an item, a value each setting takes (the
+    engine's `settingProblem`, which the lint uses too), a `progress` of whole numbers (at
+    most 24 semitones and 60 bpm), `advance` not empty and no rating in both lists.
+    The store and the sync check the copy without the library, which they never have:
+    the shape, the limits, the settings every exercise has, and a name and a value for the
+    others; the Plan page checks it with the library as well, so an exercise the library
+    does not have and a setting the exercise does not take are refused when the singer
+    saves. A backup with a copy that is refused is refused whole, as invalid under
+    `planned`, and an item with one is skipped by the sync, as for any bad value; the
+    instance is not loaded. The largest copy is about 37 KB, with the largest list of moves, well under
+    the API's limit of 96 KiB for an item.
+- **Older versions.** A version before the time, the moves and the content reads an
+  instance with anything but its four keys as not usable. On the same device, a tab of that version
   that is still open reads the list as no instance at all until it loads the new
   release (it stores nothing by reading, but planning a plan in that tab would write
   a new list over it); a backup with such an instance is refused whole by that version, as
   invalid under `planned`; and a device of that version that syncs skips the item
   and counts it, and keeps its own copy of the instance without the new fields, which
   it sends back if the singer changes that instance there. So the record is written
-  with `time` and `moves` only once the singer sets one, an instance with neither is
-  the four keys that every version reads, and a time cleared or a move put back
-  returns it to them.
+  with `time`, `moves` and `content` only once the singer sets one, an instance with none
+  is the four keys that every version reads, and a time cleared, a move put back or a plan
+  put back to the library's returns it to them. A version that knows the time and the moves
+  but not the content does the same with an instance whose plan was changed. Nothing in
+  the validator is loosened for it: only that release could read it.
 - **The single plan of older versions** (`singing-practice.plan`, a plan id, a
   start and the weekdays) becomes one instance on the first read after the update:
   `{ id: <plan id>, plan: <plan id>, start, days }`. Its id is the plan's, so its
@@ -595,7 +643,9 @@ Start on the Plan page or on Today opens `routines/plan/?planned=<instance id>`,
 player page made like the Favourites page: it carries the `.vex` text of the whole
 library and the library's plans, and the script reads the singer's instances
 (`singing-practice.planned`), the check-ins (IndexedDB) and the saved range when it
-opens, and plays the session of the instance the address names. A link with no
+opens, resolves the plan the instance follows with the exercises it parsed (its own copy,
+without an exercise the library no longer has, or the library's plan) and plays the session
+of the instance the address names. A link with no
 `?planned=` plays the singer's one instance, and none when they have several. The queue is the items of
 the plan's next session, exercises and pauses in order, played as a routine's
 are: pauses play out, Next and Previous skip them, and the strip, the settings
