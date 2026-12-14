@@ -247,7 +247,7 @@ history and ordered by when they ended.
 
 The pages that show a store find out in one of two ways. After a run writes into the stores, the page gets a `storage` event
 for each key, as if another tab had written it, and **Today**, **Settings** and the range card of the shell follow at once.
-The other pages (**Library**, **Plan**, **Progress**, the routine page and the editor's saved exercises) read the stores when
+The other pages (**Library**, **Plan**, **Progress**, the routine page and the Exercise editor's saved exercises) read the stores when
 they open, so they show a pulled change on the next visit or reload. Another tab of the same device gets the real `storage`
 event, so it follows like any other.
 
@@ -377,7 +377,7 @@ so the line of the Account section says that sync stays off in every tab of this
 
 1. Apply the stack ([infra.md](infra.md)) and put the three values in `site/hugo.toml` (or in the environment, above).
 1. Serve the site (`make site-serve`) or deploy it. Open the settings page in a browser and sign in.
-1. Star an exercise, make a routine, save an exercise from the editor.
+1. Star an exercise, make a routine, save an exercise from the Exercise editor.
 1. Open the site in a second browser (another profile will do), sign in with the same account, and open the settings page:
    after a moment the status says "Synced just now" and the favourites, routines and saved exercises are there. Change
    something in one and watch it arrive in the other (Today follows at once; the other pages on the next visit).

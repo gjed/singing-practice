@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping. The editor on the site fills in the exercise id and the `.vex` text for you. Change the `.vex` text below to the version you think is right.
+        Thanks for helping. The Exercise editor on the site fills in the exercise id and the `.vex` text for you. Change the `.vex` text below to the version you think is right.
   - type: input
     id: exercise
     attributes:

@@ -67,7 +67,7 @@ native dropdown for a list, a native slider for a range. The controls keep their
   in use is `aria-pressed`, and Tab, Space and Enter work on them as on any button. With On each
   repetition plays upside down inside its own range, so `1 3 5 3 1` is `5 3 1 3 5` from every root, with the
   same roots and the same run length (see [Flip](vex-format.md#flip)). The pattern view and the
-  starting-note ladder follow it, the cue and the chords of the pattern are not flipped, and the editor's preview has the same
+  starting-note ladder follow it, the cue and the chords of the pattern are not flipped, and the Exercise editor's preview has the same
   control. Flip is off unless the exercise's `{defaults}`, a collection item or the address turn it on.
   The collapsed sheet's line does not show it. The library's tiles draw the exercise as written, so
   a tile changes only for an exercise whose own `{defaults}` set `flip=on`.
@@ -79,7 +79,7 @@ native dropdown for a list, a native slider for a range. The controls keep their
   repetition, an octave below its root, for the whole pattern, and it also works for an exercise with no
   chords (see [Accompaniment](vex-format.md#accompaniment)). The cue is always a chord. It is Chords unless the
   exercise's `{defaults}`, a collection or plan item, or the address says otherwise, it goes into share links
-  with the other settings, and the editor's preview has the same control.
+  with the other settings, and the Exercise editor's preview has the same control.
 
 - **Voice preset** fills start and end together. It shows a voice only while
   the range is exactly that voice's range.
@@ -161,7 +161,7 @@ The view follows the run through the player's `onEvent`:
   (`site/layouts/_partials/tile-label.html`) but read from the repetition on the
   screen (`site/assets/js/contour-words.ts`), so a flipped pattern is described as it is
   drawn. A glide reads as one phrase ("Glide from C to G") and its two blocks are hidden
-  from assistive technology. The editor's preview does the same.
+  from assistive technology. The Exercise editor's preview does the same.
 - **Starting-note ladder.** The starting notes around the current one, a Step
   apart, highest first: two above, the current one large, two below, named as
   the note labels say (letters, solfège, or letters for degrees). A note the run
@@ -283,7 +283,7 @@ trimmed.
   an exercise that sets none. The add is said once in the page's polite live region, shown next
   to the button with a link to the routine, and refused with a reason when a bound
   is passed or the browser will not store it. There is no routine mode in the
-  editor and no add control on the library's tiles.
+  Exercise editor and no add control on the library's tiles.
 - **The routine page** (`my-routine/?mine=<id>`) names the routine, with a field
   to rename it, and lists its items with their settings. Each item has Move up,
   Move down and Remove buttons (44px targets, no dragging, each said in a polite
@@ -764,15 +764,15 @@ Escape closes the check-in wherever the focus is. The rule is `shortcutAllowed` 
 
 ## Accessibility
 
-The player, the Studio and the editor are checked against WCAG 2.1 AA in every
+The player, the Studio and the Exercise editor are checked against WCAG 2.1 AA in every
 palette and mode, in English and Italian, at 320, 390 and 1280 px wide and with the
 browser's text size at 200 percent.
 
 - **Targets.** Every control the singer presses is at least 44 px tall and wide: the
   chips, the folds' summaries, the link beside the Settings title, the sliders, a
-  checkbox row (its label fills it), the back links, the editor's tabs and cue button.
+  checkbox row (its label fills it), the back links, the Exercise editor's tabs and cue button, the Share menu's button and items.
   Exempt are a link inside a sentence, the native `<audio>` controls of the Studio and
-  the cells of the editor's grid (28 px tall, above the 24 px floor of WCAG 2.5.8: a
+  the cells of the Exercise editor's grid (28 px tall, above the 24 px floor of WCAG 2.5.8: a
   piano-roll grid of 44 px cells would not fit a phone, and the Text tab edits the same
   exercise).
 - **Edges.** A select, a text field and the note picker have a border of the secondary

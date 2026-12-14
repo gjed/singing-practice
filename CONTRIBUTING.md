@@ -147,14 +147,16 @@ each level. Plans are library-only: there is no editor for them.
 
 ## Sending an exercise without a PR
 
-The **Submit to the library** button in the site's editor opens a prefilled
-GitHub issue with the exercise's `.vex` text, for a maintainer to review. It
+**Suggest for the official library**, in the **Share** menu of the site's Exercise editor,
+opens a prefilled GitHub issue (in a new tab) with the exercise's `.vex` text, for a maintainer to review. It
 opens the *Exercise fix* form (`.github/ISSUE_TEMPLATE/01-exercise-fix.yml`)
-when the editor was opened with `?from=<exercise id>`, which the *Open in the
+when the Exercise editor was opened with `?from=<exercise id>`, which the *Open in the Exercise
 editor* link on every exercise page does and which loads that exercise's text,
-and the *New exercise* form (`02-new-exercise.yml`) otherwise. Nothing is sent until you submit the
+and the *New exercise* form (`02-new-exercise.yml`) otherwise. The Share menu of an exercise's page
+and of a tile of Made by me has the same item: the exercise page opens the fix form for that exercise, a tile the new-exercise form.
+Nothing is sent until you submit the
 issue on GitHub. An exercise whose link would pass 4000 characters, which
-GitHub's sign-in redirect cannot carry, is not prefilled: the editor says so, and you paste the text into a new issue.
+GitHub's sign-in redirect cannot carry, is not prefilled: the Exercise editor says so, and you paste the text into a new issue.
 
 ## Commits and pull requests
 

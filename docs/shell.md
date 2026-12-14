@@ -6,7 +6,7 @@ Both come from `site/layouts/_partials/nav.html` and are in the page before
 stylesheet shows one of them. The first Tab stop of every page with the shell is a
 "Skip to the content" link, seen only while it has focus, that moves the focus to `<main>`
 from a script (`nav.ts`) and never follows its `#main`, since that would replace the URL's
-fragment, which is the library's filters and the editor's shared exercise.
+fragment, which is the library's filters and the Exercise editor's shared exercise.
 
 ## Items
 
@@ -26,7 +26,7 @@ recordings follow. A fifth label fits at 320px in both languages, where seven cu
 the Italian "Impostazioni". Studio and Create are not in the bar, and each is two
 taps from any page: Library in the bar, then the **Create an exercise** button
 (a plus) or the **Studio** link in the Library's intro band. A page of Studio, or the
-editor, marks Library in the bar (`tabAs` in `nav.yaml`), so the bar always shows
+Exercise editor, marks Library in the bar (`tabAs` in `nav.yaml`), so the bar always shows
 where the singer is; the Settings and Privacy pages mark You. The bar has no My range
 item: the page is reached from the range card on Today, from the Library's intro band and
 from the Settings page, and while the singer is on it no tab is marked current.
@@ -675,7 +675,7 @@ The sign-in session and the sync record are not settings and are not in the back
 | Accent       | `singing-practice.palette`                                        |
 | Note names   | `singing-practice.noteLabels` (`letters`, `solfege` or `degrees`) |
 | My range     | `singing-practice.range`                                          |
-| My exercises | `singing-practice.myExercises` (saved from the editor)            |
+| My exercises | `singing-practice.myExercises` (saved from the Exercise editor)   |
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
 | Routines     | `singing-practice.routines` (your own routines, with their items) |
 | Plans        | `singing-practice.planned` (the planned instances, see player.md) |
@@ -694,7 +694,7 @@ succeeded. Text under that key that cannot be read is left as it is and not move
 A browser that refuses IndexedDB still plays sessions; the check-in is reported as
 not kept.
 
-The player and the editor start from the saved note names. The chips in the
+The player and the Exercise editor start from the saved note names. The chips in the
 player change them for that page only.
 
 ## Account
@@ -873,10 +873,10 @@ everywhere can use them without the engine's parser.
 
 ## Exercise files
 
-The editor saves the exercise to My exercises (the `.vex` text, an id, the title
+The Exercise editor saves the exercise to My exercises (the `.vex` text, an id, the title
 it parsed to and the time), exports the text as `<title-slug>.vex` and imports a
-`.vex` file. An imported file is only parsed, like any other editor text: one
-with errors is refused with the parser's line and column and the editor keeps
+`.vex` file. An imported file is only parsed, like any other text in the Exercise editor: one
+with errors is refused with the parser's line and column and the Exercise editor keeps
 what it had.
 
 ## Today
@@ -954,7 +954,7 @@ Today never shows a hole:
 - **No range saved:** the range card says "Not set" and offers the voice presets,
   soprano, alto, tenor and bass, and Fine-tune. A preset is a button
   (`range-presets.ts`, `_partials/range-presets.html`): one tap saves the range of that
-  voice, with the notes of the engine's `VOICES` that the editor's voice setting uses,
+  voice, with the notes of the engine's `VOICES` that the Exercise editor's voice setting uses,
   and no note is written in the page. The presets are one grid of equal buttons, two
   columns when the card is narrow and four when it is wide, and Fine-tune is as wide as
   the grid. Saving turns the card into the band and updates the nav's range card and the
@@ -973,7 +973,7 @@ The library is its own page, at `library/` (`site/content/library.md`,
 `site/layouts/library.html`, `site/assets/js/library.ts`): the intro band, the tabs,
 the filters, the legend and the tiles of every exercise. It was the home page until
 the home page became Today, so a link every page used to have to "the library"
-(the back links of the editor, My range and the routine page, the links of the
+(the back links of the Exercise editor, My range and the routine page, the links of the
 Progress and player empty states, End session) points at `library/`, and the root
 means Today. The Library item of the nav is marked on this page.
 
@@ -1018,20 +1018,24 @@ tab before. Without JavaScript the page is the Exercises tab alone.
   copies of their tiles. A star on a tile or on the player page toggles one. An
   id the library no longer has is skipped, not removed from the list. The
   filters and the search apply to this tab as they do to Exercises.
-- **Made by me** lists the exercises saved from the editor, newest first, with
+- **Made by me** lists the exercises saved from the Exercise editor, newest first, with
   title and save time. In a build with the gallery the tab has a note under the
   tabs: signed out it is one line and the two buttons to sign in or create an
-  account (see [Account](#account)), signed in it is the way to the gallery. Each one links to the editor with `?mine=<id>`, which
+  account (see [Account](#account)), signed in it is the way to the gallery. Each one links to the Exercise editor with `?mine=<id>`, which
   loads the saved text on this device; an id nothing saved has is ignored. Save
   then writes over that entry, and over the one just saved on later saves, so
   editing does not add a copy; opening a file or a share link starts afresh.
+  Each tile also has one **Share** button, which opens the Share menu: **Copy link**, **Publish to the
+  community** (only in a build with the gallery; signed out it asks to sign in) and **Suggest for the official library**
+  (it opens GitHub in a new tab). The items are the same ones the Exercise editor has, and what each does is in
+  [gallery.md](gallery.md#publishing). A published exercise shows a **Published** mark next to the button.
   The filters do not apply: a saved exercise has no facets.
 
 ## Offline
 
 A service worker saves the site on the device, so after one visit online every
 page works with the network off: Today, the Library, the player with its piano
-samples, Plan, Progress, Studio, My range, the editor and Settings, in Italian
+samples, Plan, Progress, Studio, My range, the Exercise editor and Settings, in Italian
 and in English. Recordings, check-ins, the range and the settings are in
 IndexedDB and `localStorage`, which never needed the network.
 

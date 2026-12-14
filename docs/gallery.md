@@ -4,8 +4,9 @@ A place to share `.vex` exercises with other singers ([#32](https://github.com/g
 browse it and take an exercise; a signed-in visitor can publish their own and report what should not be there. The data
 goes through the gallery and profile routes of the API ([api.md](api.md#gallery)). The code is
 `site/assets/js/gallery-client.ts` (the calls), `gallery-view.ts` (what an entry looks like), `gallery-text.ts` (the words for an
-answer), `gallery.ts` (the page), and `gallery-publish.ts` with `gallery-library.ts` (the Publish button of Made by me, a script
-of its own that only a build with the gallery loads, so the Library page of a build without it is as it was).
+answer), `gallery.ts` (the page), and `gallery-publish.ts` with `gallery-library.ts` and `gallery-editor.ts` (the answer to the Publish
+item of the Share menu on Made by me and on the Exercise editor, scripts of their own that only a build with the gallery loads, so
+those pages in a build without it are as they were).
 
 An exercise in the gallery is `.vex` text, which is data: it is parsed to be previewed, and never evaluated. Raw Strudel is not
 accepted anywhere on the site, and an entry whose text does not parse is listed as one that cannot be opened.
@@ -23,7 +24,7 @@ The gallery needs the same three build-time values as sync ([sync.md](sync.md#tu
   baseUrl = ""        # api_url, with no trailing slash
 ```
 
-Until all three are set the site has no gallery: the Library page links to nothing, Made by me has no Publish button, no script
+Until all three are set the site has no gallery: the Library page links to nothing, the Share menus have no Publish item, no script
 of the gallery is loaded and no request is made. `gallery/` is still a page, and says that the community gallery is not available
 in this build, so an address that someone shared does not lead to an error. It is not an item of `site/data/nav.yaml`: it is below
 the Library (the Library item of the navigation is marked on it) and is not in the tab bar of a phone, whose five labels have
@@ -36,7 +37,7 @@ needs to sign in to read it, and the request carries no token even when someone 
 
 - its title, "by" its display name, and the day it was published, in the language of the page;
 - its text, under **Show the text**, so it can be read before anything is done with it;
-- **Open in editor**, which opens it through a share link (`share.ts`): the text rides in the address, nothing is stored on
+- **Open in the Exercise editor**, which opens it through a share link (`share.ts`): the text rides in the address, nothing is stored on
   the device, and nothing plays by itself;
 - **Save to Made by me**, which keeps a copy and its title on this device. A saved copy is not published and is not marked as
   published: it is the visitor's own exercise now, and publishing it is a choice (below);
@@ -58,13 +59,36 @@ parse, is not an error for the others: it is skipped, or listed as one that cann
 
 ## Publishing
 
-On the Made by me tab of the Library, each saved exercise has **Publish to the community**, only while signed in. Pressing it:
+Publishing is one item of the **Share** menu, which the Exercise editor, each saved exercise of Made by me and an exercise's player
+page have in place of separate buttons. The menu is `share-menu.ts`, with its markup in `layouts/_partials/share-menu.html`: one
+**Share** button that opens a list of up to three items, each doing what the site did before the menu, and a line (`role="status"`) that
+says what happened. The items are the ones that make sense for what the page shares:
+
+| Page                 | Copy link                                                                                      | Publish to the community                    | Suggest for the official library                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
+| Exercise editor      | A link to the Exercise editor with the text on screen and the preview's settings (`shareLink`) | Publishes the text on screen                | The new-exercise form, or the fix form when opened with `?from=` |
+| A tile of Made by me | A link to the Exercise editor with the saved text                                              | Publishes the saved text                    | The new-exercise form                                            |
+| An exercise's page   | A link to the Exercise editor with the exercise and the settings in the panel                  | None: the exercise is the library's already | The fix form for that exercise                                   |
+
+Copy link puts the link on the clipboard, and when the browser refuses the clipboard it shows the link in a field to copy by hand.
+Suggest opens a prefilled GitHub issue in a new tab (`submit.ts`); the item has an external-link icon and says "opens GitHub in a new tab"
+in its name. A text with errors is not shared, suggested or published: the status line says to fix them first.
+
+The menu is a `<button aria-expanded>` and a list of `menuitem` buttons in a popover (the browser's top layer, so the card of a tile does
+not cut it). It opens with a click, Enter, Space or the arrow keys; the arrow keys, Home and End move through the items; Escape closes
+it and puts the focus back on **Share**; Tab leaves it; a press outside closes it. Every item is a 44 px target.
+
+**Publish to the community** is in the menu only in a build with the gallery, signed out or signed in. Signed out, the item is there,
+and pressing it opens the dialog with the sentence "Publishing to the community needs an account" and a **Sign in** button, as the
+Report dialog of the gallery page does. Signing in comes back to the page; from the Exercise editor it comes back to a link with the
+text in it, so the exercise is still on screen. Signed in, pressing it:
 
 1. The first time after the page is opened, a dialog says in one sentence what becomes public: the exercise's text and title,
    under the display name, to anyone, and that if three other people report it, it is hidden. It is not asked again until the page
    is opened again.
 1. If the account has no display name yet, the dialog asks for one (below), and the publish goes on once it is saved.
-1. The text is sent to `POST /gallery`, and the tile is marked **Published**.
+1. The text is sent to `POST /gallery`, the status line of the menu says what the answer was, and on Made by me the tile is marked
+   **Published** (the mark is shown only while signed in).
 
 What publishing makes public is the `.vex` text, its title and the display name, and nothing else: not the email address, which the
 API never stores or returns, and not which account it is. What it does not do is make the saved copy different: it stays on the device
@@ -141,10 +165,10 @@ HUGO_PARAMS_API_BASEURL=<api_url> make site-serve
 Use two browsers (or a browser and a private window), and two accounts:
 
 1. In the first, sign in as account A from the Account section of Settings. Open the Library, the Made by me tab, and press
-   **Publish to the community** on a saved exercise. Read the sentence, publish, and give a display name when asked. The tile says
-   **Published**.
+   **Share**, then **Publish to the community** on a saved exercise. Read the sentence, publish, and give a display name when asked.
+   The tile says **Published**. Do the same from the Exercise editor, with an exercise on screen.
 1. In the second, signed out, open `http://localhost:1313/singing-practice/gallery/`. The entry is there, by A's name, and
-   **Open in editor** and **Save to Made by me** work. **Report** asks to sign in.
+   **Open in the Exercise editor** and **Save to Made by me** work. **Report** asks to sign in.
 1. In the second, sign in as account B and report the entry. It says "Thanks. It was reported." and the button says **Reported**.
    A has no **Report** on its own entry, and sees it under **Published by me**.
 1. Three accounts' reports hide an entry; `vex admin hide <entry id>` does it at once. A then sees it flagged as hidden, and nobody
