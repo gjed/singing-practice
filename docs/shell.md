@@ -659,7 +659,8 @@ suggests an account on its own: when there is something worth keeping.
 - **Reading, not starting.** Like the entry it only reads the stored session; showing it starts no sign-in and spends no
   token. The buttons are the entry's (`sign-in-buttons.ts`) and say what they do in the banner's own status line.
 - It is a labelled landmark (`aside`, "Account suggestion"), in the Tab order where it is on the page, and the focus is not
-  moved to it when it appears. The close button's name is "Dismiss this suggestion". Focus is the site's ring, and the colours
+  moved to it when it appears. Dismissing it with the focus on the close button moves the focus to the main area
+  (`tabindex="-1"`, the skip link's target, no ring), so it does not drop to the top of the page. The close button's name is "Dismiss this suggestion". Focus is the site's ring, and the colours
   are the entry's (`make contrast`). Its Sign in is an outline and Create an account a text button, as in the sidebar: the filled
   button of a screen is the page's own action, and the banner is on every page.
 
