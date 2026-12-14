@@ -1617,12 +1617,6 @@ other = "Sung"
 [planCalAriaSung]
 other = "{date}: {plan}, sung, rated {rating}"
 
-[planCalAriaComing]
-other = "{date}: {plan}, week {week}, session {n}, coming up. Show or hide what it asks for"
-
-[planCalAriaDue]
-other = "{date}: {plan}, week {week}, session {n}, ready to sing today. Show or hide what it asks for"
-
 [planCalDaySung]
 other = "{plan} sung"
 
@@ -1658,6 +1652,89 @@ other = "Dates assume you sing every session on its practice day."
 
 [planWeeksComingNone]
 other = "No weeks to come: the plan is finished, or no practice day is chosen."
+
+# The time of day of a planned plan, and moving or skipping one session (site/assets/js/plan-page.ts, plan-calendar.ts).
+
+[planTimeLabel]
+other = "Time of day (optional)"
+
+[planTimeHint]
+other = "Shown on the calendar. A session is still due all day."
+
+[planTimeClear]
+other = "No time"
+
+[planTimeClearLabel]
+other = "Remove the time of day of {plan}"
+
+[planTimeSaved]
+other = "{plan} is set to {time}."
+
+[planTimeCleared]
+other = "{plan} has no time of day now."
+
+[planStatusAt]
+other = "Planned for {time}."
+
+[planStatusRestMoved]
+other = "No session is planned for today: it was moved to another day. You can still sing the next session, and it counts."
+
+[planCalAriaCome]
+other = "{date}: {plan}, week {week}, session {n}, {state}. Show or hide what it asks for"
+
+[planCalStateComing]
+other = "coming up"
+
+[planCalStateDue]
+other = "ready to sing today"
+
+[planCalAt]
+other = "at {time}"
+
+[planCalMovedSpoken]
+other = "moved from its usual day"
+
+[planCalMoved]
+other = "Moved"
+
+[planMoveGroup]
+other = "Move or skip this session"
+
+[planMoveLabel]
+other = "Move to another day"
+
+[planMoveHint]
+other = "Any day from {from} to {to}. Later sessions follow it."
+
+[planMoveButton]
+other = "Move"
+
+[planMoveButtonLabel]
+other = "Move {plan}, week {week}, session {n}, to the day chosen"
+
+[planSkip]
+other = "Skip"
+
+[planSkipLabel]
+other = "Skip {plan}, week {week}, session {n}: it moves to {day}"
+
+[planMoveUndo]
+other = "Back to its usual day"
+
+[planMoveUndoLabel]
+other = "Put {plan}, week {week}, session {n}, back on its usual day"
+
+[planMoved]
+other = "{plan}, week {week}, session {n}, is now on {day}."
+
+[planMoveUndone]
+other = "{plan}, week {week}, session {n}, is back on its usual day."
+
+[planMoveRefused]
+other = "That day is not possible. Choose a day from {from} to {to}."
+
+[planMoveTooMany]
+other = "Too many sessions are moved. Put some back on their usual day first."
 
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 

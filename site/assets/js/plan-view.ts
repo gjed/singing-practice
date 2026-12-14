@@ -24,6 +24,9 @@ import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan,
  * check-ins, and those to come from the projection (schedule.ts `project`), which assumes each is sung on its day and every week goes
  * up. Each instance gets a `marker`, its number in the order they were planned, so that two instances are told apart by more than
  * their colour, and `shared` says that its plan's title is also another instance's, so that the page names it by its start day too.
+ * A coming session is keyed by its number in the instance, not by its day, so that one the singer moved stays the same entry, and open;
+ * a session sung is keyed by its day. Within a day the sessions with a time of day come first, by time, then those without, in the
+ * order the instances were planned.
  * Only the instance's due session today is offered Start; the others, and the one of a day off, are not. A finished instance has
  * only the sessions it sang, an instance that has not started has only its coming ones, and one with no practice day has no coming
  * session. `weekDays` and `monthWeeks` lay days out, Monday first as the practice-day buttons are.
@@ -142,7 +145,7 @@ export interface CalendarInstance {
 
 /** A session on a day: one that was sung, or one that is to come. */
 export interface CalendarEntry {
-  /** Stable from one draw to the next, for keeping an entry open and its focus. */
+  /** Stable from one draw to the next, for keeping an entry open and its focus: the session's number for a coming one, so a move does not change it. */
   key: string;
   instance: CalendarInstance;
   day: string;
@@ -159,6 +162,13 @@ export interface Calendar {
   instances: CalendarInstance[];
   /** Every session of every instance, by day and, within a day, in the order the instances were planned. */
   entries: CalendarEntry[];
+}
+
+/** Of two sessions of one day, the earlier time first, and one with no time (or a sung one, which has none on the calendar) after one with a time. */
+function byTime(a: CalendarEntry, b: CalendarEntry): number {
+  const [x, y] = [a, b].map((entry) => (entry.kind === "coming" ? entry.instance.planned.time : undefined));
+  if (x === y) return 0;
+  return x === undefined ? 1 : y === undefined ? -1 : x < y ? -1 : 1;
 }
 
 /** The calendar of `instances` as of `now`. */
@@ -179,10 +189,10 @@ export function calendarOf(instances: readonly ActivePlan[], checkins: readonly 
     made.push(instance);
     for (const past of projection.past) entries.push({ key: `${instance.id}/${past.day}`, instance, day: past.day, kind: "sung", rating: past.rating, due: false });
     projection.coming.forEach((coming, at) => {
-      entries.push({ key: `${instance.id}/${coming.day}`, instance, day: coming.day, kind: "coming", coming, due: at === 0 && one.status === "due" });
+      entries.push({ key: `${instance.id}/s${coming.session}`, instance, day: coming.day, kind: "coming", coming, due: at === 0 && one.status === "due" });
     });
   });
-  entries.sort((a, b) => (a.day === b.day ? a.instance.marker - b.instance.marker : a.day < b.day ? -1 : 1));
+  entries.sort((a, b) => (a.day === b.day ? byTime(a, b) || a.instance.marker - b.instance.marker : a.day < b.day ? -1 : 1));
   return { instances: made, entries };
 }
 

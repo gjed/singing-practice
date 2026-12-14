@@ -11,7 +11,7 @@ import { offsetOf } from "./progress";
 import { RANGE_CHANGED, loadRange } from "./range";
 import { bindPresets } from "./range-presets";
 import { loadRoutines, routineQuery } from "./routines";
-import { parseDay } from "./schedule";
+import { parseDay, project } from "./schedule";
 import { KEYS } from "./store-keys";
 import { listTakes } from "./take";
 import type { TakeInfo } from "./take";
@@ -260,7 +260,7 @@ function start(page: HTMLElement): void {
     const days = must<HTMLElement>(root, "[data-days]");
     const weekText = must<HTMLElement>(root, "[data-week-text]");
     heading.textContent = many ? t("todayWeekOf", { plan: view.plan.title }) : t("todayWeek");
-    const week = weekOf(view.planned, checkins, now);
+    const week = weekOf(view.planned, checkins, now, project(view.plan, view.planned, checkins, now).coming.map((session) => session.day));
     days.replaceChildren(
       ...week.days.map((day) => {
         const date = parseDay(day.day) as Date;

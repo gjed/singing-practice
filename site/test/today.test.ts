@@ -110,6 +110,28 @@ describe("weekOf", () => {
     expect([week.done, week.total]).toEqual([0, 4]);
   });
 
+  it("follows a session moved or skipped: the days that ask for one are where the sessions to come are, and a past day is not called missed", () => {
+    const skipped: Planned = { ...choice(), moves: { "1": "2026-12-09" } };
+    // Session 1 was due today, Monday the 7th, and is skipped to Wednesday; the sessions after it follow, so Friday and Sunday are
+    // the same days and Wednesday takes the first.
+    const coming = ["2026-12-09", "2026-12-11", "2026-12-13"];
+    expect(states(weekOf(skipped, [], monday, coming).days)).toEqual(["off", "off", "todo", "off", "todo", "off", "todo"]);
+    expect(weekOf(skipped, [], monday, coming)).toMatchObject({ done: 0, total: 3, completesToday: false });
+    // Thursday, the skipped session not sung on Wednesday: Wednesday is not called missed, and it rolled to the next practice day.
+    const later = weekOf(skipped, [], local(10), ["2026-12-11", "2026-12-13"]);
+    expect(states(later.days)).toEqual(["off", "off", "off", "off", "todo", "off", "todo"]);
+    // Moved onto a day off.
+    const onto: Planned = { ...choice(), moves: { "1": "2026-12-08" } };
+    expect(states(weekOf(onto, [], monday, ["2026-12-08", "2026-12-09"]).days).slice(0, 3)).toEqual(["off", "todo", "todo"]);
+  });
+
+  it("is as it was for an instance with no move still to come, even when the projection is given or an old move is kept", () => {
+    const plain = weekOf(choice(), [record(local(7, 18), played)], local(10));
+    expect(weekOf(choice(), [record(local(7, 18), played)], local(10), ["2026-12-11"])).toEqual(plain);
+    const stale: Planned = { ...choice(), moves: { "1": "2026-12-20" } };
+    expect(weekOf(stale, [record(local(7, 18), played)], local(10), ["2026-12-11"])).toEqual(plain);
+  });
+
   it("is the week of a Sunday, not the week after", () => {
     const week = weekOf(choice(), [], local(13));
     expect(week.days[0]?.day).toBe("2026-12-07");

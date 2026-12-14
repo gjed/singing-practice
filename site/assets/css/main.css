@@ -1764,6 +1764,7 @@ output { font-size: 14px; font-weight: 600; }
 .plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .plan-field { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
 .plan-field label { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.plan-field .band-link { align-self: flex-start; }
 .plan-field input { height: 44px; padding: 0 12px; border: 1px solid var(--ink2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 15px; }
 
 .plan-chart-scroll { overflow-x: auto; padding: 4px; }
@@ -1871,6 +1872,8 @@ output { font-size: 14px; font-weight: 600; }
 .plan-cal-item { display: flex; flex-direction: column; font-size: 14px; }
 .plan-cal-item-rest { color: var(--ink2); }
 .plan-cal-settings { color: var(--ink2); }
+.plan-cal-move { display: flex; flex-direction: column; gap: 10px; width: 100%; padding-top: 10px; border-top: 1px solid var(--line); }
+.plan-cal-move-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .plan-cal-weekdays, .plan-cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .plan-cal-weekdays { margin-bottom: 4px; color: var(--ink2); font-size: 13px; font-weight: 600; text-align: center; }

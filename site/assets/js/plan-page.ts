@@ -2,11 +2,11 @@ import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
 import { startCalendar } from "./plan-calendar";
-import { MAX_PLANNED, WEEK, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart } from "./plan-choice";
+import { MAX_PLANNED, WEEK, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
 import { calendarOf, sessionMinutes, viewOf } from "./plan-view";
-import type { ActivePlan, CalendarInstance, SessionRow } from "./plan-view";
-import { dayOf, parseDay } from "./schedule";
+import type { ActivePlan, CalendarEntry, CalendarInstance, SessionRow } from "./plan-view";
+import { dayOf, moveSession, parseDay, project, pruneMoves, skipSession, unmoveSession } from "./schedule";
 import type { Planned, Projection, SitePlan, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
@@ -21,8 +21,14 @@ import { KEYS } from "./store-keys";
  * Its weekly climb is a list with one item a week, each with a text of its own for assistive technology, the bars being only for
  * the eyes; the current week is marked by an outline, weight and `aria-current`, as well as by colour. Start is a link to the
  * player's page for the session (routines/plan/?planned=<instance id>), which reads the instance itself. The practice days are toggle
- * buttons that save at once; the start day is a date field in "Change schedule". Stopping an instance asks first and leaves its
+ * buttons that save at once; the start day and the time of day are fields in "Change schedule" (the time is optional and never changes
+ * which session is due, only what the calendar and Today say about it). Stopping an instance asks first and leaves its
  * check-ins in the history. A browser that cannot read the check-ins gets a message and nothing else. Nothing here evaluates text.
+ *
+ * A session to come is moved, skipped or put back from its entry on the calendar, which only asks (plan-calendar.ts): the page makes the
+ * change with the scheduler's `moveSession`, `skipSession` and `unmoveSession` (schedule.ts), saves it with the instance (sync carries it) and
+ * shows the week the session is in now. A change the scheduler refuses, a day in the past or past what the calendar shows, says so and
+ * changes nothing. The moves of sessions already sung are dropped whenever an instance is saved.
  *
  * Each instance also lists the weeks still to come, with their dates, level and what they add (from the projection, schedule.ts `project`), next to the climb chart and not instead of it: the chart
  * shows the whole climb at a glance, bars and past weeks included, and the list adds the dates.
@@ -79,11 +85,17 @@ function start(page: HTMLElement): void {
   const noPlans = must<HTMLElement>(page, "[data-no-plans]");
   const template = must<HTMLTemplateElement>(page, "[data-instance-template]");
   const playHref = page.dataset["play"] ?? "";
-  const calendar = startCalendar(must<HTMLElement>(page, "[data-calendar]"), { playHref, titleOf: (id) => data.exercises[id] ?? id });
+  const calendar = startCalendar(must<HTMLElement>(page, "[data-calendar]"), {
+    playHref,
+    titleOf: (id) => data.exercises[id] ?? id,
+    onMove: (entry, day) => editSession(entry, (now, session) => moveSession(entry.instance.plan, entry.instance.planned, checkins, now, session, day), "planMoved", day),
+    onSkip: (entry) => editSession(entry, (now, session) => skipSession(entry.instance.plan, entry.instance.planned, checkins, now, session), "planMoved"),
+    onUndo: (entry) => editSession(entry, (_now, session) => unmoveSession(entry.instance.planned, session), "planMoveUndone"),
+  });
 
   const lang = document.documentElement.lang || undefined;
   const list = new Intl.ListFormat(lang, { style: "long", type: "disjunction" });
-  const { dayText, rangeText, factsText, climbText, whenText, statusText } = planWords(t, lang);
+  const { dayText, timeText, rangeText, factsText, climbText, whenText, statusText } = planWords(t, lang);
   const titleOf = (id: string): string => data.exercises[id] ?? id;
 
   const ratingKeys: Readonly<Record<string, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
@@ -108,7 +120,30 @@ function start(page: HTMLElement): void {
     after?.();
   }
 
-  const change = (next: Planned, after?: () => void): void => apply(planned.map((one) => (one.id === next.id ? next : one)), after);
+  const change = (next: Planned, after?: () => void): void => apply(planned.map((one) => (one.id === next.id ? pruneMoves(next, checkins) : one)), after);
+
+  /**
+   * Moves, skips or puts back a coming session of an instance: `make` gives the instance as it is then, or nothing when the scheduler
+   * refuses. The calendar then shows the session where it is now, and `notice` says so. `asked` is the day the singer chose, to tell
+   * a day that is not possible from a limit on how many sessions can be moved.
+   */
+  function editSession(entry: CalendarEntry, make: (now: Date, session: number) => Planned | undefined, notice: "planMoved" | "planMoveUndone", asked?: string): void {
+    const at = entry.coming;
+    if (at === undefined) return;
+    const now = new Date();
+    const next = make(now, at.session);
+    const { plan, projection } = entry.instance;
+    if (next === undefined) {
+      const possible = asked === undefined || (parseDay(asked) !== undefined && asked >= at.earliest && asked <= projection.horizon);
+      notify(possible ? t("planMoveTooMany") : t("planMoveRefused", { from: dayText(at.earliest), to: dayText(projection.horizon) }));
+      return;
+    }
+    const day = project(plan, next, checkins, now).coming.find((one) => one.session === at.session)?.day ?? at.day;
+    change(next, () => {
+      notify(t(notice, { plan: plan.title, week: at.week, n: at.n, day: dayText(day, true) }));
+      calendar.show(day, entry.key);
+    });
+  }
 
   /** A template planned as one more instance, starting today. */
   function planTemplate(source: SitePlan): void {
@@ -162,6 +197,10 @@ function start(page: HTMLElement): void {
     const startLabel = must<HTMLLabelElement>(root, "[data-start-label]");
     const startInput = must<HTMLInputElement>(root, "[data-start]");
     const startHint = must<HTMLElement>(root, "[data-start-hint]");
+    const timeLabel = must<HTMLLabelElement>(root, "[data-time-label]");
+    const timeInput = must<HTMLInputElement>(root, "[data-time]");
+    const timeHint = must<HTMLElement>(root, "[data-time-hint]");
+    const timeClear = must<HTMLButtonElement>(root, "[data-time-clear]");
     const status = must<HTMLElement>(root, "[data-plan-status]");
     const climbSection = must<HTMLElement>(root, "[data-climb]");
     const climbTitle = must<HTMLElement>(root, "[data-climb-title]");
@@ -191,6 +230,10 @@ function start(page: HTMLElement): void {
     startLabel.htmlFor = startInput.id;
     startHint.id = `${uid}-start-hint`;
     startInput.setAttribute("aria-describedby", startHint.id);
+    timeInput.id = `${uid}-time`;
+    timeLabel.htmlFor = timeInput.id;
+    timeHint.id = `${uid}-time-hint`;
+    timeInput.setAttribute("aria-describedby", timeHint.id);
     climbTitle.id = `${uid}-climb-title`;
     climbSection.setAttribute("aria-labelledby", climbTitle.id);
     weekTitle.id = `${uid}-week-title`;
@@ -247,6 +290,15 @@ function start(page: HTMLElement): void {
       }
       change(withStart(view.planned, startInput.value), () => notify(t("planStartSaved", { plan: view?.plan.title ?? "", date: dayText(startInput.value) })));
     });
+
+    /** Saves the time of day, `HH:MM`, or none for `""`: a field that is half typed has no value, which is no time. */
+    function saveTime(value: string): void {
+      if (view === undefined || value === (view.planned.time ?? "")) return;
+      const plan = view.plan.title;
+      change(withTime(view.planned, value === "" ? undefined : value), () => notify(value === "" ? t("planTimeCleared", { plan }) : t("planTimeSaved", { plan, time: timeText(value) })));
+    }
+    timeInput.addEventListener("change", () => saveTime(timeInput.value));
+    timeClear.addEventListener("click", () => saveTime(""));
 
     function drawChart(now: ActivePlan): void {
       const showEnd = now.chart.some((week) => week.end !== 0);
@@ -347,6 +399,9 @@ function start(page: HTMLElement): void {
       changeButton.setAttribute("aria-label", t("planChangeScheduleLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
       status.textContent = statusText(now);
       startInput.value = now.planned.start;
+      if (timeInput.value !== (now.planned.time ?? "")) timeInput.value = now.planned.time ?? "";
+      timeClear.setAttribute("aria-label", t("planTimeClearLabel", { plan: now.plan.title }));
+      timeClear.hidden = now.planned.time === undefined;
       for (const [weekday, button] of dayButtons) button.setAttribute("aria-pressed", String(now.planned.days.includes(weekday)));
       noDays.hidden = !now.noDays;
 

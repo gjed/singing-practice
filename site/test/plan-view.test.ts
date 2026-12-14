@@ -330,6 +330,49 @@ describe("calendarOf", () => {
   it("is empty with nothing planned", () => {
     expect(calendar([], [], local(12, 7))).toEqual({ instances: [], entries: [] });
   });
+
+  describe("with a time of day and moved sessions", () => {
+    const coming = (entries: ReturnType<typeof calendar>["entries"]) => entries.filter((entry) => entry.kind === "coming");
+
+    it("puts a moved session where it was moved to, with the sessions after it, at the same levels, and says it was moved", () => {
+      const now = local(12, 7, 9);
+      const plain = coming(calendar([choice()], [], now).entries).slice(0, 6);
+      const moved = coming(calendar([{ ...choice(), moves: { "2": "2026-12-12" } }], [], now).entries).slice(0, 6);
+      expect(moved.map((entry) => entry.day)).toEqual(["2026-12-07", "2026-12-12", "2026-12-14", "2026-12-16", "2026-12-18", "2026-12-21"]);
+      expect(moved.map((entry) => entry.coming?.level)).toEqual(plain.map((entry) => entry.coming?.level));
+      expect(moved.map((entry) => entry.coming?.moved)).toEqual([false, true, false, false, false, false]);
+    });
+
+    it("keeps a coming session's key when it moves, so that the entry stays open, and keys a sung one by its day", () => {
+      const before = calendar([choice()], [sung(7)], local(12, 8, 9)).entries;
+      const after = calendar([{ ...choice(), moves: { "2": "2026-12-12" } }], [sung(7)], local(12, 8, 9)).entries;
+      expect(after.find((entry) => entry.coming?.session === 2)?.key).toBe(before.find((entry) => entry.coming?.session === 2)?.key);
+      expect(after.find((entry) => entry.coming?.session === 2)?.key).toBe("range-builder/s2");
+      expect(after.find((entry) => entry.kind === "sung")?.key).toBe("range-builder/2026-12-07");
+      expect(new Set(after.map((entry) => entry.key)).size).toBe(after.length);
+    });
+
+    it("offers Start for a session moved onto today, and not for the one moved away from it", () => {
+      expect(calendar([{ ...choice(), moves: { "1": "2026-12-08" } }], [], local(12, 7, 9)).entries.some((entry) => entry.due)).toBe(false);
+      const onto = calendar([{ ...choice(), moves: { "1": "2026-12-08" } }], [], local(12, 8, 9)).entries.filter((entry) => entry.due);
+      expect(onto.map((entry) => [entry.day, entry.coming?.session])).toEqual([["2026-12-08", 1]]);
+    });
+
+    it("orders the sessions of a day by their time of day, those with none last, then by marker", () => {
+      const early: Planned = { ...choice([1, 3, 5], "2026-12-07", "early"), time: "07:30" };
+      const late: Planned = { ...choice([1, 3, 5], "2026-12-07", "late"), time: "19:00" };
+      const none = choice([1, 3, 5], "2026-12-07", "none");
+      const { entries } = calendar([late, none, early], [], local(12, 7, 9));
+      expect(entries.filter((entry) => entry.day === "2026-12-07").map((entry) => entry.instance.id)).toEqual(["early", "late", "none"]);
+    });
+
+    it("carries the time on the instance for the calendar to read, and does not move a session", () => {
+      const { entries } = calendar([{ ...choice(), time: "07:30" }], [], local(12, 7, 9));
+      expect(entries[0]?.instance.planned.time).toBe("07:30");
+      expect(entries.slice(0, 3).map((entry) => entry.day)).toEqual(["2026-12-07", "2026-12-09", "2026-12-11"]);
+      expect(entries[0]?.due).toBe(true);
+    });
+  });
 });
 
 describe("the days of a week and a month", () => {
