@@ -1,7 +1,7 @@
 import { defaultSettings, expand, parse, SCALES } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
 import type { NoteEvent } from "@singing-practice/engine";
-import { degreeLabel, eventLabel, LABELS_KEY, rootLabel, rootsOf, savedLabelMode, scaleOf, startLabelMode } from "../assets/js/labels";
+import { degreeLabel, eventLabel, LABELS_KEY, rootLabel, rootsOf, savedLabelMode, scaleOf, startLabelMode, stepName } from "../assets/js/labels";
 
 const exercise = (source: string) => {
   const result = parse(source);
@@ -155,5 +155,31 @@ describe("the saved note names", () => {
     expect(startLabelMode("letters", store("degrees"))).toBe("degrees");
     expect(startLabelMode("solfege", store(null))).toBe("solfege");
     expect(startLabelMode("solfege", refusing)).toBe("solfege");
+  });
+});
+
+describe("stepName", () => {
+  const major = SCALES["major"] as number[];
+  const minor = SCALES["minor"] as number[];
+
+  it("names the rows of the grid from the root, with the octave: the third above C3 is E3, the root an octave up C4", () => {
+    expect([0, 2, 4, 7, 9].map((step) => stepName(step, 48, major, "letters"))).toEqual(["C3", "E3", "G3", "C4", "E4"]);
+  });
+
+  it("names the rows below the root: the fifth below C3 is G2", () => {
+    expect([-1, -3, -7].map((step) => stepName(step, 48, major, "letters"))).toEqual(["B2", "G2", "C2"]);
+  });
+
+  it("names them in solfège in the language of the singer", () => {
+    expect([0, 2, 4].map((step) => stepName(step, 48, major, "solfege"))).toEqual(["DO3", "MI3", "SOL3"]);
+  });
+
+  it("follows the root's spelling and the scale", () => {
+    expect([0, 2, 4].map((step) => stepName(step, 58, major, "letters"))).toEqual(["Bb3", "D4", "F4"]);
+    expect([0, 2, 4].map((step) => stepName(step, 57, minor, "letters"))).toEqual(["A3", "C4", "E4"]);
+  });
+
+  it("has no name in degrees mode, which the rows keep as they were", () => {
+    expect(stepName(2, 48, major, "degrees")).toBeUndefined();
   });
 });

@@ -112,6 +112,16 @@ export function degreeLabel(offset: number, scale: readonly number[]): string {
   return `${accidental}${degree}${octave < 0 ? ",".repeat(-octave) : ""}`;
 }
 
+/**
+ * The name, with its octave, of the pitch `step` scale steps above `root` (0 is the root, 7 the root an octave up, -3 the fifth
+ * below), spelled as `rootLabel` and `eventLabel` spell it: `E3`, or `MI3` in solfège. Degrees mode has no names: `undefined`.
+ */
+export function stepName(step: number, root: number, scale: readonly number[], mode: LabelMode): string | undefined {
+  if (mode === "degrees") return undefined;
+  const midi = root + (scale[mod(step, 7)] as number) + 12 * Math.floor(step / 7);
+  return `${pitchClass(midi, root, scale, mode)}${octaveOf(midi)}`;
+}
+
 /** The scale an exercise sings in under `settings`: its `scale` parameter, major without one. */
 export const scaleOf = (settings: Settings): readonly number[] =>
   SCALES[settings.params["scale"] ?? "major"] ?? (SCALES["major"] as readonly number[]);

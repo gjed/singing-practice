@@ -642,6 +642,10 @@ other = "Notes, chords and bar lines"
 [gridCell]
 other = "Degree {degree}, beat {beat}"
 
+# {name} is the note the row sings at the preview's start note, as the Note names setting names it ("E3").
+[gridCellNamed]
+other = "{name}, degree {degree}, beat {beat}"
+
 # A row of another octave, in the name of a cell and in the glide list: the pattern's `5,` and `4'` are not spoken, so they would read as `5` and `4`.
 [rowLower]
 other = "{degree}, octave {octave} down"
