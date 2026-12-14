@@ -210,9 +210,6 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
     optionsOf(select, item.id);
     select.addEventListener("change", () => {
       item.id = select.value;
-      // Only the settings the new exercise takes are kept: the others would be refused.
-      const takes = settingsOf(library.exercise(item.id));
-      item.settings = item.settings.filter((setting) => takes.includes(setting.key));
       draw(`swap-${index}`);
     });
     select.dataset["focus"] = `swap-${index}`;
@@ -320,7 +317,15 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const candidate = candidateOf(state);
+    // The settings the chosen exercise does not take are left out here, not when it is chosen: arrowing through the list passes exercises on the way and loses nothing.
+    const candidate = candidateOf({
+      ...state,
+      items: state.items.map((item) => {
+        if (item.kind === "pause") return item;
+        const takes = settingsOf(library.exercise(item.id));
+        return { ...item, settings: item.settings.filter((setting) => takes.includes(setting.key)) };
+      }),
+    });
     const problems = problemsOf(candidate, library);
     if (problems.length > 0) {
       const subject = (item: number): string => {
