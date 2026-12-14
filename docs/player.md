@@ -557,17 +557,19 @@ page reads it from `localStorage` under the key `singing-practice.range`:
 { "start": "A2", "end": "E4" }
 ```
 
-It sets only `start` and `end`. Nothing is saved by default.
+It sets only `start` and `end`. Nothing is saved by default, and the pages that show the range
+say "Not set" until it is: the player's own start and end are never shown as the singer's range.
 
 ### My range page
 
 The singer sets the saved range once on the My range page (`/my-range/`),
 linked from the library page and the app shell's navigation. An exercise page has
 no navigation, so with nothing saved the Use my range message in the panel's
-status line says so and carries a link to it. It has a lowest and
-a highest comfortable note, set with the same note pickers as the panel's start
-and end, and a Save and a Clear button. With nothing saved they start at C3 and
-C4. Above them is a row of piano keys from C2 to C6, each a button that plays
+status line says so and carries a link to it. It has the voice presets
+(soprano, alto, tenor and bass, one tap each, the notes of the engine's `VOICES`),
+a lowest and a highest comfortable note, set with the same note pickers as the
+panel's start and end, and a Save and a Clear button. With nothing saved the page
+says "Not set" and the pickers are empty. Above them is a row of piano keys from C2 to C6, each a button that plays
 its note with the player's piano, so the singer can find the lowest and highest
 comfortable notes by ear. The keys are one tab stop, and the left and right
 arrows, Home and End move between them.
@@ -575,7 +577,9 @@ arrows, Home and End move between them.
 - Save refuses a note that does not fit the syntax and a lowest note above the
   highest, says which, and keeps what was saved before.
 - The notes are stored as sharps (`Bb2` is saved as `A#2`).
-- Clear removes the key, so every exercise uses its own start and end again.
+- A preset saves its voice's range in one tap and fills the pickers with it.
+- Clear removes the key, so every exercise uses its own start and end again, and
+  empties the pickers.
 - The player reads it like any other saved range: it fills the panel's start
   and end on every exercise, a collection's range for an item of a routine
   overrides it, a `?start=` or `?end=` in the address overrides both, and the
@@ -584,7 +588,9 @@ arrows, Home and End move between them.
 
 The page script is `site/assets/js/my-range.ts`; the picker is
 `site/assets/js/note-picker.ts` and the keys are
-`site/assets/js/note-keyboard.ts`. `site/assets/js/range.ts` has the DOM-free
+`site/assets/js/note-keyboard.ts`. `site/assets/js/range-presets.ts` has the
+presets (`presetNotes`, `savePreset`) and `bindPresets`, which Today's range card uses
+too. `site/assets/js/range.ts` has the DOM-free
 helpers it uses: `checkRange`, `saveRange`, `clearRange` and `loadRange`, which
 returns the stored range with its MIDI notes, or nothing when the stored text is
 not a usable range.
