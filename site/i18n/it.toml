@@ -178,7 +178,7 @@ other = "{n} battute"
 other = "Questo valore non è stato usato: non è compatibile con le altre impostazioni. Per esempio, l'inizio non può stare sopra la fine."
 
 [settingsNote]
-other = "Una modifica vale dalla prossima esecuzione. Mentre l'esercizio suona, premi Ricomincia per sentirla dalla prima tonica; con Ripeti attivo la usa il prossimo giro."
+other = "Una modifica vale dalla prossima esecuzione."
 
 [restart]
 other = "Ricomincia"
@@ -354,6 +354,15 @@ other = "Altre opzioni"
 
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
 
+[gridHintMore]
+other = "Premi una nota per modificarla qui sotto, o un'altra riga della sua colonna per spostarla. Premi il numero di un battito per aggiungere o togliere una stanghetta."
+
+[settingsNoteMore]
+other = "Mentre l'esercizio suona, premi Ricomincia per sentirla dalla prima tonica; con Ripeti attivo la usa il prossimo giro."
+
+[pitchHeadphonesMore]
+other = "Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure usa cuffie con il filo: il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Senza cuffie il microfono sente la nota di riferimento dall'altoparlante e il controllo non vale niente."
+
 [syncLocalHintMore]
 other = "Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
 
@@ -401,7 +410,7 @@ other = "In riproduzione"
 other = "Impossibile avviare il suono. Controlla la console e riprova."
 
 [noRepetition]
-other = "Nessuna ripetizione rientra nell'estensione attuale. Allarga l'estensione o alza la nota più acuta."
+other = "Nessuna ripetizione rientra nell'estensione attuale: allarga l'estensione o alza la nota più acuta."
 
 [rangeTooNarrow]
 other = "Questo esercizio richiede {needed} semitoni; la tua estensione ne ha {available}. Allarga Da / A o alza la nota più acuta per eseguirlo."
@@ -585,7 +594,7 @@ other = "½ battito"
 other = "¼ battito"
 
 [gridHint]
-other = "Premi una cella per mettere una nota. Premi una nota per modificarla qui sotto, o un'altra riga della sua colonna per spostarla. Premi il numero di un battito per aggiungere o togliere una stanghetta."
+other = "Premi una cella per mettere una nota."
 
 [gridLabel]
 other = "Note, accordi e stanghette"
@@ -699,7 +708,7 @@ other = "Durata dell'accordo guida"
 other = "Testo dell'esercizio"
 
 [textHint]
-other = "Il formato .vex. Ogni modifica che si legge correttamente compare subito nella griglia e nell'anteprima."
+other = "Il formato .vex: ogni modifica che si legge correttamente compare subito nella griglia e nell'anteprima."
 
 [errorsHeading]
 other = "Problemi"
@@ -879,7 +888,7 @@ other = "Attivo"
 other = "Non attivo"
 
 [pitchHeadphones]
-other = "Usa le cuffie, con il filo o Bluetooth. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure usa cuffie con il filo: il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Senza cuffie il microfono sente la nota di riferimento dall'altoparlante e il controllo non vale niente."
+other = "Usa le cuffie, con il filo o Bluetooth."
 
 [pitchPrivacy]
 other = "L'audio viene elaborato nel tuo browser e non viene salvato né inviato da nessuna parte."
