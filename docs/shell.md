@@ -584,11 +584,11 @@ the signed-in address are the Account card of Settings, the first card of the pa
 It has two states, which `assets/js/account-entry.ts` chooses from `getSession()`. Both are written hidden: a page that
 cannot run the script has no button that does nothing.
 
-| State      | What it shows                                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Signed out | One line, "An account syncs your devices and lets you publish to the community gallery." (only when the build has the API's address, since without it an account holds nothing the site uses), then **Sign in**, an outline button, and **Create an account**, a text button: neither is filled, since the filled button of a screen is the page's own action. |
-| Signed in  | A person icon, "Signed in" and the address from the id token (`emailOf`), as one link to the Account section of Settings (`settings/#pref-account`). The address is cut by an ellipsis when it does not fit; its accessible name is the whole "Signed in as address".                                                                                          |
-| No address | When the id token has no address: "Signed in" alone.                                                                                                                                                                                                                                                                                                           |
+| State      | What it shows                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signed out | One line, "Sync your devices and publish exercises" (two lines in the narrow column; only when the build has the API's address, since without it an account holds nothing the site uses), then **Sign in**, an outline button, and **Create an account**, a text button: neither is filled, since the filled button of a screen is the page's own action. |
+| Signed in  | A person icon, "Signed in" and the address from the id token (`emailOf`), as one link to the Account section of Settings (`settings/#pref-account`). The address is cut by an ellipsis when it does not fit; its accessible name is the whole "Signed in as address".                                                                                     |
+| No address | When the id token has no address: "Signed in" alone.                                                                                                                                                                                                                                                                                                      |
 
 Behaviour:
 
@@ -624,11 +624,38 @@ Behaviour:
 - On a short laptop (viewport under about 800px) the sidebar's signed-out card makes the sidebar scroll, as it already
   could. The signed-in card is one row.
 
-**Made by me and the gallery** use the pages' accounts, so each says, signed out, the same line with the same two buttons
-(`_partials/account-actions.html`, `data-account-prompt`), here with the filled Sign in, since the prompt is the page's own
-action: in the note under the tabs while Made by me is open, and in the
-gallery's intro band. Signed in the prompt is gone and nothing new is shown. They exist only in a build that has the
-gallery (the API's address too).
+**Made by me and the gallery** use the pages' accounts, so each says, signed out, a line with the same two buttons
+(`_partials/account-actions.html`, which takes the key of the line, `data-account-prompt`), here with the filled Sign in,
+since the prompt is the page's own action: in the note under the tabs while Made by me is open, and in the gallery's intro
+band. The gallery says the shell's line. Made by me says its own, one line with the buttons right under it at any width
+(`account-prompt-stacked`): "Sign in to publish your exercises and keep them on all your devices". It replaces the
+hint that was above it, "Share an exercise you saved with other singers, or look for ones to save:" and the link to the
+gallery, which are what a signed-in visitor sees instead (`data-account-signed-in`, shown by the same script). Signed in
+the prompt is gone and nothing new is shown. They exist only in a build that has the gallery (the API's address too).
+
+**The suggestion of an account** is a banner at the head of the page, above the content and below the line that says
+"Signed in as …": "Keep this on your other devices: sign in or create an account." with **Sign in**, **Create an account**
+and a 44px close button (`_partials/account-nudge.html`, `assets/js/account-nudge.ts`). It is the one moment the site
+suggests an account on its own: when there is something worth keeping.
+
+- **When.** Once a signed-out visitor has a first favourite, a saved exercise or a check-in. This is read when a page loads,
+  from the stores the pages read (favourites and saved exercises in localStorage, check-ins in IndexedDB, and the
+  localStorage list older versions kept), so it shows on the next page after the first item and not on the page where the
+  item was saved, and an item saved in another tab counts. A visitor who has nothing saved never sees it, a favourite that was starred and
+  unstarred is nothing, and a visitor who is signed in or has dismissed it does not even cause the check-ins to be read.
+- **Never.** Not when signed in, and being seen signed in ends it for good: signing out later does not bring it back.
+  Not on a build without the sign-in values and the API's address (without the API an account keeps nothing, so there is
+  nothing to say): the markup is not written and the script is not loaded. Not while the page shows its own signed-out prompt
+  (`data-account-prompt`, `data-account-own`, the same rule as the sidebar's entry: Made by me, the gallery and the Account
+  card of Settings), and it comes back when the visitor leaves that tab.
+- **Dismissing** it ends it for good on this device. The flag is a store of its own, `accountNudge`
+  (`singing-practice.accountNudge`, `true` once over), which is in the backup and does not sync: it is the answer of a
+  device, like the microphone check, and a restore on a device that has been asked does not ask again.
+- **Reading, not starting.** Like the entry it only reads the stored session; showing it starts no sign-in and spends no
+  token. The buttons are the entry's (`sign-in-buttons.ts`) and say what they do in the banner's own status line.
+- It is a labelled landmark (`aside`, "Account suggestion"), in the Tab order where it is on the page, and the focus is not
+  moved to it when it appears. The close button's name is "Dismiss this suggestion". Focus is the site's ring, and the colours
+  are the prompt's (`make contrast`).
 
 **Settings** has its Sign in button in the Account card, the first card, with **Create an account** beside it, and the same
 "Opening…" line and back-button handling (`assets/js/sign-in-buttons.ts` is the one place that does it). The card leads
@@ -701,6 +728,10 @@ check has none and restores as it did, clearing the choice on the device (off). 
 value that is not a boolean is left out and the rest is restored, since it is one
 switch and refusing the file would cost the singer more than the switch. The round-trip
 latency the check shares with the Studio stays outside the backup.
+
+Whether the suggestion of an account is over (see [Account](#account)) is one store, `accountNudge`, in the backup: a
+boolean, `true` once the banner was dismissed or the singer was seen signed in. A value that is not a boolean is left out and
+the rest is restored; a backup that has none restores as it did and the banner may show once more.
 
 A feature that keeps something small and new on the device adds its key to `KEYS`
 and one entry to `STORES` in `storage.ts`; the backup, the restore and the tests
@@ -849,7 +880,9 @@ tab before. Without JavaScript the page is the Exercises tab alone.
   id the library no longer has is skipped, not removed from the list. The
   filters and the search apply to this tab as they do to Exercises.
 - **Made by me** lists the exercises saved from the editor, newest first, with
-  title and save time. Each one links to the editor with `?mine=<id>`, which
+  title and save time. In a build with the gallery the tab has a note under the
+  tabs: signed out it is one line and the two buttons to sign in or create an
+  account (see [Account](#account)), signed in it is the way to the gallery. Each one links to the editor with `?mine=<id>`, which
   loads the saved text on this device; an id nothing saved has is ignored. Save
   then writes over that entry, and over the one just saved on later saves, so
   editing does not add a copy; opening a file or a share link starts afresh.
