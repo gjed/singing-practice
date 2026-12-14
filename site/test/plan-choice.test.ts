@@ -207,6 +207,13 @@ describe("planning", () => {
   it("moves the start of one instance and leaves its id", () => {
     expect(withStart(SECOND, "2026-12-21")).toEqual({ ...SECOND, start: "2026-12-21" });
   });
+
+  it("drops the moves of an instance whose start changes, keeps its time, and is the same instance when the start is the same", () => {
+    const moved: Planned = { ...SECOND, time: "19:30", moves: { "6": "2026-12-26" } };
+    expect(withStart(moved, "2026-12-21")).toEqual({ ...SECOND, time: "19:30", start: "2026-12-21" });
+    expect(Object.keys(withStart(moved, "2026-12-21"))).not.toContain("moves");
+    expect(withStart(moved, moved.start)).toBe(moved);
+  });
 });
 
 describe("the stored instances", () => {
