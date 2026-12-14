@@ -238,17 +238,26 @@ context.
   The browser's own media element reads its length from its metadata, so a file
   the page cannot play is refused with a message: a file whose type is not audio,
   one the browser cannot decode, and one with no usable length (a stream of
-  unknown length, or more than a day).
+  unknown length, or more than a day). The file's own tags then give the track its
+  title, artist and album (see "Tags of an uploaded file" below); a file with none
+  is added as before.
 - **A track** is a record with the audio as a blob, its MIME type, a title (the
-  file name without its extension until it is renamed, at most 120 characters),
-  an optional key (free text such as "G minor", at most 40 characters), its length
-  in seconds and when it was added. The records are checked when they are read
-  back; one that fails the check is left out of the list.
-- **List and player.** The tracks are listed oldest first with title, key and
-  length. Choosing one loads its audio into the browser's audio controls and plays
-  it; the details beside the player rename it, set or clear its key, or delete it
-  after a confirmation. Only the title, key, length, size and date of each track
-  are held for the list: the audio is read when a track is chosen.
+  file name without its extension until it is renamed, or the title tag of the
+  file, at most 120 characters), an optional artist and an optional album (free
+  text, at most 120 characters each), an optional key (free text such as "G minor",
+  at most 40 characters), its length in seconds and when it was added. The artist,
+  the album and the key are left out of the record when empty, so a record saved
+  before they existed is still valid and needs no upgrade. The records are checked
+  when they are read back; one that fails the check is left out of the list.
+- **List and player.** The tracks are listed oldest first with the artist and the
+  title (`Bill Evans – Autumn Leaves`, the title alone for a track with no artist:
+  `trackLabel` in `track.ts` writes it for every list), key and length. Choosing one
+  loads its audio into the browser's audio controls and plays it; the details
+  beside the player, which also show the album, rename it, set or clear its artist,
+  album and key, or delete it after a confirmation. Only the title, artist, album,
+  key, length, size and date of each track are held for the list: the audio is read
+  when a track is chosen. Today's last recording, the Progress page's songs and
+  recent takes, and the headings over the takes name a track the same way.
 - **Storage.** When the first track is added (the page has none yet) it asks
   `navigator.storage.persist()` to keep the site's data, and says whether the
   browser agreed. It shows the space the tracks use, the space the takes use and,
@@ -262,6 +271,32 @@ context.
   browser without the Storage API still stores tracks, but cannot show the space or
   warn. A browser that refuses a write (a full disk, blocked storage) says the track
   could not be stored.
+
+### Tags of an uploaded file
+
+When a file is picked, its tags give the track a title, an artist and an album: the
+ID3 tags of an MP3, the MP4 tags of an M4A and whatever else
+[music-metadata](https://github.com/Borewit/music-metadata) (MIT) reads. The tags are
+read in the tab, from slices of the file the browser already holds, and never leave the
+device. The reader is `site/assets/js/tag-reader.ts`, built by Hugo as a bundle of its
+own, the way the Strudel runtime is (`js/runtime.ts`): its URL is the `data-tag-reader`
+attribute of the Studio page and `studio-page.ts` imports it the first time a file is
+picked, and never before and never more than once a page. No other page names it. The
+bundle comes to about 90 kB gzipped, more than a tag reader needs, because the library
+carries the parsers of every format it reads and has no smaller entry.
+
+- A tag that is there fills its field, tidied and cut to the limit of the field; the
+  title falls back to the file name when the file has no title tag, and the artist to
+  the album artist tag when it has no artist tag.
+- A file with no tags, or one the reader cannot read, or one it takes more than five
+  seconds to read, gives the file name as the title and no artist or album.
+- If the bundle does not load (offline for the first time, blocked) the upload goes on
+  as if the file had no tags. The failure is kept for the page, so a second file does
+  not ask again; a reload does. The service worker saves the bundle the first time it
+  loads, so it works offline after that.
+- An upload saves the track at once, so there is nothing the singer has typed yet to
+  overwrite: each file brings its own tags, and the details form shows what was saved
+  and is where any of it is changed.
 
 ### Recording
 
@@ -481,8 +516,8 @@ stored it (`tracks/t1-autumn-leaves.mp3`, `takes/k3-take-1.webm`), and an index,
   "version": 1,
   "exportedAt": "2026-12-08T09:30:00.000Z",
   "tracks": [
-    { "id": 1, "title": "Autumn Leaves", "key": "G minor", "kind": "song",
-      "duration": 200.4, "addedAt": "2026-12-07T10:00:00.000Z", "type": "audio/mpeg",
+    { "id": 1, "title": "Autumn Leaves", "artist": "Bill Evans", "album": "Portrait in Jazz",
+      "key": "G minor", "kind": "song", "duration": 200.4, "addedAt": "2026-12-07T10:00:00.000Z", "type": "audio/mpeg",
       "file": "tracks/t1-autumn-leaves.mp3" }
   ],
   "takes": [
@@ -495,8 +530,8 @@ stored it (`tracks/t1-autumn-leaves.mp3`, `takes/k3-take-1.webm`), and an index,
 
 A take's `track` is the id of a track in the index, not the key the device gave
 it, and is `null` for a take whose track was deleted ("Takes without a track"):
-those are exported too. The `key` of a track is left out when it has none. The
-latency measured on the device (`latency.ts`) is not in the zip, because it belongs
+those are exported too. The `key`, `artist` and `album` of a track are left out
+when it has none. The latency measured on the device (`latency.ts`) is not in the zip, because it belongs
 to the device; each take's own `shift` is.
 
 **Stages in the zip.** Every track carries its `kind` and every take its `stage`
@@ -516,6 +551,13 @@ stage stays, as its name does. An entry name is made of an ASCII slug of
 the title (`track` or `take` when the title has no Latin letters), the id and the
 extension for the MIME type (`extensionFor`), so a title in any script gives a
 valid name and two with the same title do not meet.
+
+**Artist and album in the zip.** A track carries its `artist` and `album` when it has
+them, added to version 1 the way `kind` was: no new `version`, and a zip made before
+them, with neither, imports as it always did. An index with an `artist` or `album` that is
+not text, is empty or is longer than the Studio allows (120 characters) is refused
+with the reason `invalid`, naming the track, and nothing is stored. A track already on
+the device keeps its own artist and album when a zip with the same track is imported.
 
 **The zip itself** is the plain kind: every entry stored (method 0), because audio
 is already compressed, with a CRC-32, a central directory and an end record, so
