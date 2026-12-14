@@ -21,7 +21,7 @@ import {
   withTime,
 } from "../assets/js/plan-choice";
 import { MAX_MOVES } from "../assets/js/schedule";
-import type { Planned } from "../assets/js/schedule";
+import type { PlanContent, Planned } from "../assets/js/schedule";
 import { KEYS } from "../assets/js/store-keys";
 
 function memory(entries: Record<string, string> = {}, failOn?: string) {
@@ -304,5 +304,58 @@ describe("the instance a link names", () => {
     expect(plannedOf("", [SECOND])).toEqual(SECOND);
     expect(plannedOf("", list)).toBeUndefined();
     expect(plannedOf("", [])).toBeUndefined();
+  });
+});
+
+describe("a planned instance with the plan the singer changed", () => {
+  const CONTENT: PlanContent = {
+    weeks: 3,
+    sessionsPerWeek: 2,
+    session: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }],
+    rules: { advance: ["easy"], hold: ["too-hard"] },
+  };
+  const CHANGED: Planned = { ...PLANNED, time: "19:30", moves: { "5": "2026-12-20" }, content: CONTENT };
+
+  it("is an instance with up to seven keys, the content being one", () => {
+    expect(isPlannedShape(CHANGED)).toBe(true);
+    expect(isPlanned({ ...PLANNED, content: CONTENT })).toBe(true);
+    expect(isPlannedList([CHANGED, SECOND])).toBe(true);
+    expect(Object.keys(CHANGED)).toHaveLength(7);
+    expect(isPlannedShape({ ...CHANGED, extra: 1 })).toBe(false);
+  });
+
+  it("is refused when its content is not valid, in the shape check as well as the full one", () => {
+    for (const content of [null, [], "plan", { ...CONTENT, weeks: 0 }, { ...CONTENT, session: [] }, { ...CONTENT, rules: { advance: [], hold: [] } }]) {
+      expect(isPlannedShape({ ...PLANNED, content }), JSON.stringify(content)).toBe(false);
+      expect(isPlannedListShape([{ ...PLANNED, content }])).toBe(false);
+      expect(isPlannedList([{ ...PLANNED, content }])).toBe(false);
+    }
+  });
+
+  it("is stored with its content, as the canonical text, and without the key when it has none", () => {
+    const storage = memory();
+    const loose: Planned = { ...PLANNED, content: { ...CONTENT, rules: { hold: ["too-hard"], advance: ["easy"] } } };
+    expect(savePlanned([loose, SECOND], storage)).toBe(true);
+    const stored = JSON.parse(storage.map.get(KEYS.planned) as string);
+    expect(stored[0].content).toEqual(CONTENT);
+    expect(Object.keys(stored[1])).toEqual(["id", "plan", "start", "days"]);
+    expect(loadPlanned(storage)[0]).toEqual({ ...PLANNED, content: CONTENT });
+  });
+
+  it("is not stored when its content is not valid, and nothing is written", () => {
+    const storage = memory();
+    expect(savePlanned([{ ...PLANNED, content: { ...CONTENT, weeks: 0 } }], storage)).toBe(false);
+    expect(storage.map.size).toBe(0);
+  });
+
+  it("is read as no instances when the storage holds content that is not valid", () => {
+    const storage = memory({ [KEYS.planned]: JSON.stringify([{ ...PLANNED, content: { ...CONTENT, weeks: 0 } }]) });
+    expect(loadPlanned(storage)).toEqual([]);
+  });
+
+  it("keeps its content when the days, the time or the start change", () => {
+    expect(withDay(CHANGED, 2, true).content).toEqual(CONTENT);
+    expect(withTime(CHANGED, undefined).content).toEqual(CONTENT);
+    expect(withStart(CHANGED, "2026-12-21").content).toEqual(CONTENT);
   });
 });

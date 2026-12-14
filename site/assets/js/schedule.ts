@@ -67,6 +67,20 @@ export type SitePlanItem =
   | { kind: "exercise"; id: string; settings?: Record<string, string>; progress?: { end?: number; tempo?: number }; seconds: number }
   | { kind: "pause"; seconds: number };
 
+/** What a plan is without its name: the length, the session and the rules. The build computes the `seconds` of a library plan's items; a singer's copy in `Planned.content` leaves them out and the site works them out (plan-content.ts). */
+export interface PlanContent {
+  /** Absent: an ongoing plan. */
+  weeks?: number;
+  sessionsPerWeek: number;
+  session: ContentItem[];
+  rules: { advance: Rating[]; hold: Rating[] };
+}
+
+/** An item of a session as a singer's copy keeps it: a plan item with no `seconds`. */
+export type ContentItem =
+  | { kind: "exercise"; id: string; settings?: Record<string, string>; progress?: { end?: number; tempo?: number } }
+  | { kind: "pause"; seconds: number };
+
 /** A weekday as `Date.getDay` numbers it: 0 is Sunday, 1 is Monday, 6 is Saturday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -90,6 +104,11 @@ export interface Planned {
    * week's) to the day it is moved to, `YYYY-MM-DD`; a skip is a move to the next practice day. Left out when nothing is moved.
    */
   moves?: Readonly<Record<string, string>>;
+  /**
+   * The plan the singer changed: its own copy of the content, which the instance follows instead of the template's. Left out while the
+   * singer has changed nothing, and again when they put it back, so that an instance never changed follows the library's plan.
+   */
+  content?: PlanContent;
 }
 
 /** The most moved sessions an instance holds: more than the projection reaches (`HORIZON_DAYS`), so a singer who moves only what the calendar shows never meets it. */
