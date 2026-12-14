@@ -86,6 +86,30 @@ the page shows is decided with no DOM and with the time passed in
 carries only the library's plans and the titles of their exercises, in the page
 language.
 
+- **The calendar.** Above the instances, the sessions of every planned instance by
+  week or by month, like appointments (`site/assets/js/plan-calendar.ts`; the model is
+  `calendarOf` in `plan-view.ts`). The week is the first view, on a phone as well,
+  because a week has room for each session's name and a month at 390 px has only a
+  marker for each; the month lists the sessions of the selected day under the grid.
+  Previous, Next and Today move by a week or a month, and everything is a button, so
+  the keyboard is enough. A session that was sung says so with its rating, from the
+  check-ins. A session to come is where the projection puts it, on the instance's
+  practice days, and opens to its exercises, its pauses and its settings at its level:
+  the top note as what the level adds (the range is the singer's own), the tempo as a
+  number when the plan sets one, and the direction. It has Start only when it is the
+  instance's session for today. The calendar says, in one line, that coming
+  sessions assume each is sung on its day and every week goes up a level, and how far
+  ahead it shows (twelve weeks). It is drawn again whenever the page is, so a session
+  sung in the player is there when the page is shown again, and a missed session moves
+  the coming ones to the next practice days. Instances are told apart by their name,
+  with the start day when two instances have the same plan, and by a marker, the
+  instance's number, in a shape that changes with it, beside an edge style that
+  changes too: never by colour alone. A legend names them and says which has not
+  started, is finished or has no practice day. Each session's accessible name is its
+  date, its plan and its place in the plan ("Monday 14 December 2026: Range builder,
+  week 1, session 3, ready to sing today"), and the month's days name their sessions.
+  A finished instance shows what it sang and nothing to come; one that has not
+  started shows its coming sessions from its start day.
 - **Plan another.** The library's plans, each with its length, its sessions a
   week and its description, and a Plan it button, under the instances (or on its
   own, headed "Pick a plan", when none is planned). A plan starts today as a new
@@ -107,6 +131,15 @@ language.
   line under it says which ratings move the level up and which repeat a session. A
   plan none of whose items has a `progress` never gets harder, so it has no chart
   and says so.
+- **Coming weeks.** Under the chart, each instance lists the weeks still to come
+  from the projection (see [player.md](player.md#plans)): a line a week with its
+  dates, its level and what it adds ("Week 3: 28 December 2026 – 4 January 2027,
+  level 2, +2 semitones, +8 bpm"), the week being sung marked by an outline and
+  `aria-current="step"`. It is a list next to the chart and not instead of it: the
+  chart shows the whole climb at a glance, past weeks included, and the list adds
+  the dates. The weeks are those of the projection, so a spoiled week repeats its level
+  and the dates move with the sessions sung. A finished instance, or one with no
+  practice day, says there are no weeks to come.
 - **The week.** One row for each session of the current week: those done, the next
   one with its items, its length and what the level adds, and those to come.
   Start is on the next session's row and plays it in the player at
