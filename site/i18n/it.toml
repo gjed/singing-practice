@@ -1307,16 +1307,19 @@ other = "Un allenamento sceglie la sessione per ogni giorno che indichi e la ren
 other = "Riscaldati: {title} · {minutes}"
 
 [todaySetupBody]
-other = "La tua estensione è la nota più grave e la più acuta che canti con comodità. Gli esercizi partono e finiscono dentro questi limiti, e le sessioni di un allenamento si cantano al loro interno, così niente è troppo basso o troppo alto."
+other = "Tocca la tua voce per impostarla. Gli esercizi e gli allenamenti partono e finiscono al suo interno, così niente è troppo basso o troppo alto. Puoi rifinire le note quando vuoi."
 
-[todaySetupStepChoose]
-other = "Scegli la tua nota più grave e la più acuta comode"
+[rangeNotSet]
+other = "Non impostata"
 
-[todaySetupStepConfirm]
-other = "Confermala"
+[rangePresetsLabel]
+other = "Imposta la tua estensione dalla tua voce"
 
-[todaySetupHint]
-other = "Scrivi una nota come C3 o Bb2, oppure usa i pulsanti più e meno o le frecce."
+[todayRangeFine]
+other = "Rifinisci"
+
+[todayRangeChange]
+other = "Cambia la mia estensione"
 
 [todayRangeSaved]
 other = "Estensione salvata: da {low} a {high}."

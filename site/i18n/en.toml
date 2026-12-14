@@ -1311,16 +1311,19 @@ other = "A plan picks the session for each day you choose and makes it a little 
 other = "Warm up: {title} · {minutes}"
 
 [todaySetupBody]
-other = "Your range is the lowest and highest note you sing comfortably. Exercises start and end inside it, and the sessions of a plan are sung in it, so nothing is too low or too high."
+other = "Tap your voice to set it. Exercises and plans then start and end inside it, so nothing is too low or too high. You can fine-tune the notes at any time."
 
-[todaySetupStepChoose]
-other = "Choose your lowest and highest comfortable note"
+[rangeNotSet]
+other = "Not set"
 
-[todaySetupStepConfirm]
-other = "Confirm it"
+[rangePresetsLabel]
+other = "Set your range from your voice"
 
-[todaySetupHint]
-other = "Type a note such as C3 or Bb2, or use the plus and minus buttons or the arrow keys."
+[todayRangeFine]
+other = "Fine-tune"
+
+[todayRangeChange]
+other = "Change my range"
 
 [todayRangeSaved]
 other = "Range saved: {low} to {high}."
