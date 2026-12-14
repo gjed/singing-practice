@@ -19,3 +19,11 @@ describe("Today", () => {
     expect(css).toContain(".today-start-link::before { content: none; }");
   });
 });
+
+describe("Navigation", () => {
+  it("marks the current item with the highlight and aria-current, not a dot", () => {
+    expect(read("assets/css/main.css")).not.toMatch(/\.nav-items a\[aria-current\]::after/);
+    expect(read("layouts/_partials/nav.html")).toContain("aria-current");
+  });
+});
+
