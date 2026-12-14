@@ -562,6 +562,9 @@ function start(page: HTMLElement): void {
       if (document.activeElement === shiftCancel || document.activeElement === document.body) pressed.focus();
     }
   }
+  /** Whether the key control is stepping or rendering: playing a take then would ask the shifter for another value and cancel the control's render. */
+  const shiftBusy = (): boolean => pending !== undefined || shifting?.from === "control";
+
   /** Moves the shift one semitone from where the singer has stepped to; the render starts when the pressing stops. */
   function stepShift(delta: number, pressed: HTMLElement): void {
     if (selected === undefined || phase !== "idle" || shifting) return;
@@ -890,7 +893,7 @@ function start(page: HTMLElement): void {
 
   async function playCompare(): Promise<void> {
     const id = selected;
-    if (id === undefined || !takeNamed("a") || !takeNamed("b")) return;
+    if (id === undefined || !takeNamed("a") || !takeNamed("b") || shiftBusy()) return;
     stopPlayback();
     audio.pause();
     compareNotice = "";
@@ -998,6 +1001,7 @@ function start(page: HTMLElement): void {
 
   async function playTake(take: TakeInfo): Promise<void> {
     if (playing?.id === take.id) return stopPlayback();
+    if (shiftBusy()) return;
     stopPlayback();
     audio.pause();
     if (!canPlay()) return say(t("studioPlayUnsupported"));
