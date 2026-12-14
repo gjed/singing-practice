@@ -48,12 +48,13 @@ local server can sync with the real stack.
 | `language`, `mode`, `palette`, `noteLabels`                         | (the API has the kinds) | none                                                     | no    |
 | `pitchCheck`                                                        | (the API has the kind)  | none                                                     | no    |
 | `accountNudge` (the banner that suggests an account is over)        | none                    | none                                                     | no    |
-| recordings, takes, backing tracks                                   | none                    | none                                                     | no    |
+| recordings, takes, backing tracks, karaoke copies                   | none                    | none                                                     | no    |
 | the sign-in session and every other `singing-practice-device.*` key | none                    | none                                                     | no    |
 
 The settings that describe a device stay on it on purpose: a phone and a laptop may have different languages and
 appearance, and the microphone check is about one device's microphone. Recordings are large and personal, so they are not
-synced (a later opt-in, if ever). The sign-in session and every `singing-practice-device.*` key (the latency measurement,
+synced (a later opt-in, if ever). A karaoke copy is a backing track whose `from` names its source on the device; it is not
+synced either, and only the recordings zip carries it ([shell.md](shell.md#recordings-as-a-zip)). The sign-in session and every `singing-practice-device.*` key (the latency measurement,
 the sync record) never enter an item.
 
 ### How a store is cut into items
