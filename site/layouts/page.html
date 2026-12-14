@@ -211,9 +211,11 @@
                 <legend class="section-label">
                   <span class="legend-row">
                     <span>{{ i18n "settings" }}</span>
-                    <button type="button" class="link-button" data-use-range>{{ i18n "useMyRange" }}</button>
+                    <button type="button" class="link-button" data-use-range aria-describedby="use-range-hint">{{ i18n "useMyRange" }}</button>
                   </span>
                 </legend>
+                {{- /* Shown while no range is saved, when Use my range is off (assets/js/player.ts). The page has no navigation, so the hint is the link to My range. */}}
+                <p class="hint" id="use-range-hint" data-use-range-hint hidden><a href="{{ "my-range/" | relLangURL }}">{{ i18n "useRangeHint" }}</a></p>
                 <p class="field field-half">
                   <label for="setting-start">{{ i18n "settingFrom" }}</label>
                   {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingFrom") "attr" "data-setting" "value" "start") }}
@@ -291,7 +293,7 @@
                 </details>
               </fieldset>
               {{ partial "help.html" (dict "key" "settingsNote" "more" "settingsNoteMore") }}
-              <p class="hint" role="status" data-settings-status data-my-range="{{ "my-range/" | relLangURL }}"></p>
+              <p class="hint" role="status" data-settings-status></p>
             </form>
 
             {{- /* Only an exercise page builds routines: it saves this exercise, with the settings now in the panel, as an item of one (assets/js/add-to-routine.ts). Hidden until the script has read the routines from the device. */}}
@@ -325,8 +327,10 @@
               <p>{{ i18n "keyScope" }}</p>
             </details>
 
-            <details class="fold">
-              <summary>{{ i18n "showStrudelCode" }}</summary>
+            {{- /* What most singers never need sits in one fold at the end of the settings. */}}
+            <details class="fold" data-advanced>
+              <summary>{{ i18n "advanced" }}</summary>
+              <h3 class="section-label">{{ i18n "strudelCode" }}</h3>
               <p>{{ i18n "strudelCodeNote" }}</p>
               <pre><code data-code></code></pre>
             </details>

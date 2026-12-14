@@ -431,8 +431,8 @@ other = "Accordo iniziale"
 [useMyRange]
 other = "Usa la mia estensione"
 
-[noSavedRange]
-other = "Nessuna estensione salvata. Impostala nella pagina {link}."
+[useRangeHint]
+other = "Imposta prima la tua estensione"
 
 [loading]
 other = "Caricamento del pianoforte…"
@@ -455,8 +455,11 @@ other = "Questo esercizio richiede {needed} semitoni; La mia estensione ne ha {a
 [invalid]
 other = "Impossibile leggere questo esercizio."
 
-[showStrudelCode]
-other = "Mostra il codice Strudel"
+[advanced]
+other = "Avanzate"
+
+[strudelCode]
+other = "Codice Strudel"
 
 [strudelCodeNote]
 other = "Da leggere e da copiare nel REPL di Strudel. Il player non esegue questo testo."

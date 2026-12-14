@@ -98,3 +98,31 @@ describe("makeCueBox", () => {
     }
   });
 });
+
+describe("the player's Use my range and Advanced", () => {
+  it.each([
+    ["en", "Set your range first", "Advanced", "Strudel code"],
+    ["it", "Imposta prima la tua estensione", "Avanzate", "Codice Strudel"],
+  ])("say %s: %j, %j, %j", (lang, hint, advanced, strudel) => {
+    expect(string(lang, "useRangeHint")).toBe(hint);
+    expect(string(lang, "advanced")).toBe(advanced);
+    expect(string(lang, "strudelCode")).toBe(strudel);
+    expect(string(lang, "noSavedRange")).toBeUndefined();
+    expect(string(lang, "showStrudelCode")).toBeUndefined();
+  });
+
+  it("turns the button off and shows the hint, a link to My range, while no range is saved", () => {
+    const page = read("layouts/page.html");
+    expect(page).toContain('data-use-range aria-describedby="use-range-hint"');
+    expect(page).toMatch(/id="use-range-hint" data-use-range-hint hidden><a href="[^\n]*my-range\/[^\n]*i18n "useRangeHint"/);
+    const script = read("assets/js/player.ts");
+    expect(script).toContain("useRangeButton.disabled = !saved;");
+    expect(script).toContain("useRangeHint.hidden = saved;");
+    expect(script).toContain("event.key === SAVED_RANGE_KEY");
+  });
+
+  it("puts the Strudel code in the last fold, named Advanced", () => {
+    const page = read("layouts/page.html");
+    expect(page).toMatch(/<details class="fold" data-advanced>\s*<summary>\{\{ i18n "advanced" \}\}<\/summary>[\s\S]*data-code[\s\S]*<\/details>\s*\{\{ with \$exercise \}\}/);
+  });
+});

@@ -85,8 +85,12 @@ native dropdown for a list, a native slider for a range. The controls keep their
   the range is exactly that voice's range.
 
 - **Use my range** (next to the panel's title) sets start and end to the saved
-  range through the panel layer, so it wins over the URL. With no saved range it
-  says so and points to the My range page.
+  range through the panel layer, so it wins over the URL. With no saved range the
+  button is off, and a line under the title, "Set your range first", is a link to
+  the My range page; saving a range in another tab turns the button on.
+
+- **Advanced**, the last fold of the panel, holds what most singers never need:
+  today the exercise as Strudel code, for reading and copying.
 
 - Every control applies the same way as any other layer, through
   `resolveSettings` in `engine/src/settings.ts`.
@@ -782,8 +786,8 @@ say "Not set" until it is: the player's own start and end are never shown as the
 
 The singer sets the saved range once on the My range page (`/my-range/`),
 linked from the library page and the app shell's navigation. An exercise page has
-no navigation, so with nothing saved the Use my range message in the panel's
-status line says so and carries a link to it. It has the voice presets
+no navigation, so with nothing saved the Use my range button is off and the
+"Set your range first" line under it is a link to it. It has the voice presets
 (soprano, alto, tenor and bass, one tap each, the notes of the engine's `VOICES`),
 a lowest and a highest comfortable note, set with the same note pickers as the
 panel's start and end, and a Save and a Clear button. With nothing saved the page
