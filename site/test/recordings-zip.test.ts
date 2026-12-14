@@ -301,6 +301,51 @@ describe("packRecordings and unpackRecordings", () => {
     });
   });
 
+  describe("the artist and the album", () => {
+    it("writes them for a track that has them and leaves them out of the index for one that has not", async () => {
+      const tracks = keyed([track("Autumn Leaves", { artist: "Bill Evans", album: "Portrait in Jazz" }), track("Plain")]);
+      const archive = await readZip(await packRecordings(tracks, [], NOW));
+      const index = JSON.parse(await (await archive.open(INDEX_NAME)).text()) as { tracks: Record<string, unknown>[] };
+      expect(index.tracks[0]).toMatchObject({ artist: "Bill Evans", album: "Portrait in Jazz" });
+      expect(index.tracks[1]).not.toHaveProperty("artist");
+      expect(index.tracks[1]).not.toHaveProperty("album");
+    });
+
+    it("gives both back when a zip is read, with the other fields as they were", async () => {
+      const tracks = keyed([track("Autumn Leaves", { artist: "Bill Evans", album: "Portrait in Jazz", key: "G minor" }), track("Only the artist", { artist: "Nina" }), track("Plain")]);
+      const unpacked = await unpackRecordings(await packRecordings(tracks, [], NOW));
+      const [first, second, third] = unpacked.tracks.map((entry) => entry.record);
+      expect(first).toMatchObject({ title: "Autumn Leaves", artist: "Bill Evans", album: "Portrait in Jazz", key: "G minor", duration: 200.4, addedAt: AT });
+      expect(second).toMatchObject({ artist: "Nina" });
+      expect(second).not.toHaveProperty("album");
+      expect(third).not.toHaveProperty("artist");
+      expect(third).not.toHaveProperty("album");
+    });
+
+    it("still reads a zip in the current format, which has neither", async () => {
+      const unpacked = await unpackRecordings(await zipOf(goodIndex(), goodFiles));
+      expect(unpacked.tracks[0]?.record).toMatchObject({ title: "Autumn Leaves", key: "G minor" });
+      expect(unpacked.tracks[0]?.record).not.toHaveProperty("artist");
+      expect(unpacked.tracks[0]?.record).not.toHaveProperty("album");
+    });
+
+    it("refuses a value that is empty, too long or not text, as invalid", async () => {
+      const bad: Record<string, unknown>[] = [
+        { tracks: [{ ...goodTrack, artist: "" }] },
+        { tracks: [{ ...goodTrack, artist: "x".repeat(121) }] },
+        { tracks: [{ ...goodTrack, artist: 7 }] },
+        { tracks: [{ ...goodTrack, artist: null }] },
+        { tracks: [{ ...goodTrack, album: "" }] },
+        { tracks: [{ ...goodTrack, album: "x".repeat(121) }] },
+        { tracks: [{ ...goodTrack, album: ["a"] }] },
+        { tracks: [{ ...goodTrack, album: null }] },
+      ];
+      for (const over of bad) {
+        expect(await reasonOf(unpackRecordings(await zipOf(goodIndex(over), goodFiles))), JSON.stringify(over)).toMatchObject({ reason: "invalid", detail: "Autumn Leaves" });
+      }
+    });
+  });
+
   describe("refuses, with its own reason", () => {
     it("a file that is not a zip", async () => {
       expect((await reasonOf(unpackRecordings(blobOf("{\"format\": 1}")))).reason).toBe("not-zip");
