@@ -169,10 +169,12 @@ export function sessionsOf(played: string, start: string, checkins: readonly Che
   return [...first].map(([day, rating]) => ({ day, rating }));
 }
 
-/** Where the sessions that counted leave the plan: the level of each week so far, the week being sung, how many sessions have counted in it, whether it is still clean and whether the plan is over. */
+/** Where the sessions that counted leave the plan: the level of each week so far, the week being sung, how many sessions have counted in it, whether it is still clean, whether the plan is over and which of the sessions began it. */
 interface Replay {
   levels: number[];
   week: number;
+  /** The index in `sessions` of the first session of the week being sung. */
+  from: number;
   done: number;
   clean: boolean;
   finished: boolean;
@@ -185,7 +187,8 @@ function replay(plan: SitePlan, sessions: readonly { rating: Rating }[]): Replay
   let done = 0;
   let clean = true;
   let finished = false;
-  for (const { rating } of sessions) {
+  let from = 0;
+  for (const [index, { rating }] of sessions.entries()) {
     if (plan.rules.hold.includes(rating)) {
       clean = false;
       continue;
@@ -201,8 +204,9 @@ function replay(plan: SitePlan, sessions: readonly { rating: Rating }[]): Replay
     week += 1;
     done = 0;
     clean = true;
+    from = index + 1;
   }
-  return { levels, week, done, clean, finished };
+  return { levels, week, from, done, clean, finished };
 }
 
 /** What a level adds to an exercise: the `progress` of the first item that has one, which the chart and the weeks show. */
@@ -303,13 +307,13 @@ export interface ComingSession {
   items: ScheduledItem[];
 }
 
-/** A plan week, as far as the projection reaches, with the days of its coming sessions. */
+/** A plan week, as far as the projection reaches, with the days of its sessions. */
 export interface ComingWeek extends Offsets {
   week: number;
   level: number;
   /** The week being sung now, not one of the weeks after it. */
   current: boolean;
-  /** The days of its coming sessions, in order: the first and the last bound the week. */
+  /** The days of its sessions, in order: those already sung in the current week (held ones included, they fall in it) and then those to come. The first and the last bound the week. */
   days: string[];
 }
 
@@ -332,7 +336,7 @@ export function project(plan: SitePlan, planned: Planned, checkins: readonly Che
   const today = dayOf(now);
   const horizon = addDays(today > planned.start ? today : planned.start, HORIZON_DAYS);
   const past = sessionsOf(planPlayed(planned.id), planned.start, checkins);
-  const { clean } = replay(plan, past);
+  const { clean, from } = replay(plan, past);
   const days = new Set<number>(planned.days);
   const progress = progressOf(plan);
 
@@ -353,10 +357,11 @@ export function project(plan: SitePlan, planned: Planned, checkins: readonly Che
   }
 
   const weeks: ComingWeek[] = [];
+  const sung = state.finished ? [] : past.slice(from).map((one) => one.day);
   for (const session of coming) {
     const last = weeks[weeks.length - 1];
     if (last?.week === session.week) last.days.push(session.day);
-    else weeks.push({ week: session.week, level: session.level, current: session.week === state.week, days: [session.day], end: (progress?.end ?? 0) * session.level, tempo: (progress?.tempo ?? 0) * session.level });
+    else weeks.push({ week: session.week, level: session.level, current: session.week === state.week, days: session.week === state.week ? [...sung, session.day] : [session.day], end: (progress?.end ?? 0) * session.level, tempo: (progress?.tempo ?? 0) * session.level });
   }
   return { past, coming, weeks, horizon };
 }

@@ -560,6 +560,20 @@ describe("project", () => {
     expect(projection.weeks.slice(0, 4).map((week) => week.level)).toEqual([0, 0, 1, 2]);
   });
 
+  it("dates the current week from its first session, sung days included, and the weeks after it from their own", () => {
+    // Week 1 began on Monday 7 December with a session rated too hard, which does not count but falls in it; Wednesday's counted.
+    const checkins = [session(local(12, 7, 18), "too-hard"), session(local(12, 9, 18))];
+    const projection = project(plan(), choice(), checkins, local(12, 11, 9));
+    expect(projection.weeks.slice(0, 3).map((week) => [week.week, week.current, week.days])).toEqual([
+      [1, true, ["2026-12-07", "2026-12-09", "2026-12-11"]],
+      [2, false, ["2026-12-14", "2026-12-16"]],
+      [3, false, ["2026-12-18", "2026-12-21"]],
+    ]);
+    // A week that just began has none of the previous week's days.
+    const later = project(plan(), choice(), run(2), local(12, 11, 9));
+    expect(later.weeks[0]).toMatchObject({ week: 2, current: true, days: ["2026-12-11", "2026-12-14"] });
+  });
+
   it("projects a start in the future from the first practice day on or after it", () => {
     const projection = project(plan(), choice([MON, WED, FRI], "2026-12-16"), [], local(12, 7, 9));
     expect(days(projection).slice(0, 3)).toEqual(["2026-12-16", "2026-12-18", "2026-12-21"]);
