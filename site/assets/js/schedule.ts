@@ -112,10 +112,34 @@ export interface Planned {
    * singer has changed nothing, and again when they put it back, so that an instance never changed follows the library's plan.
    */
   content?: PlanContent;
+  /**
+   * Level steps from a session on, by the number of the session in the instance: `{"5": -1}` plays session 5 and every later one one level lower
+   * than the weekly climb has them, `{"9": 1}` one higher from session 9 on; steps add up, and a level is never below 0. Left out when there is none.
+   */
+  steps?: Readonly<Record<string, number>>;
+  /**
+   * Sessions the singer changed on their own, by the number of the session in the instance: its items (exercises, pauses and settings, as the
+   * content's session has them), for that session only or, with `later`, for it and every later one until another edit from a session after it
+   * takes over. Left out when there is none.
+   */
+  edits?: Readonly<Record<string, SessionEdit>>;
+}
+
+/** One session changed by the singer: the items it plays instead of the plan's, for it alone or, with `later`, from it on. */
+export interface SessionEdit {
+  items: ContentItem[];
+  later?: true;
 }
 
 /** The most moved sessions an instance holds: more than the projection reaches (`HORIZON_DAYS`), so a singer who moves only what the calendar shows never meets it. */
 export const MAX_MOVES = 100;
+/** The most sessions an instance has level steps from, as many as it has moves. */
+export const MAX_STEPS = 100;
+/** The biggest sum of the steps from one session, up or down: far more than a plan has levels. */
+export const MAX_STEP = 99;
+/** The most sessions an instance has an edit of its own for, and the most bytes of JSON all of its edits take: with the largest content, moves and steps the record stays far under the API's 96 KiB for an item. */
+export const MAX_EDITS = 30;
+export const MAX_EDITS_BYTES = 20 * 1024;
 
 /** What the level adds to an exercise: semitones on `end` and bpm on `tempo`, already times the level. */
 export interface Offsets {

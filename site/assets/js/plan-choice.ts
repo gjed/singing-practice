@@ -1,6 +1,6 @@
 import { announceChange } from "./changed";
-import { canonical, isContent } from "./plan-content";
-import { MAX_MOVES, parseDay } from "./schedule";
+import { canonical, canonicalSession, isContent, sessionProblemsOf } from "./plan-content";
+import { MAX_EDITS, MAX_EDITS_BYTES, MAX_MOVES, MAX_STEP, MAX_STEPS, parseDay } from "./schedule";
 import type { Planned, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
@@ -30,6 +30,11 @@ import { KEYS } from "./store-keys";
  * instance follows instead of the library's plan. It is left out until the singer changes something and again when they put it back, for the same
  * reason as `time` and `moves`: a version before it reads a record that has it as not usable. A copy is checked as a plan is
  * (`isContent`, with no library: the store never knows it) when it is stored, restored and synced.
+ *
+ * And `steps` (`{"5":-1}`, a level step from a session on, by session number) and `edits` (`{"5":{"items":[...],"later":true}}`, the items of a session the singer
+ * changed, for it alone or with `later` from it on), which the scheduler applies (schedule.ts). Both are keyed by session number, as `moves` is, are bounded (MAX_STEPS,
+ * MAX_EDITS and MAX_EDITS_BYTES) and are left out when there are none, for the same reason as the others: a version before them reads a record that has them as not usable.
+ * The items of an edit are checked as the content's session is, with no library.
  *
  * `isPlannedList` is the validator of the store (storage.ts) and of the reader: a value that is not a list of this shape, or a
  * start that is not a day of the calendar, is not usable. A reader treats it as no instance, and a restore drops it without
@@ -95,14 +100,36 @@ const SESSION = /^[1-9]\d{0,3}$/;
 const isMovesShape = (value: unknown): value is Record<string, string> =>
   isObject(value) && Object.keys(value).length <= MAX_MOVES && Object.entries(value).every(([session, day]) => SESSION.test(session) && typeof day === "string" && DAY.test(day));
 
-const OPTIONAL = ["time", "moves", "content"];
+/** Whether `value` is the `steps` of an instance: at most MAX_STEPS session numbers, each with a whole number other than 0, up to MAX_STEP either way. */
+const isStepsShape = (value: unknown): value is Record<string, number> =>
+  isObject(value) &&
+  Object.keys(value).length <= MAX_STEPS &&
+  Object.entries(value).every(([session, step]) => SESSION.test(session) && typeof step === "number" && Number.isInteger(step) && step !== 0 && Math.abs(step) <= MAX_STEP);
 
-/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, and the time of day, the moves and the content when it has them. Whether the days are real ones is `isPlanned`'s. */
+const encoder = new TextEncoder();
+
+/** Whether `value` is the `edits` of an instance: at most MAX_EDITS session numbers, each with items a session may have and, when set, `later` as `true`, all in at most MAX_EDITS_BYTES of JSON. */
+const isEditsShape = (value: unknown): value is Record<string, unknown> =>
+  isObject(value) &&
+  Object.keys(value).length <= MAX_EDITS &&
+  Object.entries(value).every(
+    ([session, edit]) =>
+      SESSION.test(session) &&
+      isObject(edit) &&
+      Object.keys(edit).every((key) => key === "items" || key === "later") &&
+      (!("later" in edit) || edit["later"] === true) &&
+      sessionProblemsOf(edit["items"]).length === 0,
+  ) &&
+  encoder.encode(JSON.stringify(value)).length <= MAX_EDITS_BYTES;
+
+const OPTIONAL = ["time", "moves", "content", "steps", "edits"];
+
+/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, and the time of day, the moves, the content, the level steps and the edits when it has them. Whether the days are real ones is `isPlanned`'s. */
 export function isPlannedShape(value: unknown): value is Planned {
   if (!isObject(value)) return false;
   const keys = Object.keys(value);
-  if (keys.length < 4 || keys.length > 7 || !keys.every((key) => ["id", "plan", "start", "days", ...OPTIONAL].includes(key))) return false;
-  const { id, time, moves, content } = value;
+  if (keys.length < 4 || keys.length > 9 || !keys.every((key) => ["id", "plan", "start", "days", ...OPTIONAL].includes(key))) return false;
+  const { id, time, moves, content, steps, edits } = value;
   return (
     typeof id === "string" &&
     id.length <= MAX_ID &&
@@ -110,7 +137,9 @@ export function isPlannedShape(value: unknown): value is Planned {
     hasWhen(value["plan"], value["start"], value["days"]) &&
     (!("time" in value) || (typeof time === "string" && TIME.test(time))) &&
     (!("moves" in value) || isMovesShape(moves)) &&
-    (!("content" in value) || isContent(content))
+    (!("content" in value) || isContent(content)) &&
+    (!("steps" in value) || isStepsShape(steps)) &&
+    (!("edits" in value) || isEditsShape(edits))
   );
 }
 
@@ -163,12 +192,12 @@ export const withDay = (planned: Planned, day: Weekday, on: boolean): Planned =>
 });
 
 /**
- * `planned` starting on `start`. Its moves go: they are keyed by the number of the session, which counts the check-ins from the start day on, so
+ * `planned` starting on `start`. Its moves, level steps and edits go: they are keyed by the number of the session, which counts the check-ins from the start day on, so
  * with another start they would pin sessions the singer never moved.
  */
 export function withStart(planned: Planned, start: string): Planned {
   if (start === planned.start) return planned;
-  const { moves: _moves, ...rest } = planned;
+  const { moves: _moves, steps: _steps, edits: _edits, ...rest } = planned;
   return { ...rest, start };
 }
 
@@ -250,7 +279,7 @@ export function loadPlanned(storage?: Writer): Planned[] {
   }
 }
 
-/** The record of an instance as it is stored: its four keys, and the time, the moves and the content only when it has them, so that an instance with none is what older versions read. */
+/** The record of an instance as it is stored: its four keys, and the time, the moves, the content, the steps and the edits only when it has them, so that an instance with none is what older versions read. */
 const recordOf = (planned: Planned): Planned => ({
   id: planned.id,
   plan: planned.plan,
@@ -259,6 +288,10 @@ const recordOf = (planned: Planned): Planned => ({
   ...(planned.time === undefined ? {} : { time: planned.time }),
   ...(planned.moves === undefined || Object.keys(planned.moves).length === 0 ? {} : { moves: planned.moves }),
   ...(planned.content === undefined ? {} : { content: canonical(planned.content) }),
+  ...(planned.steps === undefined || Object.keys(planned.steps).length === 0 ? {} : { steps: planned.steps }),
+  ...(planned.edits === undefined || Object.keys(planned.edits).length === 0
+    ? {}
+    : { edits: Object.fromEntries(Object.entries(planned.edits).map(([session, edit]) => [session, { items: canonicalSession(edit.items), ...(edit.later === true ? { later: true as const } : {}) }])) }),
 });
 
 /** Stores `list`, or removes the key for the empty list. False when it is not usable or the browser refused it, and nothing is written then. */

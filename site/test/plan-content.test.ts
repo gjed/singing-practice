@@ -4,7 +4,8 @@ import { exercisesOf } from "./library";
 import { MAX_ITEMS, MAX_PAUSE, MAX_SETTINGS, MAX_SETTING_VALUE, MAX_WEEKS, canonical, isContent, libraryOf, problemsOf, sameContent } from "../assets/js/plan-content";
 import type { Library, Problem } from "../assets/js/plan-content";
 import { isPlanned, isPlannedList } from "../assets/js/plan-choice";
-import type { ContentItem, PlanContent, Planned } from "../assets/js/schedule";
+import { MAX_EDITS, MAX_EDITS_BYTES } from "../assets/js/schedule";
+import type { ContentItem, PlanContent, Planned, SessionEdit } from "../assets/js/schedule";
 
 const library: Library = libraryOf(exercisesOf());
 
@@ -145,6 +146,33 @@ describe("problemsOf", () => {
     const record: Planned = { id: "p".repeat(64), plan: "range-builder", start: "2026-12-07", days: [0, 1, 2, 3, 4, 5, 6], time: "19:30", moves: Object.fromEntries(Array.from({ length: 100 }, (_, n) => [String(n + 1), "2026-12-31"])), content: biggest };
     expect(isPlanned(record)).toBe(true);
     expect(JSON.stringify(record).length).toBeLessThan(MAX_VALUE_BYTES / 2);
+  });
+
+  it("holds the largest record, with the most steps and edits it allows next to the largest content and moves, under three quarters of the API's limit of an item", () => {
+    const settings = Object.fromEntries(Array.from({ length: MAX_SETTINGS }, (_, n) => [`a-${"b".repeat(20)}${String(n).padStart(2, "0")}`.slice(0, 24), "9".repeat(MAX_SETTING_VALUE)]));
+    const item = { kind: "exercise", id: `${"a".repeat(30)}/${"b".repeat(49)}`, settings, progress: { end: -24, tempo: -60 } } as const;
+    const biggest: PlanContent = { weeks: MAX_WEEKS, sessionsPerWeek: 7, session: Array.from({ length: MAX_ITEMS }, () => item), rules: { advance: ["easy", "comfortable"], hold: ["a-bit-hard", "too-hard"] } };
+    // The most edits that fit: sessions of one item each until the byte limit stops them, which is what a singer meets first.
+    const edits: Record<string, SessionEdit> = {};
+    for (let session = 1; session <= MAX_EDITS; session += 1) {
+      const next = { ...edits, [String(session)]: { items: [item], later: true as const } };
+      if (new TextEncoder().encode(JSON.stringify(next)).length > MAX_EDITS_BYTES) break;
+      Object.assign(edits, next);
+    }
+    expect(Object.keys(edits).length).toBeGreaterThan(5);
+    const record: Planned = {
+      id: "p".repeat(64),
+      plan: "range-builder",
+      start: "2026-12-07",
+      days: [0, 1, 2, 3, 4, 5, 6],
+      time: "19:30",
+      moves: Object.fromEntries(Array.from({ length: 100 }, (_, n) => [String(n + 1), "2026-12-31"])),
+      content: biggest,
+      steps: Object.fromEntries(Array.from({ length: 100 }, (_, n) => [String(n + 1), -99])),
+      edits,
+    };
+    expect(isPlanned(record)).toBe(true);
+    expect(JSON.stringify(record).length).toBeLessThan((MAX_VALUE_BYTES * 3) / 4);
   });
 });
 

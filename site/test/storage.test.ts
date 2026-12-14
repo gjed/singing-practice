@@ -78,6 +78,13 @@ const CONTENT = {
 };
 const CHANGED = { ...TIMED, content: CONTENT };
 
+/** An instance with level steps and edits of single sessions, which a version before them cannot read. */
+const ADJUSTED = {
+  ...MIGRATED,
+  steps: { "4": -1, "9": 2 },
+  edits: { "4": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "80" } }, { kind: "pause", seconds: 20 }] }, "6": { items: [{ kind: "exercise", id: "range/major-arpeggio" }], later: true } },
+};
+
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
 /** A device with every store set, the check-ins in its IndexedDB. */
@@ -174,6 +181,7 @@ describe("the validators", () => {
     expect(accepts("planned", [{ id: "p1", plan: "daily-warm-up-habit", start: "2024-02-29", days: [] }])).toBe(true);
     expect(accepts("planned", [TIMED, { ...MIGRATED, id: "p2", time: "07:05" }])).toBe(true);
     expect(accepts("planned", [CHANGED, { ...MIGRATED, id: "p2", content: CONTENT }])).toBe(true);
+    expect(accepts("planned", [ADJUSTED, { ...CHANGED, id: "p2", steps: { "5": 1 } }])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -229,6 +237,10 @@ describe("the validators", () => {
     expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, session: [{ kind: "exercise", id: "warm-up/siren", settings: { start: "C3" } }] } }])).toBe(false);
     expect(accepts("planned", [{ ...MIGRATED, content: { ...CONTENT, rules: { advance: ["easy"], hold: ["easy"] } } }])).toBe(false);
     expect(accepts("planned", [{ ...MIGRATED, content: null }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, steps: { "4": 0 } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, steps: { "0": 1 } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, edits: { "4": { items: [] } } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, edits: { "4": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "400" } }] } } }])).toBe(false);
   });
 
   it("keep an instance of a plan the library does not have, as the page only does not show it", () => {
@@ -502,6 +514,17 @@ describe("a backup", () => {
     expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual([TIMED, PLANNED[1]]);
   });
 
+  it("carries the level steps and the edited sessions of an instance and restores them", async () => {
+    const source = await device();
+    source.storage.setItem(KEYS.planned, JSON.stringify([ADJUSTED, PLANNED[1]]));
+    const backup = await createBackup(new Date(), source.storage, source.idb);
+    expect(backup.data["planned"]).toEqual([ADJUSTED, PLANNED[1]]);
+    const target = memory();
+    const result = await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory());
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual([ADJUSTED, PLANNED[1]]);
+  });
+
   it("carries the plan an instance was changed to and restores it, whole", async () => {
     const source = await device();
     source.storage.setItem(KEYS.planned, JSON.stringify([CHANGED, PLANNED[1]]));
@@ -685,6 +708,28 @@ describe("a restore", () => {
       const storage = memory({ ...before, [KEYS.planned]: JSON.stringify(PLANNED) });
       const result = await restoreBackup(file({}, { mode: "dark", planned: [{ ...MIGRATED, content }] }), { plans: ["range-builder"] }, storage, new IDBFactory());
       expect(result, JSON.stringify(content)).toEqual({ ok: false, error: "invalid", name: "planned" });
+      expect(JSON.parse(storage.map.get(KEYS.planned) as string)).toEqual(PLANNED);
+    }
+  });
+
+  it("refuses a backup whose instance has level steps or edits that are not valid, as it refuses any other value its store does not take", async () => {
+    const bad = [
+      { steps: { "4": 0 } },
+      { steps: { "4": 1.5 } },
+      { steps: { "4": 100 } },
+      { steps: { five: 1 } },
+      { steps: [1] },
+      { edits: { "4": { items: [] } } },
+      { edits: { "4": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { start: "C3" } }] } } },
+      { edits: { "4": { items: [{ kind: "pause", seconds: 0 }] } } },
+      { edits: { "4": { items: [{ kind: "pause", seconds: 20 }], later: false } } },
+      { edits: { "4": { items: [{ kind: "pause", seconds: 20 }], from: 4 } } },
+      { edits: { "4": [{ kind: "pause", seconds: 20 }] } },
+    ];
+    for (const change of bad) {
+      const storage = memory({ ...before, [KEYS.planned]: JSON.stringify(PLANNED) });
+      const result = await restoreBackup(file({}, { mode: "dark", planned: [{ ...MIGRATED, ...change }] }), { plans: ["range-builder"] }, storage, new IDBFactory());
+      expect(result, JSON.stringify(change)).toEqual({ ok: false, error: "invalid", name: "planned" });
       expect(JSON.parse(storage.map.get(KEYS.planned) as string)).toEqual(PLANNED);
     }
   });
