@@ -72,7 +72,17 @@ export interface Planned {
   start: string;
   /** The weekdays the singer practises on. */
   days: readonly Weekday[];
+  /** The local time of day the singer plans to sing, `HH:MM` on 24 hours. Left out when unset. It never changes which session is due: a session is due all of its day. */
+  time?: string;
+  /**
+   * Sessions moved to another day, by the number of the session in the instance (from 1, the count of sessions sung and to come, not the
+   * week's) to the day it is moved to, `YYYY-MM-DD`; a skip is a move to the next practice day. Left out when nothing is moved.
+   */
+  moves?: Readonly<Record<string, string>>;
 }
+
+/** The most moved sessions an instance holds: more than the projection reaches (`HORIZON_DAYS`), so a singer who moves only what the calendar shows never meets it. */
+export const MAX_MOVES = 100;
 
 /** What the level adds to an exercise: semitones on `end` and bpm on `tempo`, already times the level. */
 export interface Offsets {

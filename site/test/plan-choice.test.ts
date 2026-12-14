@@ -18,7 +18,9 @@ import {
   savePlanned,
   withDay,
   withStart,
+  withTime,
 } from "../assets/js/plan-choice";
+import { MAX_MOVES } from "../assets/js/schedule";
 import type { Planned } from "../assets/js/schedule";
 import { KEYS } from "../assets/js/store-keys";
 
@@ -94,6 +96,57 @@ describe("a planned instance", () => {
     expect(isPlanned({ ...PLANNED, extra: 1 })).toBe(false);
     expect(isPlanned({ plan: "range-builder", start: "2026-12-07", days: [] })).toBe(false);
     expect(isPlanned(null)).toBe(false);
+  });
+});
+
+describe("a planned instance with a time of day and moved sessions", () => {
+  const TIMED: Planned = { ...PLANNED, time: "19:30", moves: { "5": "2026-12-20", "6": "2026-12-22" } };
+
+  it("is usable with either or both, and with neither it is the four keys it always was", () => {
+    expect(isPlanned(TIMED)).toBe(true);
+    expect(isPlanned({ ...PLANNED, time: "00:00" })).toBe(true);
+    expect(isPlanned({ ...PLANNED, time: "23:59" })).toBe(true);
+    expect(isPlanned({ ...PLANNED, moves: { "1": "2026-12-08" } })).toBe(true);
+    expect(isPlanned({ ...PLANNED, moves: {} })).toBe(true);
+    expect(Object.keys(PLANNED)).toEqual(["id", "plan", "start", "days"]);
+  });
+
+  it("is not usable with a time that is not HH:MM on 24 hours", () => {
+    for (const time of ["24:00", "7:30", "19:60", "19.30", "19:30:00", "", "noon", 1930, null]) expect(isPlannedShape({ ...PLANNED, time })).toBe(false);
+  });
+
+  it("is not usable with a move that is not a session number with a day, or with too many", () => {
+    for (const moves of [{ "0": "2026-12-20" }, { "05": "2026-12-20" }, { "10000": "2026-12-20" }, { five: "2026-12-20" }, { "5": "2026-12-2" }, { "5": 20261220 }, ["2026-12-20"], "2026-12-20", null]) {
+      expect(isPlannedShape({ ...PLANNED, moves })).toBe(false);
+    }
+    const many = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [String(index + 1), "2026-12-20"]));
+    expect(isPlanned({ ...PLANNED, moves: many(MAX_MOVES) })).toBe(true);
+    expect(isPlannedShape({ ...PLANNED, moves: many(MAX_MOVES + 1) })).toBe(false);
+  });
+
+  it("is well formed, for a restore, when only a moved day is not a day of the calendar", () => {
+    const stale = { ...PLANNED, moves: { "5": "2027-02-29" } };
+    expect(isPlanned(stale)).toBe(false);
+    expect(isPlannedShape(stale)).toBe(true);
+    expect(isPlannedListShape([stale])).toBe(true);
+    expect(isPlannedList([stale])).toBe(false);
+  });
+
+  it("is stored with its time and its moves, and without them when it has none", () => {
+    const storage = memory();
+    expect(savePlanned([TIMED, SECOND, { ...PLANNED, id: "p3", moves: {} }], storage)).toBe(true);
+    expect(JSON.parse(storage.map.get(KEYS.planned) as string)).toEqual([TIMED, SECOND, { ...PLANNED, id: "p3" }]);
+    expect(loadPlanned(storage)[0]).toEqual(TIMED);
+    expect(Object.keys(JSON.parse(storage.map.get(KEYS.planned) as string)[1])).toEqual(["id", "plan", "start", "days"]);
+  });
+
+  it("is set a time, and loses it again with none", () => {
+    expect(withTime(PLANNED, "07:05")).toEqual({ ...PLANNED, time: "07:05" });
+    expect(withTime({ ...PLANNED, time: "07:05" }, "18:00").time).toBe("18:00");
+    expect(withTime({ ...PLANNED, time: "07:05" }, undefined)).toEqual(PLANNED);
+    expect(Object.keys(withTime({ ...PLANNED, time: "07:05" }, ""))).toEqual(["id", "plan", "start", "days"]);
+    expect(withTime(PLANNED, "7:5")).toEqual(PLANNED);
+    expect(withTime(TIMED, undefined).moves).toEqual(TIMED.moves);
   });
 });
 

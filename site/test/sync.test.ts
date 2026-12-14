@@ -1747,6 +1747,46 @@ describe("planned instances", () => {
     expect(byId(a)).toEqual([{ ...PLANNED[1], start: "2026-03-16" }, { ...PLANNED[0], days: [1] }]);
   });
 
+  it("carries the time of day and the moved sessions of an instance, and a change of either", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const timed = { ...instance("p1k2j3h4g5f"), time: "19:30", moves: { "4": "2026-03-20" } };
+    write(a, KEYS.planned, [timed]);
+    await a.sync.syncNow();
+    expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toEqual(timed);
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([timed]);
+    later();
+    const moved = { ...timed, moves: { "4": "2026-03-21", "5": "2026-03-24" } };
+    write(b, KEYS.planned, [moved]);
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect(read(a, KEYS.planned)).toEqual([moved]);
+    later();
+    // The time is cleared: the instance is the four keys again.
+    write(a, KEYS.planned, [instance("p1k2j3h4g5f")]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([instance("p1k2j3h4g5f")]);
+  });
+
+  it("skips an incoming instance with a bad time or a bad move, as it does any value its store refuses", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    api.seed("alice", "planned", "p1", t, { ...instance("p1"), time: "25:00" });
+    api.seed("alice", "planned", "p2", t, { ...instance("p2"), moves: { "0": "2026-03-20" } });
+    api.seed("alice", "planned", "p3", t, { ...instance("p3"), moves: { "4": "2026-02-30" } });
+    api.seed("alice", "planned", "p4", t, { ...instance("p4"), time: "07:05", moves: { "4": "2026-03-20" } });
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.skipped).toBe(3);
+    expect(read(a, KEYS.planned)).toEqual([{ ...instance("p4"), time: "07:05", moves: { "4": "2026-03-20" } }]);
+  });
+
   it("merges the instances two devices planned before they met, and keeps two of one plan apart", async () => {
     const api = new FakeApi();
     const [a, b] = [device(api), device(api)];
