@@ -1,8 +1,9 @@
 import type { Exercise, Param } from "./ast.js";
-import { DIRECTIONS, noteNameMidi } from "./directives.js";
+import { ACCOMPANIMENTS, DIRECTIONS, noteNameMidi } from "./directives.js";
 import { VOICES, VOICE_NAMES, type Voice } from "./voices.js";
 
 export type Direction = (typeof DIRECTIONS)[number];
+export type Accompaniment = (typeof ACCOMPANIMENTS)[number];
 
 /** A full set of settings for one run. `expand` reads it; `resolveSettings` fills it from the layers. */
 export interface Settings {
@@ -21,6 +22,8 @@ export interface Settings {
   cue: boolean;
   /** Bars of clicks before the first cue; 0 is off. */
   countIn: number;
+  /** What plays under the pattern: the body chords as written, broken, or one low tonic held (see "Accompaniment" in docs/vex-format.md). The cue is always a block chord. */
+  accompaniment: Accompaniment;
   /** One value per declared `{param}`, as the text the format uses: `"minor"`, `"3"` for a slider. */
   params: Record<string, string>;
 }
@@ -35,6 +38,7 @@ export const BUILT_IN_SETTINGS: Readonly<Omit<Settings, "params">> = {
   flip: false,
   cue: true,
   countIn: 1,
+  accompaniment: "block",
 };
 
 /** The default of a parameter: the first listed value, or the lower end of a range. */
@@ -85,6 +89,9 @@ export function defaultSettings(exercise: Exercise): Settings {
       case "count-in":
         settings.countIn = value === "off" ? 0 : Number.parseInt(value, 10);
         break;
+      case "accompaniment":
+        settings.accompaniment = value as Accompaniment;
+        break;
       default:
         settings.params[key] = value;
     }
@@ -94,7 +101,7 @@ export function defaultSettings(exercise: Exercise): Settings {
 
 /**
  * One layer of the resolution order as the text a singer or a link supplies: setting names (`start`, `end`,
- * `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`) and parameter names, each with a value in the
+ * `voice`, `tempo`, `step`, `direction`, `flip`, `cue`, `count-in`, `accompaniment`) and parameter names, each with a value in the
  * syntax of the Settings table of docs/vex-format.md (`A2`, `90`, `+2`, `off`, `2bar`). Unknown keys and
  * values that do not fit the syntax are ignored.
  */
@@ -144,6 +151,8 @@ function parseSetting(key: string, text: string): number | string | boolean | un
       return text.startsWith("+") ? integer(text.slice(1), 1, 12) : undefined;
     case "direction":
       return (DIRECTIONS as readonly string[]).includes(text) ? text : undefined;
+    case "accompaniment":
+      return (ACCOMPANIMENTS as readonly string[]).includes(text) ? text : undefined;
     case "flip":
     case "cue":
       return text === "on" ? true : text === "off" ? false : undefined;
@@ -172,6 +181,7 @@ const SETTING_SYNTAX: Readonly<Record<string, string>> = {
   flip: "on or off",
   cue: "on or off",
   "count-in": "off, or 1bar to 4bar",
+  accompaniment: `one of ${ACCOMPANIMENTS.join(", ")}`,
 };
 
 /**
@@ -195,6 +205,7 @@ export function settingProblem(exercise: Exercise, key: string, text: string): s
     case "flip":
     case "cue":
     case "count-in":
+    case "accompaniment":
       valid = parseSetting(key, text) !== undefined;
       break;
     default: {
@@ -254,6 +265,11 @@ function applyLayer(exercise: Exercise, settings: Settings, layer: SettingsLayer
       case "direction": {
         const value = parseSetting(key, text);
         if (typeof value === "string") settings.direction = value as Direction;
+        break;
+      }
+      case "accompaniment": {
+        const value = parseSetting(key, text);
+        if (typeof value === "string") settings.accompaniment = value as Accompaniment;
         break;
       }
       case "flip": {
