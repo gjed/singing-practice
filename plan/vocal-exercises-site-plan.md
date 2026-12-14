@@ -475,14 +475,18 @@ Each file carries a one-line description of what to focus on. Teachers who contr
 
 ## Roadmap and open questions
 
-Six milestones, each ending in a release a singer can use. The pipeline goes live in M1, so every later step ships through semantic-release.
+Ten milestones, each ending in a release a singer can use. The pipeline goes live in M1, so every later step ships through semantic-release. M0 to M5, with M3.5, have shipped; M6, M7 and M8 are open.
 
 1. **M0 Format and parser.** Write the `.vex` spec, `parse`, `vex lint` and golden fixtures. Gate: all 15 library files parse and lint clean.
 1. **M1 Player.** Build `expand`, the Strudel adapter, the settings panel and Hugo library pages; set up both workflows. Gate: the first tagged release is live on GitHub Pages.
 1. **M2 Design and range.** Apply the songbooks styles, the theme dropdown with all six themes and their dark variants, the Light / Dark / System control, contour covers, category accents, facet filters, favourites, the gjed footer, en/it i18n and My range. Gate: the contrast check passes for every theme in light and dark.
 1. **M3 Editor and sharing.** Ship the grid and text editor, share links, device storage, collections (library and user-made) with the collection player, backup and restore, and the submit-to-library issue form. Gate: an exercise made in the grid round-trips through text and a share link unchanged.
+1. **M3.5 Practice.** Build phases 4 to 7 of the redesign: Today, plans with a scheduler that works out the day's session, progress with the range history, and the Studio for recording takes over a backing track, plus the exercise changes that land with them (flip, legato and staccato, up-and-down runs, loop) and the microphone pitch check. Gate: a singer starts today's session of a plan from Today, checks in and sees the range history on Progress, and a take recorded over a backing track plays back in sync on Chrome and Safari, desktop and Android.
 1. **M4 Polish.** Add offline support (service worker), MIDI release assets and an accessibility pass on keyboard and screen reader use.
 1. **M5 Accounts.** Ship the OpenTofu stack in `infra/`, the API, sign-in, sync of everything users save, the community gallery with reporting, and the privacy page. Gate: a user signs in on two devices and sees the same favourites and collections, and Delete my account leaves nothing behind.
+1. **M6 UX review.** Fix what the UX review of 14 December 2026 found: a quieter account entry with a five-item phone tab bar, Settings and Account copy, range setup from one card, one name for the editor and one Share menu, shorter help text, an account suggestion after the first saved item, minor fixes, accessibility, the Italian name "allenamento" for a plan, and this plan brought up to date. Gate: a fresh review at 1280 and 390 px finds N1-N3 fixed, a five-item tab bar, the Account card first on Settings, and no "piano" for a plan in Italian.
+1. **M7 Plans on a calendar.** Make library plans templates: plan several at once, see the sessions on a calendar, change the schedule and content of a planned plan or from a given session on, write plans of your own, and export the sessions to an `.ics` file (epic [#249](https://github.com/gjed/singing-practice/issues/249)). Gate: two plans planned and overlapping on the calendar, one edited from a session on, one plan of your own, and the `.ics` file imports into Google Calendar.
+1. **M8 Studio.** Add artist and album to a backing track, prefilled from the file's tags, run the transpose spike ([#253](https://github.com/gjed/singing-practice/issues/253)) and build what it recommends. Gate: tracks carry artist and album, and transpose is decided.
 
 Later: live pitch detection showing sung pitch against the target, and dynamics.
 
