@@ -750,13 +750,7 @@ other = "The shared exercise has errors (line {line}, column {column}): {message
 [shareReplace]
 other = "Open this link and replace the exercise you are editing? Your changes will be lost."
 
-# Submit to the library (site/assets/js/submit.ts, editor.ts).
-
-[submit]
-other = "Submit to the library"
-
-[submitNeedsText]
-other = "Fix the errors in the text before submitting."
+# Suggest for the official library (site/assets/js/submit.ts, share-menu.ts).
 
 [submitTooLong]
 other = "This exercise is too long to prefill an issue: the link would be {length} characters and the limit is {max}. Copy the text from the Text tab into a new issue by hand."
