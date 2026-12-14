@@ -4,7 +4,9 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "dependencies": {
-    "@singing-practice/engine": "*"
+    "@singing-practice/engine": "*",
+    "onnxruntime-web": "~1.29.0",
+    "web-audio-separation": "^0.3.0"
   },
   "scripts": {
     "test": "vitest run",
