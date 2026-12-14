@@ -27,3 +27,13 @@ describe("Navigation", () => {
   });
 });
 
+describe("the player's way out", () => {
+  it.each([
+    ["en", "Back to library"],
+    ["it", "Torna alla libreria"],
+  ])("is %s %j for a single exercise, and End session for a routine and a session of a plan", (lang, text) => {
+    expect(string(lang, "backToLibrary")).toBe(text);
+    const page = read("layouts/page.html");
+    expect(page).toMatch(/\{\{ if \$exercise \}\}[^{]*<svg[^>]*><path d="M19 12H5M11 6l-6 6 6 6"\/><\/svg>\s*\{\{ i18n "backToLibrary" \}\}\s*\{\{ else \}\}[^{]*<svg[^>]*><path d="M6 6l12 12M18 6L6 18"\/><\/svg>\s*\{\{ i18n "endSession" \}\}\s*\{\{ end \}\}/);
+  });
+});

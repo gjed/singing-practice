@@ -267,6 +267,9 @@ other = "Stai cantando"
 [endSession]
 other = "Termina la sessione"
 
+[backToLibrary]
+other = "Torna alla libreria"
+
 [sessionProgress]
 other = "Avanzamento della sessione"
 
