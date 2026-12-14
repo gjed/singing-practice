@@ -2128,3 +2128,61 @@ button.tile-edit { background: transparent; cursor: pointer; }
 
 /* The footer's link to the privacy page (layouts/_partials/footer.html) stands alone, so it is a 44px target. */
 .credits .privacy-link a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ── The Share menu (layouts/_partials/share-menu.html, assets/js/share-menu.ts) ─────────────────────────────────────────────────────
+   Its wrapper takes no box of its own, so the button is one of the buttons of the row it is in and the status line and the field that
+   shows the link take a row of their own under it. The list is a popover, in the top layer: the card of a tile clips what it holds, and
+   the script puts the list under the button (or over it, near the foot of the screen). Every item is a 44px target. */
+.share-menu { display: contents; }
+
+.share-menu-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 15px/1.2 var(--font-text);
+}
+.share-menu-button:hover { background: var(--surface-2); }
+.share-menu-button[aria-expanded="true"] { border-color: var(--accent-strong); background: var(--accent-tint); }
+.share-menu-button[aria-expanded="true"] .share-caret { transform: rotate(180deg); }
+
+.share-menu-list { inset: auto; margin: 0; min-width: 240px; max-width: calc(100vw - 16px); padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); overflow: visible; }
+.share-menu-list:popover-open { display: grid; }
+.share-menu .share-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 15px/1.3 var(--font-text);
+  text-align: left;
+}
+.share-menu .share-menu-item:hover { background: var(--surface-2); }
+.share-menu .share-menu-item:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+.share-menu .share-menu-item svg { flex: none; }
+
+.share-status, .share-fallback { flex: 1 1 100%; }
+.share-status { margin: 0; }
+.share-status:empty { display: none; }
+.share-fallback input { width: 100%; }
+
+/* At the foot of a Made by me tile the button goes to the end of the row, above the stretched link of the title; with the mark of a published exercise, the mark does. */
+.tile-foot .share-menu-button { margin-left: auto; }
+.tile-foot:has(.gallery-slot) .share-menu-button { margin-left: 0; }
+.tile-foot .share-status, .tile-foot .share-fallback { position: relative; z-index: 1; }

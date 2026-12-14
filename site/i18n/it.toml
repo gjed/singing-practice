@@ -698,6 +698,15 @@ other = "Correggi il testo per sentire l'anteprima dell'esercizio."
 [share]
 other = "Condividi"
 
+[shareCopyLink]
+other = "Copia il link"
+
+[shareSuggest]
+other = "Proponi alla libreria ufficiale"
+
+[shareSuggestNewTab]
+other = "(si apre GitHub in una nuova scheda)"
+
 [shareLink]
 other = "Link da copiare"
 

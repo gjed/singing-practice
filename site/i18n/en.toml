@@ -701,6 +701,15 @@ other = "Fix the text to preview the exercise."
 [share]
 other = "Share"
 
+[shareCopyLink]
+other = "Copy link"
+
+[shareSuggest]
+other = "Suggest for the official library"
+
+[shareSuggestNewTab]
+other = "(opens GitHub in a new tab)"
+
 [shareLink]
 other = "Link to copy"
 
