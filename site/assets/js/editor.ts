@@ -34,6 +34,7 @@ import {
 } from "./editor-model";
 import type { Layout, PlacedNote, Segment } from "./editor-model";
 import { t } from "./i18n";
+import { startLabelMode, stepName } from "./labels";
 import { loadMyExercises, myExerciseOf } from "./my-exercises";
 import { MAX_TEXT, saveMyExercise } from "./storage";
 
@@ -104,7 +105,11 @@ export function createEditor(page: HTMLElement): Editor {
   const inspectorLive = must<HTMLElement>(page, "[data-inspector-live]");
   const textarea = must<HTMLTextAreaElement>(page, "[data-source]");
   const errorsView = must<HTMLElement>(page, "[data-errors]");
-  const preview = createPreview(page);
+  // The grid's rows are named from the preview's start note as the Note names setting says, so a change of it draws the rows again.
+  const mode = startLabelMode(t("defaultNoteLabels"));
+  const preview = createPreview(page, () => {
+    if (mode !== "degrees") renderGrid();
+  });
   const shareMenu = must<HTMLElement>(page, "[data-share-menu]");
   const shareError = must<HTMLElement>(page, "[data-share-error]");
   const saveButton = must<HTMLButtonElement>(page, "[data-save]");
@@ -275,6 +280,12 @@ export function createEditor(page: HTMLElement): Editor {
   /** A row's degree as a name that tells the octaves apart when it is read aloud. */
   const spoken = (step: number): string => spokenRow(step, t);
 
+  /** A row's note name (`E3`, `MI3`) when the Note names setting has names and the preview has a root to count from. */
+  const nameOf = (step: number): string | undefined => {
+    const tonic = preview.tonic();
+    return tonic && stepName(step, tonic.root, tonic.scale, mode);
+  };
+
   function lockedLane(text: string, note: string): HTMLElement {
     const lane = el("section", "ed-locked");
     lane.setAttribute("role", "group");
@@ -311,6 +322,7 @@ export function createEditor(page: HTMLElement): Editor {
     const grid = el("div", "ed-grid");
     grid.style.setProperty("--cols", String(cols));
     grid.dataset["unit"] = String(unit);
+    if (nameOf(0) !== undefined) grid.dataset["names"] = "";
     grid.setAttribute("role", "group");
     grid.setAttribute("aria-label", t("gridLabel"));
     const place = <T extends HTMLElement>(node: T, row: number | string, column: number | string): T => {
@@ -367,7 +379,11 @@ export function createEditor(page: HTMLElement): Editor {
 
     // The rows of degrees, highest first, a cell for every beat column.
     for (const step of steps) {
-      const label = el("span", "ed-row-label", rowLabel(step));
+      const name = nameOf(step);
+      const label = el("span", "ed-row-label");
+      // Both: the note's name, and the degree the pattern and the text write for it.
+      if (name === undefined) label.textContent = rowLabel(step);
+      else label.append(el("b", "ed-row-name", name), el("span", "ed-row-degree", rowLabel(step)));
       label.classList.toggle("ed-tonic", ((step % 7) + 7) % 7 === 0);
       grid.append(place(label, rowOf(step), 1));
       for (let c = 0; c < cols; c++) {
@@ -382,7 +398,7 @@ export function createEditor(page: HTMLElement): Editor {
         button.dataset["col"] = String(c);
         const key = keyOf("cell", index, step, c);
         button.dataset["key"] = key;
-        button.setAttribute("aria-label", t("gridCell", { degree: spoken(step), beat: beatText(at) }));
+        button.setAttribute("aria-label", name === undefined ? t("gridCell", { degree: spoken(step), beat: beatText(at) }) : t("gridCellNamed", { name, degree: spoken(step), beat: beatText(at) }));
         button.setAttribute("aria-pressed", String(lit));
         button.classList.toggle("ed-bar-line", barCols.has(c));
         grid.append(place(button, rowOf(step), col(c)));

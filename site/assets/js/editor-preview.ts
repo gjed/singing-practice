@@ -45,9 +45,17 @@ export interface Preview {
   layer(): SettingsLayer;
   /** Takes the settings of a share link, for the next exercise `show` gets. They replace the ones the singer set. */
   configure(layer: SettingsLayer): void;
+  /** The root of the first repetition and the scale the preview plays now, which is what the grid's rows are named from; `undefined` when nothing plays. */
+  tonic(): Tonic | undefined;
 }
 
-export function createPreview(page: HTMLElement): Preview {
+export interface Tonic {
+  root: number;
+  scale: readonly number[];
+}
+
+/** `onTonic` is called when the root or the scale the preview plays changes, for a view that names notes from them. */
+export function createPreview(page: HTMLElement, onTonic?: () => void): Preview {
   const playButton = must<HTMLButtonElement>(page, "[data-play]");
   const stopButton = must<HTMLButtonElement>(page, "[data-stop]");
   const status = must<HTMLElement>(page, "[data-status]");
@@ -78,6 +86,18 @@ export function createPreview(page: HTMLElement): Preview {
   // `next` is what the panel says now and what Play runs; `shown` is what the pattern displays.
   let next: Plan | undefined;
   let shown: Plan | undefined;
+  const tonicOf = (): Tonic | undefined => {
+    const root = next?.roots[0];
+    return next === undefined || root === undefined ? undefined : { root, scale: next.scale };
+  };
+  let tonicKey = "";
+  const tonicChanged = (): void => {
+    const now = tonicOf();
+    const key = now === undefined ? "" : `${now.root}:${now.scale.join(",")}`;
+    if (key === tonicKey) return;
+    tonicKey = key;
+    onTonic?.();
+  };
   let playing = false;
   let repetition = 0;
   let current: Event | undefined;
@@ -227,6 +247,7 @@ export function createPreview(page: HTMLElement): Preview {
       if (!ex) {
         // The settings stay on the page, for the exercise that last parsed; they just do not run anything.
         next = undefined;
+        tonicChanged();
         idle();
         return;
       }
@@ -240,11 +261,14 @@ export function createPreview(page: HTMLElement): Preview {
         onChange(settings) {
           if (exercise !== ex) return;
           next = planOf(ex, settings);
+          tonicChanged();
           if (!playing) idle();
         },
       });
       next = planOf(ex, panel.settings());
+      tonicChanged();
       idle();
     },
+    tonic: tonicOf,
   };
 }

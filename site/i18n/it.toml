@@ -639,6 +639,10 @@ other = "Note, accordi e stanghette"
 [gridCell]
 other = "Grado {degree}, battito {beat}"
 
+# {name} is the note the row sings at the preview's start note, as the Note names setting names it ("E3").
+[gridCellNamed]
+other = "{name}, grado {degree}, battito {beat}"
+
 [rowLower]
 other = "{degree}, ottava {octave} sotto"
 

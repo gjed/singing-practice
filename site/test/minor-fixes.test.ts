@@ -126,3 +126,24 @@ describe("the player's Use my range and Advanced", () => {
     expect(page).toMatch(/<details class="fold" data-advanced>\s*<summary>\{\{ i18n "advanced" \}\}<\/summary>[\s\S]*data-code[\s\S]*<\/details>\s*\{\{ with \$exercise \}\}/);
   });
 });
+
+describe("the Exercise editor's rows", () => {
+  it.each([
+    ["en", "{name}, degree {degree}, beat {beat}"],
+    ["it", "{name}, grado {degree}, battito {beat}"],
+  ])("are named in %s as the Note names setting says, with the degree kept: %j", (lang, text) => {
+    expect(string(lang, "gridCellNamed")).toBe(text);
+  });
+
+  it("follows the setting the preview follows, from the preview's own start note, and draws the rows again when that changes", () => {
+    const editor = read("assets/js/editor.ts");
+    expect(editor).toContain('const mode = startLabelMode(t("defaultNoteLabels"));');
+    expect(editor).toContain('if (mode !== "degrees") renderGrid();');
+    expect(editor).toContain("stepName(step, tonic.root, tonic.scale, mode)");
+    expect(editor).toMatch(/label\.append\(el\("b", "ed-row-name", name\), el\("span", "ed-row-degree", rowLabel\(step\)\)\)/);
+    expect(editor).toContain('t("gridCellNamed", { name,');
+    const preview = read("assets/js/editor-preview.ts");
+    expect(preview).toContain("export function createPreview(page: HTMLElement, onTonic?: () => void): Preview");
+    expect(preview.match(/tonicChanged\(\);/g)).toHaveLength(3);
+  });
+});

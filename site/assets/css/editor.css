@@ -106,6 +106,12 @@
 
 .ed-lane-label { font-size: 10px; }
 .ed-row-label.ed-tonic { color: var(--ink); font-weight: 700; }
+/* With note names on, a row says its note and, smaller, its degree, so the label column is wider. */
+.ed-grid[data-names] { --label: 84px; }
+.ed-row-label { gap: 6px; }
+.ed-row-name { color: var(--ink); font-weight: 600; }
+.ed-tonic .ed-row-name { font-weight: 700; }
+.ed-row-degree { min-width: 1.6em; color: var(--ink2); font-size: 11px; font-weight: 500; text-align: left; }
 
 .ed-note, .ed-chord {
   z-index: 1;
