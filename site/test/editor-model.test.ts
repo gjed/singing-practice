@@ -23,6 +23,7 @@ import {
   setGlide,
   setNoteStep,
   setSyllable,
+  spokenRow,
   toggleBar,
   withCue,
   withSegment,
@@ -251,6 +252,16 @@ describe("offsetOf and rowLabel", () => {
 
   it("names a row like the pattern writes its degree", () => {
     expect([-3, 0, 6, 7, 9, 10, 14].map(rowLabel)).toEqual(["5,", "1", "7", "8", "10", "4'", "1''"]);
+  });
+});
+
+describe("spokenRow", () => {
+  const say = (key: "rowLower" | "rowHigher", values: { degree: number; octave: number }) => `${values.degree} ${key} ${values.octave}`;
+
+  it("gives the rows the label cannot tell apart aloud different names, and leaves the others as they are", () => {
+    expect([-3, -1, 0, 6, 10, 14].map((step) => spokenRow(step, say))).toEqual(["5 rowLower 1", "7 rowLower 1", "1", "7", "4 rowHigher 1", "1 rowHigher 2"]);
+    const names = Array.from({ length: 20 }, (_, i) => spokenRow(i - 6, say));
+    expect(new Set(names).size).toBe(names.length);
   });
 });
 

@@ -421,3 +421,13 @@ export function rowLabel(step: number): string {
   const { degree, octave } = pitchOfStep(step, 0, 1);
   return `${degree}${octave < 0 ? ",".repeat(-octave) : "'".repeat(octave)}`;
 }
+
+/**
+ * How a row is named to a screen reader: the same degree as `rowLabel`, with its octave in words. A comma or an apostrophe is
+ * not spoken, so `5,` and `5` (and `4'` and `4`) would be read as the same row.
+ */
+export function spokenRow(step: number, say: (key: "rowLower" | "rowHigher", values: { degree: number; octave: number }) => string): string {
+  const { degree, octave } = pitchOfStep(step, 0, 1);
+  if (octave === 0) return rowLabel(step);
+  return say(octave < 0 ? "rowLower" : "rowHigher", { degree, octave: Math.abs(octave) });
+}

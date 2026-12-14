@@ -570,6 +570,12 @@ other = "Note, accordi e stanghette"
 [gridCell]
 other = "Grado {degree}, battito {beat}"
 
+[rowLower]
+other = "{degree}, ottava {octave} sotto"
+
+[rowHigher]
+other = "{degree}, ottava {octave} sopra"
+
 [gridBar]
 other = "Stanghetta prima del battito {beat}"
 

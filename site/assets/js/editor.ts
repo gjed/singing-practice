@@ -24,6 +24,7 @@ import {
   setGlide,
   setNoteStep,
   setSyllable,
+  spokenRow,
   stepOf,
   toggleBar,
   withCue,
@@ -275,6 +276,9 @@ export function createEditor(page: HTMLElement): Editor {
 
   const keyOf = (...parts: (string | number)[]): string => parts.join(":");
 
+  /** A row's degree as a name that tells the octaves apart when it is read aloud. */
+  const spoken = (step: number): string => spokenRow(step, t);
+
   function lockedLane(text: string, note: string): HTMLElement {
     const lane = el("section", "ed-locked");
     lane.setAttribute("role", "group");
@@ -382,7 +386,7 @@ export function createEditor(page: HTMLElement): Editor {
         button.dataset["col"] = String(c);
         const key = keyOf("cell", index, step, c);
         button.dataset["key"] = key;
-        button.setAttribute("aria-label", t("gridCell", { degree: rowLabel(step), beat: beatText(at) }));
+        button.setAttribute("aria-label", t("gridCell", { degree: spoken(step), beat: beatText(at) }));
         button.setAttribute("aria-pressed", String(lit));
         button.classList.toggle("ed-bar-line", barCols.has(c));
         grid.append(place(button, rowOf(step), col(c)));
@@ -653,7 +657,7 @@ export function createEditor(page: HTMLElement): Editor {
     const glide = el("select");
     glide.append(new Option(t("glideNone"), ""));
     const rows = rowRange(layout);
-    for (let step = rows.high; step >= rows.low; step--) glide.append(new Option(rowLabel(step), String(step)));
+    for (let step = rows.high; step >= rows.low; step--) glide.append(new Option(spoken(step), String(step)));
     glide.value = note.toStep === undefined ? "" : String(note.toStep);
     glide.addEventListener("change", () => change((items) => setGlide(items, note.index, glide.value === "" ? undefined : Number(glide.value))));
 
