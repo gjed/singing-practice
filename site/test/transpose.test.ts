@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_TRANSPOSE, ShiftCancelled, createShifter, isTranspose, transposeText } from "../assets/js/transpose";
+import { MAX_TRANSPOSE, ShiftCancelled, createShifter, isTranspose, transposeText, wavOf } from "../assets/js/transpose";
 import type { Engine } from "../assets/js/transpose";
 
 const buffer = (name: string): AudioBuffer => ({ name }) as unknown as AudioBuffer;
@@ -230,5 +230,35 @@ describe("the shifter", () => {
       await again.result;
       expect(load).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe("wavOf", () => {
+  const audio = (channels: Float32Array[], sampleRate = 44100) => ({ numberOfChannels: channels.length, length: channels[0]?.length ?? 0, sampleRate, getChannelData: (channel: number) => channels[channel] as Float32Array<ArrayBuffer> });
+  const view = async (blob: Blob): Promise<DataView> => new DataView(await blob.arrayBuffer());
+  const text = (data: DataView, at: number, length: number): string => String.fromCharCode(...Array.from({ length }, (_, i) => data.getUint8(at + i)));
+
+  it("writes a 16-bit PCM header that says the channels, the rate and the length", async () => {
+    const blob = wavOf(audio([new Float32Array(10), new Float32Array(10)], 48000));
+    const data = await view(blob);
+    expect(blob.type).toBe("audio/wav");
+    expect(blob.size).toBe(44 + 10 * 2 * 2);
+    expect([text(data, 0, 4), text(data, 8, 8), text(data, 36, 4)]).toEqual(["RIFF", "WAVEfmt ", "data"]);
+    expect(data.getUint32(4, true)).toBe(blob.size - 8);
+    expect([data.getUint16(20, true), data.getUint16(22, true), data.getUint32(24, true), data.getUint32(28, true), data.getUint16(32, true), data.getUint16(34, true)]).toEqual([1, 2, 48000, 192000, 4, 16]);
+    expect(data.getUint32(40, true)).toBe(40);
+  });
+
+  it("interleaves the channels and clips what is out of range", async () => {
+    const data = await view(wavOf(audio([Float32Array.of(0, 0.5, 2), Float32Array.of(-1, -0.5, -2)])));
+    const samples = Array.from({ length: 6 }, (_, i) => data.getInt16(44 + i * 2, true));
+    expect(samples).toEqual([0, -32768, 16384, -16384, 32767, -32768]);
+  });
+
+  it("writes mono as one channel", async () => {
+    const blob = wavOf(audio([Float32Array.of(0.25, -0.25)]));
+    const data = await view(blob);
+    expect(data.getUint16(22, true)).toBe(1);
+    expect(blob.size).toBe(44 + 4);
   });
 });

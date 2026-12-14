@@ -2200,6 +2200,68 @@ other = "The backing track could not be read for playing. It may be too long for
 [studioCompareGone]
 other = "A take you were comparing was deleted, so the comparison stopped. Choose two takes again."
 
+# Key shift of a backing track (site/assets/js/studio-page.ts, transpose.ts, transpose-engine.ts).
+
+[studioShift]
+other = "Key shift"
+
+[studioShiftDown]
+other = "Shift the key one semitone lower"
+
+[studioShiftUp]
+other = "Shift the key one semitone higher"
+
+[studioShiftHint]
+other = "Moves the track up or down without changing its speed; the first shift takes a few seconds."
+
+[studioShiftNone]
+other = "No shift: the track plays in its own key."
+
+[studioShiftUpOne]
+other = "{shift} semitone, a semitone higher"
+
+[studioShiftUpTone]
+other = "{shift} semitones, a whole tone higher"
+
+[studioShiftUpMany]
+other = "{shift} semitones, {n} semitones higher"
+
+[studioShiftDownOne]
+other = "{shift} semitone, a semitone lower"
+
+[studioShiftDownTone]
+other = "{shift} semitones, a whole tone lower"
+
+[studioShiftDownMany]
+other = "{shift} semitones, {n} semitones lower"
+
+[studioShifting]
+other = "Shifting the track to {shift}: {percent}%"
+
+[studioShiftStarted]
+other = "Shifting the track to {shift}."
+
+[studioShiftCancel]
+other = "Cancel"
+
+[studioShiftDone]
+other = "The track is now at {shift}."
+
+[studioShiftCancelled]
+other = "Cancelled. The key shift stays at {shift}."
+
+[studioShiftFailed]
+other = "The track could not be shifted. A very long track may be too much for this device."
+
+[studioTakeShift]
+other = "Key shift {shift}"
+
+[studioCompareSameShift]
+other = "Takes are compared only with another take at the same key shift."
+
+[studioCompareMoved]
+other = "{side} is now {name}: two takes are compared only at the same key shift."
+
 # Recordings as a zip: the Settings section and the Progress card (site/assets/js/recordings-page.ts, recordings.ts, recordings-zip.ts, progress-page.ts).
 
 [settingsRecordings]

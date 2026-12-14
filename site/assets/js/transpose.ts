@@ -120,3 +120,37 @@ export function createShifter(load: () => Promise<Engine>): Shifter {
     },
   };
 }
+
+/**
+ * 16-bit PCM WAV of `buffer`, so the page's own audio controls can play (and seek in) the shifted copy, which they cannot read from a
+ * decoded buffer. It is half the size of the decoded copy and is kept only while the copy is the one the player shows.
+ */
+export function wavOf(buffer: Pick<AudioBuffer, "numberOfChannels" | "length" | "sampleRate" | "getChannelData">): Blob {
+  const { numberOfChannels: channels, length: frames, sampleRate } = buffer;
+  const bytes = frames * channels * 2;
+  const header = new DataView(new ArrayBuffer(44));
+  const text = (at: number, value: string): void => [...value].forEach((char, i) => header.setUint8(at + i, char.charCodeAt(0)));
+  text(0, "RIFF");
+  header.setUint32(4, 36 + bytes, true);
+  text(8, "WAVEfmt ");
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, channels, true);
+  header.setUint32(24, sampleRate, true);
+  header.setUint32(28, sampleRate * channels * 2, true);
+  header.setUint16(32, channels * 2, true);
+  header.setUint16(34, 16, true);
+  text(36, "data");
+  header.setUint32(40, bytes, true);
+  const data = new DataView(new ArrayBuffer(bytes));
+  const sources = Array.from({ length: channels }, (_, channel) => buffer.getChannelData(channel));
+  let at = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    for (const source of sources) {
+      const sample = Math.max(-1, Math.min(1, source[frame] ?? 0));
+      data.setInt16(at, Math.round(sample < 0 ? sample * 0x8000 : sample * 0x7fff), true);
+      at += 2;
+    }
+  }
+  return new Blob([header, data], { type: "audio/wav" });
+}

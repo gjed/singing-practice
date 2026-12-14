@@ -1990,6 +1990,18 @@ output { font-size: 14px; font-weight: 600; }
 .studio-volume input { min-height: 44px; accent-color: var(--accent-strong); }
 .studio-recorder .controls { margin: 0; }
 .studio-recorder .studio-notice:empty { display: none; }
+/* Key shift (assets/js/studio-page.ts, transpose.ts): a − and a + of 44 px around the value, what it means in words, and while a copy is
+   rendered its progress and the Cancel button. */
+.studio-shift { display: flex; flex-direction: column; gap: 8px; }
+.studio-shift-label { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.studio-shift-steps { display: flex; align-items: center; gap: 12px; }
+.studio-shift-steps button { min-width: 44px; padding: 0 14px; font-size: 20px; }
+.studio-shift-value { min-width: 3ch; font: 700 20px/1 var(--font-text); font-variant-numeric: tabular-nums; text-align: center; }
+.studio-shift-text { min-height: 1.5em; font-weight: 600; }
+.studio-shift-render { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.studio-shift-render label { flex: 1 1 100%; font-weight: 600; }
+.studio-shift-render progress { flex: 1 1 200px; min-width: 0; height: 12px; accent-color: var(--accent-strong); }
+.studio-shift .studio-notice:empty { display: none; }
 .studio-take-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .studio-take { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .studio-take-info { display: flex; flex: 1 1 200px; flex-direction: column; min-width: 0; }
