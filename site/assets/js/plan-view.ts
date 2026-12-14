@@ -1,4 +1,6 @@
 import type { CheckinRecord, Rating } from "./checkin";
+import type { Library } from "./plan-content";
+import { resolvePlan } from "./plan-resolve";
 import { addDays, dayOf, parseDay, project, schedule } from "./schedule";
 import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan, WeekState } from "./schedule";
 
@@ -7,7 +9,8 @@ import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan,
  * it). From the library's plans, the singer's planned instances and the check-ins it works out the instances to show, in the
  * order they were planned, and the templates the singer can plan another from, which are all of the library's plans, whether
  * or not one is planned already. An instance of a plan the library no longer has is left out. Each instance is `active`, one
- * run of the scheduler of its own, which never reads another instance's check-ins: the plan, the scheduler's answer for today,
+ * run of the scheduler of its own, which never reads another instance's check-ins: the plan it follows (its own copy when the singer changed
+ * the content, the template when not: plan-resolve.ts, which every reader of the plan goes through), the scheduler's answer for today,
  * and one `status`:
  *   - `not-started`: the start day has not come; nothing counts yet, so nothing is offered.
  *   - `due`: today is a practice day and no session was sung today. Start plays it.
@@ -49,8 +52,14 @@ export interface ChartWeek extends ClimbWeek {
 
 export interface ActivePlan {
   kind: "active";
-  /** The template. */
+  /** The plan the instance follows: the singer's own copy of the content over the template's name when they changed it, the template when not. Every reader takes its weeks, sessions and rules from here. */
   plan: SitePlan;
+  /** The library's plan the instance was made from. */
+  template: SitePlan;
+  /** The singer changed the content, so the instance does not follow the template. */
+  changed: boolean;
+  /** The exercises of the singer's copy that the library no longer has, which `plan` leaves out. */
+  dropped: string[];
   planned: Planned;
   schedule: Schedule;
   status: PlanStatus;
@@ -99,13 +108,16 @@ function statusOf(next: Schedule): PlanStatus {
   return next.due ? "due" : "rest";
 }
 
-/** The view of one planned instance of `plan` as of `now`. */
-export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): ActivePlan {
+/** The view of one planned instance, which follows `plan`, as of `now`. `template` is the library's plan it was made from (`plan` itself when not given), and `dropped` the exercises of its own copy that the library no longer has. */
+export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date, template: SitePlan = plan, dropped: string[] = []): ActivePlan {
   const next = schedule(plan, planned, checkins, now);
   const status = statusOf(next);
   return {
     kind: "active",
     plan,
+    template,
+    changed: planned.content !== undefined,
+    dropped,
     planned,
     schedule: next,
     status,
@@ -117,12 +129,17 @@ export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly Ch
   };
 }
 
-/** The instances to show for `planned` as of `now`, and the templates to plan from. An instance of a plan the library does not have is not shown. */
-export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], checkins: readonly CheckinRecord[], now: Date): PlanView {
+/**
+ * The instances to show for `planned` as of `now`, and the templates to plan from. An instance of a plan the library does not have is not shown.
+ * `library` is the library's exercises, to drop from an instance's own copy the ones that are gone and to work out the length of the others (plan-resolve.ts).
+ */
+export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], checkins: readonly CheckinRecord[], now: Date, library?: Library): PlanView {
   const instances: ActivePlan[] = [];
   for (const one of planned) {
-    const plan = plans.find((candidate) => candidate.id === one.plan);
-    if (plan !== undefined) instances.push(activeOf(plan, one, checkins, now));
+    const resolved = resolvePlan(plans, one, library);
+    if (resolved === undefined) continue;
+    const template = plans.find((candidate) => candidate.id === one.plan) as SitePlan;
+    instances.push(activeOf(resolved.plan, one, checkins, now, template, resolved.dropped));
   }
   return { instances, templates: [...plans] };
 }

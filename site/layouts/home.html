@@ -1,4 +1,4 @@
-{{- /* The Today page, the home page (assets/js/today-page.ts): the session of each plan the singer follows, one for each planned instance, with its strip, item list and Start, the saved range with this week's and last week's top note, the week's practice days, the last recording and a few quick routines. What the singer planned, the check-ins, the range, the takes and the routines are on the device (localStorage, IndexedDB), so everything personal is drawn in the browser. The page carries only the library's plans, routines and the titles and categories of its exercises, in the page language, as the Plan page does. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The markup of one session and of one week card is a <template>, which the script clones for each instance. */ -}}
+{{- /* The Today page, the home page (assets/js/today-page.ts): the session of each plan the singer follows, one for each planned instance, with its strip, item list and Start, the saved range with this week's and last week's top note, the week's practice days, the last recording and a few quick routines. What the singer planned, the check-ins, the range, the takes and the routines are on the device (localStorage, IndexedDB), so everything personal is drawn in the browser. The page carries only the library's plans, routines and the titles, categories and text of its exercises, in the page language, as the Plan page does; the text is for the length of a plan the singer changed. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The markup of one session and of one week card is a <template>, which the script clones for each instance. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $plans := slice }}
@@ -10,7 +10,7 @@
   {{ end }}
   {{ $exercises := dict }}
   {{ range hugo.Data.exercises.exercises }}
-    {{ $exercises = merge $exercises (dict .id (dict "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang)) "category" .category)) }}
+    {{ $exercises = merge $exercises (dict .id (dict "title" (partial "localise.html" (dict "item" . "field" "title" "lang" $lang)) "category" .category "source" .source)) }}
   {{ end }}
   {{ $routines := slice }}
   {{ range hugo.Data.exercises.collections }}

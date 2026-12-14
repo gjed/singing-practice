@@ -2,6 +2,7 @@ import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
 import { startCalendar } from "./plan-calendar";
+import { libraryOf } from "./plan-content";
 import { MAX_PLANNED, WEEK, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
 import { calendarOf, sessionMinutes, viewOf } from "./plan-view";
@@ -41,6 +42,8 @@ interface PlanData {
   plans: SitePlan[];
   /** Exercise id to its title in the page language. */
   exercises: Record<string, string>;
+  /** Exercise id to its `.vex` text: the library, for the length of an exercise in a plan the singer changed. */
+  sources: Record<string, string>;
 }
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -99,6 +102,7 @@ function start(page: HTMLElement): void {
   const list = new Intl.ListFormat(lang, { style: "long", type: "disjunction" });
   const { dayText, timeText, rangeText, factsText, climbText, whenText, statusText } = planWords(t, lang);
   const titleOf = (id: string): string => data.exercises[id] ?? id;
+  const library = libraryOf(data.sources);
 
   const ratingKeys: Readonly<Record<string, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
   const ratingText = (ratings: readonly string[]): string => list.format(ratings.map((rating) => t(ratingKeys[rating] ?? rating).toLowerCase()));
@@ -422,7 +426,7 @@ function start(page: HTMLElement): void {
   // ---- the draw ----
   function render(): void {
     const now = new Date();
-    const view = viewOf(data.plans, planned, checkins, now);
+    const view = viewOf(data.plans, planned, checkins, now, library);
     const calendarModel = calendarOf(view.instances, checkins, now);
     const shown = new Set(view.instances.map((one) => one.planned.id));
     for (const [id, card] of cards) {

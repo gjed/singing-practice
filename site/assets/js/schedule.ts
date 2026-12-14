@@ -46,6 +46,9 @@ import type { CheckinRecord, Rating } from "./checkin";
  * what `schedule` reports as the climb of the weeks to come. Its first coming session is the one `schedule` reports as next, and it
  * goes no further than the last week of the plan, or than `HORIZON_DAYS` from today, or from the start day when that is later.
  *
+ * The plan the scheduler takes is the one the instance follows: its own copy of the content when the singer changed it, the library's plan when not
+ * (plan-resolve.ts); the scheduler does not know which, and so every reader of the plan agrees.
+ *
  * The level adds `progress.end` semitones and `progress.tempo` bpm per level to an exercise: they are returned as offsets
  * to apply on top of the item's own settings, and the voice range is not resolved here.
  */

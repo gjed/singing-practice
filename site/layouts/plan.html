@@ -1,4 +1,4 @@
-{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): a calendar of the sessions of every planned instance (assets/js/plan-calendar.ts), the plans the singer follows, each as a planned instance of a library plan, with its weekly climb, the sessions of its current week with Start, its practice days, start date, optional time of day and a way to stop it, and below them the library's plans, the templates the singer plans another from. Several instances may run at once, from different plans or from the same one. What the singer planned is on the device (localStorage) and so are the check-ins that say how far each instance has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans and the titles of their exercises, in the page language. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The calendar's Export button writes the coming sessions as an .ics file (assets/js/plan-ics.ts), whose events link to that page by its absolute address, data-play-url. The markup of one instance is the <template>, which the script clones for each one. */ -}}
+{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): a calendar of the sessions of every planned instance (assets/js/plan-calendar.ts), the plans the singer follows, each as a planned instance of a library plan, with its weekly climb, the sessions of its current week with Start, its practice days, start date, optional time of day and a way to stop it, and below them the library's plans, the templates the singer plans another from. Several instances may run at once, from different plans or from the same one. What the singer planned is on the device (localStorage) and so are the check-ins that say how far each instance has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans, the titles of the exercises in the page language and their text, which gives the length of an exercise in a plan the singer changed. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The calendar's Export button writes the coming sessions as an .ics file (assets/js/plan-ics.ts), whose events link to that page by its absolute address, data-play-url. The markup of one instance is the <template>, which the script clones for each one. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $plans := slice }}
@@ -9,12 +9,14 @@
     )) }}
   {{ end }}
   {{ $exercises := dict }}
+  {{ $sources := dict }}
   {{ range hugo.Data.exercises.exercises }}
     {{ $exercises = merge $exercises (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+    {{ $sources = merge $sources (dict .id .source) }}
   {{ end }}
   <div class="page">
     <article class="plan-page" data-plan-page data-play="{{ "routines/plan/" | relLangURL }}" data-play-url="{{ "routines/plan/" | absLangURL }}">
-      <script type="application/json" data-plan-data>{{ dict "plans" $plans "exercises" $exercises | jsonify | safeJS }}</script>
+      <script type="application/json" data-plan-data>{{ dict "plans" $plans "exercises" $exercises "sources" $sources | jsonify | safeJS }}</script>
 
       <header class="plan-head">
         <div class="player-head">

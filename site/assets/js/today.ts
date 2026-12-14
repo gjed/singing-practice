@@ -21,10 +21,11 @@ export type Greeting = "morning" | "afternoon" | "evening";
 /** The greeting for an hour of the day, 0 to 23: morning from 5, afternoon from noon, evening from 18 and through the night. */
 export const greetingOf = (hour: number): Greeting => (hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening");
 
-/** What the page knows of a library exercise: its title in the page language and its category, which gives the colour of its segment. */
+/** What the page knows of a library exercise: its title in the page language, its category, which gives the colour of its segment, and its `.vex` text, from which the length of an item of a plan the singer changed is worked out (plan-resolve.ts). */
 export interface ExerciseInfo {
   title: string;
   category: string;
+  source?: string;
 }
 
 // ---- today's session ----
