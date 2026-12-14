@@ -34,7 +34,8 @@ import SignalsmithStretch from "signalsmith-stretch";
  * latency `shift` of a take (latency.ts) therefore means the same over the copy as over the original.
  *
  * The render is cut into STEPS stretches with `suspend`/`resume`: each stop reports how far it is and is where a cancel takes
- * effect, since an offline render cannot otherwise be told to stop.
+ * effect, since an offline render cannot otherwise be told to stop. A cancel disconnects the shifter and lets the rest render as
+ * silence, which is quick, so the context completes and frees its buffers.
  */
 
 /** How many stops a render makes to report progress and look for a cancel. */
@@ -75,7 +76,11 @@ export async function shift(input: AudioBuffer, semitones: number, progress: (fr
       context
         .suspend(frame / input.sampleRate)
         .then(() => {
-          if (signal.aborted) return;
+          // A cancelled render is let finish silent: left suspended, the context would keep its buffers for the rest of the visit.
+          if (signal.aborted) {
+            node.disconnect();
+            return context.resume();
+          }
           progress((i + 1) / (ordered.length + 1));
           return context.resume();
         })
@@ -84,7 +89,7 @@ export async function shift(input: AudioBuffer, semitones: number, progress: (fr
     context.startRendering().then(
       (buffer) => {
         signal.removeEventListener("abort", onAbort);
-        progress(1);
+        if (!signal.aborted) progress(1);
         resolve(buffer);
       },
       (error: unknown) => {
