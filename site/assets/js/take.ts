@@ -2,6 +2,7 @@ import { OBJECT_STORES, add, get, getEntries, remove, update } from "./db";
 import type { Factory } from "./db";
 import { MAX_SHIFT } from "./latency";
 import { MAX_DURATION, MAX_TITLE, cleanTitle } from "./track";
+import { isTranspose } from "./transpose";
 
 /*
  * The Studio's takes, with no DOM: a recording of the singer over a backing track, kept on the device in the `takes` object
@@ -53,6 +54,8 @@ export interface TakeRecord {
   /** Left out for `learning`. */
   stage?: Stage;
   section?: string;
+  /** Semitones the track was shifted by when this take was sung over it. Left out for 0, which is every take of the older versions. */
+  transpose?: number;
 }
 
 /** What the page lists of a take: everything but the audio, which is read only when the take is played or exported. */
@@ -66,6 +69,8 @@ export interface TakeInfo {
   /** The stage the take is in, `learning` for a record that has none. */
   stage: Stage;
   section?: string;
+  /** 0 for a record that has none. */
+  transpose: number;
   /** The size of the audio in bytes. */
   size: number;
   type: string;
@@ -74,15 +79,16 @@ export interface TakeInfo {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const FIELDS = ["blob", "type", "track", "name", "recordedAt", "duration", "shift"];
-const OPTIONAL = ["stage", "section"];
+const OPTIONAL = ["stage", "section", "transpose"];
 
 /** Whether `value` is a stored take: a blob with the fields above, `stage` and `section` when it has them, and nothing else. */
 export function isTake(value: unknown): value is TakeRecord {
   if (!isObject(value) || typeof Blob === "undefined" || !(value["blob"] instanceof Blob)) return false;
   const optional = OPTIONAL.filter((field) => Object.hasOwn(value, field));
   if (Object.keys(value).length !== FIELDS.length + optional.length || !FIELDS.every((field) => Object.hasOwn(value, field))) return false;
-  const { blob, type, track, name, recordedAt, duration, shift, stage, section } = value;
+  const { blob, type, track, name, recordedAt, duration, shift, stage, section, transpose } = value;
   return (
+    (!optional.includes("transpose") || (isTranspose(transpose) && transpose !== 0)) &&
     (!optional.includes("stage") || isStage(stage)) &&
     (!optional.includes("section") || (typeof section === "string" && section.length > 0 && section.length <= MAX_SECTION)) &&
     (blob as Blob).size > 0 &&
@@ -111,7 +117,7 @@ export function isTake(value: unknown): value is TakeRecord {
  * The record of a take of `duration` seconds finished at `now`, or `undefined` when it has no audio, no usable length or shift, or a name
  * that is empty once tidied. It is in the `learning` stage, which no field says; `section` is the label to give it, when there is one.
  */
-export function newTake(audio: { blob: Blob; type: string }, over: { track: number; name: string; duration: number; shift: number; section?: string }, now: Date): TakeRecord | undefined {
+export function newTake(audio: { blob: Blob; type: string }, over: { track: number; name: string; duration: number; shift: number; section?: string; transpose?: number }, now: Date): TakeRecord | undefined {
   const section = cleanSection(over.section ?? "");
   const record: TakeRecord = {
     blob: audio.blob,
@@ -122,6 +128,7 @@ export function newTake(audio: { blob: Blob; type: string }, over: { track: numb
     duration: over.duration,
     shift: over.shift,
     ...(section === undefined ? {} : { section }),
+    ...(over.transpose === undefined || over.transpose === 0 ? {} : { transpose: over.transpose }),
   };
   return isTake(record) ? record : undefined;
 }
@@ -187,7 +194,7 @@ export function canonical(record: TakeRecord): TakeRecord {
 const light = (value: unknown): Omit<TakeInfo, "id"> | undefined => {
   if (!isTake(value)) return undefined;
   const { blob, type, track, name, recordedAt, duration, shift, section } = value;
-  return { track, name, recordedAt, duration, shift, stage: stageOf(value), ...(section === undefined ? {} : { section }), size: blob.size, type };
+  return { track, name, recordedAt, duration, shift, stage: stageOf(value), ...(section === undefined ? {} : { section }), transpose: value.transpose ?? 0, size: blob.size, type };
 };
 
 /** The takes on the device, oldest first, without their audio. A record that is not a take is left out. */
