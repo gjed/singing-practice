@@ -270,6 +270,9 @@ other = "Now singing"
 [endSession]
 other = "End session"
 
+[backToLibrary]
+other = "Back to library"
+
 [sessionProgress]
 other = "Session progress"
 
