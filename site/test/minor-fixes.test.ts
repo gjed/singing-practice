@@ -177,3 +177,11 @@ describe("the Plan page's card button", () => {
     expect(label.startsWith(text)).toBe(true);
   });
 });
+
+describe("the gallery's error state", () => {
+  it("hides the list heading when the first page cannot be loaded, and shows it again with the list", () => {
+    const script = read("assets/js/gallery.ts");
+    expect(script).toMatch(/retry\.hidden = !first \|\| result\.kind === "off";\s*\/\/[^\n]*\n\s*heading\.hidden = first;\s*return;\s*\}\s*heading\.hidden = false;\s*if \(document\.activeElement === retry\) heading\.focus\(\);/);
+    expect(read("layouts/gallery.html")).toMatch(/<h2 id="gallery-newest" tabindex="-1" data-gallery-heading>/);
+  });
+});

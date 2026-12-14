@@ -286,8 +286,11 @@ function start(root: HTMLElement): void {
       // The list stays as it was. On the first page there is nothing to retry from but the button; after it, Load more is the retry.
       say(failureText(result, t));
       retry.hidden = !first || result.kind === "off";
+      // A list that never loaded has no heading to show: the message and Try again stand alone.
+      heading.hidden = first;
       return;
     }
+    heading.hidden = false;
     if (document.activeElement === retry) heading.focus();
     retry.hidden = true;
     const added = result.entries.map(addTile);
