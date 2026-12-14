@@ -4,10 +4,12 @@
 import { createSeparator } from "web-audio-separation";
 import type { RegisteredModelName } from "web-audio-separation";
 
+export type Provider = "webgpu" | "wasm";
+
 export interface VocalRequest {
   model: RegisteredModelName;
   url: string;
-  providers: string[];
+  providers: Provider[];
   channels: Float32Array[];
 }
 

@@ -1,4 +1,4 @@
-import type { VocalMessage, VocalRequest } from "./vocal-worker";
+import type { Provider, VocalMessage, VocalRequest } from "./vocal-worker";
 
 /*
  * Prototype (spike #260, never merged): a backing track with the lead vocal taken out, made once on the device and stored as a track of
@@ -26,7 +26,7 @@ export interface Removal {
 }
 
 /** The execution providers to try: WebGPU when the browser has an adapter, the WebAssembly one otherwise (slow, and it blocks the worker). */
-export const providers = (): string[] => (typeof navigator !== "undefined" && "gpu" in navigator ? ["webgpu", "wasm"] : ["wasm"]);
+export const providers = (): Provider[] => (typeof navigator !== "undefined" && "gpu" in navigator ? ["webgpu", "wasm"] : ["wasm"]);
 
 /** `blob` decoded to 44.1 kHz stereo, the format the model takes (a mono file is doubled). */
 export async function decode44(blob: Blob): Promise<Float32Array[]> {
