@@ -3,7 +3,8 @@ import type { Exercise, ParseError, PatternItem } from "@singing-practice/engine
 import { createPreview } from "./editor-preview";
 import { download, slugOf } from "./files";
 import { MAX_BYTES, ShareError, readShare, shareLink } from "./share";
-import { MAX_URL, issueLink, libraryExercise, openingText } from "./submit";
+import { mountShareMenu } from "./share-menu";
+import { issueLink, libraryExercise, openingText } from "./submit";
 import type { Library } from "./submit";
 import {
   MAJOR_CHORDS,
@@ -50,11 +51,11 @@ import { MAX_TEXT, saveMyExercise } from "./storage";
  * `createEditor` returns where other features plug in: `load` takes `.vex` text in (a share link, a saved exercise)
  * and `source` gives the text out.
  *
- * The Share button copies a link to this page with the text and the preview's settings in the hash (share.ts), and
- * a page opened on such a link loads it through `load`, so the text takes the same road as typed text: it is parsed
- * and nothing else. A link that cannot be read says so above the editor and leaves the starter exercise in place.
- *
- * The Submit button opens a prefilled GitHub issue form for the exercise (submit.ts), a fix form for a page opened
+ * The Share menu (share-menu.ts) is the one way to share the exercise. Copy link copies a link to this page with the text and the
+ * preview's settings in the hash (share.ts), and a page opened on such a link loads it through `load`, so the text takes the
+ * same road as typed text: it is parsed and nothing else. A link that cannot be read says so above the editor and leaves the
+ * starter exercise in place. Publish to the community sends the text on screen to the gallery, in a build that has one.
+ * Suggest for the official library opens a prefilled GitHub issue form for the exercise (submit.ts), a fix form for a page opened
  * with `?from=<library exercise id>` and the new-exercise form otherwise. That page also opens the library exercise's
  * text, from the library the page embeds, when no share link is given; the text is parsed like any other.
  */
@@ -103,13 +104,8 @@ export function createEditor(page: HTMLElement): Editor {
   const textarea = must<HTMLTextAreaElement>(page, "[data-source]");
   const errorsView = must<HTMLElement>(page, "[data-errors]");
   const preview = createPreview(page);
-  const shareButton = must<HTMLButtonElement>(page, "[data-share]");
-  const shareStatus = must<HTMLElement>(page, "[data-share-status]");
+  const shareMenu = must<HTMLElement>(page, "[data-share-menu]");
   const shareError = must<HTMLElement>(page, "[data-share-error]");
-  const shareFallback = must<HTMLElement>(page, "[data-share-fallback]");
-  const shareField = must<HTMLInputElement>(page, "[data-share-link]");
-  const submitButton = must<HTMLButtonElement>(page, "[data-submit]");
-  const submitStatus = must<HTMLElement>(page, "[data-submit-status]");
   const saveButton = must<HTMLButtonElement>(page, "[data-save]");
   const exportButton = must<HTMLButtonElement>(page, "[data-export]");
   const importButton = must<HTMLButtonElement>(page, "[data-import]");
@@ -123,6 +119,8 @@ export function createEditor(page: HTMLElement): Editor {
   // The finest cell the singer asked for; the grid never uses a cell coarser than the exercise needs.
   let wantedUnit: 1 | 2 | 4 = 4;
   let cursor = "";
+  // Empties what the Share menu said about the exercise that was on screen; set where the menu is made, below.
+  let clearShare = (): void => undefined;
 
   // A text that has not changed is not written again: a screen reader says a live region's text each time it is written, and a
   // line that says the grid is off would be said at every key typed in the text.
@@ -140,10 +138,8 @@ export function createEditor(page: HTMLElement): Editor {
   function adopt(next: Exercise, fromText = false): void {
     exercise = next;
     errors = [];
-    shareStatus.textContent = "";
-    submitStatus.textContent = "";
+    clearShare();
     filesStatus.textContent = "";
-    shareFallback.hidden = true;
     showShareError("");
     if (!fromText) textarea.value = print(next);
     titleInput.value = next.title;
@@ -219,7 +215,7 @@ export function createEditor(page: HTMLElement): Editor {
       return;
     }
     errors = result.errors;
-    submitStatus.textContent = "";
+    clearShare();
     view = "text";
     renderErrors();
     renderTabs();
@@ -742,32 +738,7 @@ export function createEditor(page: HTMLElement): Editor {
     shareError.hidden = text === "";
   };
 
-  shareButton.addEventListener("click", async () => {
-    showShareError("");
-    shareFallback.hidden = true;
-    if (errors.length > 0) {
-      shareStatus.textContent = t("shareNeedsText");
-      return;
-    }
-    let link: string;
-    try {
-      link = await shareLink(`${location.origin}${location.pathname}`, textarea.value, preview.layer());
-    } catch (error) {
-      shareStatus.textContent = error instanceof ShareError && error.code === "too-large" ? t("shareTooLong", { kb: kilobytes }) : t("shareFailed");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      shareStatus.textContent = t("shareCopied");
-    } catch {
-      shareField.value = link;
-      shareFallback.hidden = false;
-      shareField.select();
-      shareStatus.textContent = t("shareCopyFailed");
-    }
-  });
-
-  // ---- submit to the library ----------------------------------------------------------------------------
+  // ---- the Share menu: copy the link, publish to the community, suggest for the official library --------------
 
   // A page opened with `?from=<exercise id>` holds that library exercise unless a share link says otherwise, so
   // submitting it is a fix to that exercise. An id the library does not have is ignored.
@@ -786,19 +757,19 @@ export function createEditor(page: HTMLElement): Editor {
   // The saved exercise the text on screen is: the one opened from Made by me, or the one just saved. Save writes over it,
   // so editing a saved exercise does not add a copy next to it. Opening other text (a file, a share link) forgets it.
   let savedId: string | undefined;
-  submitButton.addEventListener("click", () => {
-    if (errors.length > 0) {
-      submitStatus.textContent = t("submitNeedsText");
-      return;
-    }
-    const link = issueLink(textarea.value, fromLibrary?.id, exercise.title);
-    if (!link.ok) {
-      submitStatus.textContent = t("submitTooLong", { length: link.length, max: MAX_URL });
-      return;
-    }
-    submitStatus.textContent = t("submitOpened");
-    window.open(link.url, "_blank", "noopener");
-  });
+  // Copy link makes the link of the text on screen with the preview's settings (share.ts). Publish sends the text on screen to the community
+  // gallery (gallery-publish.ts), and signing in comes back to a link with that text in it, so the exercise is still here. Suggest opens the
+  // issue form for the text, a fix when the page was opened from a library exercise (submit.ts).
+  clearShare = mountShareMenu(shareMenu, "editor", {
+    t,
+    blocked: () => errors.length > 0,
+    link: () => {
+      showShareError("");
+      return shareLink(`${location.origin}${location.pathname}`, textarea.value, preview.layer());
+    },
+    issue: () => issueLink(textarea.value, fromLibrary?.id, exercise.title),
+    publish: async () => ({ text: textarea.value, returnTo: await shareLink(location.pathname, textarea.value, preview.layer()).catch(() => location.pathname) }),
+  }).clear;
 
   // ---- my exercises and .vex files ----------------------------------------------------------------------
 
