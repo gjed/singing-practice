@@ -1491,10 +1491,10 @@ other = "Change the schedule of {plan} (start date {date})"
 other = "The library has no plans yet."
 
 [planChoose]
-other = "Plan it"
+other = "Start this plan"
 
 [planChooseLabel]
-other = "Plan {plan}"
+other = "Start this plan: {plan}"
 
 [planSaveFailed]
 other = "The change could not be saved on this device."
