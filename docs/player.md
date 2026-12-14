@@ -72,6 +72,15 @@ native dropdown for a list, a native slider for a range. The controls keep their
   The collapsed sheet's line does not show it. The library's tiles draw the exercise as written, so
   a tile changes only for an exercise whose own `{defaults}` set `flip=on`.
 
+- **Accompaniment** (`accompaniment` in the layers) is a row of three chip buttons under More options, like Flip:
+  Chords, Arpeggio and Drone, the one in use `aria-pressed`. Chords plays the chords of the pattern as
+  written, which is what every exercise does until it is changed. Arpeggio breaks each of them, the
+  notes one after another from the lowest, an eighth note apart. Drone plays instead the tonic of each
+  repetition, an octave below its root, for the whole pattern, and it also works for an exercise with no
+  chords (see [Accompaniment](vex-format.md#accompaniment)). The cue is always a chord. It is Chords unless the
+  exercise's `{defaults}`, a collection or plan item, or the address says otherwise, it goes into share links
+  with the other settings, and the editor's preview has the same control.
+
 - **Voice preset** fills start and end together. It shows a voice only while
   the range is exactly that voice's range.
 
@@ -485,9 +494,9 @@ The query string is the URL layer, for example:
 ```
 
 - Any setting name (`start`, `end`, `voice`, `tempo`, `step`, `direction`, `flip`,
-  `cue`, `count-in`, `loop`) and any parameter the exercise declares can be a key. The
+  `cue`, `count-in`, `accompaniment`, `loop`) and any parameter the exercise declares can be a key. The
   values use the syntax of the Settings table: `step=%2B2`, `count-in=2bar`,
-  `flip=on`, `cue=off`, `loop=1`. A `+` in a query string means a space, so a bare `step=+2` is read
+  `flip=on`, `cue=off`, `accompaniment=drone`, `loop=1`. A `+` in a query string means a space, so a bare `step=+2` is read
   as `+2` for that one setting.
 - Unknown keys and values that do not fit are ignored. Nothing from the URL is
   evaluated, and raw Strudel is never accepted from it.
