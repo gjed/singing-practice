@@ -319,18 +319,16 @@ function start(page: HTMLElement): void {
   // The tag reader, imported by the first file picked and kept, a failed import included: a page asks for it at most once.
   let tagReader: Promise<typeof import("./tag-reader") | undefined> | undefined;
 
-  /** What the tags of `file` say, or nothing when the reader does not load, the file has no tags or reading them takes more than TAGS_TIMEOUT. */
+  /** What the tags of `file` say, or nothing when the reader does not load, the file has no tags or loading the reader and reading them take more than TAGS_TIMEOUT. */
   async function tagsOf(file: File): Promise<FileTags> {
-    tagReader ??= import(page.dataset["tagReader"] ?? "").then(
+    const loading = (tagReader ??= import(page.dataset["tagReader"] ?? "").then(
       (loaded: typeof import("./tag-reader")) => loaded,
       () => undefined,
-    );
-    const reader = await tagReader;
-    if (!reader) return {};
+    ));
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
-        reader.readTags(file),
+        loading.then((reader) => (reader ? reader.readTags(file) : {})),
         new Promise<FileTags>((resolve) => {
           timer = setTimeout(() => resolve({}), TAGS_TIMEOUT);
         }),
