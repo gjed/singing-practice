@@ -1,6 +1,6 @@
 # Sync across devices
 
-A visitor who is signed in ([auth.md](auth.md)) finds the same favourites, routines, saved exercises, plan, range and
+A visitor who is signed in ([auth.md](auth.md)) finds the same favourites, routines, saved exercises, planned plans, range and
 check-ins on every device they use ([#31](https://github.com/gjed/singing-practice/issues/31)). The data goes through the
 items routes of the API ([api.md](api.md)). The code is `site/assets/js/sync.ts`; the Account section of the settings page
 (`account.ts`) shows its state. Everything is background work: a page never waits for it, and a page opened offline or
@@ -42,7 +42,8 @@ local server can sync with the real stack.
 | `routines`                                                          | `routines`              | one per routine, its own id                              | yes   |
 | `myExercises`                                                       | `myExercises`           | one per saved exercise, its own id, the value as stored  | yes   |
 | `range`                                                             | `range`                 | one item, id `_`                                         | yes   |
-| `plan`                                                              | `plan`                  | one item, id `_`                                         | yes   |
+| `planned`                                                           | `planned`               | one per planned instance, its own id                     | yes   |
+| (the single plan of older versions)                                 | `plan`                  | one item, id `_`; no longer read or written              | no    |
 | check-ins (IndexedDB)                                               | `checkins`              | one per check-in, id from the record (below)             | yes   |
 | `language`, `mode`, `palette`, `noteLabels`                         | (the API has the kinds) | none                                                     | no    |
 | `pitchCheck`                                                        | (the API has the kind)  | none                                                     | no    |
@@ -66,7 +67,12 @@ end up with both, and not with one overwriting the other:
 - **Routines and saved exercises.** The item's id is the element's own `id`, which already uses the API's alphabet (a
   routine's id is lowercase words, a saved exercise's is letters, numbers, `-` and `_`, up to 64). The value is the element
   as stored: for a saved exercise its `id`, `text`, `title` and `savedAt`.
-- **Range and plan.** One value each, one item with the id `_`.
+- **Planned instances.** The item's id is the instance's own `id`, lowercase words joined by hyphens, at most 64
+  characters, which is inside the API's alphabet. The value is the instance as stored: `id`, `plan`, `start`, `days`. Two
+  devices that each planned something before they met end up with both, and two instances of one plan are two items. An
+  instance that arrives from the account is added at the end of the list, so the order the list has can differ from one
+  device to the next. Stopping an instance deletes its item, as deleting a routine does.
+- **Range.** One value, one item with the id `_`.
 - **Check-ins.** A check-in has no id and is never changed, so the id is made from what names it: 22 characters from two
   hashes of its `at` and its `played`. The same record on two devices is therefore one item. Two sessions that ended in the
   same millisecond on the same routine are the same session.
@@ -75,6 +81,31 @@ The value of an item is at most 96 KiB as JSON and a saved exercise's text at mo
 is kept on the device, counted in the Account section ("too large") and never sent. A saved exercise whose text the API
 cannot parse (a parser that has since changed) is refused with `422 invalid_vex`: it is kept on the device, counted
 ("refused") and not sent again until it changes or the visitor presses **Sync now**.
+
+### Planned instances, and a device that has not updated
+
+Before the planned instances a device kept one plan and synced it as the item `plan/_`. The new kind, `planned`, is a kind of
+its own on purpose, so that a device on the old version never reads an instance as the plan it knows. What each side does:
+
+- **An updated device** moves its single plan into the list of instances the first time it reads the stores (the sync run
+  does it before reading them), so the instance is sent as `planned/<plan id>`: the migrated instance's id is its plan's id,
+  which keeps its check-ins ([player.md](player.md#planned-instances)). It never reads, writes or deletes `plan/_` again, and
+  a change of that item that arrives is ignored: not applied, not counted as skipped.
+- **A device that has not updated** goes on with `plan/_` as before. A pulled item of a kind it does not know is not applied,
+  and it has no record of one, so it never sends a change or a delete for it: it does not fail its run, overwrite an instance or
+  delete one. The check-ins of an instance, whose `played` is `plan/<instance id>`, are ordinary check-ins to it: they
+  sync, and its scheduler counts one only for the plan whose id it names.
+- **The two sides do not share a plan** until the old device updates: a plan set on one side after the update is not on the
+  other. `plan/_` stays on the account as the old devices last left it; it is one item of the 5000 and goes with the account
+  when it is deleted. A device that signs in to an account whose only plan is `plan/_` has no plan until that old device
+  updates and sends its instance.
+
+The workflow that releases ([.github/workflows/release.yml](../.github/workflows/release.yml)) applies the infrastructure,
+with the API's bundle, before it builds the site, and builds the site only if that apply succeeded or was not needed, so the
+API takes `planned` before a site that sends it is served. A browser that still reaches an API that does not take it (a site
+kept by the service worker, an apply that was held back) gets `400 bad_request` for each instance: they are refused, kept on the
+device, counted in the Account section and not sent again until they change or the visitor presses **Sync now**, as for any
+refused item. Nothing else is held up.
 
 ## The record of what was synced
 
@@ -142,20 +173,20 @@ change wins.
    newest changes come twice and the second time does nothing. A page of the answer is applied, then the cursor is saved.
 1. Save the record, tell the pages that a store was written (below), and set the status.
 
-### The first sync of a device: range and plan
+### The first sync of a device: the range
 
 The first run of a record (a device's first sign-in, or after "Add this device's data to the account") sends what the device
-has before it pulls, which merges the lists: favourites, routines, saved exercises and check-ins from both sides end up on
-both. The range and the plan are different: each is one value, so there is nothing to merge, and an old range on a phone that
-signs in after the laptop must not overwrite the account's and then be copied to the laptop. So on a first run those two are
-held back while the account is read (a pull from the start comes first), and:
+has before it pulls, which merges the lists: favourites, routines, saved exercises, planned instances and check-ins from both
+sides end up on both. The range is different: it is one value, so there is nothing to merge, and an old range on a phone that
+signs in after the laptop must not overwrite the account's and then be copied to the laptop. So on a first run it is held back
+while the account is read (a pull from the start comes first), and:
 
-- if the account holds a range or a plan, the device takes it, whatever the times, and sends nothing for it;
+- if the account holds a range, the device takes it, whatever the times, and sends nothing for it;
 - if the account holds none (it never had one, or its last one was deleted: a tombstone counts as none), the device's is sent
   with the rest.
 
-If the account cannot be read, the device's values stay as they are and are decided at the next run. After the first run
-finishes the record is marked, and from then on a range or plan set on the device is a change like any other (last change
+If the account cannot be read, the device's range stays as it is and is decided at the next run. After the first run
+finishes the record is marked, and from then on a range set on the device is a change like any other (last change
 wins, below).
 
 ### Retries
@@ -193,8 +224,8 @@ record has not seen, the pulled change waits for the next run, which finds the v
 ### What is written into the stores
 
 A pulled value is checked with the store's own validator (`Store.check`: `isFavourites`, `isRoutines`, `isMyExercises`,
-the range and the plan, and `isCheckins` for a check-in), and for the item's own shape: a favourite's value must be the
-exercise id its item id stands for, a routine's or a saved exercise's `id` must be the item's id. A value that fails is
+the range and the planned instances, and `isCheckins` for a check-in), and for the item's own shape: a favourite's value must be the
+exercise id its item id stands for, a routine's, a saved exercise's or an instance's `id` must be the item's id. A value that fails is
 **skipped and counted**, never written and never thrown into the page. A list that would pass its bounds (more than 50
 routines) skips the change that would. A change that cannot be written (a store whose text cannot be read, a full disk) is
 asked for again: the cursor does not move past it.
@@ -229,10 +260,10 @@ and the device holds data to sync:
    pulled from it.
 1. The Account section asks once what to do, in a short question with three buttons:
    - **Add this device's data to the account** (merge): the data goes up as the first sync of a new device does, and the
-     account's comes down; where both have the same favourite, routine or saved exercise the later change wins, and the range and
-     the plan are the account's if it has them ([above](#the-first-sync-of-a-device-range-and-plan));
+     account's comes down; where both have the same favourite, routine, saved exercise or instance the later change wins, and the
+     range is the account's if it has one ([above](#the-first-sync-of-a-device-the-range));
    - **Download a backup of this device first**: the usual backup file (`createBackup`), available before choosing;
-   - **Replace it with the account's data**: after a confirmation, this device's favourites, routines, saved exercises, plan,
+   - **Replace it with the account's data**: after a confirmation, this device's favourites, routines, saved exercises, planned plans,
      range and check-ins become the account's. The account is read in full before anything is written, so a failure leaves
      the device as it was, and the replace runs again at the next run.
 1. Until the visitor chooses, the status line says so and no run does anything.
@@ -350,5 +381,6 @@ and the 429, 503 (with `Retry-After`) and 409 answers, and a network that fails.
 the second device receiving everything, two devices that each added something before meeting, deletes, conflicts, what is
 skipped, the account limit, the retry rules, signed out and not configured making no call, a different account, the record
 not being in the backup, two tabs not interleaving, `suspend()` and `forget()`, an account deleted on another device (one refused
-write, no retry, signed out, data kept, no further request, the record dropped), and the item ids. `account.test.ts` covers
+write, no retry, signed out, data kept, no further request, the record dropped), the item ids, and the planned instances: two devices, one item for each instance, an instance changed and another stopped, the plan
+of older versions moved into the list and `plan/_` left alone on the account, and an API that does not take the kind yet. `account.test.ts` covers
 the line the Account section shows. The fake API refuses the writes of an account in its `deleted` set as the real one does.

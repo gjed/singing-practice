@@ -9,7 +9,7 @@ change when the stack does.
 
 It is a page to read, with no script: short sections in plain words, in English and Italian, with no legal wording. It says:
 
-- Signing in is optional, and without it nothing leaves the device (the library, the player, recordings, plan and range are in
+- Signing in is optional, and without it nothing leaves the device (the library, the player, recordings, plans and range are in
   the browser). There is no analytics, advertising or tracking code, and the site sets no cookies itself.
 - What an account holds: the email address (kept by the user pool, never by the API, never shown), the synced items, the display
   name (public), the published exercises (public), the reports the visitor made and the counters that limit use, and the short

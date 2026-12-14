@@ -1,6 +1,6 @@
 # The plan format
 
-A plan is a session a singer follows for some weeks, a little harder each level. The library has plans in `plans/`, one YAML file each, and `vex lint` checks them like exercises and collections. Plans are library-only: the site has no editor for them and no user-made plans.
+A plan is a session a singer follows for some weeks, a little harder each level. The library has plans in `plans/`, one YAML file each, and `vex lint` checks them like exercises and collections. Plans are library-only: the site has no editor for them and no user-made plans. A plan is a template: the site plans it as an instance of its own, so a plan can be followed more than once at the same time ([player.md](player.md#planned-instances)).
 
 A plan is shaped like a collection in `collections/`. A collection is a list the singer plays once; a plan is a session that repeats and climbs.
 

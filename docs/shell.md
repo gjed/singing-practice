@@ -72,23 +72,29 @@ both languages and in every palette and mode:
 ## Plan
 
 The Plan page (`site/content/plan.md`, `site/layouts/plan.html`,
-`site/assets/js/plan-page.ts`) is where a singer picks one of the library's plans
-and follows it (see [player.md](player.md#plans) for how a plan schedules its
+`site/assets/js/plan-page.ts`) is where a singer plans the library's plans, as many as they like at once, and
+follows them (see [player.md](player.md#plans) for how a plan schedules its
 sessions). Plans are library-only: the page lists the plans of the library and
-makes none. What the singer chose is one small store, `singing-practice.plan` in
-`localStorage` (plan id, start day as `YYYY-MM-DD`, the practice weekdays;
-`site/assets/js/plan-choice.ts`), and how far the plan has got is read from the
-check-ins in IndexedDB every time the page opens, so nothing is kept twice. What
+makes none. What the singer planned is one small store, `singing-practice.planned` in
+`localStorage`: a list of planned instances, each with an id of its own, the plan id,
+the start day as `YYYY-MM-DD` and the practice weekdays
+(`site/assets/js/plan-choice.ts`, [player.md](player.md#planned-instances)), and how
+far each has got is read from the check-ins in IndexedDB every time the page opens,
+so nothing is kept twice. What
 the page shows is decided with no DOM and with the time passed in
 (`site/assets/js/plan-view.ts`, tested in `site/test/plan-view.test.ts`); the page
 carries only the library's plans and the titles of their exercises, in the page
 language.
 
-- **No plan chosen.** The library's plans, each with its length, its sessions a
-  week and its description, and a Choose button. A plan starts today with practice
-  days spread through the week for its sessions a week; both can be changed after.
-  A choice of a plan the library no longer has counts as no choice.
-- **The plan.** Its title, its length, sessions a week and start day, and a line
+- **Plan another.** The library's plans, each with its length, its sessions a
+  week and its description, and a Plan it button, under the instances (or on its
+  own, headed "Pick a plan", when none is planned). A plan starts today as a new
+  instance with practice days spread through the week for its sessions a week; both
+  can be changed after. A plan can be planned again while it is planned, and
+  instances overlap on the same days. An instance of a plan the library no longer
+  has is not shown.
+- **Each planned instance** is a card in the order they were planned, with the parts
+  below. Its title, its length, sessions a week and start day, and a line
   that says where today stands: the session is ready, today is not a practice
   day, a session was sung today and the next is on a day, the plan has not
   started, or it is finished.
@@ -104,7 +110,7 @@ language.
 - **The week.** One row for each session of the current week: those done, the next
   one with its items, its length and what the level adds, and those to come.
   Start is on the next session's row and plays it in the player at
-  `routines/plan/` (see [player.md](player.md#playing-a-plan-session)). It is
+  `routines/plan/?planned=<instance id>` (see [player.md](player.md#playing-a-plan-session)). It is
   offered when the session is due, and on a day that is not a practice day as
   "Sing it today anyway", because a session sung on any day after the start counts.
   It is not offered once a session was sung today, since a second one does not
@@ -115,17 +121,15 @@ language.
   With none chosen the page says the plan cannot tell when to ask for a session.
 - **Change schedule** opens a start date field. Sessions from before that day do
   not count toward the plan.
-- **Other plans.** A button to switch to each plan. It asks first and starts the new
-  plan today, or tomorrow when a session of that plan was already sung today, so a
-  plan's sessions count from there and the session just sung is never the first of
-  the new run; the check-ins of the old plan stay in the history, and the Progress
-  page still shows them. A finished plan
-  offers every plan to switch to, and its own as "Do it again".
+- **Stop** asks first and removes the instance; its check-ins stay in the history,
+  and the Progress page still shows them. A finished instance stays on the page until
+  it is stopped, and its plan can be planned again from "Plan another" as a new
+  instance, which counts only the sessions sung for it.
 - **A browser that cannot read the check-ins** (no IndexedDB, or a private window
   that refuses it) gets a message and nothing else, because the page could not tell
   which session is next.
 
-The page reads the choice again when another tab changes it, and the check-ins
+The page reads the instances again when another tab changes them, and the check-ins
 again when the browser brings it back from the back/forward cache, so a session
 sung in the player is counted when the singer returns.
 
@@ -140,8 +144,9 @@ changes the page and nothing is kept twice. The page carries only the titles of
 the library's exercises, routines and plans, in the page language; a session of
 a singer's own routine is named from `localStorage`, and one whose routine,
 exercise or plan is gone is shown as "A routine you deleted" or by its id. A
-session of a plan (`played` is `plan/<id>`, see
-[player.md](player.md#plans)) is labelled "Plan" and named by the plan's title.
+session of a plan (`played` is `plan/<instance id>`, see
+[player.md](player.md#plans)) is labelled "Plan" and named by the title of the plan
+its instance was made from, or "A plan you stopped" when the instance is gone.
 
 - **Period.** Three buttons (4 weeks, 8 weeks, all time; 8 weeks to start) with
   `aria-pressed`. A period of `n` weeks is the current week and the `n - 1`
@@ -544,7 +549,7 @@ The sign-in session and the sync record are not settings and are not in the back
 | My exercises | `singing-practice.myExercises` (saved from the editor)            |
 | Favourites   | `singing-practice.favourites` (exercise ids, in starred order)    |
 | Routines     | `singing-practice.routines` (your own routines, with their items) |
-| Plan         | `singing-practice.plan` (plan, start day and practice weekdays)   |
+| Plans        | `singing-practice.planned` (the planned instances, see player.md) |
 | Pitch check  | `singing-practice.pitchCheck` (`true` or `false`, off by default) |
 
 The check-ins, how each session felt, are in the site's IndexedDB database
@@ -677,13 +682,17 @@ The routines are one store, `routines`, in the backup. A backup made before
 routines existed has none, and restoring it clears the routines on the device like
 any store the file lacks.
 
-The plan choice is one store, `plan`, in the backup, and the check-ins that say
-how far the plan has got travel with it under `checkins`. A backup made before the
-Plan page has none and restores as it did, clearing the choice on the device. A
-choice for a plan the library no longer has, or a start that is not a day, is left
-out and the rest is restored, like a language this build does not ship; the
-settings page tells the restore which plans the build has. A value that is not
-shaped like a choice at all refuses the file.
+The planned instances are one store, `planned`, in the backup, and the check-ins that
+say how far each has got travel with it under `checkins`. A backup made before the
+Plan page has none and restores as it did, clearing the instances on the device. A
+backup made before the planned instances has the single plan as `plan`, and restores
+into one instance with the plan's id (see [player.md](player.md#planned-instances)),
+so its check-ins still count; the settings page tells the restore which plans the
+build has, and a `plan` for one it does not have is left out. A list with a start that is not
+a day is left out and the rest is restored, like a language this build does not ship. A
+value that is not shaped like one at all refuses the file. A backup made by this
+version has `planned`, which a device on the older version refuses by name and
+changes nothing for.
 
 The pitch check choice is one store, `pitchCheck`, in the backup: a boolean that
 says the singer wants the check ([player.md](player.md#the-pitch-check)), not that the
@@ -709,7 +718,7 @@ what it had.
 ## Today
 
 The home page (`site/layouts/home.html`, `site/assets/js/today-page.ts`) says what to
-sing now and where the singer stands. It reads the plan choice, the saved range,
+sing now and where the singer stands. It reads the planned instances, the saved range,
 the routines and the favourites from `localStorage` and the check-ins, takes and
 tracks from IndexedDB when it opens, and again when another tab changes them or
 the browser brings the page back from its back/forward cache, so a session just
@@ -722,9 +731,12 @@ with `plan-page.ts`. What only Today needs is in `site/assets/js/today.ts`, test
 
 - **Header.** The date and a greeting by the hour in the page language (morning from
   5, afternoon from noon, evening from 18 and through the night), and a link to the
-  Plan page that names the plan and its week ("Range builder · week 2 of 6"), shown
-  when a plan is followed.
-- **Today's session.** The plan's title, its exercises and length, the sentence the
+  Plan page that names the plan and its week ("Range builder · week 2 of 6") when one
+  plan is planned, and counts them ("2 plans") when there are several; shown when any
+  is planned.
+- **Today's sessions.** One session for each planned instance, those that can be
+  sung first, and each with the parts that follow (with several, the plan's name is
+  in the label of each Start, so they can be told apart). The plan's title, its exercises and length, the sentence the
   Plan page uses for where today stands, the strip and the items, and Start. The strip is
   one segment for each item, as wide as its seconds and in the colour of the exercise's
   category (`--strip-<category>`); a rest is neutral, and an exercise the library no
@@ -732,7 +744,7 @@ with `plan-page.ts`. What only Today needs is in `site/assets/js/today.ts`, test
   names each item and its length. The list says each item's name, what the level does
   to it (the item's tempo moved by the level, or what the level adds to the top note and
   the tempo) and its minutes; the range is the singer's saved one, which the player
-  applies, so it is not repeated. Start goes to `routines/plan/`, as on the Plan page,
+  applies, so it is not repeated. Start goes to `routines/plan/?planned=<instance id>`, as on the Plan page,
   and plays the session at the levelled settings (see
   [player.md](player.md#playing-a-plan-session)); on a day off it is "Sing it today
   anyway", and when a session was sung today, the plan has not started or it is
@@ -746,8 +758,9 @@ with `plan-page.ts`. What only Today needs is in `site/assets/js/today.ts`, test
   says the range and how the top note moved, and the same sentence is under it. A
   "My range" link under the card, in both states (the band and the setup), opens the
   page where the range is changed with the piano.
-- **This week.** Monday to Sunday of the calendar week, one dot for each day: filled
-  when a session of the plan counted that day, ringed for a practice day still to
+- **This week.** One card for each planned instance that is not finished, named for
+  its plan when there are several. Monday to Sunday of the calendar week, one dot for each day: filled
+  when a session of the instance counted that day, ringed for a practice day still to
   sing, dashed for a practice day that passed with none, grey for a day off, and the
   current day in bold with a ring. Each day is also named in text. "Sessions done: 3 of
   4" counts the days sung against the practice days of the week from the start of the

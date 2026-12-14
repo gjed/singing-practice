@@ -346,8 +346,8 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
   `at` is when the queue ended. `played` is the exercise id on an exercise page,
   the routine id on a routine page, `mine/<id>` for a singer's own routine on
   `routines/mine/` (so it is never taken for a library routine of the same id),
-  `favourites` on the Favourites routine and `plan/<plan id>` for a session of a
-  plan (see [Plans](#plans)).
+  `favourites` on the Favourites routine and `plan/<instance id>` for a session of a
+  planned instance of a plan (see [Plans](#plans)).
   `rating` is `easy`, `comfortable`, `a-bit-hard` or `too-hard`. `seconds` is how
   long the queue was sung, in whole seconds. `items` has one
   entry for each exercise that was sung, in queue order: the settings it was played
@@ -381,17 +381,21 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
 ## Plans
 
 A plan says what to sing each session and how it gets harder from week to week.
-The scheduler (`site/assets/js/schedule.ts`, tests in
-`site/test/schedule.test.ts`) works out which session is next and at what level
-from four things: a library plan, what the singer chose (the plan, the day it
-started and the weekdays they practise), the check-ins and the time now. It has
-no DOM, no storage and no clock of its own. Plans are library-only: it never sees
-a plan the singer made.
+A library plan is a template: the singer plans it as a **planned instance** (see
+[Planned instances](#planned-instances)), and may follow several at once, from
+different plans or from the same one. The scheduler (`site/assets/js/schedule.ts`,
+tests in `site/test/schedule.test.ts`) works out which session is next and at what
+level from four things: a library plan, one planned instance of it (its id, the
+plan, the day it started and the weekdays the singer practises), the check-ins and
+the time now. It runs once for each instance, with the rules below, and an
+instance knows nothing of the others. It has no DOM, no storage and no clock of its
+own. Plans are library-only: it never sees a plan the singer made.
 
-- **A session of a plan** is a check-in whose `played` is `plan/<plan id>` (so
-  `plan/range-builder`), made on or after the start day. The Plan page records
-  it; the scheduler reads it. Check-ins of another plan, of a routine or of an
-  exercise never count, and neither does one from before the start day. Days are
+- **A session of an instance** is a check-in whose `played` is `plan/<instance id>`
+  (so `plan/range-builder` for the instance whose id is `range-builder`), made on
+  or after the start day. The player records it; the scheduler reads it. Check-ins
+  of another instance, whether of the same plan or of another, of a routine or of
+  an exercise never count, and neither does one from before the start day. Days are
   the singer's own local days, not UTC days, and a change of clocks does not move
   a session to another day.
 - **One session a day.** A plan asks for one session a day. If there are several
@@ -438,6 +442,34 @@ a plan the singer made.
   that has a `progress`, and whether the week is done, current or to come. The
   level of a week to come assumes every remaining session is rated in advance.
 
+### Planned instances
+
+A planned instance is `{ id, plan, start, days }`: the instance's own id, the id of
+the library plan, the start day as `YYYY-MM-DD` and the practice weekdays. The
+singer's instances are one list in `localStorage` under `singing-practice.planned`
+(`site/assets/js/plan-choice.ts`, tests in `site/test/plan-choice.test.ts`), with a
+validator in `site/assets/js/storage.ts` like the other stores, at most 20 of
+them. Two instances may overlap on the same days and come from the same plan.
+
+- **The id** is lowercase words joined by hyphens, at most 64 characters, so it is
+  also the API's item id ([sync.md](sync.md)) and `plan/<id>` is a valid `played`
+  for every version of the site. A new instance gets a generated one, `p` and a
+  base 36 number made of the time and a random part, that is none of the ids in
+  use and none of the library's plan ids.
+- **The single plan of older versions** (`singing-practice.plan`, a plan id, a
+  start and the weekdays) becomes one instance on the first read after the update:
+  `{ id: <plan id>, plan: <plan id>, start, days }`. Its id is the plan's, so its
+  check-ins, whose `played` is `plan/<plan id>`, are still the instance's and none
+  is rewritten: it is at the same session and level as before. The old key is
+  removed once the instance is stored. A backup made by those versions, with its
+  `plan`, restores into the same one instance.
+- **Stopping** an instance removes it from the list and leaves its check-ins in the
+  history, which Progress still shows, under the plan it was made from while the
+  instance is there and as "a plan you stopped" after. Planning the same plan again
+  is a new instance with a new id, so it starts at its first session.
+- **An instance of a plan the library no longer has** stays in the list and is not
+  shown, as the single choice did.
+
 ### The base range
 
 A plan item never sets `start`, `end` or `voice` (`vex lint` refuses them), so a
@@ -457,10 +489,12 @@ range from the next time it opens, because the page reads the range then.
 
 ### Playing a plan session
 
-Start on the Plan page opens `routines/plan/`, a player page made like the
-Favourites page: it carries the `.vex` text of the whole library and the library's
-plans, and the script reads the singer's choice (`singing-practice.plan`), the
-check-ins (IndexedDB) and the saved range when it opens. The queue is the items of
+Start on the Plan page or on Today opens `routines/plan/?planned=<instance id>`, a
+player page made like the Favourites page: it carries the `.vex` text of the whole
+library and the library's plans, and the script reads the singer's instances
+(`singing-practice.planned`), the check-ins (IndexedDB) and the saved range when it
+opens, and plays the session of the instance the address names. A link with no
+`?planned=` plays the singer's one instance, and none when they have several. The queue is the items of
 the plan's next session, exercises and pauses in order, played as a routine's
 are: pauses play out, Next and Previous skip them, and the strip, the settings
 panel and the keyboard work as on any routine page.
@@ -475,14 +509,16 @@ panel and the keyboard work as on any routine page.
   because adding semitones to an end note needs the saved range, which only the
   browser has.
 - **The check-in.** At the end of the queue the player asks how it felt, and the
-  record says `played: "plan/<plan id>"`, so the scheduler counts it. Skipping the
+  record says `played: "plan/<instance id>"`, so the scheduler counts it for that
+  instance and for no other. Skipping the
   question stores nothing, and the session does not count.
 - **Which session.** Always the next one the scheduler gives, whatever the day. The
   Plan page decides when to offer Start (see [shell.md](shell.md#plan)); a session
   sung on a day that is not a practice day counts, and a second one on the same day
   plays but does not count.
-- **Nothing to play.** No plan chosen, a finished plan, or check-ins the browser
-  cannot read: the page says which and links to the Plan page. End session returns
+- **Nothing to play.** An instance the singer does not have, a finished plan, or
+  check-ins the browser cannot read: the page says which and links to the Plan
+  page. End session returns
   to Today when the visitor came from it, and to the Plan page otherwise.
 
 ## URL parameters
