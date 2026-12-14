@@ -8,7 +8,7 @@ import { isCueChord } from "./run";
 import { withRange } from "./share";
 import type { Panel } from "./panel";
 import { guideHeights, patternGeometry, placeRepetition, positionText } from "./pattern";
-import { guideLine, noteItem, showProgress } from "./pattern-view";
+import { guideLine, makeCueBox, noteItem, showProgress } from "./pattern-view";
 import { contourOf, contourText } from "./contour-words";
 
 /*
@@ -116,8 +116,7 @@ export function createPreview(page: HTMLElement): Preview {
     showProgress(chips, current);
 
     if (hasCue && plan.exercise.cue) {
-      cueBox = element("div", "cue");
-      cueBox.textContent = `${t("cue")} [${plan.exercise.cue.numeral}${plan.exercise.cue.quality}]`;
+      cueBox = makeCueBox(t("cue"), `${plan.exercise.cue.numeral}${plan.exercise.cue.quality}`);
       if (current && isCue(current)) cueBox.setAttribute("aria-current", "true");
       decoration.push(cueBox);
     }

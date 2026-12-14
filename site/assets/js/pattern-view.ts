@@ -32,6 +32,24 @@ export function showProgress(items: ReadonlyMap<Event, HTMLElement>, current: Ev
   });
 }
 
+/**
+ * The cue chord's box: it says "Starting chord" (`label`), and the chord's Roman numeral (`chord`, "I" or "V7") only on hover or
+ * focus. The box takes the focus so a keyboard or touch user can ask for it, and it is named "Starting chord I" for a screen
+ * reader, which has the numeral without the hover.
+ */
+export function makeCueBox(label: string, chord: string): HTMLElement {
+  const box = create("div", "cue");
+  box.tabIndex = 0;
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", `${label} ${chord}`);
+  const name = create("span", "cue-name");
+  name.textContent = label;
+  const numeral = create("span", "cue-numeral");
+  numeral.textContent = chord;
+  box.append(name, numeral);
+  return box;
+}
+
 /** A faint line across the view at fraction `y` of the pitch axis. */
 export const guideLine = (y: number): HTMLElement => create("span", "guide", { y });
 

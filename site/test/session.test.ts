@@ -149,6 +149,19 @@ describe("ladderRows", () => {
   it("has nothing when the run has no roots", () => {
     expect(ladderRows([], 0, 1).every((row) => row.root === undefined)).toBe(true);
   });
+
+  it("marks the notes still to be sung as upcoming: above the current one in a run that goes up", () => {
+    expect(ladderRows(roots, 2, 1).map((row) => row.upcoming)).toEqual([true, true, false, false, false]);
+    expect(ladderRows(roots, 5, 1).map((row) => row.upcoming)).toEqual([false, false, false, false, false]);
+  });
+
+  it("marks them below the current one in a run that goes down", () => {
+    expect(ladderRows([55, 54, 53, 52], 1, 1).map((row) => row.upcoming)).toEqual([false, false, false, true, true]);
+  });
+
+  it("never marks an empty row", () => {
+    expect(ladderRows(roots, 4, 1).map((row) => [row.root, row.upcoming])).toEqual([[undefined, false], [55, true], [54, false], [53, false], [52, false]]);
+  });
 });
 
 describe("endSessionHref", () => {

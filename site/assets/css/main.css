@@ -1056,6 +1056,8 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .ladder-near { height: 30px; font-size: 22px; }
 .ladder-current { height: 60px; color: var(--ink); font-size: 56px; font-weight: 700; line-height: 1; }
 .ladder-status { color: var(--ink2); font-size: 14px; }
+/* The starting notes still to be sung say so beside the note, in the colour and size of the ladder's own text. */
+.ladder-next { margin-left: 10px; color: var(--ink2); font-size: 13px; font-weight: 500; }
 
 /* One tick per repetition: the ones sung in ink, the one being sung tall in the accent, the ones to come an outline. */
 .progress { display: flex; align-items: flex-end; gap: 3px; }
@@ -1095,8 +1097,12 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   bottom: var(--pad);
   left: 1.5%;
   width: 17%;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
   border: 1.5px dashed var(--ink2);
   border-radius: var(--radius-sm);
   color: var(--ink2);
@@ -1157,6 +1163,10 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .note-glide .block-to { right: 0; }
 .note-up .block-from, .note-down .block-to { bottom: 0; }
 .note-up .block-to, .note-down .block-from { top: 0; }
+
+/* The chord's numeral is in the box for a screen reader and shows on hover and focus (pattern-view.ts). */
+.cue-numeral { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cue:hover .cue-numeral, .cue:focus .cue-numeral { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 700; }
 
 .note[aria-current]::before { background: var(--accent); }
 
@@ -1398,8 +1408,9 @@ output { font-size: 14px; font-weight: 600; }
   .ladder-box { flex: none; align-items: center; }
   .ladder { flex-direction: row-reverse; justify-content: center; align-items: center; gap: 12px; }
   .ladder-far { display: none; }
-  .ladder-row { justify-content: center; min-width: 72px; }
+  .ladder-row { position: relative; justify-content: center; min-width: 72px; }
   .ladder-near { font-size: 20px; }
+  .ladder-next { position: absolute; top: 100%; left: 50%; margin: 0; transform: translateX(-50%); line-height: 1.2; }
   .ladder-current { min-width: 120px; font-size: 52px; }
   .tick { height: 8px; }
   .tick[data-state="current"] { height: 16px; }
