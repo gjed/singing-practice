@@ -15,5 +15,6 @@ override.tf
 infra/*.auto.tfvars
 api/test/.tmp-scratch/
 
-# The vocal-removal model is fetched at release time (make vocal-assets), never committed.
+# The vocal-removal model and the ONNX runtime are fetched at release time (make vocal-assets), never committed.
 site/static/models/vocal-removal/*.onnx
+site/static/vendor/
