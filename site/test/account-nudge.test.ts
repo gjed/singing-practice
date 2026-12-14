@@ -1,6 +1,6 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
-import { followNudge, hasSavedItem, nudgeShown } from "../assets/js/account-nudge";
+import { followNudge, hasSavedItem, keepFocus, nudgeShown } from "../assets/js/account-nudge";
 import type { Account } from "../assets/js/account-nudge";
 import type { Session } from "../assets/js/auth";
 import { addCheckin } from "../assets/js/checkin";
@@ -174,6 +174,26 @@ describe("when the account banner is shown", () => {
     followNudge(root, account(OUT).api, { load: () => false, save: () => true }, () => Promise.reject(new Error("blocked")));
     await settled();
     expect(root.hidden).toBe(true);
+  });
+});
+
+describe("where the focus goes when the banner is dismissed", () => {
+  const landing = () => {
+    const calls: string[] = [];
+    return { calls, setAttribute: (name: string, value: string) => void calls.push(`${name}=${value}`), focus: (options?: { preventScroll: boolean }) => void calls.push(`focus ${JSON.stringify(options)}`) };
+  };
+
+  it("is the main area, without scrolling, when the close button had it", () => {
+    const main = landing();
+    keepFocus(true, main);
+    expect(main.calls).toEqual(["tabindex=-1", 'focus {"preventScroll":true}']);
+  });
+
+  it("is left alone when the focus was elsewhere, as when the buttons of the banner were used with a pointer, and when there is no main area", () => {
+    const main = landing();
+    keepFocus(false, main);
+    expect(main.calls).toEqual([]);
+    expect(() => keepFocus(true, null)).not.toThrow();
   });
 });
 

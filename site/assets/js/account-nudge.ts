@@ -17,7 +17,7 @@ import { KEYS } from "./store-keys";
  * sign-in values and the API's address, which is also where this script is loaded: a build without them says nothing about an account.
  *
  * What is saved is read when the page loads, from the same stores the pages read, so an item saved in another tab counts too and the
- * banner shows on the next page and not on the one where the item was saved. Dismissing it, or being signed in, ends it for good on this
+ * banner shows on the next page and not on the one where the item was saved. Dismissing it (the focus goes to the main area, not to the page's top), or being signed in, ends it for good on this
  * device (nudge-dismissed.ts). While the page shows a signed-out prompt of its own (`data-account-prompt`, `data-account-own`: Made by
  * me, the gallery, the Account card of Settings) the banner is not shown, as the shell's entry is not (account-entry.ts): a screen asks
  * once. The reverse holds too: while the banner is shown it counts as the page's own prompt, so the shell's entry is hidden and a desktop
@@ -55,6 +55,22 @@ export interface Account {
 export interface Flag {
   load(): boolean;
   save(): boolean;
+}
+
+/** What the page's main area is to this module: the place the focus goes when the banner that had it is gone. */
+export interface Landing {
+  setAttribute(name: string, value: string): void;
+  focus(options?: { preventScroll: boolean }): void;
+}
+
+/**
+ * The close button is hidden with the banner and the focus would drop to the page: it goes to the main area instead, which takes the focus
+ * without being a stop of the Tab order (`tabindex="-1"`, the same as the skip link's target), and the page does not scroll.
+ */
+export function keepFocus(hadFocus: boolean, landing: Landing | null): void {
+  if (!hadFocus || !landing) return;
+  landing.setAttribute("tabindex", "-1");
+  landing.focus({ preventScroll: true });
 }
 
 export interface Nudge {
@@ -132,7 +148,11 @@ function start(): void {
   // A place counts while it and everything around it is shown: the Library's prompt is in the Made by me tab, which is hidden on the others.
   const ownPrompt = (): boolean => own.some((place) => place.closest("[hidden]") === null);
   const nudge = followNudge(root, { getSession, onChange }, { load: () => loadNudgeDismissed(), save: () => saveNudgeDismissed() }, () => hasSavedItem(), ownPrompt);
-  root.querySelector("[data-account-nudge-dismiss]")?.addEventListener("click", nudge.dismiss);
+  root.querySelector("[data-account-nudge-dismiss]")?.addEventListener("click", () => {
+    const hadFocus = root.contains(document.activeElement);
+    nudge.dismiss();
+    keepFocus(hadFocus, document.getElementById("main"));
+  });
   // A tab was opened or the other page's prompt appeared: only a change of `hidden` is written, so this watcher sees nothing of its own.
   if (own.length > 0) new MutationObserver(nudge.render).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   window.addEventListener("storage", (event) => {
