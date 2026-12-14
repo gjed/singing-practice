@@ -202,7 +202,7 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .range-card:hover { background: var(--surface-2); color: var(--ink); }
 .range-card-label { color: var(--ink2); font-size: 13px; }
 
-/* "A2 – E4" is set at 18 px; the invitation that stands in for it before a range is saved keeps the surrounding size. */
+/* "A2 – E4" is set at 18 px; "Not set", which stands in for it before a range is saved, keeps the surrounding size. */
 [data-saved-range] { font-weight: 600; }
 [data-saved-range][data-has-range] { font: 600 18px/1.3 var(--font-text); }
 
@@ -1177,6 +1177,8 @@ fieldset {
 legend { width: 100%; margin-bottom: 4px; padding: 0; }
 .legend-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .range-form { max-width: 420px; }
+.range-presets-box { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.range-presets-box .hint { margin: 0; }
 .field, .params > p { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
 .field-half { grid-column: auto; }
 .field-tempo { display: grid; grid-template-columns: 1fr auto; }

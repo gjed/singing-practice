@@ -217,7 +217,10 @@ other = "La tua estensione resta su questo dispositivo. Non viene inviato nulla.
 other = "Estensione salvata: da {start} a {end}."
 
 [rangeNone]
-other = "Nessuna estensione salvata. Ogni esercizio usa il proprio inizio e la propria fine."
+other = "Finché non la imposti, ogni esercizio usa il proprio inizio e la propria fine."
+
+[rangePresetsHint]
+other = "Tocca la tua voce per partire dalla sua estensione, poi regola le note qui sotto se vuoi."
 
 [rangeSaved]
 other = "Salvata."
@@ -800,9 +803,6 @@ other = "Tu"
 [navYouLabel]
 other = "Tu: account e impostazioni"
 
-[rangeInvite]
-other = "Imposta la tua estensione"
-
 [languageSwitchTo]
 other = "{{ .Code }}. Lingua: {{ .Current }}. Passa a {{ .Other }}"
 
@@ -910,7 +910,7 @@ other = "Controlla la mia intonazione con il microfono mentre canto"
 other = "Nel lettore mostra quanto la tua voce è lontana dalla nota corrente, in qualsiasi ottava. Servono le cuffie, con il filo o Bluetooth: senza, il microfono sente la nota di riferimento dall'altoparlante. Con le cuffie Bluetooth usa il microfono integrato del dispositivo, oppure cuffie con il filo, perché il microfono di un auricolare Bluetooth ne abbassa l'audio a qualità da telefonata e cambia il ritardo. Non è attivo di default. Qui dici solo che lo vuoi: il browser chiede il microfono nel lettore, quando premi Attiva il microfono."
 
 [settingsRangeLink]
-other = "Cambia la mia estensione"
+other = "Imposta o cambia la mia estensione"
 
 [settingsBackup]
 other = "Backup e ripristino"

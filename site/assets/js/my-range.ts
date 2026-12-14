@@ -1,9 +1,10 @@
-import { BUILT_IN_SETTINGS, createPlayer, formatNote } from "@singing-practice/engine";
+import { BUILT_IN_SETTINGS, createPlayer } from "@singing-practice/engine";
 import type { Player, Settings } from "@singing-practice/engine";
 import { t } from "./i18n";
 import { buildKeyboard } from "./note-keyboard";
 import { initNotePickers, showNote } from "./note-picker";
 import { clearRange, loadRange, saveRange } from "./range";
+import { bindPresets } from "./range-presets";
 
 /*
  * The My range page. A form with the lowest and highest comfortable note (two note pickers), saved on this
@@ -39,7 +40,8 @@ function start(page: HTMLElement): void {
     showNote(low, start);
     showNote(high, end);
   };
-  const defaults = () => showRange(formatNote(BUILT_IN_SETTINGS.start), formatNote(BUILT_IN_SETTINGS.end));
+  // With no range saved the fields are empty: the player's own start and end are not the singer's range.
+  const empty = () => showRange("", "");
 
   const errors = {
     "invalid-start": t("rangeInvalidStart"),
@@ -52,18 +54,28 @@ function start(page: HTMLElement): void {
     const range = loadRange();
     current.textContent = range
       ? t("rangeCurrent", { start: range.start, end: range.end })
-      : t("rangeNone");
+      : t("rangeNotSet");
     clear.disabled = range === undefined;
     return range;
   };
 
   const saved = show();
   if (saved) showRange(saved.start, saved.end);
-  else defaults();
+  else empty();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const result = saveRange(low.value, high.value);
+    if (!result.ok) {
+      status.textContent = errors[result.error];
+      return;
+    }
+    showRange(result.range.start, result.range.end);
+    status.textContent = t("rangeSaved");
+    show();
+  });
+
+  bindPresets(page, (result) => {
     if (!result.ok) {
       status.textContent = errors[result.error];
       return;
@@ -78,7 +90,7 @@ function start(page: HTMLElement): void {
       status.textContent = errors.storage;
       return;
     }
-    defaults();
+    empty();
     status.textContent = t("rangeCleared");
     show();
     // The Clear button turns off with nothing left to clear, so the focus it had goes to the first field.
