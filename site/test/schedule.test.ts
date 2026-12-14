@@ -1,7 +1,25 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinRecord, Rating } from "../assets/js/checkin";
-import { HORIZON_DAYS, MAX_MOVES, moveSession, planPlayed, project, pruneMoves, schedule, skipSession, unmoveSession } from "../assets/js/schedule";
-import type { Planned, SitePlan, Weekday } from "../assets/js/schedule";
+import {
+  HORIZON_DAYS,
+  MAX_EDITS,
+  MAX_MOVES,
+  MAX_STEP,
+  editSession,
+  moveSession,
+  planPlayed,
+  project,
+  pruneAdjust,
+  pruneMoves,
+  schedule,
+  sessionItems,
+  skipSession,
+  stepSession,
+  unmoveSession,
+  unsetEdit,
+  withoutAdjust,
+} from "../assets/js/schedule";
+import type { ContentItem, Planned, SitePlan, Weekday } from "../assets/js/schedule";
 
 /** A local date and time: days are the singer's own, so the tests build them the same way and hold in any time zone. */
 const local = (month: number, day: number, hour = 12, minute = 0, year = 2026): Date => new Date(year, month - 1, day, hour, minute);
@@ -873,5 +891,312 @@ describe("moved and skipped sessions", () => {
       const planned = moved({ "1": "2026-12-08" });
       expect(pruneMoves(planned, other)).toBe(planned);
     });
+  });
+});
+
+/** The sessions of an instance as the pages read them: a plan whose `edits` are what `planned.edits` says, with the `seconds` the resolver gives (60 each). */
+const followed = (base: SitePlan, planned: Planned): SitePlan =>
+  Object.keys(planned.edits ?? {}).length === 0
+    ? base
+    : {
+        ...base,
+        edits: Object.fromEntries(
+          Object.entries(planned.edits ?? {}).map(([key, edit]) => [key, { items: edit.items.map((item) => (item.kind === "pause" ? item : { ...item, seconds: 60 })), later: edit.later === true }]),
+        ),
+      };
+
+const levels = (planned: Planned, history: CheckinRecord[], now: Date, base: SitePlan = plan()): number[] => project(followed(base, planned), planned, history, now).coming.map((one) => one.level);
+
+describe("level steps", () => {
+  const now = local(12, 7, 9);
+  const keys = (planned: Planned): string[] => Object.keys(planned);
+
+  it("play the session and every later one one level lower, and leave the earlier ones as they were", () => {
+    // Two sessions a week: sessions 1 and 2 are at level 0, 3 and 4 at level 1, 5 and 6 at level 2, and so on.
+    expect(levels(choice(), [], now).slice(0, 8)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    const easier = stepSession(plan(), choice(), [], now, 5, -1) as Planned;
+    expect(easier.steps).toEqual({ "5": -1 });
+    expect(levels(easier, [], now).slice(0, 8)).toEqual([0, 0, 1, 1, 1, 1, 2, 2]);
+  });
+
+  it("play it one level higher with harder, the earlier sessions unchanged", () => {
+    const harder = stepSession(plan(), choice(), [], now, 3, 1) as Planned;
+    expect(harder.steps).toEqual({ "3": 1 });
+    expect(levels(harder, [], now).slice(0, 8)).toEqual([0, 0, 2, 2, 3, 3, 4, 4]);
+  });
+
+  it("give schedule and project the same level and items for the next session, and move the level of the chart's weeks with them", () => {
+    const easier = stepSession(plan(), choice(), run(4), local(12, 11, 9), 5, -1) as Planned;
+    const state = schedule(plan(), easier, run(4), local(12, 11, 9));
+    const [first] = project(plan(), easier, run(4), local(12, 11, 9)).coming;
+    expect(state.level).toBe(1);
+    expect(first).toMatchObject({ session: 5, level: 1 });
+    expect(state.items).toEqual(first?.items);
+    expect(state.items[2]).toMatchObject({ offsets: { end: 1, tempo: 4 } });
+    expect(state.climb.map((week) => week.level)).toEqual([0, 1, 1, 2, 3, 4]);
+  });
+
+  it("can go below the level the weeks reached, never below 0", () => {
+    const history = run(4);
+    const day = local(12, 11, 9);
+    expect(schedule(plan(), choice(), history, day).level).toBe(2);
+    const easier = stepSession(plan(), choice(), history, day, 5, -1) as Planned;
+    expect(schedule(plan(), easier, history, day).level).toBe(1);
+    const twice = stepSession(plan(), easier, history, day, 5, -1) as Planned;
+    expect(twice.steps).toEqual({ "5": -2 });
+    expect(schedule(plan(), twice, history, day).level).toBe(0);
+    // A third step changes no session at level 0, but the later ones are still above it: the step goes on to lower them.
+    const thrice = stepSession(plan(), twice, history, day, 5, -1) as Planned;
+    expect(levels(thrice, history, day).every((level) => level >= 0)).toBe(true);
+    expect(levels(thrice, history, day)[0]).toBe(0);
+    expect(thrice.steps).toEqual({ "5": -3 });
+  });
+
+  it("are refused when no session from there on can go lower, and never write a level below 0", () => {
+    const single = plan({ weeks: 1 });
+    expect(levels(choice(), [], now, single)).toEqual([0, 0]);
+    expect(stepSession(single, choice(), [], now, 1, -1)).toBeUndefined();
+    expect(stepSession(single, choice(), [], now, 2, -1)).toBeUndefined();
+    expect((stepSession(single, choice(), [], now, 2, 1) as Planned).steps).toEqual({ "2": 1 });
+  });
+
+  it("make the first step that changes a level when the steps already below 0 hide the one asked", () => {
+    const deep: Planned = { ...choice(), steps: { "1": -5 } };
+    // Sessions 1 to 10 are at 0, 0, 1, 1, 2, 2, 3, 3, 4, 4 before the steps: all but the last two are 0 now.
+    expect(levels(deep, [], now).slice(0, 10)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const harder = stepSession(plan(), deep, [], now, 1, 1) as Planned;
+    expect(levels(harder, [], now).slice(0, 10)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(harder.steps).toEqual({ "1": -4 });
+    expect(levels(harder, [], now)[levels(harder, [], now).length - 1]).toBeGreaterThan(0);
+  });
+
+  it("add up when they come from different sessions, and cancel when they are opposite", () => {
+    const down = stepSession(plan(), choice(), [], now, 3, -1) as Planned;
+    const both = stepSession(plan(), down, [], now, 7, 1) as Planned;
+    expect(both.steps).toEqual({ "3": -1, "7": 1 });
+    expect(levels(both, [], now).slice(0, 8)).toEqual([0, 0, 0, 0, 1, 1, 3, 3]);
+    const cancelled = stepSession(plan(), down, [], now, 3, 1) as Planned;
+    expect(cancelled).toEqual(choice());
+    expect(keys(cancelled)).toEqual(["id", "plan", "start", "days"]);
+  });
+
+  it("keep the weekly climb going on top of them, from the check-ins as they come", () => {
+    const easier = stepSession(plan(), choice(), [], now, 1, -1) as Planned;
+    expect(easier.steps).toEqual({ "1": -1 });
+    // Two clean sessions climb week 2 to level 1, which the step takes back to 0; a clean week after it is at level 1 again.
+    const day = local(12, 9, 9);
+    expect(schedule(plan(), easier, run(2), day).level).toBe(0);
+    expect(schedule(plan(), easier, run(4), local(12, 11, 9)).level).toBe(1);
+    // A week that was not clean does not climb: the level of the next week is the step's under the one that was held.
+    const held = [session(local(12, 7, 18), "comfortable"), session(local(12, 8, 18), "too-hard"), session(local(12, 9, 18), "comfortable")];
+    expect(schedule(plan(), easier, held, local(12, 10, 9)).level).toBe(0);
+  });
+
+  it("say in the coming weeks the level of the first session of a week and, when a step begins inside it, of its last", () => {
+    const inside = stepSession(plan(), choice(), [], now, 4, -1) as Planned;
+    const weeks = project(plan(), inside, [], now).weeks;
+    expect(weeks.slice(0, 3).map((week) => [week.level, week.levelTo])).toEqual([[0, undefined], [1, 0], [1, undefined]]);
+    expect("levelTo" in (weeks[0] as object)).toBe(false);
+  });
+
+  it("keep their session after a missed day, on its new day, and after a move", () => {
+    const easier = stepSession(plan(), choice(), [], now, 3, -1) as Planned;
+    const onTime = project(plan(), easier, [], now).coming;
+    // Monday 7 December is missed: today is Tuesday, sessions fall a day later, and session 3 is still the third and still one level lower.
+    const late = project(plan(), easier, [], local(12, 8, 9)).coming;
+    expect(late[0]?.day).toBe("2026-12-09");
+    expect(late.map((one) => one.level).slice(0, 4)).toEqual(onTime.map((one) => one.level).slice(0, 4));
+    expect(late[2]).toMatchObject({ session: 3, level: 0 });
+    expect(onTime[2]).toMatchObject({ session: 3, level: 0 });
+    const moved = moveSession(plan(), easier, [], now, 3, "2026-12-20") as Planned;
+    expect(moved.steps).toEqual({ "3": -1 });
+    expect(project(plan(), moved, [], now).coming[2]).toMatchObject({ session: 3, day: "2026-12-20", level: 0 });
+  });
+
+  it("step from a session already sung, which moves the sessions after it", () => {
+    const history = run(4);
+    const day = local(12, 11, 9);
+    const easier = stepSession(plan(), choice(), history, day, 2, -1) as Planned;
+    expect(easier.steps).toEqual({ "2": -1 });
+    expect(levels(easier, history, day).slice(0, 4)).toEqual([1, 1, 2, 2]);
+    // Saved, the step is from the next session: the same levels, a key that is not behind it.
+    const saved = pruneAdjust(easier, history);
+    expect(saved.steps).toEqual({ "5": -1 });
+    expect(levels(saved, history, day)).toEqual(levels(easier, history, day));
+  });
+
+  it("are refused for a session the plan has not, a session that is not a number, and a step beyond the limit", () => {
+    expect(stepSession(plan({ weeks: 1 }), choice(), [], now, 3, 1)).toBeUndefined();
+    expect(stepSession(plan(), choice(), [], now, 0, 1)).toBeUndefined();
+    expect(stepSession(plan(), choice(), [], now, 1.5, 1)).toBeUndefined();
+    expect(stepSession(plan(), { ...choice(), steps: { "3": MAX_STEP } }, [], now, 3, 1)).toBeUndefined();
+  });
+
+  it("never touch the instance given, and leave no key when the last step is undone", () => {
+    const original = choice();
+    const down = stepSession(plan(), original, [], now, 3, -1) as Planned;
+    expect(original).toEqual(choice());
+    expect(keys(down)).toEqual(["id", "plan", "start", "days", "steps"]);
+    expect(withoutAdjust({ ...down, edits: { "4": { items: [{ kind: "pause", seconds: 5 }] } } })).toEqual(choice());
+  });
+});
+
+describe("edited sessions", () => {
+  const now = local(12, 7, 9);
+  const warm: ContentItem[] = [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "80" } }, { kind: "pause", seconds: 10 }];
+  const arpeggio: ContentItem[] = [{ kind: "exercise", id: "range/major-arpeggio", progress: { end: 2, tempo: 3 } }];
+  const itemsOf = (planned: Planned, base: SitePlan = plan()) => project(followed(base, planned), planned, [], now).coming.map((one) => one.items.map((item) => (item.kind === "pause" ? `rest ${item.seconds}` : `${item.id}${item.settings["tempo"] === undefined ? "" : `@${item.settings["tempo"]}`}`)).join("+"));
+  const plain = "warm-up/siren+rest 15+range/major-arpeggio@90";
+  const siren = "warm-up/siren@80+rest 10";
+  const arp = "range/major-arpeggio";
+
+  const edit = (planned: Planned, session: number, items: ContentItem[], scope: "only" | "later", history: CheckinRecord[] = [], day = now): Planned =>
+    editSession(followed(plan(), planned), planned, history, day, session, items, scope) as Planned;
+
+  it("change the one session with `only`, and no other", () => {
+    const planned = edit(choice(), 3, warm, "only");
+    expect(planned.edits).toEqual({ "3": { items: warm } });
+    expect(itemsOf(planned).slice(0, 5)).toEqual([plain, plain, siren, plain, plain]);
+  });
+
+  it("change the session and every later one with `later`, and none before it", () => {
+    const planned = edit(choice(), 3, warm, "later");
+    expect(planned.edits).toEqual({ "3": { items: warm, later: true } });
+    expect(itemsOf(planned).slice(0, 7)).toEqual([plain, plain, siren, siren, siren, siren, siren]);
+  });
+
+  it("follow the nearest edit at or before a session: a later edit takes over, an edit of one session does not end an earlier one for the rest", () => {
+    let planned = edit(choice(), 3, warm, "later");
+    planned = edit(planned, 5, arpeggio, "only");
+    planned = edit(planned, 8, arpeggio, "later");
+    expect(itemsOf(planned).slice(0, 10)).toEqual([plain, plain, siren, siren, arp, siren, siren, arp, arp, arp]);
+    expect(project(followed(plan(), planned), planned, [], now).coming.map((one) => one.edit?.from)).toEqual([undefined, undefined, 3, 3, 5, 3, 3, 8, 8, 8].concat(Array(project(plan(), planned, [], now).coming.length - 10).fill(8)));
+  });
+
+  it("replace an edit of the same session, and give the session back to the plan when the items are the plan's", () => {
+    const first = edit(choice(), 3, warm, "only");
+    const second = edit(first, 3, arpeggio, "later");
+    expect(second.edits).toEqual({ "3": { items: arpeggio, later: true } });
+    const same = edit(first, 3, plan().session.map((item): ContentItem => (item.kind === "pause" ? item : { kind: "exercise", id: item.id, ...(item.settings === undefined ? {} : { settings: item.settings }), ...(item.progress === undefined ? {} : { progress: item.progress }) })), "only");
+    expect(same).toEqual(choice());
+    expect(Object.keys(same)).toEqual(["id", "plan", "start", "days"]);
+  });
+
+  it("apply the level to the items of an edit, with the offsets of their own progress", () => {
+    const planned = edit(choice(), 3, arpeggio, "later");
+    const coming = project(followed(plan(), planned), planned, [], now).coming;
+    expect(coming[2]?.items).toEqual([{ kind: "exercise", id: "range/major-arpeggio", settings: {}, offsets: { end: 2, tempo: 3 }, seconds: 60 }]);
+    expect(coming[4]?.items[0]).toMatchObject({ offsets: { end: 4, tempo: 6 } });
+  });
+
+  it("play the edit as the next session, in schedule as well as project, the first coming session being the next", () => {
+    const planned = edit(choice(), 1, warm, "only");
+    const state = schedule(followed(plan(), planned), planned, [], now);
+    expect(state.items).toEqual(project(followed(plan(), planned), planned, [], now).coming[0]?.items);
+    expect(state.items).toEqual([
+      { kind: "exercise", id: "warm-up/siren", settings: { tempo: "80" }, offsets: { end: 0, tempo: 0 }, seconds: 60 },
+      { kind: "pause", seconds: 10 },
+    ]);
+    // Once it is sung the next session is the plan's own again.
+    const after = schedule(followed(plan(), planned), planned, run(1), local(12, 8, 9));
+    expect(after.items).toHaveLength(3);
+  });
+
+  it("keep their session after a missed day, on its new day, and with a move", () => {
+    const planned = edit(choice(), 3, warm, "only");
+    const late = project(followed(plan(), planned), planned, [], local(12, 8, 9)).coming;
+    expect(late[0]?.day).toBe("2026-12-09");
+    expect(late[2]).toMatchObject({ session: 3, edit: { from: 3, later: false } });
+    expect(itemsOf(planned)[2]).toBe(siren);
+    const moved = moveSession(followed(plan(), planned), planned, [], now, 3, "2026-12-20") as Planned;
+    expect(project(followed(plan(), moved), moved, [], now).coming[2]).toMatchObject({ session: 3, day: "2026-12-20", edit: { from: 3 } });
+  });
+
+  it("do not change the weeks, the sessions a week or the rules: the plan's own, or the singer's copy of it", () => {
+    const planned = edit(choice(), 3, warm, "later");
+    const base = plan({ weeks: 3, sessionsPerWeek: 3, rules: { advance: ["easy"], hold: [] } });
+    const state = schedule(followed(base, planned), planned, run(2), local(12, 9, 9));
+    expect(state).toMatchObject({ weeks: 3, sessionsPerWeek: 3, level: 0, sessionsDone: 2 });
+    expect(project(followed(base, planned), planned, run(2), local(12, 9, 9)).coming).toHaveLength(7);
+  });
+
+  it("are refused for a session sung with `only`, a session the plan has not, no items, and more than the limits", () => {
+    const history = run(2);
+    const day = local(12, 9, 9);
+    expect(editSession(plan(), choice(), history, day, 2, warm, "only")).toBeUndefined();
+    expect(editSession(plan(), choice(), history, day, 2, warm, "later")).toMatchObject({ edits: { "2": { items: warm, later: true } } });
+    expect(editSession(plan({ weeks: 1 }), choice(), [], now, 3, warm, "only")).toBeUndefined();
+    expect(editSession(plan(), choice(), [], now, 3, [], "only")).toBeUndefined();
+    // A plan with no end has sessions enough on the calendar for the limit.
+    const ongoing = plan({ weeks: undefined });
+    let planned = choice();
+    for (let session = 1; session <= MAX_EDITS; session += 1) planned = editSession(followed(ongoing, planned), planned, [], now, session, warm, "only") as Planned;
+    expect(Object.keys(planned.edits ?? {})).toHaveLength(MAX_EDITS);
+    expect(editSession(followed(ongoing, planned), planned, [], now, MAX_EDITS + 1, warm, "only")).toBeUndefined();
+    // A session that already has an edit can be edited again at the limit.
+    expect(editSession(followed(ongoing, planned), planned, [], now, 1, arpeggio, "only")).toMatchObject({ edits: { "1": { items: arpeggio } } });
+  });
+
+  it("are refused when they would take more than the bytes an instance may keep", () => {
+    const settings = Object.fromEntries(Array.from({ length: 16 }, (_, n) => [`s${String(n).padStart(2, "0")}`, "9".repeat(32)]));
+    const heavy: ContentItem[] = Array.from({ length: 30 }, () => ({ kind: "exercise", id: "warm-up/siren", settings }));
+    expect(editSession(plan(), choice(), [], now, 1, heavy, "only")).toBeUndefined();
+  });
+
+  it("give sessions back with unsetEdit: those after an edit follow the earlier one, or the plan", () => {
+    let planned = edit(choice(), 3, warm, "later");
+    planned = edit(planned, 5, arpeggio, "later");
+    expect(itemsOf(unsetEdit(planned, 5)).slice(2, 7)).toEqual([siren, siren, siren, siren, siren]);
+    expect(unsetEdit(unsetEdit(planned, 5), 3)).toEqual(choice());
+    expect(unsetEdit(choice(), 3)).toEqual(choice());
+  });
+
+  it("edit from a session already sung, for the sessions to come", () => {
+    const history = run(4);
+    const day = local(12, 11, 9);
+    const planned = edit(choice(), 2, warm, "later", history, day);
+    const coming = project(followed(plan(), planned), planned, history, day).coming;
+    expect(coming[0]).toMatchObject({ session: 5, edit: { from: 2, later: true } });
+    expect(coming[0]?.items).toHaveLength(2);
+  });
+
+  it("have the items of a session in sessionItems, the plan's own for one that follows no edit", () => {
+    const planned = edit(choice(), 3, arpeggio, "only");
+    const resolved = followed(plan(), planned);
+    expect(sessionItems(resolved, 3)).toEqual([{ kind: "exercise", id: "range/major-arpeggio", progress: { end: 2, tempo: 3 }, seconds: 60 }]);
+    expect(sessionItems(resolved, 2)).toBe(resolved.session);
+    const base = plan();
+    expect(sessionItems(base, 3)).toBe(base.session);
+  });
+});
+
+describe("pruneAdjust", () => {
+  const warm: ContentItem[] = [{ kind: "pause", seconds: 10 }];
+  const adjusted = (more: Partial<Planned>): Planned => ({ ...choice(), ...more });
+
+  it("folds the steps of sessions sung into the next session, drops a sum of 0, and gives back the same instance when there is nothing to change", () => {
+    const planned = adjusted({ steps: { "1": -1, "2": 1, "3": -2, "6": 1 } });
+    expect(pruneAdjust(planned, run(3)).steps).toEqual({ "4": -2, "6": 1 });
+    expect(pruneAdjust(planned, run(2)).steps).toEqual({ "3": -2, "6": 1 });
+    expect(pruneAdjust(planned, [])).toBe(planned);
+    const never = choice();
+    expect(pruneAdjust(never, run(3))).toBe(never);
+    const nothing = pruneAdjust(adjusted({ steps: { "1": -1, "2": 1 } }), run(3));
+    expect(Object.keys(nothing)).toEqual(["id", "plan", "start", "days"]);
+  });
+
+  it("drops the edits of single sessions already sung, and of the 'and later' ones keeps only the nearest", () => {
+    const planned = adjusted({ edits: { "1": { items: warm, later: true }, "2": { items: warm }, "3": { items: warm, later: true }, "4": { items: warm }, "6": { items: warm } } });
+    expect(Object.keys(pruneAdjust(planned, run(4)).edits ?? {})).toEqual(["3", "6"]);
+    expect(Object.keys(pruneAdjust(planned, run(2)).edits ?? {})).toEqual(["1", "3", "4", "6"]);
+    expect(pruneAdjust(planned, [])).toBe(planned);
+  });
+
+  it("drops what a shorter plan has no session for, and everything of a plan that is finished", () => {
+    const planned = adjusted({ steps: { "3": -1, "9": 1 }, edits: { "4": { items: warm }, "9": { items: warm, later: true } } });
+    const short = plan({ weeks: 2 });
+    expect(pruneAdjust(planned, [], short)).toEqual(adjusted({ steps: { "3": -1 }, edits: { "4": { items: warm } } }));
+    const done = pruneAdjust(adjusted({ steps: { "3": -1 }, edits: { "1": { items: warm, later: true } } }), run(4), short);
+    expect(done).toEqual(choice());
   });
 });

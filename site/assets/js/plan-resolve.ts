@@ -2,13 +2,13 @@ import { expand, resolveSettings } from "@singing-practice/engine";
 import type { Exercise } from "@singing-practice/engine";
 import { contentOf, canonical, sameContent } from "./plan-content";
 import type { Library } from "./plan-content";
-import type { PlanContent, Planned, SitePlan, SitePlanItem } from "./schedule";
+import type { ContentItem, EditedSession, PlanContent, Planned, SitePlan, SitePlanItem } from "./schedule";
 
 /*
  * The plan an instance follows, with no DOM. `resolvePlan` is the one place that says which plan an instance follows: its own copy of the content
  * (`Planned.content`, plan-content.ts) over the template's title and translations when the singer changed it, the template otherwise. Every reader
  * of the plan takes it from here: the Plan page, the calendar, the coming weeks, the chart, the Today page and the player's plan session, and so will the export of
- * the sessions. An exercise the library no longer has is dropped from a copy, and `resolvePlan` says which, for a notice. The `seconds` of an item of a copy are worked out
+ * the sessions. An exercise the library no longer has is dropped from a copy or an edit of a session, and `resolvePlan` says which, for a notice. The `seconds` of an item of a copy are worked out
  * here (`itemSeconds`) from the exercise at the item's settings, as the build does for a library plan, so a changed tempo or session changes the minutes the
  * pages show. An unchanged instance gets the template as it is, so the library's `seconds` are used and nothing is parsed.
  */
@@ -33,31 +33,46 @@ export interface Resolved {
 /**
  * The plan `planned` follows, from `plans`, the library's: its own copy of the content over the template's name when the singer changed it, the
  * template when not, and `undefined` when the library has no plan of that id. The exercises of a copy are checked against `library`: one it
- * does not have is dropped, and the `seconds` of the others are worked out here. With no `library` nothing is dropped, and an item takes the
+ * does not have is dropped, and the `seconds` of the others are worked out here, and so are those of the items of a session the singer edited on its own (`Planned.edits`, which `SitePlan.edits` carries to the scheduler: an exercise the library lacks is left out of it too, and an edit with nothing left is no edit). With no `library` nothing is dropped, and an item takes the
  * `seconds` the template gives that exercise (or 0).
  */
 export function resolvePlan(plans: readonly SitePlan[], planned: Planned, library?: Library): Resolved | undefined {
   const template = plans.find((candidate) => candidate.id === planned.plan);
   if (template === undefined) return undefined;
   const { content } = planned;
-  if (content === undefined) return { plan: template, changed: false, dropped: [] };
   const dropped: string[] = [];
-  const session: SitePlanItem[] = [];
-  for (const item of content.session) {
-    if (item.kind === "pause") {
-      session.push(item);
-      continue;
+  const itemsOf = (items: readonly ContentItem[]): SitePlanItem[] => {
+    const out: SitePlanItem[] = [];
+    for (const item of items) {
+      if (item.kind === "pause") {
+        out.push(item);
+        continue;
+      }
+      const exercise = library?.exercise(item.id);
+      if (library !== undefined && exercise === undefined) {
+        if (!dropped.includes(item.id)) dropped.push(item.id);
+        continue;
+      }
+      const seconds = exercise !== undefined ? itemSeconds(exercise, item.settings ?? {}) : ((template.session.find((one) => one.kind === "exercise" && one.id === item.id)?.seconds) ?? 0);
+      out.push({ ...item, seconds });
     }
-    const exercise = library?.exercise(item.id);
-    if (library !== undefined && exercise === undefined) {
-      if (!dropped.includes(item.id)) dropped.push(item.id);
-      continue;
-    }
-    const seconds = exercise !== undefined ? itemSeconds(exercise, item.settings ?? {}) : ((template.session.find((one) => one.kind === "exercise" && one.id === item.id)?.seconds) ?? 0);
-    session.push({ ...item, seconds });
+    return out;
+  };
+  const session = content === undefined ? undefined : itemsOf(content.session);
+  // The sessions the singer changed on their own: an edit that loses every item to the library is left out, so its sessions play the plan's.
+  const edits: Record<string, EditedSession> = {};
+  for (const [key, edit] of Object.entries(planned.edits ?? {})) {
+    const items = itemsOf(edit.items);
+    if (items.length > 0) edits[key] = { items, later: edit.later === true };
   }
+  const adjusted = Object.keys(edits).length === 0 ? {} : { edits };
+  if (content === undefined) return { plan: Object.keys(adjusted).length === 0 ? template : { ...template, ...adjusted }, changed: false, dropped };
   const { weeks: _weeks, ...rest } = template;
-  return { plan: { ...rest, ...(content.weeks === undefined ? {} : { weeks: content.weeks }), sessionsPerWeek: content.sessionsPerWeek, session, rules: { advance: [...content.rules.advance], hold: [...content.rules.hold] } }, changed: true, dropped };
+  return {
+    plan: { ...rest, ...(content.weeks === undefined ? {} : { weeks: content.weeks }), sessionsPerWeek: content.sessionsPerWeek, session: session as SitePlanItem[], rules: { advance: [...content.rules.advance], hold: [...content.rules.hold] }, ...adjusted },
+    changed: true,
+    dropped,
+  };
 }
 
 /**

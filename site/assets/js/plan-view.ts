@@ -144,8 +144,11 @@ export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], 
   return { instances, templates: [...plans] };
 }
 
-/** About how long a session lasts, in whole minutes and at least one, from the plan's items as written. */
-export const sessionMinutes = (plan: Pick<SitePlan, "session">): number => Math.max(1, Math.round(plan.session.reduce((total, item) => total + item.seconds, 0) / 60));
+/** About how long `items` last, in whole minutes and at least one. */
+export const itemsMinutes = (items: readonly { seconds: number }[]): number => Math.max(1, Math.round(items.reduce((total, item) => total + item.seconds, 0) / 60));
+
+/** About how long a session of the plan lasts, in whole minutes and at least one, from the plan's items as written: one the singer edited has its own (`itemsMinutes` of its items). */
+export const sessionMinutes = (plan: Pick<SitePlan, "session">): number => itemsMinutes(plan.session);
 
 /** One planned instance on the calendar. */
 export interface CalendarInstance {

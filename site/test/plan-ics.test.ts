@@ -121,6 +121,38 @@ describe("the events", () => {
   });
 });
 
+describe("a session the singer edited or stepped", () => {
+  const now = local(12, 7);
+  const titleOf = (planned: Planned): string[] => {
+    const text = exportAt(now, [planned]).text as string;
+    return read(text).events.map((event) => unescape(event["DESCRIPTION"] as string));
+  };
+  const edited: Planned = { ...timed, edits: { "2": { items: [{ kind: "exercise", id: "range/major-arpeggio", progress: { end: 1 } }, { kind: "pause", seconds: 20 }] } }, steps: { "3": -1 } };
+
+  it("lists the exercises of the edited session and not those of the plan, the sessions around it as the plan has them", () => {
+    const [first, second, third] = titleOf(edited);
+    expect(first?.split("\n")).toEqual(expect.arrayContaining(["- Sirena, glissando", "- Arpeggio maggiore"]));
+    expect(second?.split("\n").filter((line) => line.startsWith("- "))).toEqual(["- Arpeggio maggiore"]);
+    expect(third?.split("\n").filter((line) => line.startsWith("- "))).toEqual(["- Sirena, glissando", "- Arpeggio maggiore"]);
+  });
+
+  it("gives the event the length of the edited session, and says the level the steps make", () => {
+    const events = read(exportAt(now, [edited]).text as string).events;
+    expect(events[0]).toMatchObject({ DTSTART: "20261207T193000", DTEND: "20261207T193500" });
+    // 160 s of the arpeggio and 20 s of rest are 3 minutes.
+    expect(events[1]).toMatchObject({ DTSTART: "20261209T193000", DTEND: "20261209T193300" });
+    // Session 3 is the first of week 2, at level 1, which the step of -1 brings back to 0.
+    expect(unescape(events[2]?.["DESCRIPTION"] as string).split("\n")[0]).toContain("Sessione 1");
+  });
+
+  it("keeps the UID and the edit of a session that falls on a later day after a missed one", () => {
+    const late = read(exportAt(local(12, 8, 9), [edited]).text as string).events;
+    expect(late[1]?.["UID"]).toBe("range-builder-2@gjed.github.io");
+    expect(late[1]?.["DTSTART"]).toBe("20261211T193000");
+    expect(unescape(late[1]?.["DESCRIPTION"] as string).split("\n").filter((line) => line.startsWith("- "))).toEqual(["- Arpeggio maggiore"]);
+  });
+});
+
 describe("the UIDs", () => {
   const uids = (text: string | undefined): string[] => read(text as string).events.map((event) => event["UID"] as string);
 

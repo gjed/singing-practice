@@ -141,3 +141,59 @@ describe("the length of an item", () => {
     expect(items).toBeGreaterThan(0);
   });
 });
+
+describe("resolvePlan with edited sessions", () => {
+  const template: SitePlan = {
+    id: "range-builder",
+    title: "Range builder",
+    translations: {},
+    weeks: 6,
+    sessionsPerWeek: 4,
+    session: [
+      { kind: "exercise", id: "warm-up/lip-trill", seconds: 119 },
+      { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "88" }, progress: { end: 1, tempo: 4 }, seconds: 200 },
+    ],
+    rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] },
+  };
+  const instance: Planned = { id: "p1", plan: "range-builder", start: "2026-12-07", days: [1, 3, 5] };
+  const arpeggio = library.exercise("range/major-arpeggio") as NonNullable<ReturnType<Library["exercise"]>>;
+
+  it("is the template itself for an instance whose only change is level steps, which the scheduler applies on its own", () => {
+    const resolved = resolvePlan([template], { ...instance, steps: { "3": -1 } }, library);
+    expect(resolved?.plan).toBe(template);
+    expect(resolved?.changed).toBe(false);
+  });
+
+  it("gives the plan the sessions the singer changed, with the seconds the exercise takes at their settings, and leaves the template's session as it is", () => {
+    const edits = { "3": { items: [{ kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "60" } }, { kind: "pause", seconds: 15 }] }, "5": { items: [{ kind: "exercise", id: "warm-up/siren" }], later: true } } as const;
+    const resolved = resolvePlan([template], { ...instance, edits: JSON.parse(JSON.stringify(edits)) }, library);
+    expect(resolved?.changed).toBe(false);
+    expect(resolved?.plan.session).toBe(template.session);
+    expect(resolved?.plan.edits).toEqual({
+      "3": { items: [{ kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "60" }, seconds: itemSeconds(arpeggio, { tempo: "60" }) }, { kind: "pause", seconds: 15 }], later: false },
+      "5": { items: [{ kind: "exercise", id: "warm-up/siren", seconds: itemSeconds(library.exercise("warm-up/siren") as never, {}) }], later: true },
+    });
+  });
+
+  it("keeps the edits next to the singer's own copy of the plan, whose session the edits replace for their sessions only", () => {
+    const own: PlanContent = { weeks: 2, sessionsPerWeek: 3, session: [{ kind: "exercise", id: "warm-up/siren" }], rules: { advance: ["easy"], hold: [] } };
+    const resolved = resolvePlan([template], { ...instance, content: own, edits: { "2": { items: [{ kind: "pause", seconds: 30 }] } } }, library);
+    expect(resolved?.changed).toBe(true);
+    expect(resolved?.plan).toMatchObject({ weeks: 2, sessionsPerWeek: 3, edits: { "2": { items: [{ kind: "pause", seconds: 30 }], later: false } } });
+    expect(resolved?.plan.session).toHaveLength(1);
+  });
+
+  it("drops an exercise the library no longer has from an edit and says which, and leaves out an edit with nothing left", () => {
+    const resolved = resolvePlan([template], { ...instance, edits: { "2": { items: [{ kind: "exercise", id: "warm-up/gone" }, { kind: "pause", seconds: 10 }] }, "4": { items: [{ kind: "exercise", id: "warm-up/gone" }] } } }, library);
+    expect(resolved?.dropped).toEqual(["warm-up/gone"]);
+    expect(Object.keys(resolved?.plan.edits ?? {})).toEqual(["2"]);
+    const alone = resolvePlan([template], { ...instance, edits: { "4": { items: [{ kind: "exercise", id: "warm-up/gone" }] } } }, library);
+    expect(alone?.plan).toBe(template);
+  });
+
+  it("takes the seconds of an edit's item from the template with no library, as for a copy", () => {
+    const resolved = resolvePlan([template], { ...instance, edits: { "2": { items: [{ kind: "exercise", id: "warm-up/lip-trill" }, { kind: "exercise", id: "warm-up/unknown" }] } } });
+    expect(resolved?.dropped).toEqual([]);
+    expect(resolved?.plan.edits?.["2"]?.items).toEqual([{ kind: "exercise", id: "warm-up/lip-trill", seconds: 119 }, { kind: "exercise", id: "warm-up/unknown", seconds: 0 }]);
+  });
+});

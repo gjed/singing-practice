@@ -1,5 +1,5 @@
 import { plannedQuery } from "./plan-choice";
-import { sessionMinutes } from "./plan-view";
+import { itemsMinutes } from "./plan-view";
 import type { Calendar, CalendarInstance } from "./plan-view";
 import { addDays } from "./schedule";
 import type { ComingSession } from "./schedule";
@@ -15,14 +15,14 @@ import type { ComingSession } from "./schedule";
  *   says no more than the site knows. A calendar anchors a floating time to its own time zone, which is the singer's, and a 19:30 session is
  *   still at 19:30 after the clock changes. A zone would pin the instant to the zone of the device that exported, and would need a VTIMEZONE
  *   with the clock's rules, which cannot be written without a time zone database.
- * - The length. A timed event lasts `sessionMinutes` (the plan's items as written, at least a minute); it may end on the next day. An all-day
+ * - The length. A timed event lasts `itemsMinutes` of the session's own items (the plan's, or the singer's edit of that session; at least a minute); it may end on the next day. An all-day
  *   event is the one day.
  * - The UID is `<instance id>-<session>@<host of the site>`, from the number of the session in the instance (`ComingSession.session`, which is
  *   what `Planned.moves` is keyed by), so the same session has the same UID in every export, whatever day it falls on, and in either language.
  *   `SEQUENCE` is the minute of the export, which grows with every export, so that a calendar that updates an event only for a higher sequence
  *   number takes the new date.
  * - The title is the plan's name as the page writes it; the description says where the session is in the plan, lists its exercises as the
- *   instance's plan has them at that session's level, and ends with the link to the session's player page, which `URL` carries as well (some
+ *   instance has them at that session (its edit of the session, when it has one) and at its level, and ends with the link to the session's player page, which `URL` carries as well (some
  *   calendars show only one of them). Everything the page language says comes in through `IcsOptions`.
  * - The form. Lines end in CRLF and are folded at 75 octets, never inside a UTF-8 character; the commas, semicolons, backslashes and newlines
  *   of a text are escaped.
@@ -96,8 +96,8 @@ export function icsOf(calendar: Calendar, options: IcsOptions): string | undefin
   let events = 0;
 
   for (const instance of calendar.instances) {
-    const minutes = sessionMinutes(instance.plan);
     for (const session of instance.projection.coming) {
+      const minutes = itemsMinutes(session.items);
       const url = `${options.playUrl}${plannedQuery(instance.id)}`;
       const exercises = session.items.flatMap((item) => (item.kind === "exercise" ? [`- ${options.titleOf(item.id)}`] : []));
       const description = [options.placeOf(instance, session), ...exercises, url].join("\n");
