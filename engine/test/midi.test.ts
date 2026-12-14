@@ -143,6 +143,24 @@ describe("toMidi", () => {
     expect(named(tracks, "Chords")!.messages.filter((m) => m.kind === "off").every((m) => m.tick === 1920)).toBe(true);
   });
 
+  it("writes an arpeggio as chord-channel notes that start an eighth apart and stop together, and a drone as one low note", () => {
+    const exercise = exerciseOf(withHeader("[I:2] 1:2\n"));
+    const settings = { ...defaultSettings(exercise), start: 48, end: 59, step: 12, direction: "up" as const, cue: false, countIn: 0 };
+    const chordNotes = (accompaniment: "arpeggio" | "drone") => {
+      const { tracks } = read(toMidi(expand(exercise, { ...settings, accompaniment }), { tempo: 100 }));
+      return named(tracks, "Chords")!.messages.filter((m) => m.kind === "on" || m.kind === "off").map((m) => [m.kind, m.tick, m.channel, m.data[0]]);
+    };
+    expect(chordNotes("arpeggio")).toEqual([
+      ["on", 0, 1, 48],
+      ["on", 240, 1, 52],
+      ["on", 480, 1, 55],
+      ["off", 960, 1, 48],
+      ["off", 960, 1, 52],
+      ["off", 960, 1, 55],
+    ]);
+    expect(chordNotes("drone")).toEqual([["on", 0, 1, 36], ["off", 960, 1, 36]]);
+  });
+
   it("writes the cue for 1.2 s and the pause before the pattern for 0.6 s under the one tempo of the file, at any tempo", () => {
     const exercise = exerciseOf(withHeader("1 3 5\n", "{cue: [I:2]}\n"));
     for (const tempo of [60, 100, 200]) {
