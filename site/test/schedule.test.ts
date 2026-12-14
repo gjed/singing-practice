@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinRecord, Rating } from "../assets/js/checkin";
 import { planPlayed, schedule } from "../assets/js/schedule";
-import type { Choice, SitePlan, Weekday } from "../assets/js/schedule";
+import type { Planned, SitePlan, Weekday } from "../assets/js/schedule";
 
 /** A local date and time: days are the singer's own, so the tests build them the same way and hold in any time zone. */
 const local = (month: number, day: number, hour = 12, minute = 0, year = 2026): Date => new Date(year, month - 1, day, hour, minute);
@@ -32,7 +32,7 @@ function plan(overrides: Partial<SitePlan> = {}): SitePlan {
 
 /** Monday 7 December 2026, the start of most tests. */
 const START = "2026-12-07";
-const choice = (days: Weekday[] = [MON, WED, FRI], start = START): Choice => ({ plan: "range-builder", start, days });
+const choice = (days: Weekday[] = [MON, WED, FRI], start = START): Planned => ({ id: "range-builder", plan: "range-builder", start, days });
 
 function session(when: Date, rating: Rating = "comfortable", played = planPlayed("range-builder")): CheckinRecord {
   return {
@@ -48,8 +48,9 @@ const run = (count: number, rating: Rating = "comfortable", from = 7): CheckinRe
   Array.from({ length: count }, (_, index) => session(local(12, from + index, 18), rating));
 
 describe("planPlayed", () => {
-  it("is plan/<id>", () => {
+  it("is plan/<id> of the instance", () => {
     expect(planPlayed("range-builder")).toBe("plan/range-builder");
+    expect(planPlayed("p1k2j3h4g5f")).toBe("plan/p1k2j3h4g5f");
   });
 });
 
@@ -393,5 +394,73 @@ describe("schedule: time zones and daylight saving", () => {
     // Monday 26 October 2026, the day after the clocks change in Europe.
     const afterChange = schedule(plan(), choice([MON], "2026-10-19"), [session(new Date(2026, 9, 19, 18))], new Date(2026, 9, 26, 0, 30));
     expect(afterChange).toMatchObject({ practiceDay: true, due: true, sessionsDone: 1, next: "2026-11-02" });
+  });
+});
+
+describe("schedule: several planned instances", () => {
+  const agility = (): SitePlan => plan({ id: "agility-starter", title: "Agility starter", weeks: undefined, sessionsPerWeek: 3, session: [{ kind: "exercise", id: "warm-up/siren", seconds: 120 }] });
+  const sung = (id: string, count: number, rating: Rating = "easy", from = 7): CheckinRecord[] =>
+    Array.from({ length: count }, (_, index) => session(local(12, from + index, 18), rating, planPlayed(id)));
+
+  it("runs two instances from two plans side by side, each with its own next session and level", () => {
+    const [first, second]: Planned[] = [
+      { id: "range-builder", plan: "range-builder", start: START, days: [MON, WED, FRI] },
+      { id: "agility-starter", plan: "agility-starter", start: START, days: [MON, WED, FRI] },
+    ];
+    // Four easy sessions of the first plan close its first two weeks; the second has one session of three.
+    const checkins = [...sung("range-builder", 4), ...sung("agility-starter", 1)];
+    const now = local(12, 14, 9);
+    const a = schedule(plan(), first as Planned, checkins, now);
+    const b = schedule(agility(), second as Planned, checkins, now);
+    expect(a).toMatchObject({ week: 3, level: 2, sessionsDone: 0, due: true });
+    expect(b).toMatchObject({ week: 1, level: 0, sessionsDone: 1, sessionsPerWeek: 3, due: true });
+    expect(a.items).toHaveLength(3);
+    expect(b.items).toHaveLength(1);
+  });
+
+  it("runs two instances of the same plan side by side, each counting only its own check-ins", () => {
+    const [one, two] = [
+      { id: "range-builder", plan: "range-builder", start: START, days: [MON, WED, FRI] },
+      { id: "p1k2j3h4g5f", plan: "range-builder", start: START, days: [MON, WED, FRI] },
+    ] as Planned[];
+    const checkins = [...sung("range-builder", 4), ...sung("p1k2j3h4g5f", 1)];
+    const now = local(12, 14, 9);
+    expect(schedule(plan(), one as Planned, checkins, now)).toMatchObject({ week: 3, level: 2, sessionsDone: 0 });
+    expect(schedule(plan(), two as Planned, checkins, now)).toMatchObject({ week: 1, level: 0, sessionsDone: 1 });
+  });
+
+  it("does not let a session sung for one instance be a session of another that overlaps it on the same day", () => {
+    const [one, two] = [
+      { id: "range-builder", plan: "range-builder", start: START, days: [MON] },
+      { id: "p1k2j3h4g5f", plan: "range-builder", start: START, days: [MON] },
+    ] as Planned[];
+    const checkins = [session(local(12, 7, 18), "easy", planPlayed("p1k2j3h4g5f"))];
+    const now = local(12, 7, 20);
+    expect(schedule(plan(), one as Planned, checkins, now)).toMatchObject({ doneToday: false, due: true, sessionsDone: 0 });
+    expect(schedule(plan(), two as Planned, checkins, now)).toMatchObject({ doneToday: true, due: false, sessionsDone: 1 });
+  });
+
+  it("moves a missed session of one instance on without moving the other", () => {
+    const [one, two] = [
+      { id: "range-builder", plan: "range-builder", start: START, days: [MON, WED, FRI] },
+      { id: "p1k2j3h4g5f", plan: "range-builder", start: START, days: [MON, WED, FRI] },
+    ] as Planned[];
+    // Monday is sung for the first only; on Wednesday the first is at its second session, the second still at its first.
+    const checkins = [session(local(12, 7, 18), "easy", planPlayed("range-builder"))];
+    const now = local(12, 9, 9);
+    expect(schedule(plan(), one as Planned, checkins, now)).toMatchObject({ sessionsDone: 1, due: true });
+    expect(schedule(plan(), two as Planned, checkins, now)).toMatchObject({ sessionsDone: 0, due: true, next: "2026-12-11" });
+  });
+
+  it("gives the instance migrated from the single plan the same session and level its check-ins gave the plan", () => {
+    // What a device held before the update: the choice with no id, and check-ins named `plan/<plan id>`.
+    const before: Omit<Planned, "id"> = { plan: "range-builder", start: START, days: [MON, WED, FRI] };
+    const checkins = [...run(2, "easy"), ...run(2, "comfortable", 14), session(local(12, 21, 18), "a-bit-hard")];
+    const now = local(12, 23, 9);
+    const migrated: Planned = { id: before.plan, ...before };
+    const result = schedule(plan(), migrated, checkins, now);
+    expect(result).toMatchObject({ week: 3, level: 2, sessionsDone: 1 });
+    // The same instance under an id of its own has none of those sessions.
+    expect(schedule(plan(), { ...migrated, id: "p1k2j3h4g5f" }, checkins, now)).toMatchObject({ week: 1, level: 0, sessionsDone: 0 });
   });
 });

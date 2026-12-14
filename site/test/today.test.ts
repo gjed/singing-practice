@@ -4,7 +4,7 @@ import { fill } from "../assets/js/i18n";
 import { planWords } from "../assets/js/plan-text";
 import type { UserRoutine } from "../assets/js/routines";
 import { planPlayed } from "../assets/js/schedule";
-import type { Choice, ScheduledItem } from "../assets/js/schedule";
+import type { Planned, ScheduledItem } from "../assets/js/schedule";
 import type { TakeInfo } from "../assets/js/take";
 import { greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, routineMinutes, stripLabel, stripOf, takeDay, weekOf } from "../assets/js/today";
 import type { LibraryRoutine } from "../assets/js/today";
@@ -98,13 +98,12 @@ describe("itemDetail", () => {
 });
 
 describe("weekOf", () => {
-  const plan = { id: "range-builder" };
-  const choice = (days: Choice["days"] = [1, 3, 5, 0], start = "2026-12-07"): Choice => ({ plan: "range-builder", start, days });
+  const choice = (days: Planned["days"] = [1, 3, 5, 0], start = "2026-12-07"): Planned => ({ id: "range-builder", plan: "range-builder", start, days });
   const played = planPlayed("range-builder");
   const states = (days: ReturnType<typeof weekOf>["days"]): string[] => days.map((day) => day.state);
 
   it("is Monday to Sunday, with the practice days to do and today marked", () => {
-    const week = weekOf(plan, choice(), [], monday);
+    const week = weekOf(choice(), [], monday);
     expect(week.days.map((day) => day.day)).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
     expect(states(week.days)).toEqual(["todo", "off", "todo", "off", "todo", "off", "todo"]);
     expect(week.days.map((day) => day.today)).toEqual([true, false, false, false, false, false, false]);
@@ -112,54 +111,60 @@ describe("weekOf", () => {
   });
 
   it("is the week of a Sunday, not the week after", () => {
-    const week = weekOf(plan, choice(), [], local(13));
+    const week = weekOf(choice(), [], local(13));
     expect(week.days[0]?.day).toBe("2026-12-07");
     expect(week.days[6]?.today).toBe(true);
   });
 
   it("fills a day a session was sung and marks a practice day that passed with none as missed", () => {
-    const week = weekOf(plan, choice(), [record(local(7, 18), played)], local(10));
+    const week = weekOf(choice(), [record(local(7, 18), played)], local(10));
     expect(states(week.days)).toEqual(["done", "off", "missed", "off", "todo", "off", "todo"]);
     expect([week.done, week.total]).toEqual([1, 4]);
   });
 
   it("counts a session sung on a day off", () => {
-    const week = weekOf(plan, choice(), [record(local(8, 18), played)], local(10));
+    const week = weekOf(choice(), [record(local(8, 18), played)], local(10));
     expect(week.days[1]?.state).toBe("done");
     expect([week.done, week.total]).toEqual([1, 5]);
   });
 
   it("counts one session for a day, whatever the number of check-ins", () => {
-    const week = weekOf(plan, choice(), [record(local(7, 9), played), record(local(7, 18), played)], local(8));
+    const week = weekOf(choice(), [record(local(7, 9), played), record(local(7, 18), played)], local(8));
     expect([week.done, week.total]).toEqual([1, 4]);
   });
 
+  it("ignores the sessions of another instance, of the same plan too", () => {
+    const week = weekOf(choice(), [record(local(7, 9), planPlayed("p1k2j3h4g5f"))], local(10));
+    expect(week.done).toBe(0);
+    expect(weekOf({ ...choice(), id: "p1k2j3h4g5f" }, [record(local(7, 9), planPlayed("p1k2j3h4g5f"))], local(10)).done).toBe(1);
+  });
+
   it("ignores the sessions of another plan and of a library routine", () => {
-    const week = weekOf(plan, choice(), [record(local(7, 9), planPlayed("agility-starter")), record(local(9, 9), "daily-warm-up")], local(10));
+    const week = weekOf(choice(), [record(local(7, 9), planPlayed("agility-starter")), record(local(9, 9), "daily-warm-up")], local(10));
     expect(week.done).toBe(0);
   });
 
   it("ignores a session from before the start day, and no day before it is asked for", () => {
-    const week = weekOf(plan, choice([1, 3, 5, 0], "2026-12-09"), [record(local(7, 9), played)], local(10));
+    const week = weekOf(choice([1, 3, 5, 0], "2026-12-09"), [record(local(7, 9), played)], local(10));
     expect(states(week.days)).toEqual(["off", "off", "missed", "off", "todo", "off", "todo"]);
     expect([week.done, week.total]).toEqual([0, 3]);
   });
 
   it("asks for nothing in a week before the plan starts, or with no practice days", () => {
-    expect(weekOf(plan, choice([1, 3], "2026-12-14"), [], monday).total).toBe(0);
-    expect(weekOf(plan, choice([]), [], monday).total).toBe(0);
+    expect(weekOf(choice([1, 3], "2026-12-14"), [], monday).total).toBe(0);
+    expect(weekOf(choice([]), [], monday).total).toBe(0);
   });
 
   it("says today completes the week when its session is the last one", () => {
     const sung = [record(local(7, 9), played), record(local(9, 9), played), record(local(11, 9), played)];
-    expect(weekOf(plan, choice(), sung, local(13)).completesToday).toBe(true);
-    expect(weekOf(plan, choice(), sung.slice(0, 2), local(13)).completesToday).toBe(false);
-    expect(weekOf(plan, choice(), sung, local(12)).completesToday).toBe(false);
+    expect(weekOf(choice(), sung, local(13)).completesToday).toBe(true);
+    expect(weekOf(choice(), sung.slice(0, 2), local(13)).completesToday).toBe(false);
+    expect(weekOf(choice(), sung, local(12)).completesToday).toBe(false);
   });
 
   it("does not say today completes the week once today's session is sung", () => {
     const sung = [record(local(7, 9), played), record(local(9, 9), played), record(local(11, 9), played), record(local(13, 9), played)];
-    expect(weekOf(plan, choice(), sung, local(13, 20)).completesToday).toBe(false);
+    expect(weekOf(choice(), sung, local(13, 20)).completesToday).toBe(false);
   });
 });
 

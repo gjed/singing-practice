@@ -1,14 +1,14 @@
 import type { CheckinRecord } from "./checkin";
-import { addDays, dayOf, planPlayed, schedule } from "./schedule";
-import type { ClimbWeek, Choice, Schedule, SitePlan, WeekState } from "./schedule";
+import { dayOf, schedule } from "./schedule";
+import type { ClimbWeek, Planned, Schedule, SitePlan, WeekState } from "./schedule";
 
 /*
- * What the Plan page shows, decided with no DOM and with `now` passed in (plan-page.ts draws it). From the library's plans,
- * the singer's choice and the check-ins it works out one of two things:
- *
- * - `none`: no plan to follow, because none was chosen, or the one chosen is no longer in the library. The page offers the
- *   library's plans.
- * - `active`: the plan, the scheduler's answer for today, and one `status`:
+ * What the Plan page and the Today page show, decided with no DOM and with `now` passed in (plan-page.ts and today-page.ts draw
+ * it). From the library's plans, the singer's planned instances and the check-ins it works out the instances to show, in the
+ * order they were planned, and the templates the singer can plan another from, which are all of the library's plans, whether
+ * or not one is planned already. An instance of a plan the library no longer has is left out. Each instance is `active`, one
+ * run of the scheduler of its own, which never reads another instance's check-ins: the plan, the scheduler's answer for today,
+ * and one `status`:
  *   - `not-started`: the start day has not come; nothing counts yet, so nothing is offered.
  *   - `due`: today is a practice day and no session was sung today. Start plays it.
  *   - `rest`: started, not finished, but today is not a practice day and no session was sung. A session sung today still counts
@@ -18,6 +18,7 @@ import type { ClimbWeek, Choice, Schedule, SitePlan, WeekState } from "./schedul
  *   A plan whose sessions never get harder (no item has a `progress`) has no chart; one that does has a bar for every week, the
  *   first included, at level 0.
  *   The week's sessions are one row each, those that counted, the next one and those still to come; the climb is the chart.
+ * With no instance the singer follows no plan, and the pages offer the templates.
  */
 
 export type PlanStatus = "not-started" | "due" | "rest" | "done" | "finished";
@@ -37,8 +38,9 @@ export interface ChartWeek extends ClimbWeek {
 
 export interface ActivePlan {
   kind: "active";
+  /** The template. */
   plan: SitePlan;
-  choice: Choice;
+  planned: Planned;
   schedule: Schedule;
   status: PlanStatus;
   /** Whether Start is offered. */
@@ -51,26 +53,13 @@ export interface ActivePlan {
   week: SessionRow[];
   /** The weeks of the climb, or none for a plan whose sessions never get harder. */
   chart: ChartWeek[];
-  /** The plans the singer can switch to: the others, and the same one again once it is finished. */
-  others: SitePlan[];
 }
 
-export interface NoPlan {
-  kind: "none";
-  plans: SitePlan[];
-}
-
-export type PlanView = NoPlan | ActivePlan;
-
-/**
- * The first day of a new run of plan `id` begun on `now`: today, or tomorrow when a session of that plan was already sung today.
- * The scheduler counts every check-in of a plan from the start day on (schedule.ts), so a run begun today would take the session
- * just sung, of the run that ended or of an earlier choice of the same plan, as its first.
- */
-export function newRunStart(id: string, checkins: readonly CheckinRecord[], now: Date): string {
-  const today = dayOf(now);
-  const sungToday = checkins.some((record) => record.played === planPlayed(id) && dayOf(new Date(record.at)) === today);
-  return sungToday ? addDays(today, 1) : today;
+export interface PlanView {
+  /** The planned instances the library still has a template for, in the order they were planned. */
+  instances: ActivePlan[];
+  /** The library's plans: every one can be planned, again as well. */
+  templates: SitePlan[];
 }
 
 /** The shortest a bar is drawn, as a part of the tallest, so that level 0 still has one. */
@@ -99,25 +88,32 @@ function statusOf(next: Schedule): PlanStatus {
   return next.due ? "due" : "rest";
 }
 
-/** The plan to follow for `choice` as of `now`, or the plans to pick from. A choice of a plan the library does not have is no choice. */
-export function viewOf(plans: readonly SitePlan[], choice: Choice | undefined, checkins: readonly CheckinRecord[], now: Date): PlanView {
-  const plan = choice === undefined ? undefined : plans.find((candidate) => candidate.id === choice.plan);
-  if (choice === undefined || plan === undefined) return { kind: "none", plans: [...plans] };
-  const next = schedule(plan, choice, checkins, now);
+/** The view of one planned instance of `plan` as of `now`. */
+export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): ActivePlan {
+  const next = schedule(plan, planned, checkins, now);
   const status = statusOf(next);
   return {
     kind: "active",
     plan,
-    choice,
+    planned,
     schedule: next,
     status,
     canStart: status === "due" || status === "rest",
     today: dayOf(now),
-    noDays: choice.days.length === 0,
+    noDays: planned.days.length === 0,
     week: weekRows(next),
     chart: chartOf(next, plan),
-    others: plans.filter((candidate) => candidate.id !== plan.id || next.finished),
   };
+}
+
+/** The instances to show for `planned` as of `now`, and the templates to plan from. An instance of a plan the library does not have is not shown. */
+export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], checkins: readonly CheckinRecord[], now: Date): PlanView {
+  const instances: ActivePlan[] = [];
+  for (const one of planned) {
+    const plan = plans.find((candidate) => candidate.id === one.plan);
+    if (plan !== undefined) instances.push(activeOf(plan, one, checkins, now));
+  }
+  return { instances, templates: [...plans] };
 }
 
 /** About how long a session lasts, in whole minutes and at least one, from the plan's items as written. */

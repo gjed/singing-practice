@@ -4,7 +4,7 @@ import { fill } from "../assets/js/i18n";
 import { planWords, signed } from "../assets/js/plan-text";
 import type { ActivePlan } from "../assets/js/plan-view";
 import { viewOf } from "../assets/js/plan-view";
-import type { Choice, SitePlan } from "../assets/js/schedule";
+import type { Planned, SitePlan } from "../assets/js/schedule";
 
 const strings: Record<string, string> = {
   planOngoing: "ongoing",
@@ -35,14 +35,14 @@ const plan: SitePlan = {
   session: [{ kind: "exercise", id: "warm-up/siren", seconds: 120 }],
   rules: { advance: ["easy", "comfortable"], hold: [] },
 };
-const choice: Choice = { plan: "range-builder", start: "2026-12-07", days: [1, 3] };
+const choice: Planned = { id: "range-builder", plan: "range-builder", start: "2026-12-07", days: [1, 3] };
 
 const sung = (...days: number[]): CheckinRecord[] =>
   days.map((day) => ({ at: new Date(2026, 11, day, 9).toISOString(), played: "plan/range-builder", rating: "comfortable", items: [] }));
 
 const active = (now: Date, checkins: readonly CheckinRecord[] = [], chosen = choice): ActivePlan => {
-  const view = viewOf([plan], chosen, checkins, now);
-  if (view.kind !== "active") throw new Error("not active");
+  const [view] = viewOf([plan], [chosen], checkins, now).instances;
+  if (view === undefined) throw new Error("not active");
   return view;
 };
 

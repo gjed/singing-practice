@@ -54,7 +54,7 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
       case "finished":
         return t("planStatusFinished", { plan: view.plan.title });
       case "not-started":
-        return t("planStatusNotStarted", { date: dayText(view.choice.start) });
+        return t("planStatusNotStarted", { date: dayText(view.planned.start) });
       case "due":
         return t("planStatusDue");
       case "rest":

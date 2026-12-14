@@ -6,7 +6,7 @@ import type { MyRange } from "./range";
 import { exerciseCount } from "./routines";
 import type { UserRoutine } from "./routines";
 import { addDays, dayOf, parseDay, planPlayed, sessionsOf } from "./schedule";
-import type { Choice, Offsets, ScheduledItem, SitePlan, Weekday } from "./schedule";
+import type { Offsets, Planned, ScheduledItem, Weekday } from "./schedule";
 import type { TakeInfo } from "./take";
 
 /*
@@ -93,14 +93,14 @@ export interface WeekCard {
  * on it (`sessionsOf`: the first of a local day, from the start day on), a practice day otherwise. The plan's own week is a run of
  * sessions and not a calendar week (schedule.ts), so this is the week as the singer lives it, not the plan's "week 2 of 6".
  */
-export function weekOf(plan: Pick<SitePlan, "id">, choice: Choice, checkins: readonly CheckinRecord[], now: Date): WeekCard {
+export function weekOf(planned: Planned, checkins: readonly CheckinRecord[], now: Date): WeekCard {
   const today = dayOf(now);
   const monday = dayOf(weekStart(now));
-  const sung = new Set(sessionsOf(planPlayed(plan.id), choice.start, checkins).map((session) => session.day));
+  const sung = new Set(sessionsOf(planPlayed(planned.id), planned.start, checkins).map((session) => session.day));
   const days = Array.from({ length: 7 }, (_, index): WeekDay => {
     const day = addDays(monday, index);
     const weekday = (parseDay(day) as Date).getDay() as Weekday;
-    const practice = choice.days.includes(weekday) && day >= choice.start;
+    const practice = planned.days.includes(weekday) && day >= planned.start;
     const state: DayState = sung.has(day) ? "done" : !practice ? "off" : day < today ? "missed" : "todo";
     return { day, weekday, state, today: day === today };
   });

@@ -7,7 +7,7 @@ import { planItems, planSession } from "../assets/js/plan-session";
 import { itemLayers } from "../assets/js/queue";
 import type { ExerciseItem } from "../assets/js/queue";
 import { planPlayed } from "../assets/js/schedule";
-import type { Choice, ScheduledItem, SitePlan } from "../assets/js/schedule";
+import type { Planned, ScheduledItem, SitePlan } from "../assets/js/schedule";
 
 const exerciseOf = (source: string): Exercise => {
   const result = parse(source);
@@ -107,7 +107,7 @@ describe("planSession", () => {
     ],
     rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] },
   };
-  const choice: Choice = { plan: "range-builder", start: "2026-12-07", days: [1, 3, 5] };
+  const choice: Planned = { id: "range-builder", plan: "range-builder", start: "2026-12-07", days: [1, 3, 5] };
   const sung = (day: number): CheckinRecord => ({
     at: new Date(2026, 11, day, 18).toISOString(),
     played: planPlayed("range-builder"),
@@ -118,6 +118,12 @@ describe("planSession", () => {
 
   it("is played as plan/<id>, which the scheduler counts", () => {
     expect(planSession(plan, choice, [], new Date(2026, 11, 7, 9), library, saved).played).toBe("plan/range-builder");
+  });
+
+  it("is played as plan/<instance id>, so that two instances of one plan are two sessions", () => {
+    const second: Planned = { ...choice, id: "p1k2j3h4g5f" };
+    expect(planSession(plan, second, [sung(7)], new Date(2026, 11, 7, 20), library, saved)).toMatchObject({ played: "plan/p1k2j3h4g5f", schedule: { sessionsDone: 0, doneToday: false } });
+    expect(planSession(plan, choice, [sung(7)], new Date(2026, 11, 7, 20), library, saved)).toMatchObject({ played: "plan/range-builder", schedule: { doneToday: true } });
   });
 
   it("is the first session at level 0 in the saved range: the plan as written", () => {
