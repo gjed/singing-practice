@@ -1177,7 +1177,7 @@ fieldset {
 legend { width: 100%; margin-bottom: 4px; padding: 0; }
 .legend-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .range-form { max-width: 420px; }
-.range-presets-box { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.range-presets-box { display: flex; flex-direction: column; gap: 8px; max-width: 420px; container-type: inline-size; }
 .range-presets-box .hint { margin: 0; }
 .field, .params > p { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
 .field-half { grid-column: auto; }
