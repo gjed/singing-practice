@@ -241,9 +241,15 @@ interface SyncRecord {
   replace?: true;
   /** A first run of this record has finished: before it, a single value (the range) this device has yields to the one the account holds. */
   synced?: true;
+  /**
+   * This record has read the `planned` kind: it was made, or its cursor was taken back to 0 once, by a version that knows it. A record
+   * without it is one an older version made, whose cursor went past the `planned` items it did not read, so the first run of this
+   * version reads the account again from the start.
+   */
+  planned?: true;
 }
 
-const freshRecord = (sub: string): SyncRecord => ({ version: 1, sub, cursor: 0, items: {}, refused: {} });
+const freshRecord = (sub: string): SyncRecord => ({ version: 1, sub, cursor: 0, items: {}, refused: {}, planned: true });
 
 const isEntry = (value: unknown): value is Entry =>
   Array.isArray(value) &&
@@ -264,6 +270,9 @@ function isRecord(value: unknown): value is SyncRecord {
 }
 
 const keyOf = (kind: string, id: string): string => `${kind}/${id}`;
+
+/** The kind of the planned instances. A tombstone of one is the account's answer for a device that has the instance too: it stays stopped. */
+const PLANNED_KIND: Kind = "planned";
 
 /** The items that are the whole of a store. */
 const SINGLE_KEYS: readonly string[] = ["range"].map((kind) => keyOf(kind, SINGLE_ID));
@@ -766,9 +775,9 @@ export function createSync(env: SyncEnv) {
   async function applyChanges(record: SyncRecord, changes: readonly Change[], adopt: Set<string>, yielding: ReadonlySet<string>): Promise<Applied> {
     const out: Applied = { applied: 0, skipped: 0, deferred: false, touched: new Set() };
     for (const adapter of ADAPTERS) {
-      // A value this device has and the account has too: the account's is taken whatever the times, and an account that deleted it holds none.
+      // A value this device has and the account has too: the account's is taken whatever the times, and an account that deleted a range holds none. An instance it deleted stays deleted.
       const mine = changes.filter(
-        (change) => change.kind === adapter.kind && (yielding.has(keyOf(change.kind, change.id)) ? !change.deleted : wins(record, change, adopt)),
+        (change) => change.kind === adapter.kind && (yielding.has(keyOf(change.kind, change.id)) ? !change.deleted || change.kind === PLANNED_KIND : wins(record, change, adopt)),
       );
       if (mine.length === 0) continue;
       const read = readStore(adapter.store);
@@ -1003,6 +1012,13 @@ export function createSync(env: SyncEnv) {
         delete record.full;
       }
       const adopt = new Set<string>();
+      // A record of an older version: its cursor is past `planned` items that it never read, so what other devices planned or changed
+      // meanwhile would never reach this one. Read the account again from the start, once; what the record knows is a no-op under `wins`.
+      const upgraded = record.planned !== true;
+      if (upgraded) {
+        record.planned = true;
+        record.cursor = 0;
+      }
       if (record.replace) {
         await replaceFromAccount(record, tally);
       } else {
@@ -1011,14 +1027,16 @@ export function createSync(env: SyncEnv) {
         // A first sync of a device: the range is a single value, so what the device has must not overwrite what the account
         // already holds (an old range on a phone that signs in after the laptop). They wait while the account is read; whatever it holds
         // none of is sent with the rest.
+        // The instances that are new on this device wait too, on a first sync and on the first run of this version on an old record
+        // (`upgraded`): the one migrated from the single plan has the id it has on every device, and is stamped with the time of this run,
+        // so sent first it would win over what another device changed or stopped since. The account's copy is taken, a stop included.
         const waiting = new Map<string, Entry>();
-        if (!record.synced) {
-          for (const key of SINGLE_KEYS) {
-            const entry = record.items[key];
-            if (entry?.[2] === 2) {
-              waiting.set(key, entry);
-              delete record.items[key];
-            }
+        for (const [key, entry] of Object.entries(record.items)) {
+          const held = !record.synced && SINGLE_KEYS.includes(key);
+          const migrated = (!record.synced || upgraded) && key.startsWith(`${PLANNED_KIND}/`);
+          if (entry[2] === 2 && (held || migrated)) {
+            waiting.set(key, entry);
+            delete record.items[key];
           }
         }
         if (waiting.size > 0) {

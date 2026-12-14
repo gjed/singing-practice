@@ -95,6 +95,11 @@ its own on purpose, so that a device on the old version never reads an instance 
   and it has no record of one, so it never sends a change or a delete for it: it does not fail its run, overwrite an instance or
   delete one. The check-ins of an instance, whose `played` is `plan/<instance id>`, are ordinary check-ins to it: they
   sync, and its scheduler counts one only for the plan whose id it names.
+- **The first run of this version on a record of the old one** reads the account again from cursor 0, once (the record's `planned` flag
+  marks that it has): the old version moved its cursor past the `planned` items it did not read, so without it an instance planned or
+  changed on another device in the meantime would never reach this one. What the record knows is a no-op in that read. The instances
+  that are new on the device wait for it, as on a first sync (above), so the migrated instance does not revert a later change or
+  bring back a stopped one.
 - **The two sides do not share a plan** until the old device updates: a plan set on one side after the update is not on the
   other. `plan/_` stays on the account as the old devices last left it; it is one item of the 5000 and goes with the account
   when it is deleted. A device that signs in to an account whose only plan is `plan/_` has no plan until that old device
@@ -118,7 +123,8 @@ for the session. It holds:
 - for every item, `[updatedAt, digest, pending]`: when it last changed, a digest of its value (empty for a deleted item), and
   whether the change is still to be sent (1) or the account does not have the item yet (2);
 - the items the account refused, with the digest they were refused at and the `code`;
-- flags: the account is full, a different account is waiting for a choice, a replace is waiting to run.
+- flags: the account is full, a different account is waiting for a choice, a replace is waiting to run, and `planned`: the record has read the
+  `planned` kind (below).
 
 It is the answer to "what did this item look like when it last synced". It is not secret, and it is about 100 bytes an
 item.
@@ -184,6 +190,10 @@ while the account is read (a pull from the start comes first), and:
 - if the account holds a range, the device takes it, whatever the times, and sends nothing for it;
 - if the account holds none (it never had one, or its last one was deleted: a tombstone counts as none), the device's is sent
   with the rest.
+
+The instances that are new on a device wait in the same way, and an instance the account has deleted stays deleted, which the range does not
+do: the instance migrated from the single plan has the same id on every device and is stamped with the time of the run that sends it, so
+sent first it would revert what another device changed or stopped since. A first run also reads the account whole, so nothing is missed.
 
 If the account cannot be read, the device's range stays as it is and is decided at the next run. After the first run
 finishes the record is marked, and from then on a range set on the device is a change like any other (last change

@@ -1772,6 +1772,103 @@ describe("planned instances", () => {
     expect((await loadCheckins(b.storage, b.idb)).map((record) => record.played)).toEqual(["plan/p1k2j3h4g5f", "plan/range-builder"]);
   });
 
+  describe("and a device whose record was made by the version before them", () => {
+    /** The record that version left: a cursor, what it had synced, and no mark that it read the `planned` kind. */
+    const oldRecord = (cursor: number, items: Record<string, [number, string]> = {}) => ({ version: 1, sub: "alice", cursor, items, refused: {}, synced: true });
+
+    it("reads the account again from the start, once, so the instances planned while it was old reach it", async () => {
+      const api = new FakeApi();
+      const [a, b] = [device(api), device(api)];
+      write(b, KEYS.favourites, ["warm-up/siren"]);
+      await b.sync.syncNow();
+      later();
+      write(a, KEYS.planned, PLANNED);
+      await a.sync.syncNow();
+      // The old version of the device pulls these, ignores them, and moves its cursor past them.
+      const cursor = Math.max(...api.all("alice").map((item) => item.cursor));
+      write(b, RECORD_KEY, oldRecord(cursor, { "favourites/warm-up_siren": [clock.t, digest("warm-up/siren")] }));
+      later();
+      expect((await b.sync.syncNow()).state).toBe("synced");
+      expect(read(b, KEYS.planned)).toEqual(PLANNED);
+      expect((read(b, RECORD_KEY) as { planned?: boolean }).planned).toBe(true);
+      // Done once: the next run starts from the cursor it has.
+      write(b, RECORD_KEY, { ...(read(b, RECORD_KEY) as object), cursor: 7 });
+      const calls = api.calls.length;
+      later();
+      await b.sync.syncNow();
+      expect(api.calls.slice(calls).find((call) => call.method === "GET")?.path).toBe("/items?since=7&limit=100");
+    });
+
+    it("takes the account's copy of the instance it migrates, so another device's later change is not reverted", async () => {
+      const api = new FakeApi();
+      const [a, b] = [device(api), device(api)];
+      write(a, KEYS.planned, [PLANNED[0]]);
+      await a.sync.syncNow();
+      later();
+      // The laptop changes the practice days of the migrated instance; the phone, still old, holds the single plan as it was.
+      write(a, KEYS.planned, [{ ...PLANNED[0], days: [2, 4] }]);
+      await a.sync.syncNow();
+      later(60_000);
+      write(b, KEYS.plan, CHOICE);
+      write(b, RECORD_KEY, oldRecord(0, { "plan/_": [T0, digest(CHOICE)] }));
+      expect((await b.sync.syncNow()).state).toBe("synced");
+      expect(api.item("alice", "planned", "range-builder")?.value).toMatchObject({ days: [2, 4] });
+      expect(read(b, KEYS.planned)).toEqual([{ ...PLANNED[0], days: [2, 4] }]);
+      expect(b.storage.map.has(KEYS.plan)).toBe(false);
+    });
+
+    it("keeps a stopped instance stopped when the old device migrates it, on both devices", async () => {
+      const api = new FakeApi();
+      const [a, b] = [device(api), device(api)];
+      write(a, KEYS.planned, [PLANNED[0]]);
+      await a.sync.syncNow();
+      later();
+      a.storage.removeItem(KEYS.planned);
+      await a.sync.syncNow();
+      expect(api.item("alice", "planned", "range-builder")).toMatchObject({ deleted: true });
+      later(60_000);
+      write(b, KEYS.plan, CHOICE);
+      write(b, RECORD_KEY, oldRecord(0, { "plan/_": [T0, digest(CHOICE)] }));
+      expect((await b.sync.syncNow()).state).toBe("synced");
+      expect(api.item("alice", "planned", "range-builder")).toMatchObject({ deleted: true });
+      expect(read(b, KEYS.planned) ?? []).toEqual([]);
+      later();
+      await a.sync.syncNow();
+      expect(read(a, KEYS.planned) ?? []).toEqual([]);
+    });
+
+    it("sends the instance it migrates when the account has never held it, and a new instance with it", async () => {
+      const api = new FakeApi();
+      const b = device(api);
+      write(b, KEYS.plan, CHOICE);
+      write(b, KEYS.planned, [PLANNED[1]]);
+      write(b, RECORD_KEY, oldRecord(0, { "plan/_": [T0, digest(CHOICE)] }));
+      later();
+      expect((await b.sync.syncNow()).state).toBe("synced");
+      expect(api.item("alice", "planned", "range-builder")?.value).toEqual(PLANNED[0]);
+      expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toEqual(PLANNED[1]);
+    });
+  });
+
+  describe("and a first sync of a device that migrated its single plan", () => {
+    it("takes what the account holds of that instance, and its stop", async () => {
+      const api = new FakeApi();
+      api.seed("alice", "planned", "range-builder", later(), { ...PLANNED[0], days: [2, 4] });
+      api.seed("alice", "planned", "p1k2j3h4g5f", later(), PLANNED[1]);
+      const b = device(api);
+      write(b, KEYS.plan, CHOICE);
+      later();
+      await b.sync.syncNow();
+      expect((read(b, KEYS.planned) as { id: string; days: number[] }[]).find((one) => one.id === "range-builder")?.days).toEqual([2, 4]);
+      api.seed("alice", "planned", "range-builder", later(), undefined);
+      const c = device(api);
+      write(c, KEYS.plan, CHOICE);
+      later();
+      await c.sync.syncNow();
+      expect((read(c, KEYS.planned) as { id: string }[]).map((one) => one.id)).toEqual(["p1k2j3h4g5f"]);
+    });
+  });
+
   describe("and the single plan of older versions", () => {
     it("is moved into the list on the device before anything is sent, so the account gets the instance and no `plan/_`", async () => {
       const api = new FakeApi();
