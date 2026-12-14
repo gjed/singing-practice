@@ -704,6 +704,9 @@ other = "Correggi il testo per sentire l'anteprima dell'esercizio."
 [share]
 other = "Condividi"
 
+[shareLabel]
+other = "Condividi: {title}"
+
 [shareCopyLink]
 other = "Copia il link"
 

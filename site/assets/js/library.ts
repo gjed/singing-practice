@@ -253,6 +253,8 @@ function start(bar: HTMLElement): void {
         issue: () => issueLink(entry.text, undefined, entry.title),
         publish: () => ({ text: entry.text }),
       });
+      // Every tile has one: the name says which exercise it shares.
+      menu.querySelector("[data-share-button]")?.setAttribute("aria-label", t("shareLabel", { title: entry.title === "" ? entry.id : entry.title }));
     }
     item.append(when, title, foot);
     item.dataset["mineId"] = entry.id;

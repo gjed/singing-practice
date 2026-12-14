@@ -708,6 +708,9 @@ other = "Fix the text to preview the exercise."
 [share]
 other = "Share"
 
+[shareLabel]
+other = "Share: {title}"
+
 [shareCopyLink]
 other = "Copy link"
 
