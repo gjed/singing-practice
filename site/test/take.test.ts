@@ -225,11 +225,25 @@ describe("the takes on the device", () => {
     const second = await addTake(record({ name: "Take 2", track: 2, shift: 0.1 }), idb);
     expect(first.id).not.toEqual(second.id);
     expect(await listTakes(idb)).toEqual([
-      { id: first.id, track: 1, name: "Take 1", recordedAt: AT, duration: 62.4, shift: 0.045, stage: "learning", size: 5, type: "audio/webm;codecs=opus" },
-      { id: second.id, track: 2, name: "Take 2", recordedAt: AT, duration: 62.4, shift: 0.1, stage: "learning", size: 5, type: "audio/webm;codecs=opus" },
+      { id: first.id, track: 1, name: "Take 1", recordedAt: AT, duration: 62.4, shift: 0.045, stage: "learning", transpose: 0, size: 5, type: "audio/webm;codecs=opus" },
+      { id: second.id, track: 2, name: "Take 2", recordedAt: AT, duration: 62.4, shift: 0.1, stage: "learning", transpose: 0, size: 5, type: "audio/webm;codecs=opus" },
     ]);
     expect(Object.keys((await listTakes(idb))[0] ?? {})).not.toContain("blob");
     expect(await listTakes(new IDBFactory())).toEqual([]);
+  });
+
+  it("record the semitones a take was sung at, and leave out zero", async () => {
+    const over = { track: 1, name: "Take 1", duration: 10, shift: 0.05 };
+    const audio = { blob: new Blob(["voice"]), type: "audio/webm" };
+    expect(newTake(audio, { ...over, transpose: 2 }, new Date(AT))?.transpose).toBe(2);
+    expect(newTake(audio, { ...over, transpose: 0 }, new Date(AT))).not.toHaveProperty("transpose");
+    expect(newTake(audio, over, new Date(AT))).not.toHaveProperty("transpose");
+    expect(newTake(audio, { ...over, transpose: 7 }, new Date(AT))).toBeUndefined();
+    expect(newTake(audio, { ...over, transpose: 1.5 }, new Date(AT))).toBeUndefined();
+    const idb = new IDBFactory();
+    const info = await addTake(record({ transpose: -2 }), idb);
+    expect(info.transpose).toBe(-2);
+    expect((await listTakes(idb))[0]?.transpose).toBe(-2);
   });
 
   it("keep the audio and its type, read back by the key", async () => {
