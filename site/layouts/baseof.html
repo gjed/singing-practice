@@ -29,6 +29,8 @@
     {{- with site.Params.auth }}{{ if and $shell .loginbaseurl .clientid }}
     <p class="account-flash" role="status" data-account-flash></p>
     {{- end }}{{ end }}
+    {{- /* The one suggestion of an account, after a first saved item (assets/js/account-nudge.ts); only on a page with the shell, in a build that has the sign-in values and the API's address. */}}
+    {{- if $shell }}{{ partial "account-nudge.html" . }}{{ end }}
     {{ partial "strings.html" . }}
     {{ partial "auth-config.html" . }}
     {{- /* Deferred, so it can set the controls on the settings page too; the inline script in theme-init.html has already set the theme before the first paint, so only the state of the controls follows it. */}}
@@ -47,6 +49,12 @@
     {{- /* The account entry of the shell (docs/shell.md#account): who is signed in, and the way to sign in or create an account. Only on a page with the shell, and only when the build has the sign-in values; the API's address is not needed, so it is not asked. */}}
     {{- with site.Params.auth }}{{ if and $shell .loginbaseurl .clientid }}
     {{ with resources.Get "js/account-entry.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
+    <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+    {{ end }}
+    {{ end }}{{ end }}
+    {{- /* The banner of the suggestion of an account (assets/js/account-nudge.ts): after the entry's script, which shows the page's own prompts, and only where the banner is written (partials/account-nudge.html). */}}
+    {{- with site.Params.auth }}{{ if and $shell .loginbaseurl .clientid (site.Params.api).baseurl }}
+    {{ with resources.Get "js/account-nudge.ts" | js.Build (dict "target" "es2022" "minify" hugo.IsProduction) | fingerprint }}
     <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
     {{ end }}
     {{ end }}{{ end }}

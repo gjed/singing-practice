@@ -2276,6 +2276,17 @@ other = "Opening the page to create your account…"
 [accountEntryLine]
 other = "An account syncs your devices and lets you publish to the community gallery."
 
+# The one suggestion of an account, shown once after a first favourite, saved exercise or check-in (assets/js/account-nudge.ts, docs/shell.md#account).
+
+[accountNudgeLine]
+other = "Keep this on your other devices: sign in or create an account."
+
+[accountNudgeLabel]
+other = "Account suggestion"
+
+[accountNudgeDismiss]
+other = "Dismiss this suggestion"
+
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncLocalHint]

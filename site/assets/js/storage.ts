@@ -6,6 +6,7 @@ import type { Factory } from "./db";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
+import { isNudgeDismissed } from "./nudge-dismissed";
 import { isCheckWanted } from "./pitch-setting";
 import { isChoice, isChoiceShape, isPlannedList, isPlannedListShape, migrateChoice, migratePlan } from "./plan-choice";
 import { isRoutines } from "./routines";
@@ -118,6 +119,8 @@ export const STORES: readonly Store[] = [
   ),
   // One switch: a value that is not a boolean is dropped from a backup, never a reason to refuse the file.
   withShape(jsonStore("pitchCheck", KEYS.pitchCheck, isCheckWanted), () => true),
+  // Whether the suggestion of an account is over on this device (nudge-dismissed.ts): backed up, never synced.
+  withShape(jsonStore("accountNudge", KEYS.accountNudge, isNudgeDismissed), () => true),
 ];
 
 type Reader = Pick<Storage, "getItem">;

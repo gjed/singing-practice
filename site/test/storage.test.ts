@@ -9,6 +9,7 @@ import { OBJECT_STORES, getAll, replaceAll } from "../assets/js/db";
 import { slugOf } from "../assets/js/files";
 import { REPORTED_KEY } from "../assets/js/gallery-client";
 import { LABELS_KEY } from "../assets/js/labels";
+import { loadNudgeDismissed } from "../assets/js/nudge-dismissed";
 import { loadCheckWanted } from "../assets/js/pitch-setting";
 import { SAVED_RANGE_KEY } from "../assets/js/layers";
 import { STORAGE_KEY } from "../assets/js/language";
@@ -91,6 +92,7 @@ const full = () => {
   storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
   storage.setItem(KEYS.planned, JSON.stringify(PLANNED));
   storage.setItem(KEYS.pitchCheck, "true");
+  storage.setItem(KEYS.accountNudge, "true");
   return storage;
 };
 
@@ -153,6 +155,8 @@ describe("the validators", () => {
     expect(accepts("routines", [{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] }])).toBe(true);
     expect(accepts("pitchCheck", true)).toBe(true);
     expect(accepts("pitchCheck", false)).toBe(true);
+    expect(accepts("accountNudge", true)).toBe(true);
+    expect(accepts("accountNudge", false)).toBe(true);
     expect(accepts("planned", PLANNED)).toBe(true);
     expect(accepts("planned", [])).toBe(true);
     expect(accepts("planned", [{ id: "p1", plan: "daily-warm-up-habit", start: "2024-02-29", days: [] }])).toBe(true);
@@ -184,6 +188,10 @@ describe("the validators", () => {
     expect(accepts("pitchCheck", 1)).toBe(false);
     expect(accepts("pitchCheck", null)).toBe(false);
     expect(accepts("pitchCheck", { wanted: true })).toBe(false);
+    expect(accepts("accountNudge", "true")).toBe(false);
+    expect(accepts("accountNudge", 1)).toBe(false);
+    expect(accepts("accountNudge", null)).toBe(false);
+    expect(accepts("accountNudge", { dismissed: true })).toBe(false);
     expect(accepts("planned", {})).toBe(false);
     expect(accepts("planned", CHOICE)).toBe(false);
     expect(accepts("planned", [CHOICE])).toBe(false);
@@ -431,6 +439,19 @@ describe("a backup", () => {
     expect(loadCheckWanted(target)).toBe(true);
     source.storage.setItem(KEYS.pitchCheck, "false");
     expect((await createBackup(new Date(), source.storage, source.idb)).data["pitchCheck"]).toBe(false);
+  });
+
+  it("carries that the account banner is over and restores it, and a backup without it leaves the banner to show again", async () => {
+    const source = await device();
+    const backup = await createBackup(new Date(), source.storage, source.idb);
+    expect(backup.data["accountNudge"]).toBe(true);
+    const target = memory();
+    expect((await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory())).ok).toBe(true);
+    expect(loadNudgeDismissed(target)).toBe(true);
+    const older = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark" } });
+    const kept = memory({ [KEYS.accountNudge]: "true" });
+    expect((await restoreBackup(older, { plans: ["range-builder"] }, kept, new IDBFactory())).ok).toBe(true);
+    expect(loadNudgeDismissed(kept)).toBe(false);
   });
 
   it("carries the planned instances and restores both of them, in order", async () => {

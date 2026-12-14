@@ -16,4 +16,5 @@ export const KEYS = {
   plan: "singing-practice.plan",
   planned: "singing-practice.planned",
   pitchCheck: "singing-practice.pitchCheck",
+  accountNudge: "singing-practice.accountNudge",
 } as const;

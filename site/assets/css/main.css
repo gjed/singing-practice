@@ -280,6 +280,18 @@ main, .page { display: flex; flex-direction: column; gap: 24px; }
 .account-prompt .account-button:not(.account-primary) { border-color: var(--ink2); }
 .account-prompt .account-note { flex: 1 1 100%; margin-top: 0; }
 
+/* The suggestion of an account (layouts/_partials/account-nudge.html, assets/js/account-nudge.ts): a card at the head of the page, in the colours of the
+   line above it. The line and the two buttons wrap under each other on a phone; the 44px close button stays in the corner. */
+.account-nudge { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 16px; padding: 12px 56px 12px 16px; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); }
+.account-nudge-line { flex: 1 1 24ch; max-width: 60ch; margin: 0; font-size: 14px; line-height: 1.4; }
+.account-nudge .account-actions { flex-direction: row; flex-wrap: wrap; }
+.account-nudge .account-primary { border-color: transparent; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.account-nudge .account-button:not(.account-primary) { border-color: var(--ink2); }
+.account-nudge .account-note { flex: 1 1 100%; margin-top: 0; }
+.account-nudge-close { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink2); cursor: pointer; }
+.account-nudge-close:hover { background: var(--surface-2); color: var(--ink); }
+.account-nudge-close svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
 .tabbar {
   position: fixed;
   inset: auto 0 0;
