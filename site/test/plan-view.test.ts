@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinRecord, Rating } from "../assets/js/checkin";
-import { chartOf, sessionMinutes, viewOf, weekRows } from "../assets/js/plan-view";
+import { calendarOf, chartOf, monthWeeks, sessionMinutes, shiftMonth, viewOf, weekDays, weekRows } from "../assets/js/plan-view";
 import type { ActivePlan } from "../assets/js/plan-view";
 import { planPlayed, schedule } from "../assets/js/schedule";
 import type { Planned, SitePlan, Weekday } from "../assets/js/schedule";
@@ -259,5 +259,100 @@ describe("sessionMinutes", () => {
     expect(sessionMinutes(climbing)).toBe(5);
     expect(sessionMinutes(habit)).toBe(5);
     expect(sessionMinutes({ session: [{ kind: "pause", seconds: 5 }] })).toBe(1);
+  });
+});
+
+describe("calendarOf", () => {
+  /** The instances to draw of `planned`, as of `now`. */
+  const calendar = (planned: Planned[], checkins: CheckinRecord[], now: Date) => calendarOf(viewOf(plans, planned, checkins, now).instances, checkins, now);
+  const evening = choice([2, 4], "2026-12-08", "evening", "range-builder");
+  const warm = choice([1, 2, 3, 4, 5, 6, 0], "2026-12-07", "warm", "daily-warm-up-habit");
+
+  it("has the sessions of two plans, each on its own days, told apart by marker and plan", () => {
+    const now = local(12, 7, 9);
+    const { instances, entries } = calendar([choice(), warm], [], now);
+    expect(instances.map((one) => [one.id, one.marker, one.shared])).toEqual([
+      ["range-builder", 1, false],
+      ["warm", 2, false],
+    ]);
+    const on = (day: string) => entries.filter((entry) => entry.day === day).map((entry) => [entry.instance.marker, entry.kind]);
+    expect(on("2026-12-07")).toEqual([[1, "coming"], [2, "coming"]]);
+    expect(on("2026-12-08")).toEqual([[2, "coming"]]);
+    expect(on("2026-12-09")).toEqual([[1, "coming"], [2, "coming"]]);
+    expect(entries.filter((entry) => entry.instance.marker === 1).map((entry) => entry.day).slice(0, 3)).toEqual(["2026-12-07", "2026-12-09", "2026-12-11"]);
+  });
+
+  it("keeps two instances of the same plan apart and says that their title is shared", () => {
+    const checkins = [sung(7, "comfortable", 18, "range-builder"), sung(8, "easy", 19, "evening")];
+    const { instances, entries } = calendar([choice(), evening], checkins, local(12, 9, 9));
+    expect(instances.map((one) => [one.marker, one.shared])).toEqual([[1, true], [2, true]]);
+    expect(entries.filter((entry) => entry.kind === "sung").map((entry) => [entry.instance.id, entry.day, entry.rating])).toEqual([
+      ["range-builder", "2026-12-07", "comfortable"],
+      ["evening", "2026-12-08", "easy"],
+    ]);
+    expect(entries.filter((entry) => entry.kind === "coming" && entry.day < "2026-12-14").map((entry) => [entry.instance.id, entry.day])).toEqual([
+      ["range-builder", "2026-12-09"],
+      ["evening", "2026-12-10"],
+      ["range-builder", "2026-12-11"],
+    ]);
+  });
+
+  it("moves the coming sessions to the next practice days after a missed day", () => {
+    const { entries } = calendar([choice()], [sung(7)], local(12, 10, 9));
+    expect(entries.filter((entry) => entry.kind === "coming").map((entry) => entry.day).slice(0, 3)).toEqual(["2026-12-11", "2026-12-14", "2026-12-16"]);
+  });
+
+  it("offers Start only on the due session of today", () => {
+    const due = calendar([choice(), evening], [], local(12, 7, 9)).entries;
+    expect(due.filter((entry) => entry.due).map((entry) => [entry.instance.id, entry.day])).toEqual([["range-builder", "2026-12-07"]]);
+    // Not a practice day: the next session is not for today, so there is none to start.
+    expect(calendar([choice()], [], local(12, 8, 9)).entries.some((entry) => entry.due)).toBe(false);
+    // Already sung today.
+    expect(calendar([choice()], [sung(7)], local(12, 7, 20)).entries.some((entry) => entry.due)).toBe(false);
+    // Not started yet.
+    expect(calendar([choice([1, 3, 5], "2026-12-14")], [], local(12, 7, 9)).entries.some((entry) => entry.due)).toBe(false);
+  });
+
+  it("shows a finished instance with what it sang and nothing to come", () => {
+    const checkins = [7, 9, 11, 14, 16, 18].map((day) => sung(day));
+    const { entries, instances } = calendar([choice()], checkins, local(12, 21, 9));
+    expect(instances[0]?.status).toBe("finished");
+    expect(entries.map((entry) => entry.kind)).toEqual(Array(6).fill("sung"));
+  });
+
+  it("shows an instance that has not started with only its coming sessions, and one with no practice day with none", () => {
+    const future = calendar([choice([1, 3, 5], "2026-12-14")], [], local(12, 7, 9));
+    expect(future.entries.map((entry) => [entry.day, entry.kind]).slice(0, 2)).toEqual([["2026-12-14", "coming"], ["2026-12-16", "coming"]]);
+    expect(future.instances[0]?.status).toBe("not-started");
+    expect(calendar([choice([])], [sung(7)], local(12, 9, 9)).entries.map((entry) => entry.kind)).toEqual(["sung"]);
+  });
+
+  it("is empty with nothing planned", () => {
+    expect(calendar([], [], local(12, 7))).toEqual({ instances: [], entries: [] });
+  });
+});
+
+describe("the days of a week and a month", () => {
+  it("lays a week out Monday first, whichever of its days is asked for", () => {
+    const week = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
+    expect(weekDays("2026-12-07")).toEqual(week);
+    expect(weekDays("2026-12-13")).toEqual(week);
+    expect(weekDays("2026-12-31")).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+  });
+
+  it("covers a month with whole weeks, the first and the last holding days of the months around it", () => {
+    const december = monthWeeks("2026-12-15");
+    expect(december).toHaveLength(5);
+    expect(december[0]?.[0]).toBe("2026-11-30");
+    expect(december[4]?.[6]).toBe("2027-01-03");
+    // February 2021 began on a Monday and had 28 days: four whole weeks.
+    expect(monthWeeks("2021-02-10")).toEqual([weekDays("2021-02-01"), weekDays("2021-02-08"), weekDays("2021-02-15"), weekDays("2021-02-22")]);
+    expect(monthWeeks("2026-08-01")).toHaveLength(6);
+  });
+
+  it("moves by whole months to the first of the month", () => {
+    expect(shiftMonth("2026-12-15", 1)).toBe("2027-01-01");
+    expect(shiftMonth("2026-01-31", -1)).toBe("2025-12-01");
+    expect(shiftMonth("2026-12-15", 0)).toBe("2026-12-01");
   });
 });

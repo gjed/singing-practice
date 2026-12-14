@@ -1,0 +1,317 @@
+import { t } from "./i18n";
+import { plannedQuery } from "./plan-choice";
+import { planWords } from "./plan-text";
+import { monthWeeks, sessionMinutes, shiftMonth, weekDays } from "./plan-view";
+import type { Calendar, CalendarEntry, CalendarInstance } from "./plan-view";
+import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
+
+/*
+ * The calendar of the Plan page (#245), drawn from `calendarOf` (plan-view.ts): the sessions of every planned instance, by week or
+ * by month, like appointments. A session that was sung says so and how it was rated; one to come is where the projection puts it
+ * (schedule.ts `project`), and opens to the exercises it asks for and their settings at its level, with Start only when it is the
+ * instance's session for today. The week is the first view, on a phone as well: a week has room for each session's name, which a
+ * month at 390 px has not (it shows a marker for each session of a day, and the day opens to the same entries below the grid).
+ *
+ * Instances are told apart by their name and a marker, their number in the order they were planned, whose shape and the style of
+ * the entry's edge change with it, never by colour alone. Everything that is read out is complete in itself: each session's name
+ * is its date, its plan and where it is in it. The calendar is redrawn from scratch on every `update`, so the entries the singer
+ * opened stay opened (kept by key) and the focus returns to the control it was on. Dates are formatted by `Intl` in the page language.
+ */
+
+export interface CalendarPage {
+  update(calendar: Calendar, now: Date): void;
+}
+
+type Mode = "week" | "month";
+
+const SHAPES = 4;
+
+const must = <T extends Element>(parent: ParentNode, selector: string): T => {
+  const found = parent.querySelector<T>(selector);
+  if (!found) throw new Error(`plan page markup is missing ${selector}`);
+  return found;
+};
+
+const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
+  const created = document.createElement(tag);
+  if (className) created.className = className;
+  if (text !== undefined) created.textContent = text;
+  return created;
+};
+
+const ratingKeys: Readonly<Record<string, string>> = { easy: "checkinEasy", comfortable: "checkinComfortable", "a-bit-hard": "checkinABitHard", "too-hard": "checkinTooHard" };
+
+export function startCalendar(section: HTMLElement, options: { playHref: string; titleOf: (id: string) => string }): CalendarPage {
+  const lang = document.documentElement.lang || undefined;
+  const { dayText, climbText, settingsText } = planWords(t, lang);
+  const list = new Intl.ListFormat(lang, { style: "long", type: "conjunction" });
+  const fullDate = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const shortDay = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric" });
+  const weekdayShort = new Intl.DateTimeFormat(lang, { weekday: "short" });
+  const rangeFormat = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric" });
+  const monthFormat = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" });
+  const dateOf = (day: string): Date => parseDay(day) as Date;
+  const longText = (day: string): string => fullDate.format(dateOf(day));
+
+  const assume = must<HTMLElement>(section, "[data-cal-assume]");
+  const legend = must<HTMLElement>(section, "[data-cal-legend]");
+  const modeButtons = [...section.querySelectorAll<HTMLButtonElement>("[data-cal-mode]")];
+  const previous = must<HTMLButtonElement>(section, "[data-cal-prev]");
+  const next = must<HTMLButtonElement>(section, "[data-cal-next]");
+  const todayButton = must<HTMLButtonElement>(section, "[data-cal-today]");
+  const period = must<HTMLElement>(section, "[data-cal-period]");
+  const body = must<HTMLElement>(section, "[data-cal-body]");
+
+  let model: Calendar = { instances: [], entries: [] };
+  let today = dayOf(new Date());
+  let mode: Mode = "week";
+  /** A day of the period shown; today when the singer has not moved. */
+  let anchor: string | undefined;
+  /** The day of the month grid whose sessions are listed below it. */
+  let selected: string | undefined;
+  const opened = new Set<string>();
+  let made = 0;
+
+  const nameOf = (instance: CalendarInstance): string => (instance.shared ? t("planCalNamed", { plan: instance.plan.title, date: dayText(instance.planned.start) }) : instance.plan.title);
+
+  const marker = (instance: CalendarInstance, sung = false): HTMLElement => {
+    const badge = element("span", "plan-cal-marker", String(instance.marker));
+    badge.dataset["shape"] = String((instance.marker - 1) % SHAPES);
+    if (sung) badge.append(element("span", "plan-cal-tick", "✓"));
+    badge.setAttribute("aria-hidden", "true");
+    return badge;
+  };
+
+  const ratingText = (rating: string | undefined): string => t(ratingKeys[rating ?? ""] ?? "checkinComfortable");
+
+  /** What is read out for a session: its date, its plan and where it is in it. */
+  function spokenOf(entry: CalendarEntry): string {
+    const date = longText(entry.day);
+    const plan = nameOf(entry.instance);
+    if (entry.kind === "sung") return t("planCalAriaSung", { date, plan, rating: ratingText(entry.rating).toLowerCase() });
+    const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
+    return t(entry.due ? "planCalAriaDue" : "planCalAriaComing", { date, plan, week: at.week, n: at.n });
+  }
+
+  function detailOf(entry: CalendarEntry, id: string): HTMLElement {
+    const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
+    const panel = element("div", "plan-cal-detail");
+    panel.id = id;
+    panel.hidden = !opened.has(entry.key);
+    panel.append(element("p", "plan-cal-meta", [t("planWeekN", { n: at.week }), t("planCalLevel", { n: at.level }), t("planMinutes", { n: sessionMinutes(entry.instance.plan) })].join(" · ")));
+    const items = element("ul", "plan-cal-items");
+    for (const item of at.items) {
+      const row = element("li", item.kind === "pause" ? "plan-cal-item plan-cal-item-rest" : "plan-cal-item");
+      if (item.kind === "pause") row.textContent = t("planRest", { n: item.seconds });
+      else {
+        row.append(element("b", undefined, options.titleOf(item.id)));
+        const settings = settingsText(item);
+        if (settings.length > 0) row.append(element("span", "plan-cal-settings", settings.join(" · ")));
+      }
+      items.append(row);
+    }
+    panel.append(items);
+    const climb = at.items.find((item) => item.kind === "exercise" && (item.offsets.end !== 0 || item.offsets.tempo !== 0));
+    if (climb?.kind === "exercise") panel.append(element("p", "plan-cal-meta", `${t("planCalAdds")} ${climbText(climb.offsets)}`));
+    if (entry.due) {
+      const start = element("a", "plan-start", t("planStart"));
+      start.href = `${options.playHref}${plannedQuery(entry.instance.id)}`;
+      start.setAttribute("aria-label", `${t("planStart")}: ${nameOf(entry.instance)}`);
+      panel.append(start);
+    }
+    return panel;
+  }
+
+  function entryItem(entry: CalendarEntry): HTMLElement {
+    const item = element("li", "plan-cal-entry");
+    item.dataset["kind"] = entry.kind;
+    item.dataset["shape"] = String((entry.instance.marker - 1) % SHAPES);
+    const name = element("b", "plan-cal-name", nameOf(entry.instance));
+    if (entry.kind === "sung") {
+      const row = element("div", "plan-cal-row");
+      const visible = element("span", "plan-cal-visible");
+      visible.setAttribute("aria-hidden", "true");
+      visible.append(marker(entry.instance), name, element("span", "plan-cal-meta", `${t("planCalSung")} · ${ratingText(entry.rating)}`));
+      row.append(visible, element("span", "visually-hidden", spokenOf(entry)));
+      item.append(row);
+      return item;
+    }
+    const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
+    made += 1;
+    const id = `plan-cal-detail${made}`;
+    const toggle = element("button", "plan-cal-toggle");
+    toggle.type = "button";
+    toggle.dataset["focus"] = `e:${entry.key}`;
+    toggle.setAttribute("aria-expanded", String(opened.has(entry.key)));
+    toggle.setAttribute("aria-controls", id);
+    toggle.setAttribute("aria-label", spokenOf(entry));
+    const meta = [t("planSessionN", { n: at.n }), t("planWeekN", { n: at.week })];
+    if (entry.due) meta.unshift(t("planToday"));
+    toggle.append(marker(entry.instance), name, element("span", "plan-cal-meta", meta.join(" · ")));
+    const detail = detailOf(entry, id);
+    toggle.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      detail.hidden = !open;
+      if (open) opened.add(entry.key);
+      else opened.delete(entry.key);
+    });
+    item.append(toggle, detail);
+    return item;
+  }
+
+  const entriesOn = (day: string): CalendarEntry[] => model.entries.filter((entry) => entry.day === day);
+
+  function entryList(entries: readonly CalendarEntry[]): HTMLElement {
+    const entriesList = element("ul", "plan-cal-entries");
+    entriesList.append(...entries.map(entryItem));
+    return entriesList;
+  }
+
+  function weekView(): HTMLElement {
+    const days = element("ol", "plan-cal-week");
+    for (const day of weekDays(anchor ?? today)) {
+      const cell = element("li", "plan-cal-day");
+      if (day === today) cell.dataset["today"] = "";
+      const head = element("h4", "plan-cal-day-head");
+      const time = element("time");
+      time.dateTime = day;
+      if (day === today) time.setAttribute("aria-current", "date");
+      const visible = element("span", undefined, shortDay.format(dateOf(day)));
+      visible.setAttribute("aria-hidden", "true");
+      time.append(visible, element("span", "visually-hidden", longText(day)));
+      head.append(time);
+      const entries = entriesOn(day);
+      cell.append(head);
+      if (entries.length === 0) cell.append(element("p", "plan-cal-free", t("planCalFree")));
+      else cell.append(entryList(entries));
+      days.append(cell);
+    }
+    return days;
+  }
+
+  function monthView(): HTMLElement {
+    const shown = (anchor ?? today).slice(0, 7);
+    const weeks = monthWeeks(anchor ?? today);
+    const cells = weeks.flat();
+    const hasEntries = (day: string): boolean => model.entries.some((entry) => entry.day === day);
+    const chosen = selected !== undefined && cells.includes(selected) && hasEntries(selected) ? selected : today.slice(0, 7) === shown && hasEntries(today) ? today : cells.find((day) => day.slice(0, 7) === shown && hasEntries(day));
+
+    const wrap = element("div", "plan-cal-month-wrap");
+    const names = element("ol", "plan-cal-weekdays");
+    names.setAttribute("aria-hidden", "true");
+    names.append(...weekDays(cells[0] as string).map((day) => element("li", undefined, weekdayShort.format(dateOf(day)))));
+    const grid = element("ol", "plan-cal-month");
+    const panel = element("section", "plan-cal-panel");
+    panel.setAttribute("aria-live", "polite");
+    made += 1;
+    panel.id = `plan-cal-panel${made}`;
+    const buttons = new Map<string, HTMLButtonElement>();
+
+    function fill(day: string | undefined): void {
+      const entries = day === undefined ? [] : entriesOn(day);
+      if (day === undefined || entries.length === 0) {
+        panel.replaceChildren(element("p", "plan-cal-free", t("planCalNothingMonth")));
+        return;
+      }
+      const head = element("h4", "plan-cal-panel-head", longText(day));
+      panel.replaceChildren(head, entryList(entries));
+    }
+
+    for (const day of cells) {
+      const cell = element("li", "plan-cal-cell");
+      if (day.slice(0, 7) !== shown) cell.dataset["other"] = "";
+      if (day === today) cell.dataset["today"] = "";
+      const entries = entriesOn(day);
+      const number = element("span", "plan-cal-number", String(dateOf(day).getDate()));
+      if (entries.length === 0) {
+        cell.setAttribute("aria-hidden", "true");
+        cell.append(number);
+      } else {
+        const button = element("button", "plan-cal-cell-button");
+        button.type = "button";
+        button.dataset["focus"] = `d:${day}`;
+        button.setAttribute("aria-pressed", String(day === chosen));
+        button.setAttribute("aria-controls", panel.id);
+        if (day === today) button.setAttribute("aria-current", "date");
+        const sessions = entries.map((entry) => t(entry.kind === "sung" ? "planCalDaySung" : "planCalDayComing", { plan: nameOf(entry.instance) }));
+        button.setAttribute("aria-label", t("planCalDayAria", { date: longText(day), sessions: list.format(sessions) }));
+        const marks = element("span", "plan-cal-marks");
+        marks.append(...entries.map((entry) => marker(entry.instance, entry.kind === "sung")));
+        number.setAttribute("aria-hidden", "true");
+        button.append(number, marks);
+        button.addEventListener("click", () => {
+          selected = day;
+          for (const [other, one] of buttons) one.setAttribute("aria-pressed", String(other === day));
+          fill(day);
+        });
+        buttons.set(day, button);
+        cell.append(button);
+      }
+      grid.append(cell);
+    }
+    fill(chosen);
+    wrap.append(names, grid, panel);
+    return wrap;
+  }
+
+  function periodText(): string {
+    if (mode === "month") return monthFormat.format(dateOf(`${(anchor ?? today).slice(0, 7)}-01`));
+    const days = weekDays(anchor ?? today);
+    return rangeFormat.formatRange(dateOf(days[0] as string), dateOf(days[6] as string));
+  }
+
+  function legendItem(instance: CalendarInstance): HTMLElement {
+    const item = element("li", "plan-cal-legend-item");
+    const notes = { "not-started": t("planCalStarts", { date: dayText(instance.planned.start) }), finished: t("planCalFinished") } as Partial<Record<string, string>>;
+    const note = instance.planned.days.length === 0 ? t("planCalNoDays") : notes[instance.status];
+    const named = element("span", "plan-cal-legend-name");
+    named.append(marker(instance), element("b", undefined, nameOf(instance)));
+    item.append(named);
+    if (note !== undefined) item.append(element("span", "plan-cal-meta", note));
+    return item;
+  }
+
+  function draw(): void {
+    const focused = document.activeElement instanceof HTMLElement && section.contains(document.activeElement) ? document.activeElement.dataset["focus"] : undefined;
+    section.hidden = model.instances.length === 0;
+    assume.textContent = t("planCalAssume", { n: HORIZON_DAYS / 7 });
+    legend.replaceChildren(...model.instances.map(legendItem));
+    for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset["calMode"] === mode));
+    previous.setAttribute("aria-label", t(mode === "week" ? "planCalPrevWeek" : "planCalPrevMonth"));
+    next.setAttribute("aria-label", t(mode === "week" ? "planCalNextWeek" : "planCalNextMonth"));
+    const text = periodText();
+    if (period.textContent !== text) period.textContent = text;
+    made = 0;
+    body.replaceChildren(mode === "week" ? weekView() : monthView());
+    if (focused !== undefined) body.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focused)}"]`)?.focus();
+  }
+
+  const move = (count: number): void => {
+    anchor = mode === "week" ? addDays(anchor ?? today, 7 * count) : shiftMonth(anchor ?? today, count);
+    selected = undefined;
+    draw();
+  };
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  todayButton.addEventListener("click", () => {
+    anchor = undefined;
+    selected = undefined;
+    draw();
+  });
+  for (const button of modeButtons) {
+    button.addEventListener("click", () => {
+      mode = button.dataset["calMode"] === "month" ? "month" : "week";
+      selected = undefined;
+      draw();
+    });
+  }
+
+  return {
+    update(calendar, now) {
+      model = calendar;
+      today = dayOf(now);
+      draw();
+    },
+  };
+}

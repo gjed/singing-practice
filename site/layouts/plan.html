@@ -1,4 +1,4 @@
-{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): the plans the singer follows, each as a planned instance of a library plan, with its weekly climb, the sessions of its current week with Start, its practice days, start date and a way to stop it, and below them the library's plans, the templates the singer plans another from. Several instances may run at once, from different plans or from the same one. What the singer planned is on the device (localStorage) and so are the check-ins that say how far each instance has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans and the titles of their exercises, in the page language. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The markup of one instance is the <template>, which the script clones for each one. */ -}}
+{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): a calendar of the sessions of every planned instance (assets/js/plan-calendar.ts), the plans the singer follows, each as a planned instance of a library plan, with its weekly climb, the sessions of its current week with Start, its practice days, start date and a way to stop it, and below them the library's plans, the templates the singer plans another from. Several instances may run at once, from different plans or from the same one. What the singer planned is on the device (localStorage) and so are the check-ins that say how far each instance has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans and the titles of their exercises, in the page language. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The markup of one instance is the <template>, which the script clones for each one. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $plans := slice }}
@@ -25,6 +25,25 @@
 
       <p class="plan-notice" role="status" data-notice></p>
       <p class="plan-notice" data-unsupported hidden>{{ i18n "planUnsupported" }}</p>
+
+      <section class="plan-card plan-calendar" aria-labelledby="plan-calendar-title" data-calendar hidden>
+        <div class="plan-card-head">
+          <h2 id="plan-calendar-title" class="section-label">{{ i18n "planCalendar" }}</h2>
+          <div class="period" role="group" aria-label="{{ i18n "planCalView" }}">
+            <button type="button" aria-pressed="true" data-cal-mode="week">{{ i18n "planCalWeek" }}</button>
+            <button type="button" aria-pressed="false" data-cal-mode="month">{{ i18n "planCalMonth" }}</button>
+          </div>
+        </div>
+        <p class="hint" data-cal-assume></p>
+        <ul class="plan-cal-legend" aria-label="{{ i18n "planCalLegend" }}" data-cal-legend></ul>
+        <div class="plan-cal-nav">
+          <button type="button" class="band-link" data-cal-prev>{{ i18n "planCalPrev" }}</button>
+          <h3 class="plan-cal-period" aria-live="polite" data-cal-period></h3>
+          <button type="button" class="band-link" data-cal-next>{{ i18n "planCalNext" }}</button>
+          <button type="button" class="band-link" data-cal-today>{{ i18n "planToday" }}</button>
+        </div>
+        <div data-cal-body></div>
+      </section>
 
       <ol class="plan-instances" aria-label="{{ i18n "planYourPlans" }}" data-instances hidden></ol>
 

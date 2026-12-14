@@ -1,9 +1,10 @@
 import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
+import { startCalendar } from "./plan-calendar";
 import { MAX_PLANNED, WEEK, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
-import { sessionMinutes, viewOf } from "./plan-view";
+import { calendarOf, sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan, SessionRow } from "./plan-view";
 import { dayOf, parseDay } from "./schedule";
 import type { Planned, SitePlan, Weekday } from "./schedule";
@@ -22,6 +23,9 @@ import { KEYS } from "./store-keys";
  * player's page for the session (routines/plan/?planned=<instance id>), which reads the instance itself. The practice days are toggle
  * buttons that save at once; the start day is a date field in "Change schedule". Stopping an instance asks first and leaves its
  * check-ins in the history. A browser that cannot read the check-ins gets a message and nothing else. Nothing here evaluates text.
+ *
+ * Above the instances is the calendar of their sessions (plan-calendar.ts), redrawn with everything else: when the page opens, after
+ * any change to what is planned, and when the page is shown again from the back/forward cache after a session was sung.
  */
 
 interface PlanData {
@@ -72,6 +76,7 @@ function start(page: HTMLElement): void {
   const noPlans = must<HTMLElement>(page, "[data-no-plans]");
   const template = must<HTMLTemplateElement>(page, "[data-instance-template]");
   const playHref = page.dataset["play"] ?? "";
+  const calendar = startCalendar(must<HTMLElement>(page, "[data-calendar]"), { playHref, titleOf: (id) => data.exercises[id] ?? id });
 
   const lang = document.documentElement.lang || undefined;
   const list = new Intl.ListFormat(lang, { style: "long", type: "disjunction" });
@@ -335,7 +340,8 @@ function start(page: HTMLElement): void {
 
   // ---- the draw ----
   function render(): void {
-    const view = viewOf(data.plans, planned, checkins, new Date());
+    const now = new Date();
+    const view = viewOf(data.plans, planned, checkins, now);
     const shown = new Set(view.instances.map((one) => one.planned.id));
     for (const [id, card] of cards) {
       if (shown.has(id)) continue;
@@ -355,6 +361,8 @@ function start(page: HTMLElement): void {
     // Only a change of order moves the cards: moving one that holds the focus would take the focus away.
     if (ordered.some((root, index) => instances.children[index] !== root) || instances.children.length !== ordered.length) instances.replaceChildren(...ordered);
     instances.hidden = ordered.length === 0;
+
+    calendar.update(calendarOf(view.instances, checkins, now), now);
 
     const count = view.instances.length;
     summary.textContent = count === 0 ? "" : t(count === 1 ? "planSummaryOne" : "planSummaryMany", { n: count });

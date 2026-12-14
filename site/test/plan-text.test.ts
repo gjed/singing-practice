@@ -17,6 +17,12 @@ const strings: Record<string, string> = {
   planSemitoneMany: "{n} semitones",
   planBpm: "{n} bpm",
   planToday: "Today",
+  planCalTopNote: "Top note {change}",
+  planCalTempo: "Tempo {n} bpm",
+  planCalTempoMore: "Tempo {change}",
+  planCalDirection: "Direction {direction}",
+  directionUp: "Up",
+  directionUpDown: "Up–down",
   planStatusFinished: "{plan} is finished.",
   planStatusNotStarted: "Starts on {date}.",
   planStatusDue: "Due today.",
@@ -124,5 +130,19 @@ describe("where today stands", () => {
     const view = active(new Date(2026, 11, 7, 10), sung(7), { ...choice, days: [] });
     expect(words.statusText(view)).toBe("Done.");
     expect(words.whenText(view)).toBe("");
+  });
+});
+
+describe("the settings of a coming exercise", () => {
+  const exercise = (settings: Record<string, string>, offsets: { end: number; tempo: number }) => ({ kind: "exercise" as const, id: "range/major-arpeggio", settings, offsets, seconds: 60 });
+
+  it("says the top note as what the level adds, and the tempo as a number when the plan sets one", () => {
+    expect(words.settingsText(exercise({ tempo: "88", direction: "up-down" }, { end: 2, tempo: 8 }))).toEqual(["Top note +2 semitones", "Tempo 96 bpm", "Direction up–down"]);
+  });
+
+  it("says the tempo as what the level adds when the plan sets none, and leaves out what the level does not move", () => {
+    expect(words.settingsText(exercise({}, { end: 0, tempo: 8 }))).toEqual(["Tempo +8 bpm"]);
+    expect(words.settingsText(exercise({}, { end: 0, tempo: 0 }))).toEqual([]);
+    expect(words.settingsText(exercise({ direction: "up" }, { end: 1, tempo: 0 }))).toEqual(["Top note +1 semitone", "Direction up"]);
   });
 });

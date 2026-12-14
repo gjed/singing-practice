@@ -1,6 +1,6 @@
 import type { ActivePlan } from "./plan-view";
 import { parseDay } from "./schedule";
-import type { Offsets, SitePlan } from "./schedule";
+import type { Offsets, ScheduledItem, SitePlan } from "./schedule";
 
 /*
  * The words of a plan, with no DOM: how the Plan page (plan-page.ts) and the Today page (today-page.ts) say how long a plan is,
@@ -42,6 +42,24 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
     return parts.join(", ");
   }
 
+  const DIRECTIONS: Readonly<Record<string, string>> = { up: "directionUp", down: "directionDown", "up-down": "directionUpDown", "down-up": "directionDownUp" };
+
+  /**
+   * The settings of a coming exercise at its level, as a singer reads them: the top note, as what the level adds to it because the
+   * range is the singer's own, the tempo, as the number when the plan sets one and as what the level adds when it does not, and the
+   * direction when the plan sets one. Nothing for a setting the plan leaves to the exercise and the level does not move.
+   */
+  function settingsText(item: Extract<ScheduledItem, { kind: "exercise" }>): string[] {
+    const parts: string[] = [];
+    if (item.offsets.end !== 0) parts.push(t("planCalTopNote", { change: climbText({ end: item.offsets.end, tempo: 0 }) }));
+    const tempo = Number(item.settings["tempo"]);
+    if (item.settings["tempo"] !== undefined && Number.isFinite(tempo)) parts.push(t("planCalTempo", { n: tempo + item.offsets.tempo }));
+    else if (item.offsets.tempo !== 0) parts.push(t("planCalTempoMore", { change: t("planBpm", { n: signed(item.offsets.tempo) }) }));
+    const direction = item.settings["direction"];
+    if (direction !== undefined) parts.push(t("planCalDirection", { direction: DIRECTIONS[direction] === undefined ? direction : t(DIRECTIONS[direction] as string).toLowerCase() }));
+    return parts;
+  }
+
   /** When the next session is, for the one that stands for it: `Today`, or the day of the next practice day. */
   function whenText(view: ActivePlan): string {
     if (view.status === "due") return t("planToday");
@@ -64,5 +82,5 @@ export function planWords(t: Translate, lang?: string, now: () => Date = () => n
     }
   }
 
-  return { dayText, weeksText, sessionsText, factsText, climbText, whenText, statusText };
+  return { dayText, weeksText, sessionsText, factsText, climbText, settingsText, whenText, statusText };
 }
