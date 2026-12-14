@@ -569,6 +569,13 @@ describe("project", () => {
     expect(days(project(plan(), choice([MON, WED, FRI], "2026-12-15"), [], local(12, 7, 9)))[0]).toBe("2026-12-16");
   });
 
+  it("counts the horizon from the start day when that is later than today, so a far start is still projected", () => {
+    const far = project(plan(), choice([MON, WED, FRI], "2027-06-07"), [], local(12, 7, 9));
+    expect(far.horizon).toBe(ymd(new Date(2027, 5, 7 + HORIZON_DAYS)));
+    expect(days(far).slice(0, 3)).toEqual(["2027-06-07", "2027-06-09", "2027-06-11"]);
+    expect(far.weeks).toHaveLength(6);
+  });
+
   it("stops a plan with weeks at its last week", () => {
     const projection = project(plan({ weeks: 3 }), choice(), [], local(12, 7, 9));
     expect(projection.coming).toHaveLength(6);

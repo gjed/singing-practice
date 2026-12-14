@@ -33,7 +33,7 @@ import type { CheckinRecord, Rating } from "./checkin";
  * The projection (`project`) lays the coming sessions out with the same rules, for the Plan page's calendar (#245). It cannot know what
  * will be sung, so it assumes every coming session is sung on its practice day and every coming week goes up a level, which is
  * what `schedule` reports as the climb of the weeks to come. Its first coming session is the one `schedule` reports as next, and it
- * goes no further than the last week of the plan, or than `HORIZON_DAYS` from today.
+ * goes no further than the last week of the plan, or than `HORIZON_DAYS` from today, or from the start day when that is later.
  *
  * The level adds `progress.end` semitones and `progress.tempo` bpm per level to an exercise: they are returned as offsets
  * to apply on top of the item's own settings, and the voice range is not resolved here.
@@ -279,7 +279,7 @@ export function schedule(plan: SitePlan, planned: Planned, checkins: readonly Ch
 }
 
 /**
- * How far ahead `project` looks, in days from today: twelve weeks, twice the longest library plan, so a plan with `weeks` is seen to
+ * How far ahead `project` looks, in days from today (from the start day when that is later, so a plan that starts far away is still shown): twelve weeks, twice the longest library plan, so a plan with `weeks` is seen to
  * its end from the day it starts, and an ongoing one far enough to plan a month or two ahead, in few enough sessions (84 at most) to
  * draw. A plan with `weeks` stops at its last week if that comes first.
  */
@@ -330,7 +330,7 @@ export interface Projection {
 export function project(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): Projection {
   const state = schedule(plan, planned, checkins, now);
   const today = dayOf(now);
-  const horizon = addDays(today, HORIZON_DAYS);
+  const horizon = addDays(today > planned.start ? today : planned.start, HORIZON_DAYS);
   const past = sessionsOf(planPlayed(planned.id), planned.start, checkins);
   const { clean } = replay(plan, past);
   const days = new Set<number>(planned.days);

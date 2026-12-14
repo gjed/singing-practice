@@ -453,8 +453,9 @@ own. Plans are library-only: it never sees a plan the singer made.
   projection, drawn after the day has passed, starts from the next practice day. A
   week that is spoiled, by a session in hold or in neither list, repeats the level
   and the climb resumes after it, as the scheduler's climb says. It stops at the
-  plan's last week, or at twelve weeks (84 days) from today, whichever comes first,
-  so a plan without `weeks` is shown twelve weeks ahead. An instance that is
+  plan's last week, or at twelve weeks (84 days) from today or from the start day when
+  that is later, whichever comes first, so a plan without `weeks` is shown twelve weeks
+  ahead. An instance that is
   finished, or has no practice day, has no coming session, and one that has not
   started has its first on the first practice day on or after the start.
 
