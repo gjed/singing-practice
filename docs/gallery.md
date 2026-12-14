@@ -44,7 +44,9 @@ needs to sign in to read it, and the request carries no token even when someone 
 - **Report**, for an entry that is not the visitor's own (below).
 
 The page says what is happening in one live region (`role="status"`), which announces without taking the focus: loading, how
-many are shown, that a copy was saved, and what went wrong. A call that fails leaves the list as it was.
+many are shown, that a copy was saved, and what went wrong. A call that fails leaves the list as it was. When the first page
+cannot be loaded there is no list yet, so the "Newest first" heading is hidden and the message and **Try again** stand alone; the
+heading comes back with the list.
 
 | What happens                                        | What the page says                                                                                          |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
