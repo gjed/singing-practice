@@ -36,6 +36,14 @@ describe("resolveSettings: the layers", () => {
     expect(resolve(exercise(), { saved: { flip: "on" } }).flip).toBe(false);
   });
 
+  it("is block unless a layer says otherwise, and takes accompaniment from {defaults}", () => {
+    expect(resolve(exercise()).accompaniment).toBe("block");
+    expect(resolve(exercise("accompaniment=drone")).accompaniment).toBe("drone");
+    expect(resolve(exercise("accompaniment=drone"), { item: { accompaniment: "arpeggio" } }).accompaniment).toBe("arpeggio");
+    expect(resolve(exercise(), { item: { accompaniment: "drone" }, panel: { accompaniment: "bad" } }).accompaniment).toBe("drone");
+    expect(resolve(exercise(), { saved: { accompaniment: "drone" } }).accompaniment).toBe("block");
+  });
+
   it("lets a higher layer win, setting by setting", () => {
     const e = exercise("tempo=100 step=+1 direction=up");
     const s = resolve(e, {
@@ -96,6 +104,9 @@ describe("resolveSettings: values that do not fit are ignored", () => {
     ["flip", "ON"],
     ["cue", "yes"],
     ["cue", "true"],
+    ["accompaniment", "strings"],
+    ["accompaniment", "Drone"],
+    ["accompaniment", "on"],
     ["count-in", "5bar"],
     ["count-in", "0bar"],
     ["count-in", "1"],
@@ -142,6 +153,7 @@ describe("resolveSettings: values that do not fit are ignored", () => {
     expect(url({ cue: "off" }).cue).toBe(false);
     expect(url({ cue: "on" }, "cue=off").cue).toBe(true);
     expect(url({ direction: "down-up" }).direction).toBe("down-up");
+    for (const value of ["block", "arpeggio", "drone"] as const) expect(url({ accompaniment: value }).accompaniment).toBe(value);
     expect(url({ start: "Bb2", end: "F#4" })).toMatchObject({ start: 46, end: 66 });
     expect(url({ speed: "05" }).params["speed"]).toBe("5");
   });
@@ -313,7 +325,7 @@ describe("settingProblem", () => {
   const e = exercise();
 
   it("accepts what resolveSettings reads, for a setting and for a declared parameter", () => {
-    for (const [key, text] of [["tempo", "88"], ["step", "+2"], ["start", "A2"], ["voice", "tenor"], ["direction", "up"], ["flip", "on"], ["cue", "off"], ["count-in", "2bar"], ["scale", "minor"], ["speed", "3"]] as const) {
+    for (const [key, text] of [["tempo", "88"], ["step", "+2"], ["start", "A2"], ["voice", "tenor"], ["direction", "up"], ["flip", "on"], ["cue", "off"], ["count-in", "2bar"], ["accompaniment", "block"], ["accompaniment", "arpeggio"], ["accompaniment", "drone"], ["scale", "minor"], ["speed", "3"]] as const) {
       expect(settingProblem(e, key, text), `${key}=${text}`).toBeUndefined();
     }
   });
@@ -324,13 +336,14 @@ describe("settingProblem", () => {
     expect(settingProblem(e, "step", "2")).toContain("+1 to +12");
     expect(settingProblem(e, "start", "H3")).toContain("a note name");
     expect(settingProblem(e, "voice", "castrato")).toContain("soprano");
+    expect(settingProblem(e, "accompaniment", "strings")).toBe('"strings" is not a value of accompaniment (one of block, arpeggio, drone)');
     expect(settingProblem(e, "scale", "dorian")).toBe('"dorian" is not a value of parameter "scale" (major, minor)');
     expect(settingProblem(e, "speed", "9")).toBe('"9" is not a value of parameter "speed" (an integer, 2 to 5)');
   });
 
   it("rejects a key that is neither a setting nor a parameter of the exercise", () => {
     expect(settingProblem(e, "volume", "3")).toBe(
-      'unknown setting "volume" (known: start, end, voice, tempo, step, direction, flip, cue, count-in, scale, speed)',
+      'unknown setting "volume" (known: start, end, voice, tempo, step, direction, flip, cue, count-in, accompaniment, scale, speed)',
     );
   });
 });

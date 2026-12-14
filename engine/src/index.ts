@@ -4,7 +4,7 @@ export type * from "./ast.js";
 export { VOICES, VOICE_NAMES } from "./voices.js";
 export type { Voice, VoiceRange } from "./voices.js";
 export { BUILT_IN_SETTINGS, defaultSettings, formatNote, paramDefault, parseNote, resolveSettings, settingProblem } from "./settings.js";
-export type { Direction, Settings, SettingsLayer, SettingsLayers } from "./settings.js";
+export type { Accompaniment, Direction, Settings, SettingsLayer, SettingsLayers } from "./settings.js";
 export { expand, hasRepetition, SCALES } from "./expand.js";
 export type { ChordEvent, ClickEvent, Event, GlideEvent, NoteEvent, PauseEvent } from "./expand.js";
 export { contourV2, degreePosition } from "./contour.js";

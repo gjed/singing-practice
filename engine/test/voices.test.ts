@@ -45,11 +45,12 @@ describe("defaultSettings", () => {
       flip: false,
       cue: true,
       countIn: 1,
+      accompaniment: "block",
     });
   });
 
   it("applies every setting of {defaults}", () => {
-    expect(settingsOf("{defaults: start=A2 end=E4 tempo=120 step=+3 direction=down-up flip=on cue=off count-in=3bar}")).toEqual({
+    expect(settingsOf("{defaults: start=A2 end=E4 tempo=120 step=+3 direction=down-up flip=on cue=off count-in=3bar accompaniment=drone}")).toEqual({
       start: midi("A2"),
       end: midi("E4"),
       tempo: 120,
@@ -58,6 +59,7 @@ describe("defaultSettings", () => {
       flip: true,
       cue: false,
       countIn: 3,
+      accompaniment: "drone",
       params: {},
     });
   });

@@ -19,10 +19,11 @@ const DIRECTIVES = new Set([
   "meter",
 ]);
 const TRANSLATABLE = new Set(["title", "description"]);
-export const SETTINGS = new Set(["start", "end", "voice", "tempo", "step", "direction", "flip", "cue", "count-in"]);
+export const SETTINGS = new Set(["start", "end", "voice", "tempo", "step", "direction", "flip", "cue", "count-in", "accompaniment"]);
 const SCALES = ["major", "minor", "harmonic-minor", "dorian"];
 export const ARTICULATIONS = ["legato", "staccato"] as const;
 export const DIRECTIONS = ["up", "down", "up-down", "down-up"] as const;
+export const ACCOMPANIMENTS = ["block", "arpeggio", "drone"] as const;
 
 function parseTextValue(s: string, start: number, end: number): string {
   let out = "";
@@ -143,6 +144,9 @@ function checkSetting(s: string, key: string, a: number, b: number): number | un
       return undefined;
     case "direction":
       checkEnum(s, a, b, [...DIRECTIONS]);
+      return undefined;
+    case "accompaniment":
+      checkEnum(s, a, b, [...ACCOMPANIMENTS]);
       return undefined;
     case "flip":
     case "cue":
