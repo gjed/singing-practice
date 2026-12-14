@@ -117,6 +117,8 @@
         <div class="player-head">
           <p class="label" data-head-label>{{ $head.label }}</p>
           <p class="description" data-head-description{{ if not $head.description }} hidden{{ end }}>{{ $head.description }}</p>
+          {{- /* Only an exercise page has the Share menu (assets/js/share-menu.ts): the exercise is the library's already, so it has no Publish. */}}
+          {{ if $exercise }}<div class="player-share">{{ partial "share-menu.html" (dict "editor" ("editor/" | relLangURL)) }}</div>{{ end }}
         </div>
         <div class="practice-top">
           <p class="sing-on">{{ i18n "singOn" }} <b class="vowel" data-vowel></b></p>
