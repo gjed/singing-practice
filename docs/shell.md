@@ -107,7 +107,10 @@ both languages and in every palette and mode:
   calendar, and the drawn labels of the grid editor, the session strip and the piano.
 - A row of the grid editor is named by its degree and its octave: a comma or an apostrophe is not
   spoken, so `7,` would be read as `7` ("Degree 7, octave 1 down, beat 1"; `spokenRow` in
-  `editor-model.ts`, also in the glide list).
+  `editor-model.ts`, also in the glide list). With the Note names setting on Letters or Solfège a row
+  is also named by its note, at the preview's start note and scale (`E3`, `MI3`; `stepName` in
+  `labels.ts`), written large with the degree small beside it, and a cell says "E3, degree 3, beat 2".
+  The rows are drawn again when the preview's start note changes. With Degrees nothing changes.
 - Every page holds at 200% zoom (a 640px viewport at 1280px) and at 320px with no horizontal scroll,
   except inside the grid editor's own scrolling area. The text on a palette's primary button is the
   dark ink in every palette and mode, at least 7.6:1 in dark mode (`vex contrast` checks the pair

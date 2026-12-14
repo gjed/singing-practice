@@ -9,7 +9,10 @@ view. What each setting means, and the order the layers apply in, is in
 An exercise page is a focus layout. It has no sidebar or tab bar (`shell: false`,
 see [shell.md](shell.md)), so nothing but the session is on screen:
 
-- **End session** at the top left goes back to where the visitor came from. When
+- **End session** at the top left goes back to where the visitor came from. On the page
+  of a single exercise it says **Back to library** instead, with an arrow: one exercise
+  is not a session to end. A routine, the Favourites page and the session of a plan keep
+  End session. When
   that is Today (the home page) it returns to Today. When the visitor came from the
   library it returns to the same tab and filters: the library keeps its address for
   the tab in `sessionStorage` (`session.ts`), and End session uses it only when the
@@ -154,7 +157,9 @@ The view follows the run through the player's `onEvent`:
   and on each octave of it. A flat or sharp degree (`b3`) sits at its own pitch,
   and its label is spelled to match (see Note labels). A glide is a block at
   each end, labelled with its two notes, joined by a slope. The cue chord is its
-  own dashed box at the left, shown when the cue is on; it lights while the cue
+  own dashed box at the left, shown when the cue is on, named "Starting chord" (the Roman
+  numeral of the chord, `I` or `V7`, shows on hover and on focus: the box is a tab stop, and
+  a screen reader reads "Starting chord I"; the Exercise editor's preview is the same); it lights while the cue
   sounds, for 1.2 s for a `[I:2]` at any tempo, and goes out when the pause after it
   begins: during the pause nothing is lit and no note is marked. The note sounding is filled with the accent colour, drawn taller with a
   larger label; the notes already sung are a deeper tint of the category colour
@@ -170,7 +175,9 @@ The view follows the run through the player's `onEvent`:
   apart, highest first: two above, the current one large, two below, named as
   the note labels say (letters, solfège, or letters for degrees). A note the run
   does not sing is left empty, so the current one never moves. On a phone it is a
-  row of three, lowest first. The ladder is for the eyes (`aria-hidden`); one
+  row of three, lowest first. A starting note the run has yet to sing (above the current
+  one in a run that goes up, below it in one that goes down) says "Next" beside it, one on
+  each of those rows. The ladder is for the eyes (`aria-hidden`); one
   polite live region under it says "Starting note F3, run 6 of 12" for each
   change, once. It is silent while no run plays, so changing the range or the
   labels while idle says nothing, and a text that did not change is not written
