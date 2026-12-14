@@ -1,8 +1,10 @@
 import * as core from "@strudel/core";
 import { describe, expect, it } from "vitest";
+import { defaultSettings, expand } from "../src/index.js";
 import type { Event, Settings } from "../src/index.js";
 import { buildPattern, createPlayer, toStrudelCode } from "../src/strudel.js";
 import type { PlayerRuntime, StrudelCore, StrudelHap } from "../src/strudel.js";
+import { exerciseOf, withHeader } from "./parse-helpers.js";
 import { MAJOR_ARPEGGIO, SIREN, fakeRuntime, runOf } from "./strudel-helpers.js";
 
 const strudel = core as unknown as StrudelCore;
@@ -28,6 +30,31 @@ const sounding = (events: Event[], tempo: number) => {
 
 const PIANO = { s: "piano", release: 0.25 };
 const CLICK = { s: "square", note: 84, attack: 0.001, decay: 0.03, sustain: 0, release: 0.01, gain: 0.8 };
+
+describe("accompaniment sounds", () => {
+  /** The accompaniment voices (the piano at half gain) of the first root at 60 bpm, so a beat is a second: start, length and note. */
+  const accompanied = (pattern: string, accompaniment: Settings["accompaniment"]) => {
+    const exercise = exerciseOf(withHeader(`${pattern}\n`));
+    const settings = { ...defaultSettings(exercise), start: 48, end: 59, step: 12, direction: "up" as const, cue: false, countIn: 0, tempo: 60, accompaniment };
+    return sounding(expand(exercise, settings), 60)
+      .filter((voice) => (voice.value as { gain?: number }).gain === 0.5)
+      .map(({ start, length, value }) => ({ start, length, note: (value as { note: number }).note }));
+  };
+
+  it("plays each tone of an arpeggiated chord from its own start to the end of the chord", () => {
+    expect(accompanied("[I:2] 1:2", "arpeggio")).toEqual([
+      { start: 0, length: 2, note: 48 },
+      { start: 0.5, length: 1.5, note: 52 },
+      { start: 1, length: 1, note: 55 },
+    ]);
+  });
+
+  it("plays a drone as one low piano note held for the whole pattern, and none of the chords", () => {
+    expect(accompanied("[I] 1 r:2 1", "drone")).toEqual([{ start: 0, length: 4, note: 36 }]);
+    expect(accompanied("1 r:2 1", "drone")).toEqual([{ start: 0, length: 4, note: 36 }]);
+    expect(accompanied("[I] 1 r:2 1", "block").map((voice) => voice.note)).toEqual([48, 52, 55]);
+  });
+});
 
 describe("event to pattern mapping", () => {
   it("maps warm-up/02-siren at its defaults: clicks, a cue chord and two glides, in seconds", () => {
