@@ -552,6 +552,7 @@ function start(page: HTMLElement): void {
       objectUrl = URL.createObjectURL(source);
       audio.src = objectUrl;
       transpose = next;
+      if (next === 0) shifter.drop();
       shiftLive.textContent = next === 0 ? t("studioShiftNone") : t("studioShiftDone", { shift: transposeText(next) });
     } catch (error) {
       if (selected !== id || opening !== mine) return;
