@@ -301,6 +301,58 @@ describe("packRecordings and unpackRecordings", () => {
     });
   });
 
+  describe("the key shift", () => {
+    it("writes the shift of a take that has one and leaves it out of the index for one that has not", async () => {
+      const takes = keyed([take("plain", { track: 10 }), take("up", { track: 10, transpose: 2 }), take("down", { track: 10, transpose: -3, stage: "memorised" }), take("zero", { track: 10, transpose: 0 })]);
+      const archive = await readZip(await packRecordings(keyed([track("Song")]), takes, NOW));
+      const index = JSON.parse(await (await archive.open(INDEX_NAME)).text()) as { takes: Record<string, unknown>[] };
+      expect(index.takes.map((item) => item["transpose"])).toEqual([undefined, 2, -3, undefined]);
+      expect(index.takes[0]).not.toHaveProperty("transpose");
+      expect(index.takes[3]).not.toHaveProperty("transpose");
+      expect(index.takes[1]).toMatchObject({ shift: 0.045, transpose: 2, stage: "learning" });
+    });
+
+    it("gives it back when a zip is read, with the other fields as they were, and the same bytes again", async () => {
+      const tracks = keyed([track("Song")]);
+      const takes = keyed([take("plain", { track: 10 }), take("up", { track: 10, transpose: 2, section: "Chorus", stage: "memorised" }), take("Lost", { track: 99, transpose: -1 })]);
+      const zip = await packRecordings(tracks, takes, NOW);
+      const unpacked = await unpackRecordings(zip);
+      expect(unpacked.tracks[0]?.takes.map((item) => [item.name, item.transpose, item.section, item.stage])).toEqual([
+        ["plain", undefined, undefined, undefined],
+        ["up", 2, "Chorus", "memorised"],
+      ]);
+      expect(unpacked.tracks[0]?.takes[0]).not.toHaveProperty("transpose");
+      expect(unpacked.orphans.map((item) => item.transpose)).toEqual([-1]);
+
+      const again = await packRecordings(
+        keyed(unpacked.tracks.map((entry) => entry.record)),
+        keyed([...unpacked.tracks.flatMap((entry) => entry.takes.map((item) => ({ ...item, track: 10 }))), ...unpacked.orphans.map((item) => ({ ...item, track: 99 }))]),
+        NOW,
+      );
+      const index = async (blob: Blob): Promise<string> => (await (await readZip(blob)).open(INDEX_NAME)).text();
+      expect(await index(again)).toBe(await index(zip));
+    });
+
+    it("keeps a shift written as 0 out of the record, as the Studio does", async () => {
+      const unpacked = await unpackRecordings(await zipOf(goodIndex({ takes: [{ ...goodTake, transpose: 0 }] }), goodFiles));
+      expect(unpacked.tracks[0]?.takes[0]).not.toHaveProperty("transpose");
+    });
+
+    it("still reads a zip in the current format, which has none", async () => {
+      expect(goodIndex().version).toBe(1);
+      const unpacked = await unpackRecordings(await zipOf(goodIndex(), goodFiles));
+      expect(unpacked.tracks[0]?.takes[0]).toMatchObject({ name: "Take 1", shift: 0.045 });
+      expect(unpacked.tracks[0]?.takes[0]).not.toHaveProperty("transpose");
+    });
+
+    it("refuses a value that is not a whole number or is out of range, as invalid, naming the take", async () => {
+      for (const transpose of [0.5, 7, -7, 12, "2", null, true, Number.NaN]) {
+        const index = goodIndex({ takes: [{ ...goodTake, transpose }] });
+        expect(await reasonOf(unpackRecordings(await zipOf(index, goodFiles))), String(transpose)).toEqual({ reason: "invalid", detail: "Take 1" });
+      }
+    });
+  });
+
   describe("the artist and the album", () => {
     it("writes them for a track that has them and leaves them out of the index for one that has not", async () => {
       const tracks = keyed([track("Autumn Leaves", { artist: "Bill Evans", album: "Portrait in Jazz" }), track("Plain")]);

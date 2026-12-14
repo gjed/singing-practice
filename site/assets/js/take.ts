@@ -2,6 +2,7 @@ import { OBJECT_STORES, add, get, getEntries, remove, update } from "./db";
 import type { Factory } from "./db";
 import { MAX_SHIFT } from "./latency";
 import { MAX_DURATION, MAX_TITLE, cleanTitle } from "./track";
+import { isTranspose } from "./transpose";
 
 /*
  * The Studio's takes, with no DOM: a recording of the singer over a backing track, kept on the device in the `takes` object
@@ -9,7 +10,7 @@ import { MAX_DURATION, MAX_TITLE, cleanTitle } from "./track";
  * Takes are not in the JSON backup (storage.ts), like the tracks (track.ts).
  *
  *   { "blob": Blob, "type": "audio/webm;codecs=opus", "track": 3, "name": "Take 1", "recordedAt": "2026-12-07T10:00:00.000Z",
- *     "duration": 62.4, "shift": 0.045, "stage": "memorised", "section": "Chorus" }
+ *     "duration": 62.4, "shift": 0.045, "stage": "memorised", "section": "Chorus", "transpose": 2 }
  *
  * `type` is the MIME type the recorder produced (Chrome records WebM/Opus, Safari MP4/AAC), kept so the take is decoded and
  * exported as what it is. `track` is the key of the track the take was sung over; the key is never reused, so a take whose track
@@ -22,6 +23,11 @@ import { MAX_DURATION, MAX_TITLE, cleanTitle } from "./track";
  * `learning`, no `section` is none, so a take recorded before the stage existed, and a take nobody has changed, are the same shape
  * as the takes of the older versions and no upgrade of the stored records is needed. A record that does carry them passes `isTake`
  * all the same, with `learning` written out too.
+ *
+ * `transpose` is the key shift of the track the take was sung over (transpose.ts): a signed whole number of semitones, `2` for a take
+ * sung over the track a whole tone higher. It is left out of the record when it is 0, like `stage` and `section`, so every take made
+ * before it existed is a take at 0 and no upgrade is needed; a record that carries a 0 passes `isTake` all the same. A take plays over
+ * the track at its own shift, whatever the page is set to.
  *
  * Nothing here throws into the page: every call that touches IndexedDB rejects when the browser will not open or write it, and the
  * page treats that as "not stored".
@@ -53,6 +59,8 @@ export interface TakeRecord {
   /** Left out for `learning`. */
   stage?: Stage;
   section?: string;
+  /** Left out for 0. */
+  transpose?: number;
 }
 
 /** What the page lists of a take: everything but the audio, which is read only when the take is played or exported. */
@@ -66,6 +74,8 @@ export interface TakeInfo {
   /** The stage the take is in, `learning` for a record that has none. */
   stage: Stage;
   section?: string;
+  /** The key shift of the track the take was sung over, in semitones: 0 for a record that has none. */
+  transpose: number;
   /** The size of the audio in bytes. */
   size: number;
   type: string;
@@ -74,15 +84,16 @@ export interface TakeInfo {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const FIELDS = ["blob", "type", "track", "name", "recordedAt", "duration", "shift"];
-const OPTIONAL = ["stage", "section"];
+const OPTIONAL = ["stage", "section", "transpose"];
 
-/** Whether `value` is a stored take: a blob with the fields above, `stage` and `section` when it has them, and nothing else. */
+/** Whether `value` is a stored take: a blob with the fields above, `stage`, `section` and `transpose` when it has them, and nothing else. */
 export function isTake(value: unknown): value is TakeRecord {
   if (!isObject(value) || typeof Blob === "undefined" || !(value["blob"] instanceof Blob)) return false;
   const optional = OPTIONAL.filter((field) => Object.hasOwn(value, field));
   if (Object.keys(value).length !== FIELDS.length + optional.length || !FIELDS.every((field) => Object.hasOwn(value, field))) return false;
-  const { blob, type, track, name, recordedAt, duration, shift, stage, section } = value;
+  const { blob, type, track, name, recordedAt, duration, shift, stage, section, transpose } = value;
   return (
+    (!optional.includes("transpose") || isTranspose(transpose)) &&
     (!optional.includes("stage") || isStage(stage)) &&
     (!optional.includes("section") || (typeof section === "string" && section.length > 0 && section.length <= MAX_SECTION)) &&
     (blob as Blob).size > 0 &&
@@ -109,9 +120,10 @@ export function isTake(value: unknown): value is TakeRecord {
 
 /**
  * The record of a take of `duration` seconds finished at `now`, or `undefined` when it has no audio, no usable length or shift, or a name
- * that is empty once tidied. It is in the `learning` stage, which no field says; `section` is the label to give it, when there is one.
+ * that is empty once tidied. It is in the `learning` stage, which no field says; `section` is the label to give it, when there is one,
+ * and `transpose` the key shift of the track it was sung over, which a 0 leaves out.
  */
-export function newTake(audio: { blob: Blob; type: string }, over: { track: number; name: string; duration: number; shift: number; section?: string }, now: Date): TakeRecord | undefined {
+export function newTake(audio: { blob: Blob; type: string }, over: { track: number; name: string; duration: number; shift: number; section?: string; transpose?: number }, now: Date): TakeRecord | undefined {
   const section = cleanSection(over.section ?? "");
   const record: TakeRecord = {
     blob: audio.blob,
@@ -122,6 +134,7 @@ export function newTake(audio: { blob: Blob; type: string }, over: { track: numb
     duration: over.duration,
     shift: over.shift,
     ...(section === undefined ? {} : { section }),
+    ...(over.transpose === undefined || over.transpose === 0 ? {} : { transpose: over.transpose }),
   };
   return isTake(record) ? record : undefined;
 }
@@ -178,16 +191,19 @@ export function countByTrack(takes: readonly Pick<TakeInfo, "track">[]): Map<num
 /** The stage of a take: its own, or `learning` when the record has none. */
 export const stageOf = (take: { stage?: Stage }): Stage => take.stage ?? DEFAULT_STAGE;
 
-/** `record` as it is stored: `stage` only when it is not `learning`. */
+/** The key shift of a take: its own, or 0 when the record has none. */
+export const transposeOf = (take: { transpose?: number }): number => take.transpose ?? 0;
+
+/** `record` as it is stored: `stage` only when it is not `learning`, `transpose` only when it is not 0. */
 export function canonical(record: TakeRecord): TakeRecord {
-  const { stage, ...rest } = record;
-  return stage === undefined || stage === DEFAULT_STAGE ? rest : { ...rest, stage };
+  const { stage, transpose, ...rest } = record;
+  return { ...rest, ...(stage === undefined || stage === DEFAULT_STAGE ? {} : { stage }), ...(transpose === undefined || transpose === 0 ? {} : { transpose }) };
 }
 
 const light = (value: unknown): Omit<TakeInfo, "id"> | undefined => {
   if (!isTake(value)) return undefined;
   const { blob, type, track, name, recordedAt, duration, shift, section } = value;
-  return { track, name, recordedAt, duration, shift, stage: stageOf(value), ...(section === undefined ? {} : { section }), size: blob.size, type };
+  return { track, name, recordedAt, duration, shift, stage: stageOf(value), ...(section === undefined ? {} : { section }), transpose: transposeOf(value), size: blob.size, type };
 };
 
 /** The takes on the device, oldest first, without their audio. A record that is not a take is left out. */
