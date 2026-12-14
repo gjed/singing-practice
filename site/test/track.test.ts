@@ -116,6 +116,12 @@ describe("isTrack", () => {
     }
   });
 
+  it("accepts a link to the source, alone or with the other fields, and refuses one that is not the key of a track", () => {
+    expect(isTrack(record({ from: 1 }))).toBe(true);
+    expect(isTrack(record({ from: Number.MAX_SAFE_INTEGER, kind: "instrumental", key: "G minor", artist: "Bill Evans", album: "Portrait in Jazz" }))).toBe(true);
+    for (const from of [0, -1, 1.5, Number.NaN, Infinity, "1", null, undefined, true, [1]]) expect(isTrack({ ...record(), from }), String(from)).toBe(false);
+  });
+
   it("refuses what is not a track", () => {
     const bad: unknown[] = [
       null,
@@ -161,6 +167,14 @@ describe("canonicalTrack", () => {
     expect(Object.keys(made).sort()).toEqual(["addedAt", "blob", "duration", "key", "title", "type"]);
     expect(canonicalTrack(record({ artist: "Bill Evans", album: "Portrait in Jazz", kind: "instrumental" }))).toMatchObject({ artist: "Bill Evans", album: "Portrait in Jazz", kind: "instrumental" });
     expect(isTrack(made)).toBe(true);
+  });
+
+  it("keeps the link to the source", () => {
+    const copy = canonicalTrack(record({ from: 3, kind: "instrumental" }));
+    expect(copy).toMatchObject({ from: 3, kind: "instrumental" });
+    expect(isTrack(copy)).toBe(true);
+    expect(canonicalTrack(record({ from: 3, kind: "song" }))).toMatchObject({ from: 3 });
+    expect(canonicalTrack(record())).not.toHaveProperty("from");
   });
 });
 
@@ -237,6 +251,57 @@ describe("the tracks on the device", () => {
     expect(listed).toEqual([a, b]);
     expect(listed[1]).toEqual({ id: b.id, title: "B", key: "G minor", kind: "song", duration: 200.4, addedAt: AT, size: 5, type: "" });
     for (const track of listed) expect(track).not.toHaveProperty("blob");
+  });
+
+  it("carry the link of a copy to its source, and a track without one has no such key", async () => {
+    const idb = new IDBFactory();
+    const source = await addTrack(record({ title: "Song" }), idb);
+    const copy = await addTrack(record({ title: "Song (instrumental)", kind: "instrumental", from: source.id }), idb);
+    expect(copy).toMatchObject({ kind: "instrumental", from: source.id });
+    expect(source).not.toHaveProperty("from");
+    expect(await listTracks(idb)).toEqual([source, copy]);
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, source.id, idb)).not.toHaveProperty("from");
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, copy.id, idb)).toMatchObject({ from: source.id });
+  });
+
+  it("keep the link of a copy when it is renamed, given a key, an artist, an album or another kind", async () => {
+    const idb = new IDBFactory();
+    const source = await addTrack(record({ title: "Song" }), idb);
+    const copy = await addTrack(record({ title: "Song (instrumental)", kind: "instrumental", from: source.id, blob: new Blob(["wav"]) }), idb);
+
+    expect(await editTrack(copy.id, { title: "Song, no voice", key: "D major" }, idb)).toBe(true);
+    expect((await listTracks(idb))[1]).toMatchObject({ title: "Song, no voice", key: "D major", kind: "instrumental", from: source.id });
+    expect(await editTrack(copy.id, { title: "Song, no voice", key: "", artist: "Bill Evans", album: "Portrait in Jazz", kind: "song" }, idb)).toBe(true);
+    expect((await listTracks(idb))[1]).toMatchObject({ artist: "Bill Evans", album: "Portrait in Jazz", kind: "song", from: source.id, size: 3 });
+    const stored = await get(OBJECT_STORES.tracks, copy.id, idb);
+    expect(isTrack(stored)).toBe(true);
+    expect(stored).toMatchObject({ from: source.id });
+
+    // The source is untouched, and editing it adds no link.
+    expect(await editTrack(source.id, { title: "Song 2", key: "" }, idb)).toBe(true);
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, source.id, idb)).not.toHaveProperty("from");
+  });
+
+  it("still read a copy whose source was deleted, with the link it had", async () => {
+    const idb = new IDBFactory();
+    const source = await addTrack(record({ title: "Song" }), idb);
+    const copy = await addTrack(record({ title: "Song (instrumental)", kind: "instrumental", from: source.id }), idb);
+    await deleteTrack(source.id, idb);
+    expect(await listTracks(idb)).toEqual([copy]);
+    expect(await editTrack(copy.id, { title: "Kept", key: "" }, idb)).toBe(true);
+    expect((await listTracks(idb))[0]).toMatchObject({ title: "Kept", from: source.id });
+    const next = await addTrack(record({ title: "Next" }), idb);
+    expect(next.id).not.toBe(source.id);
+  });
+
+  it("load a record stored before the link existed, with no change", async () => {
+    const idb = new IDBFactory();
+    await add(OBJECT_STORES.tracks, { blob: new Blob(["abc"]), type: "audio/mpeg", title: "Old", key: "G minor", kind: "instrumental", duration: 10, addedAt: AT }, idb);
+    const [old] = await listTracks(idb);
+    expect(old).toEqual({ id: 1, title: "Old", key: "G minor", kind: "instrumental", duration: 10, addedAt: AT, size: 3, type: "audio/mpeg" });
+    expect(old).not.toHaveProperty("from");
+    expect(await editTrack(1, { title: "Old", key: "G minor" }, idb)).toBe(true);
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, 1, idb)).not.toHaveProperty("from");
   });
 
   it("carry the artist and the album through a reload, and a track without them has neither key", async () => {
