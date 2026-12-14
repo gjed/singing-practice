@@ -13,7 +13,7 @@ import type { ContentItem, PlanContent, SitePlan } from "./schedule";
  * `problemsOf` is the validator. It applies what `vex lint` applies to a plan file (cli/lint.ts) to a value of this shape, and the two are
  * written apart because the lint works on YAML nodes to say where a mistake is; what they share is `settingProblem` of the engine, which
  * says whether a value is one a setting or a parameter takes, and the lists and limits below, which a test holds to the library's plans
- * and to the lint's verdict on the same content (cli/test/plan-content.test.ts). Without a `library` it checks what needs no library: the
+ * and to the lint's verdict on the same content (site/test/plan-content-lint.test.ts). Without a `library` it checks what needs no library: the
  * shape, the limits, the ratings, the settings every exercise has, and that a parameter has a name and a value. That is what the store
  * (storage.ts) and the sync (sync.ts) check, which never know the library: an exercise a newer library has, or an older one has since lost, is not a
  * reason to refuse content that came from another device. With a `library` it also refuses an exercise the library does not have and a setting
