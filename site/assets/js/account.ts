@@ -28,6 +28,12 @@ function must<T extends Element>(parent: ParentNode, selector: string): T {
   return element;
 }
 
+/**
+ * Whether the line of this section should say that the session ended: it does when someone was signed in and is not, and the line has nothing
+ * in it or only the "Signed in as …" sentence of the return from managed login (marked `data-account-arrival`), which is no longer true.
+ */
+export const saysSignedOut = (wasSignedIn: boolean, session: Session, lineText: string, isArrival: boolean): boolean => wasSignedIn && !session.signedIn && (lineText === "" || isArrival);
+
 type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
 
 /** The one line of the sync status, in the page's language. Empty when there is nothing to say (signed out, off, suspended), except an account deleted on another device. */
@@ -195,7 +201,8 @@ function start(section: HTMLElement): void {
   onChange((session) => {
     show(session);
     // Signed out by something other than this page's own button (a refused refresh, another tab): say so, since nothing else would.
-    if (wasSignedIn && !session.signedIn && status.textContent === "") status.textContent = t("accountSignedOut");
+    if (saysSignedOut(wasSignedIn, session, status.textContent ?? "", status.hasAttribute("data-account-arrival"))) status.textContent = t("accountSignedOut");
+    if (!session.signedIn) status.removeAttribute("data-account-arrival");
     wasSignedIn = session.signedIn;
   });
 

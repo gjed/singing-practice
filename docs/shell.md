@@ -590,8 +590,10 @@ Behaviour:
 - The state follows `onChange` of `auth.ts`: signing in or out in another tab changes it through the `storage` event, a
   refresh the pool refused signs it out, and nothing reloads. A page restored from the back/forward cache (`pageshow` with
   `persisted`) missed those events, so it reads the stored session again, quietly. The focus on a control that goes away moves to the one that
-  takes its place. When a session ends while the page is open the entry says so once ("You are signed out on this
-  device.") in a status region, except on Settings, where the Account section says it.
+  takes its place. When a session ends while the page is open it is said once ("You are signed out on this
+  device."), in the entry's status region where the entry is shown and otherwise (on a phone, and on a page that
+  shows its own prompt) in the line at the head of the page, which also stops saying "Signed in as …". On Settings the
+  Account section says it, over that sentence.
 - **One prompt per screen.** A page that asks for a sign-in itself says so in its markup: the prompts of Made by me and the
   gallery are `data-account-prompt`, and the Account card of Settings is `data-account-own`. While one of them is shown
   (it and everything around it is not `hidden`, so the Made by me prompt counts only while that tab is open) the shell's

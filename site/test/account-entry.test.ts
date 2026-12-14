@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { followSession, sayArrival, showEntry, showPrompt } from "../assets/js/account-entry";
+import { flashOnChange, followSession, sayArrival, showEntry, showPrompt } from "../assets/js/account-entry";
 import type { Account, EntryView, Hideable } from "../assets/js/account-entry";
 import type { Session } from "../assets/js/auth";
 import { translator } from "../assets/js/i18n";
@@ -145,6 +145,20 @@ describe("the page a sign-in comes back to", () => {
     const base = readFileSync(join(site, "layouts/baseof.html"), "utf8");
     expect(base).toMatch(/if and \$shell \.loginbaseurl \.clientid[^]*role="status" data-account-flash/);
     expect(readFileSync(join(site, "layouts/settings.html"), "utf8")).toMatch(/role="status"[^>]*data-account-status/);
+  });
+});
+
+describe("the line at the head of the page when the session ends", () => {
+  it("says that it ended where the entry's own note is not shown, once, and does not leave the arrival sentence saying someone is signed in", () => {
+    expect(flashOnChange(true, OUT, true, false, en)).toBe("You are signed out on this device.");
+    expect(flashOnChange(true, OUT, true, true, en)).toBe("");
+    expect(flashOnChange(true, OUT, false, false, en)).toBe("");
+    expect(flashOnChange(false, OUT, true, false, en)).toBe("");
+    expect(flashOnChange(true, OUT, true, false, translator(strings("it")))).toBe("Sei uscito da questo dispositivo.");
+  });
+
+  it("leaves the line as it is when someone signs in", () => {
+    expect(flashOnChange(false, IN, true, false, en)).toBeUndefined();
   });
 });
 

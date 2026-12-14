@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { keptLine, statusLine } from "../assets/js/account";
+import { keptLine, saysSignedOut, statusLine } from "../assets/js/account";
 import { AuthError } from "../assets/js/auth";
 import type { Outcome } from "../assets/js/delete-account";
 import { outcomeText, progressText, startDeleteView } from "../assets/js/delete-view";
@@ -86,6 +86,22 @@ describe("the sync line of the Account section", () => {
     expect(statusLine(status("synced", { syncedAt: NOW }), NOW, "it", it)).toBe("Sincronizzato proprio ora");
     expect(statusLine(status("offline"), NOW, "it", it)).toMatch(/^Non sincronizzato: sei offline/);
     expect(keptLine(status("synced", { kept: { tooLarge: 0, refused: 1, full: 0 } }), it)).toBe("Restano solo su questo dispositivo: 1 rifiutati dall'account.");
+  });
+});
+
+describe("the Account section's line when the session ends", () => {
+  const OUT = { signedIn: false };
+  const IN = { signedIn: true, email: "singer@example.test" };
+
+  it("says that it ended over the sentence of the return from managed login, which is no longer true, and over an empty line", () => {
+    expect(saysSignedOut(true, OUT, "", false)).toBe(true);
+    expect(saysSignedOut(true, OUT, "Signed in as singer@example.test", true)).toBe(true);
+  });
+
+  it("leaves what else the line says (a deletion's progress, a sign-in's problem), and says nothing when no one was signed in or someone signed in", () => {
+    expect(saysSignedOut(true, OUT, "Opening the sign-in page…", false)).toBe(false);
+    expect(saysSignedOut(false, OUT, "", false)).toBe(false);
+    expect(saysSignedOut(false, IN, "", false)).toBe(false);
   });
 });
 

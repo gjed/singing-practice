@@ -68,6 +68,16 @@ export function sayArrival(arrived: boolean, session: Session, line: { textConte
   line.textContent = session.email ? t("accountSignedInAs", { email: session.email }) : t("accountSignedIn");
 }
 
+/**
+ * What the page's own line (`data-account-flash`) becomes when the session changes: nothing to do when someone signed in, and when the session
+ * ended, the sentence that says so (once, when it was open and the page does not say it elsewhere) or an empty line, so the arrival sentence is
+ * not left saying "Signed in". The entry has its own note, but it is not shown on a phone, nor where the page's prompt took its place.
+ */
+export function flashOnChange(was: boolean, session: Session, announce: boolean, entryShown: boolean, t: Translate): string | undefined {
+  if (session.signedIn) return undefined;
+  return was && announce && !entryShown ? t("accountSignedOut") : "";
+}
+
 /** What this module takes from auth.ts: the two reads, and no way to sign in or to refresh. */
 export interface Account {
   getSession(): Session;
@@ -159,10 +169,15 @@ function start(): void {
   const watch = (changed: () => void): void => new MutationObserver(changed).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   const resync = followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null, ownPrompt, watch);
   const flash = document.querySelector<HTMLElement>("[data-account-flash]");
-  sayArrival(takeSignedIn(), getSession(), document.querySelector<HTMLElement>("[data-account-status]") ?? flash, t);
-  // A line that says someone is signed in is not left on the page once they are not.
+  const status = document.querySelector<HTMLElement>("[data-account-status]");
+  sayArrival(takeSignedIn(), getSession(), status ?? flash, t);
+  // The Account card's line says "Signed in as …" until the session ends: account.ts says that it ended, over a line marked like this.
+  if (status?.textContent) status.setAttribute("data-account-arrival", "");
+  let was = getSession().signedIn;
   onChange((session) => {
-    if (!session.signedIn && flash) flash.textContent = "";
+    const text = flashOnChange(was, session, status === null, roots.some((root) => root.getClientRects().length > 0), t);
+    if (flash && text !== undefined) flash.textContent = text;
+    was = session.signedIn;
   });
   // The browser's back button restores the page as it was: from the sign-in page with the buttons off, and with the session of the time it was left.
   window.addEventListener("pageshow", (event) => {
