@@ -1639,6 +1639,9 @@ output { font-size: 14px; font-weight: 600; }
   text-decoration: none;
 }
 .today-start::before { content: "▸" / ""; }
+/* The ▸ is for audio only: a link to another page (Pick a plan) has no icon. */
+.today-start-link { padding: 0 32px; }
+.today-start-link::before { content: none; }
 .today-start:hover { color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--ink); }
 
 .today-range { display: flex; flex: 1 1 260px; flex-direction: column; gap: 12px; min-width: 0; margin: 0; container-type: inline-size; }
