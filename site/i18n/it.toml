@@ -804,7 +804,7 @@ other = "Modalità colore: scuro. Passa a chiaro"
 other = "Impostazioni"
 
 [settingsIntro]
-other = "Restano su questo dispositivo e valgono per tutte le pagine."
+other = "La maggior parte delle impostazioni resta su questo dispositivo. Con un account, alcune vengono salvate anche lì."
 
 [settingsNoteNames]
 other = "Nomi delle note"
@@ -2179,6 +2179,20 @@ other = "Account"
 [accountHint]
 other = "Accedere è facoltativo e ciò che il sito conserva su questo dispositivo resta com'è. Nella pagina di accesso puoi usare una passkey, un codice inviato al tuo indirizzo email o una password. L'accesso resta su questo dispositivo e non fa parte del backup."
 
+# La scheda Account della pagina delle impostazioni con l'indirizzo dell'API: cosa dà un account, nell'ordine dell'elenco di docs/sync.md, poi le note in piccolo.
+
+[accountBenefitsIntro]
+other = "Gratuito e facoltativo. Con un account puoi:"
+
+[accountBenefitSync]
+other = "Ritrovare preferiti, routine, esercizi salvati, allenamento, estensione e check-in su tutti i tuoi dispositivi"
+
+[accountBenefitGallery]
+other = "Pubblicare esercizi nella galleria della community"
+
+[accountSmallPrint]
+other = "Registrazioni e altre impostazioni restano su questo dispositivo. Accedi con una passkey, un codice via email o una password. La {{ .Link }} spiega cosa viene conservato e come cancellarlo."
+
 [accountSignIn]
 other = "Accedi"
 
@@ -2221,9 +2235,6 @@ other = "Apro la pagina per creare il tuo account…"
 other = "Un account sincronizza i tuoi dispositivi e ti permette di pubblicare nella galleria della community."
 
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
-
-[syncSignInHint]
-other = "Quando accedi, preferiti, routine, esercizi salvati, allenamento, estensione e check-in vengono conservati anche nel tuo account, così li ritrovi sugli altri dispositivi. Le registrazioni e le altre impostazioni restano su questo dispositivo."
 
 [syncLocalHint]
 other = "Preferiti, le tue routine, gli esercizi salvati, l'allenamento, l'estensione e i check-in ti seguono sugli altri dispositivi. Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
@@ -2751,7 +2762,7 @@ other = "Il sito è gestito da gjed. Per una domanda sui tuoi dati, o per chiede
 other = "tracker del progetto su GitHub"
 
 [accountPrivacy]
-other = "Accedere conserva nel tuo account il tuo indirizzo email e i tuoi preferiti, routine, esercizi salvati, allenamento, estensione e check-in, e ciò che pubblichi. La {{ .Link }} spiega cosa viene conservato e come eliminarlo."
+other = "La {{ .Link }} spiega cosa viene conservato e come eliminarlo."
 
 [settingsPrivacy]
 other = "Privacy"
