@@ -4,6 +4,7 @@ import { t } from "./i18n";
 import { eventLabel, rootLabel, rootsOf, scaleOf, startLabelMode } from "./labels";
 import { savedRange } from "./layers";
 import { createPanel } from "./panel";
+import { isCueChord } from "./run";
 import { withRange } from "./share";
 import type { Panel } from "./panel";
 import { guideHeights, patternGeometry, placeRepetition, positionText } from "./pattern";
@@ -83,7 +84,7 @@ export function createPreview(page: HTMLElement): Preview {
   const chips = new Map<Event, HTMLElement>();
   let cueBox: HTMLElement | undefined;
 
-  const isCue = (event: Event): boolean => event.kind === "chord" && event.time < (shown?.geometry.starts[event.repetition] ?? 0);
+  const isCue = isCueChord;
 
   function renderPattern(): void {
     chips.clear();

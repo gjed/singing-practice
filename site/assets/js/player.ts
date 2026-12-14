@@ -16,7 +16,7 @@ import { createPanel, settingsSummary } from "./panel";
 import { loadRange } from "./range";
 import type { SitePlan } from "./schedule";
 import { loadRoutines, playedOf, routineOf, routineQuery } from "./routines";
-import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
+import { afterPass, createAddressWriter, isCueChord, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
 import { guideLine, noteItem, showProgress } from "./pattern-view";
@@ -457,9 +457,8 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   const isSung = (event: Event | undefined): event is NoteEvent | GlideEvent =>
     event?.kind === "note" || event?.kind === "glide";
 
-  /** The cue is the chord that sounds before the first note of its repetition; a chord under the notes is not. */
-  const isCue = (event: Event): boolean =>
-    event.kind === "chord" && event.time < (shown.geometry.starts[event.repetition] ?? 0);
+  /** The cue is the chord the engine marks `cue`; a chord, an arpeggio tone or a drone under the notes is not, wherever it starts. */
+  const isCue = isCueChord;
 
   const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, vars: Record<string, number> = {}) => {
     const created = document.createElement(tag);

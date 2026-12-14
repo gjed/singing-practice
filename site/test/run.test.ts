@@ -1,7 +1,7 @@
-import { parse, resolveSettings } from "@singing-practice/engine";
+import { expand, parse, resolveSettings } from "@singing-practice/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Event } from "@singing-practice/engine";
-import { afterPass, createAddressWriter, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "../assets/js/run";
+import { afterPass, createAddressWriter, isCueChord, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "../assets/js/run";
 
 const exercise = (() => {
   const result = parse("{title: T}\n{param: scale = major | minor}\n1 3 5\n");
@@ -10,6 +10,19 @@ const exercise = (() => {
 })();
 
 const settings = (panel: Record<string, string> = {}) => resolveSettings(exercise, { panel });
+
+describe("isCueChord", () => {
+  it("is the cue chord only, not a drone or a chord of the pattern that starts before the first note", () => {
+    const result = parse("{title: T}\n{cue: [I]}\n{defaults: start=C3 end=C4 count-in=off accompaniment=drone}\nr:2 1\n");
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const events = expand(result.exercise, { ...resolveSettings(result.exercise), direction: "up", step: 12, end: 59 });
+    const chords = events.filter((e) => e.kind === "chord");
+    expect(chords.filter(isCueChord)).toHaveLength(1);
+    expect(chords.filter((e) => !isCueChord(e))).toHaveLength(1);
+    const drone = chords.find((e) => !isCueChord(e));
+    expect(drone).toMatchObject({ midi: [36], time: 2 });
+  });
+});
 
 describe("markHolder", () => {
   const note = (time: number, repetition = 0): Event => ({ kind: "note", time, duration: 0.5, midi: 60, repetition, root: 60 });
