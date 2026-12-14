@@ -4,6 +4,7 @@ import type { CheckinRecord } from "./checkin";
 import { loadFavourites } from "./favourites";
 import { t } from "./i18n";
 import { loadPlanned, plannedQuery } from "./plan-choice";
+import { libraryOf } from "./plan-content";
 import { planWords } from "./plan-text";
 import { sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan } from "./plan-view";
@@ -107,6 +108,7 @@ function start(page: HTMLElement): void {
   const dayNarrow = new Intl.DateTimeFormat(lang, { weekday: "narrow" });
   const dayLong = new Intl.DateTimeFormat(lang, { weekday: "long" });
   const known = new Set(Object.keys(data.exercises));
+  const library = libraryOf(Object.fromEntries(Object.entries(data.exercises).flatMap(([id, info]) => (info.source === undefined ? [] : [[id, info.source]]))));
 
   let planned: Planned[] = loadPlanned();
   let checkins: CheckinRecord[] = [];
@@ -314,7 +316,7 @@ function start(page: HTMLElement): void {
   function render(): void {
     const now = new Date();
     hero.hidden = false;
-    const view = viewOf(data.plans, planned, checkins, now);
+    const view = viewOf(data.plans, planned, checkins, now, library);
     // Plans whose progress cannot be read are not drawn: the page would offer sessions it cannot place.
     const running = readable ? [...view.instances].sort((a, b) => RANK[a.status] - RANK[b.status]) : [];
     unsupported.hidden = readable;

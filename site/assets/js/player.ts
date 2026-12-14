@@ -10,6 +10,7 @@ import { isNext, isPrevious, isRestart, keyBelongsTo, nudge, shortcutAllowed } f
 import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import { startPitchCheck } from "./pitch-panel";
 import { loadPlanned, plannedOf } from "./plan-choice";
+import { resolvePlan } from "./plan-resolve";
 import { planSession } from "./plan-session";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
@@ -139,10 +140,10 @@ type PlanLoad = { items: QueueItem[]; played: string; title: string } | { empty:
 async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
   const data = JSON.parse(must<HTMLElement>(page, "[data-queue]").textContent ?? "{}") as QueueData;
   // The instances whose plan the library has; the page's `?planned=` says which one is played.
-  const known = loadPlanned().filter((one) => data.plans?.some((candidate) => candidate.id === one.plan));
+  const plans = data.plans ?? [];
+  const known = loadPlanned().filter((one) => resolvePlan(plans, one) !== undefined);
   const planned = plannedOf(location.search, known);
-  const plan = planned === undefined ? undefined : data.plans?.find((candidate) => candidate.id === planned.plan);
-  if (planned === undefined || plan === undefined) return { empty: "none" };
+  if (planned === undefined) return { empty: "none" };
   let checkins: Awaited<ReturnType<typeof readCheckins>>;
   try {
     checkins = await readCheckins();
@@ -154,6 +155,10 @@ async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
     const result = parse(entry.source);
     if (result.ok) exercises.set(id, result.exercise);
   }
+  // The plan the instance follows: its own copy when the singer changed it, without the exercises the library no longer has.
+  const resolved = resolvePlan(plans, planned, { exercise: (id) => exercises.get(id) });
+  if (resolved === undefined) return { empty: "none" };
+  const plan = resolved.plan;
   const session = planSession(plan, planned, checkins, new Date(), exercises, savedRange());
   return session.schedule.finished ? { empty: "finished" } : { items: session.items, played: session.played, title: plan.title };
 }
