@@ -20,7 +20,7 @@ Audiences:
 | Contributor          | Add exercises to the default library | `.vex` files via PR       |
 | Maintainer (Marco)   | Format, engine, CI                   | Everything                |
 
-Non-goals: pitch detection and scoring, recording. The site is static on GitHub Pages; until optional accounts arrive in M5 (see Accounts), user-made exercises live in share links and the browser.
+Non-goals: scoring a sung take. The site checks pitch by microphone and records takes in the Studio, but it does not grade a performance. The site is static on GitHub Pages; until optional accounts arrive in M5 (see Accounts), user-made exercises live in share links and the browser.
 
 ## Exercise format
 
@@ -453,23 +453,22 @@ Server-side storage arrives with accounts in M5, on AWS and managed with OpenTof
 
 Ship about 15 exercises at launch, covering every focus value, plus three library collections: 10-minute daily warm-up, Choir warm-up and Range builder. The Category column is each exercise's first focus value. Each one also serves as a test fixture, so together they must exercise every syntax feature at least once.
 
-| Category  | Exercise        | Pattern                               | Features covered                    |
-| --------- | --------------- | ------------------------------------- | ----------------------------------- |
-| Warm-up   | Lip trill       | `1 2 3 4 5 4 3 2 1:2` on "brr"        | vowel                               |
-| Warm-up   | Siren           | `1~8:4 8~1:4`                         | glide, step +2                      |
-| Warm-up   | Hum to open     | `1:2 1/mm 1/ah:2`                     | syllables                           |
-| Range     | Major arpeggio  | `1 3 5 3 1:2`                         | cue, scale param                    |
-| Range     | Octave arpeggio | `1 3 5 8 5 3 1:2`                     | degrees above 7                     |
-| Range     | Octave slide    | `1 8~1:3`                             | glide after leap                    |
-| Agility   | Five-note scale | `1 2 3 4 5 4 3 2 1:2`                 | syllables, fast tempo               |
-| Agility   | Nine-note scale | `1 2 3 4 5 6 7 8 9 8 7 6 5 4 3 2 1:2` | long patterns                       |
-| Agility   | Rossini run     | sixteenth-note runs over 1.5 octaves  | `:1/4` durations, `{if speed}`      |
-| Intervals | Thirds ladder   | `1 3 2 4 3 5 4 2 1:2`                 | stepwise logic                      |
-| Intervals | Minor triad     | `1 b3 5 b3 1:2`                       | accidentals                         |
-| Intervals | Chromatic step  | `1 #1 2 #1 1:2`                       | chromatic alterations               |
-| Breath    | Long tone       | `1:8` on "ah"                         | very long notes, slow tempo         |
-| Breath    | Staccato pulse  | `1:1/2 r:1/2` ×4, then `5:2`          | rests inside pattern                |
-| Breath    | Messa di voce   | `1:8` with dynamic marking            | open: dynamics syntax (see Roadmap) |
+| Category  | Exercise        | Pattern                               | Features covered               |
+| --------- | --------------- | ------------------------------------- | ------------------------------ |
+| Warm-up   | Lip trill       | `1 2 3 4 5 4 3 2 1:2` on "brr"        | vowel                          |
+| Warm-up   | Siren           | `1~8:4 8~1:4`                         | glide, step +2                 |
+| Warm-up   | Hum to open     | `1:2 1/mm 1/ah:2`                     | syllables                      |
+| Range     | Major arpeggio  | `1 3 5 3 1:2`                         | cue, scale param               |
+| Range     | Octave arpeggio | `1 3 5 8 5 3 1:2`                     | degrees above 7                |
+| Range     | Octave slide    | `1 8~1:3`                             | glide after leap               |
+| Agility   | Five-note scale | `1 2 3 4 5 4 3 2 1:2`                 | syllables, fast tempo          |
+| Agility   | Nine-note scale | `1 2 3 4 5 6 7 8 9 8 7 6 5 4 3 2 1:2` | long patterns                  |
+| Agility   | Rossini run     | sixteenth-note runs over 1.5 octaves  | `:1/4` durations, `{if speed}` |
+| Intervals | Thirds ladder   | `1 3 2 4 3 5 4 2 1:2`                 | stepwise logic                 |
+| Intervals | Minor triad     | `1 b3 5 b3 1:2`                       | accidentals                    |
+| Intervals | Chromatic step  | `1 #1 2 #1 1:2`                       | chromatic alterations          |
+| Breath    | Long tone       | `1:8` on "ah"                         | very long notes, slow tempo    |
+| Breath    | Staccato pulse  | `1:1/2 r:1/2` ×4, then `5:2`          | rests inside pattern           |
 
 Each file carries a one-line description of what to focus on. Teachers who contribute exercises get credit through `{author: …}`, listed on a credits page as in songbooks.
 
@@ -488,14 +487,14 @@ Ten milestones, each ending in a release a singer can use. The pipeline goes liv
 1. **M7 Plans on a calendar.** Make library plans templates: plan several at once, see the sessions on a calendar, change the schedule and content of a planned plan or from a given session on, write plans of your own, and export the sessions to an `.ics` file (epic [#249](https://github.com/gjed/singing-practice/issues/249)). Gate: two plans planned and overlapping on the calendar, one edited from a session on, one plan of your own, and the `.ics` file imports into Google Calendar.
 1. **M8 Studio.** Add artist and album to a backing track, prefilled from the file's tags, run the transpose spike ([#253](https://github.com/gjed/singing-practice/issues/253)) and build what it recommends. Gate: tracks carry artist and album, and transpose is decided.
 
-Later: live pitch detection showing sung pitch against the target, and dynamics.
+Later: nothing is planned beyond M8. Live pitch detection, which this line used to list, shipped in M3.5 as the microphone pitch check ([#188](https://github.com/gjed/singing-practice/issues/188)). Dynamics were decided against, see the open questions.
 
 ### Open questions
 
-- [ ] **Name.** "Vocalizzi" (Italian for vocal exercises) fits the songbooks' Italian flavour; a neutral English name may reach further.
-- [ ] **Dynamics syntax.** Messa di voce needs crescendo and diminuendo. Hairpins (`1:8<>`) or a velocity curve directive?
-- [ ] **Accompaniment styles.** Block chords only, or also arpeggiated and drone, chosen per exercise or in the panel?
-- [ ] **Tuning reference.** Offer A = 440 Hz only, or a setting for 442 Hz choirs and baroque 415 Hz?
-- [ ] **Raw Strudel blocks.** Allow them only in library files reviewed by PR, or drop them entirely to keep exercises portable?
-- [ ] **Default theme.** Which palette a first-time visitor sees: Manuscript, one of the orange/red themes, or Songbooks classic for continuity with the songbooks site.
-- [ ] **Sign-in methods.** Email code and passkeys only, or also Google and Apple sign-in through Cognito? Social sign-in is easier for singers but adds provider setup and their terms.
+- [x] **Name.** Decided: "Singing Practice", as the repository is named ([#34](https://github.com/gjed/singing-practice/issues/34#issuecomment-7317890413)).
+- [x] **Dynamics syntax.** Decided on 14 December 2026: no dynamics syntax. A piano note decays and cannot swell, so a crescendo is the singer's job, and a long-tone exercise with a written instruction covers it ([#35](https://github.com/gjed/singing-practice/issues/35#issuecomment-7697284269)).
+- [ ] **Accompaniment styles.** Now a feature, not a question: block chords, arpeggiated or a drone, as an `accompaniment` setting ([#36](https://github.com/gjed/singing-practice/issues/36)).
+- [x] **Tuning reference.** Decided on 14 December 2026: A = 440 Hz, fixed. Reopen if a choir asks ([#37](https://github.com/gjed/singing-practice/issues/37#issuecomment-7697285232)).
+- [x] **Raw Strudel blocks.** Decided on 14 December 2026: not allowed, not even in library files, so every exercise stays shareable and publishable as `.vex` ([#38](https://github.com/gjed/singing-practice/issues/38#issuecomment-7697286404)).
+- [x] **Default theme.** Decided: Tangerine, the `default` palette in `site/data/themes.yaml` ([#39](https://github.com/gjed/singing-practice/issues/39)).
+- [x] **Sign-in methods.** Decided: email code and passkey, plus password because Cognito cannot drop it. No social providers; anyone can sign up ([#40](https://github.com/gjed/singing-practice/issues/40#issuecomment-7488857639)). See `docs/infra.md`, Sign-in methods.
