@@ -6,9 +6,14 @@ weeks: 6
 sessionsPerWeek: 4
 session:
   - range/clean
+  - id: range/clean
+    accompaniment: block
+  - id: range/clean
+    accompaniment: arpeggio
   - id: range/param-labels
     tempo: 88
     scale: minor
+    accompaniment: drone
     progress: { end: +1, tempo: +4 }
   - pause: 20s
 rules:

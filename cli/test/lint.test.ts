@@ -62,7 +62,7 @@ describe("vex lint", () => {
     ]);
   });
 
-  it("accepts clean plans, with and without weeks, and a progress that goes down", () => {
+  it("accepts clean plans, with and without weeks, a progress that goes down and each accompaniment on an item", () => {
     const result = vex(["lint", "plans/clean.yaml", "plans/ongoing.yaml"]);
     expect(result.lines).toEqual([]);
     expect(result.code).toBe(0);
@@ -118,9 +118,10 @@ describe("vex lint", () => {
     expect(vex(["lint", "plans/bad-settings.yaml"]).lines).toEqual([
       'plans/bad-settings.yaml:6:5: error: "fast" is not a value of tempo (an integer, 20 to 300)',
       'plans/bad-settings.yaml:7:5: error: "lydian" is not a value of parameter "scale" (major, minor, dorian)',
-      'plans/bad-settings.yaml:8:5: error: unknown setting "volume" (known: start, end, voice, tempo, step, direction, flip, cue, count-in, scale, speed, length, tone)',
+      'plans/bad-settings.yaml:8:5: error: unknown setting "volume" (known: start, end, voice, tempo, step, direction, flip, cue, count-in, accompaniment, scale, speed, length, tone)',
       'plans/bad-settings.yaml:10:5: error: "2" is not a value of step (+1 to +12, with the sign)',
       'plans/bad-settings.yaml:11:15: error: "count-in" takes a single value',
+      'plans/bad-settings.yaml:12:5: error: "choir" is not a value of accompaniment (one of block, arpeggio, drone)',
     ]);
   });
 
