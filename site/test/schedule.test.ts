@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinRecord, Rating } from "../assets/js/checkin";
-import { planPlayed, schedule } from "../assets/js/schedule";
+import { HORIZON_DAYS, planPlayed, project, schedule } from "../assets/js/schedule";
 import type { Planned, SitePlan, Weekday } from "../assets/js/schedule";
 
 /** A local date and time: days are the singer's own, so the tests build them the same way and hold in any time zone. */
@@ -462,5 +462,156 @@ describe("schedule: several planned instances", () => {
     expect(result).toMatchObject({ week: 3, level: 2, sessionsDone: 1 });
     // The same instance under an id of its own has none of those sessions.
     expect(schedule(plan(), { ...migrated, id: "p1k2j3h4g5f" }, checkins, now)).toMatchObject({ week: 1, level: 0, sessionsDone: 0 });
+  });
+});
+
+describe("project", () => {
+  const days = (projection: ReturnType<typeof project>): string[] => projection.coming.map((one) => one.day);
+  /** Monday 7 December 2026, the day the plan starts, with nothing sung: it is Mon, Wed, Fri, two sessions a week. */
+  const first = project(plan(), choice(), [], local(12, 7, 9));
+
+  it("puts the coming sessions on the practice days, two to a week, and goes up a level each week", () => {
+    expect(days(first).slice(0, 7)).toEqual(["2026-12-07", "2026-12-09", "2026-12-11", "2026-12-14", "2026-12-16", "2026-12-18", "2026-12-21"]);
+    expect(first.coming.slice(0, 7).map((one) => [one.week, one.n, one.level])).toEqual([
+      [1, 1, 0],
+      [1, 2, 0],
+      [2, 1, 1],
+      [2, 2, 1],
+      [3, 1, 2],
+      [3, 2, 2],
+      [4, 1, 3],
+    ]);
+    expect(first.past).toEqual([]);
+  });
+
+  it("gives each coming session the plan's items at its level", () => {
+    expect(first.coming[4]?.items).toEqual([
+      { kind: "exercise", id: "warm-up/siren", settings: {}, offsets: { end: 0, tempo: 0 }, seconds: 120 },
+      { kind: "pause", seconds: 15 },
+      { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "90", direction: "up" }, offsets: { end: 2, tempo: 8 }, seconds: 180 },
+    ]);
+  });
+
+  it("starts with the session schedule() says is next, at the level it says", () => {
+    for (const [now, checkins] of [
+      [local(12, 7, 9), []],
+      [local(12, 8, 9), run(1)],
+      [local(12, 10, 9), run(2)],
+      [local(12, 16, 9), [...run(2, "easy"), session(local(12, 14), "comfortable")]],
+    ] as const) {
+      const state = schedule(plan(), choice(), checkins, now);
+      const next = project(plan(), choice(), checkins, now).coming[0];
+      expect(next?.day).toBe(state.due ? ymd(now) : state.next);
+      expect(next).toMatchObject({ week: state.week, n: state.sessionsDone + 1, level: state.level });
+      expect(next?.items).toEqual(state.items);
+    }
+  });
+
+  it("agrees with the climb schedule() reports for every week to come", () => {
+    for (const checkins of [[], run(2), [...run(1), session(local(12, 8), "a-bit-hard")], [...run(1), session(local(12, 8), "too-hard")]]) {
+      const now = local(12, 10, 9);
+      const climb = schedule(plan(), choice(), checkins, now).climb;
+      const projected = project(plan(), choice(), checkins, now).weeks;
+      for (const week of projected) expect(week).toMatchObject({ level: climb[week.week - 1]?.level, end: climb[week.week - 1]?.end, tempo: climb[week.week - 1]?.tempo });
+    }
+  });
+
+  it("lists the past sessions as the scheduler counts them, the first of each day", () => {
+    const checkins = [session(local(12, 7, 8), "easy"), session(local(12, 7, 19), "too-hard"), session(local(12, 9), "comfortable"), session(local(12, 5), "easy")];
+    const projection = project(plan(), choice(), checkins, local(12, 10, 9));
+    expect(projection.past).toEqual([
+      { day: "2026-12-07", rating: "easy" },
+      { day: "2026-12-09", rating: "comfortable" },
+    ]);
+    expect(projection.coming[0]).toMatchObject({ day: "2026-12-11", week: 2, n: 1, level: 1 });
+  });
+
+  it("moves the coming sessions to the next practice days after a missed day", () => {
+    const onTime = project(plan(), choice(), run(1), local(12, 8, 9));
+    expect(days(onTime).slice(0, 3)).toEqual(["2026-12-09", "2026-12-11", "2026-12-14"]);
+    // Wednesday passes without a session: on Thursday the next one is Friday's, and the rest follow it.
+    const missed = project(plan(), choice(), run(1), local(12, 10, 9));
+    expect(days(missed).slice(0, 4)).toEqual(["2026-12-11", "2026-12-14", "2026-12-16", "2026-12-18"]);
+    expect(missed.coming.slice(0, 4).map((one) => [one.week, one.n])).toEqual([
+      [1, 2],
+      [2, 1],
+      [2, 2],
+      [3, 1],
+    ]);
+    // Today is a practice day not yet sung: today's is the first coming session.
+    expect(days(project(plan(), choice(), run(1), local(12, 9, 9))).slice(0, 2)).toEqual(["2026-12-09", "2026-12-11"]);
+    // Sung today: the next one is the next practice day.
+    expect(days(project(plan(), choice(), [session(local(12, 7, 8))], local(12, 7, 20))).slice(0, 2)).toEqual(["2026-12-09", "2026-12-11"]);
+  });
+
+  it("repeats a held session and keeps the level in the sung past, then assumes the climb from there on", () => {
+    // Week 1: one session comfortable, one too hard. The week is not over, and it is spoiled.
+    const checkins = [session(local(12, 7, 18)), session(local(12, 9, 18), "too-hard")];
+    const projection = project(plan(), choice(), checkins, local(12, 10, 9));
+    expect(projection.past.map((one) => one.rating)).toEqual(["comfortable", "too-hard"]);
+    // The held session does not count: the same session, n = 2 of week 1, is next, at level 0.
+    expect(projection.coming.slice(0, 4).map((one) => [one.day, one.week, one.n, one.level])).toEqual([
+      ["2026-12-11", 1, 2, 0],
+      ["2026-12-14", 2, 1, 0],
+      ["2026-12-16", 2, 2, 0],
+      ["2026-12-18", 3, 1, 1],
+    ]);
+    // Week 2 stays at level 0 because of the spoiled week 1; the weeks after go up again, one level each.
+    expect(projection.weeks.slice(0, 4).map((week) => week.level)).toEqual([0, 0, 1, 2]);
+  });
+
+  it("projects a start in the future from the first practice day on or after it", () => {
+    const projection = project(plan(), choice([MON, WED, FRI], "2026-12-16"), [], local(12, 7, 9));
+    expect(days(projection).slice(0, 3)).toEqual(["2026-12-16", "2026-12-18", "2026-12-21"]);
+    expect(projection.coming[0]).toMatchObject({ week: 1, n: 1, level: 0 });
+    expect(projection.past).toEqual([]);
+    // The start day is not a practice day: the first session is on the first practice day after it.
+    expect(days(project(plan(), choice([MON, WED, FRI], "2026-12-15"), [], local(12, 7, 9)))[0]).toBe("2026-12-16");
+  });
+
+  it("stops a plan with weeks at its last week", () => {
+    const projection = project(plan({ weeks: 3 }), choice(), [], local(12, 7, 9));
+    expect(projection.coming).toHaveLength(6);
+    expect(days(projection).at(-1)).toBe("2026-12-18");
+    expect(projection.weeks.map((week) => week.week)).toEqual([1, 2, 3]);
+  });
+
+  it("projects nothing for a plan that is finished, or for a singer with no practice day", () => {
+    expect(project(plan({ weeks: 1 }), choice(), run(2), local(12, 20, 9)).coming).toEqual([]);
+    expect(project(plan(), choice([]), [], local(12, 7, 9))).toMatchObject({ coming: [], weeks: [] });
+  });
+
+  it("stops a plan without weeks at the horizon, whatever week that is", () => {
+    const ongoing = plan();
+    delete ongoing.weeks;
+    const now = local(12, 7, 9);
+    const projection = project(ongoing, choice(), [], now);
+    const horizon = ymd(new Date(2026, 11, 7 + HORIZON_DAYS));
+    expect(projection.horizon).toBe(horizon);
+    expect(days(projection).every((day) => day <= horizon)).toBe(true);
+    // Mon, Wed, Fri up to 1 March 2027 (the horizon is a Monday): 12 weeks of three days, and the Monday after them.
+    expect(projection.coming).toHaveLength(37);
+    expect(days(projection).at(-1)).toBe(horizon);
+    expect(projection.weeks.at(-1)).toMatchObject({ week: 19, level: 18 });
+  });
+
+  it("keeps the sessions of two instances apart, of two plans and of the same plan", () => {
+    const other = plan({ id: "agility", title: "Agility", weeks: 2, sessionsPerWeek: 1, session: [{ kind: "exercise", id: "range/scale", progress: { tempo: 5 }, seconds: 60 }] });
+    const evening: Planned = { id: "evening", plan: "range-builder", start: "2026-12-08", days: [2, 4] };
+    const agility: Planned = { id: "agility", plan: "agility", start: "2026-12-07", days: [MON] };
+    const checkins = [...run(1), session(local(12, 8, 19), "easy", planPlayed("evening"))];
+    const now = local(12, 9, 9);
+    const a = project(plan(), choice(), checkins, now);
+    const b = project(plan(), evening, checkins, now);
+    const c = project(other, agility, checkins, now);
+    expect(days(a).slice(0, 3)).toEqual(["2026-12-09", "2026-12-11", "2026-12-14"]);
+    expect(a.past).toEqual([{ day: "2026-12-07", rating: "comfortable" }]);
+    expect(days(b).slice(0, 3)).toEqual(["2026-12-10", "2026-12-15", "2026-12-17"]);
+    expect(b.past).toEqual([{ day: "2026-12-08", rating: "easy" }]);
+    expect(b.coming[0]).toMatchObject({ week: 1, n: 2 });
+    expect(days(c)).toEqual(["2026-12-14", "2026-12-21"]);
+    expect(c.past).toEqual([]);
+    expect(c.coming.map((one) => one.level)).toEqual([0, 1]);
+    expect(c.coming[1]?.items).toEqual([{ kind: "exercise", id: "range/scale", settings: {}, offsets: { end: 0, tempo: 5 }, seconds: 60 }]);
   });
 });
