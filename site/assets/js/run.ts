@@ -55,13 +55,15 @@ export function passSettings(settings: Settings, again: boolean): Settings {
 
 /**
  * The event that holds the sounding mark once `event` fires. The latest event takes it, except that a body
- * chord (a chord that is not the cue, `cue` false) leaves a note or glide that starts with it where it is:
- * the chord has no block in the pattern, and events that start together fire in no fixed order.
+ * chord (a chord that is not the cue, `cue` false) leaves a note or glide that is still sounding where it is:
+ * the chord has no block in the pattern, and events that start together fire in no fixed order. The tones of an
+ * arpeggio and a drone are such chords, and start while the notes they accompany sound.
  */
 export function markHolder(current: Event | undefined, event: Event, cue: boolean): Event {
   if (cue || event.kind !== "chord") return event;
   if (current?.kind !== "note" && current?.kind !== "glide") return event;
-  return current.time === event.time && current.repetition === event.repetition ? current : event;
+  const sounding = current.time <= event.time && event.time < current.time + current.duration;
+  return sounding && current.repetition === event.repetition ? current : event;
 }
 
 export interface AddressWriter {

@@ -23,6 +23,17 @@ describe("markHolder", () => {
     expect(markHolder(body, second, false)).toBe(second);
   });
 
+  it("keeps a note or glide that is still sounding when a body chord starts, such as the tones of an arpeggio", () => {
+    const held: Event = { kind: "note", time: 4, duration: 2, midi: 60, repetition: 0, root: 60 };
+    const tone = (time: number, repetition = 0): Event => ({ kind: "chord", time, duration: 1, midi: [64], repetition, root: 60 });
+    expect(markHolder(held, tone(4.5), false)).toBe(held);
+    expect(markHolder(held, tone(5.5), false)).toBe(held);
+    const after = tone(6);
+    expect(markHolder(held, after, false)).toBe(after);
+    const other = tone(4.5, 1);
+    expect(markHolder(held, other, false)).toBe(other);
+  });
+
   it("keeps a glide that a body chord starts with", () => {
     const glide: Event = { kind: "glide", time: 4, duration: 2, midi: [60, 64], repetition: 0, root: 60 };
     expect(markHolder(glide, chord(4), false)).toBe(glide);
