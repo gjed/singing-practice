@@ -1,6 +1,7 @@
 import { OBJECT_STORES, addGroup, getEntries } from "./db";
 import type { Factory } from "./db";
 import { RecordingsError, packRecordings, unpackRecordings } from "./recordings-zip";
+import type { UnpackedTrack } from "./recordings-zip";
 import { isTake, listTakes } from "./take";
 import type { TakeInfo, TakeRecord } from "./take";
 import { isTrack, listTracks, passesThreshold } from "./track";
@@ -21,6 +22,10 @@ import type { TrackInfo, TrackRecord } from "./track";
  * adds nothing the second time, and importing it after adding a take adds just that take. Each track goes in with its takes in one
  * transaction (`addGroup`), the takes of the zip without a track in another: a refusal by the browser part way leaves the groups
  * stored before it and nothing of the one it stopped on, never a track without the takes it came with.
+ *
+ * A karaoke copy comes with the track it was made from (`from`, recordings-zip.ts): the zip lists a source before its copies, and a copy
+ * is stored with the key the device gave its source, or the key of the track already there that the source matched. A copy whose source
+ * is not in the zip has no `from`, so there is never a link to nothing.
  */
 
 /** The `track` of an imported take whose track was deleted: a whole number no key the browser hands out reaches, so it never meets a track. */
@@ -66,6 +71,9 @@ const sameTake = (have: TakeInfo, record: TakeRecord): boolean => have.recordedA
 interface Group {
   /** The track to add, or none when the takes go under a track that is already there or under none. */
   track?: TrackRecord;
+  /** The track of the zip `track` is, and the one it was made from, when it has one. */
+  entry?: UnpackedTrack;
+  source?: UnpackedTrack;
   /** The key of the track that is already there. */
   into?: number;
   takes: TakeRecord[];
@@ -92,13 +100,18 @@ export async function importRecordings(file: Blob, estimate: Estimate, idb?: Fac
   const present = new Set(haveTracks.map((track) => track.id));
   const result: Imported = { tracksAdded: 0, tracksSkipped: 0, takesAdded: 0, takesSkipped: 0 };
   const groups: Group[] = [];
+  /** The key of the device of every track of the zip, once it is known: the one already there, or the one a new track was given. */
+  const keys = new Map<UnpackedTrack, number>();
   let bytes = 0;
 
-  for (const { record, takes } of unpacked.tracks) {
+  for (const entry of unpacked.tracks) {
+    const { record, takes, source } = entry;
     const there = claim(freeTracks, (have) => sameTrack(have, record));
-    const group: Group = { takes: [], ...(there ? { into: there.id } : { track: record }) };
-    if (there) result.tracksSkipped++;
-    else {
+    const group: Group = { takes: [], ...(there ? { into: there.id } : { track: record, entry, ...(source ? { source } : {}) }) };
+    if (there) {
+      keys.set(entry, there.id);
+      result.tracksSkipped++;
+    } else {
       result.tracksAdded++;
       bytes += record.blob.size;
     }
@@ -129,12 +142,14 @@ export async function importRecordings(file: Blob, estimate: Estimate, idb?: Fac
   const done = { tracks: 0, takes: 0 };
   try {
     for (const group of groups) {
+      const from = group.source ? keys.get(group.source) : undefined;
       await addGroup(
-        group.track ? { store: OBJECT_STORES.tracks, value: group.track } : undefined,
+        group.track ? { store: OBJECT_STORES.tracks, value: from === undefined ? group.track : { ...group.track, from } } : undefined,
         OBJECT_STORES.takes,
         (key) => {
           const track = group.into ?? (group.track ? key : NO_TRACK);
           if (typeof track !== "number") throw new Error("the track was not stored");
+          if (group.entry) keys.set(group.entry, track);
           return group.takes.map((take) => {
             const record = { ...take, track };
             if (!isTake(record)) throw new Error("the take is not valid");

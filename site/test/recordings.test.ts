@@ -8,7 +8,7 @@ import { INDEX_NAME, RECORDINGS_FORMAT, RecordingsError, readZip, writeZip } fro
 import type { Reason } from "../assets/js/recordings-zip";
 import { addTake, listTakes, loadTake, renameTake, setStage } from "../assets/js/take";
 import type { TakeRecord } from "../assets/js/take";
-import { addTrack, editTrack, listTracks, loadAudio } from "../assets/js/track";
+import { addTrack, deleteTrack, editTrack, listTracks, loadAudio } from "../assets/js/track";
 import type { TrackRecord } from "../assets/js/track";
 
 const AT = "2026-12-07T10:00:00.000Z";
@@ -295,6 +295,190 @@ describe("export, clear, import", () => {
     expect(await importRecordings((await exportRecordings(NOW, onlyTakes)).blob, roomy, other)).toEqual({ tracksAdded: 0, tracksSkipped: 0, takesAdded: 1, takesSkipped: 0 });
     const empty = await writeZip([{ name: INDEX_NAME, blob: blobOf(JSON.stringify({ format: RECORDINGS_FORMAT, version: 1, tracks: [], takes: [] })) }], NOW);
     expect(await importRecordings(empty, roomy, new IDBFactory())).toEqual({ tracksAdded: 0, tracksSkipped: 0, takesAdded: 0, takesSkipped: 0 });
+  });
+});
+
+describe("a karaoke copy and its source", () => {
+  /** A device with a song, the copy made from it, a take over each and a song with no copy; the copy is stored after the song, as the Studio will. */
+  async function withCopy(first = 0): Promise<IDBFactory> {
+    const idb = new IDBFactory();
+    for (let i = 0; i < first; i++) await addTrack(track(`Filler ${i}`, { addedAt: `2026-01-0${i + 1}T10:00:00.000Z` }), idb);
+    const song = await addTrack(track("Autumn Leaves", { key: "G minor" }), idb);
+    const copy = await addTrack(track("Autumn Leaves (instrumental)", { key: "G minor", kind: "instrumental", from: song.id, type: "audio/wav", addedAt: "2026-12-07T10:05:00.000Z" }), idb);
+    await addTrack(track("Blues", { addedAt: "2026-11-30T18:00:00.000Z" }), idb);
+    await addTake(take("over the song", { track: song.id }), idb);
+    await addTake(take("over the copy", { track: copy.id, transpose: 2 }), idb);
+    return idb;
+  }
+
+  const byTitle = async (idb: IDBFactory): Promise<Map<string, Awaited<ReturnType<typeof listTracks>>[number]>> => new Map((await listTracks(idb)).map((item) => [item.title, item]));
+  const SONG = "Autumn Leaves";
+  const COPY = "Autumn Leaves (instrumental)";
+
+  it("puts the copy in the zip, with the id of its source, and the take over the copy under it", async () => {
+    const exported = await exportRecordings(NOW, await withCopy());
+    expect(exported).toMatchObject({ tracks: 3, takes: 2 });
+    const archive = await readZip(exported.blob);
+    const index = JSON.parse(await (await archive.open(INDEX_NAME)).text()) as { tracks: Record<string, unknown>[]; takes: { track: number }[] };
+    expect(index.tracks.map((item) => item["from"])).toEqual([undefined, 1, undefined]);
+    expect(index.takes.map((item) => item.track)).toEqual([1, 2]);
+    expect(await (await archive.open(index.tracks[1]?.["file"] as string)).text()).toBe("audio of Autumn Leaves (instrumental)");
+  });
+
+  it("keeps the link under the new key of the source after a wipe, whatever keys the device hands out", async () => {
+    const { blob } = await exportRecordings(NOW, await withCopy());
+    for (const first of [0, 3]) {
+      const target = new IDBFactory();
+      for (let i = 0; i < first; i++) await addTrack(track(`Other ${i}`, { addedAt: `2026-02-0${i + 1}T10:00:00.000Z` }), target);
+      expect(await importRecordings(blob, roomy, target)).toEqual({ tracksAdded: 3, tracksSkipped: 0, takesAdded: 2, takesSkipped: 0 });
+      const tracks = await byTitle(target);
+      const [song, copy] = [tracks.get(SONG), tracks.get(COPY)];
+      expect(copy?.from, `${first} before`).toBe(song?.id);
+      expect(copy).toMatchObject({ kind: "instrumental", key: "G minor", type: "audio/wav" });
+      expect(song).not.toHaveProperty("from");
+      expect(tracks.get("Blues")).not.toHaveProperty("from");
+      expect(await (await loadAudio(copy?.id ?? 0, target))?.blob.text()).toBe("audio of Autumn Leaves (instrumental)");
+      const takes = await listTakes(target);
+      expect(takes.map((item) => [item.name, item.track === copy?.id ? "copy" : item.track === song?.id ? "song" : "?", item.transpose])).toEqual([
+        ["over the song", "song", 0],
+        ["over the copy", "copy", 2],
+      ]);
+    }
+  });
+
+  it("gives the same zip again from what it imported", async () => {
+    const { blob } = await exportRecordings(NOW, await withCopy(2));
+    const target = new IDBFactory();
+    await importRecordings(blob, roomy, target);
+    const again = await exportRecordings(NOW, target);
+    const names = async (zip: Blob): Promise<string[]> => (await readZip(zip)).names;
+    expect(await names(again.blob)).toEqual(await names(blob));
+    const index = async (zip: Blob): Promise<string> => (await (await readZip(zip)).open(INDEX_NAME)).text();
+    expect(await index(again.blob)).toBe(await index(blob));
+  });
+
+  it("links the copy to the source already on the device, and adds the copy and its take only", async () => {
+    const before = await withCopy();
+    const { blob } = await exportRecordings(NOW, before);
+    const target = new IDBFactory();
+    await addTrack(track("Something else", { addedAt: "2026-01-01T10:00:00.000Z" }), target);
+    const song = await addTrack(track(SONG, { key: "G minor" }), target);
+    expect(await importRecordings(blob, roomy, target)).toEqual({ tracksAdded: 2, tracksSkipped: 1, takesAdded: 2, takesSkipped: 0 });
+    const tracks = await byTitle(target);
+    expect(tracks.get(COPY)?.from).toBe(song.id);
+    expect([...tracks.values()].filter((item) => item.title === SONG)).toHaveLength(1);
+    expect((await listTakes(target)).find((item) => item.name === "over the copy")?.track).toBe(tracks.get(COPY)?.id);
+  });
+
+  it("links the copy to a source the singer renamed on the device", async () => {
+    const { blob } = await exportRecordings(NOW, await withCopy());
+    const target = await withCopy();
+    const song = (await byTitle(target)).get(SONG);
+    await editTrack(song?.id ?? 0, { title: "Renamed", key: "" }, target);
+    await deleteTrack((await byTitle(target)).get(COPY)?.id ?? 0, target);
+    expect(await importRecordings(blob, roomy, target)).toMatchObject({ tracksAdded: 1, tracksSkipped: 2 });
+    expect((await byTitle(target)).get(COPY)?.from).toBe(song?.id);
+  });
+
+  it("adds nothing the second time, and leaves a copy that is already there as it is", async () => {
+    const { blob } = await exportRecordings(NOW, await withCopy());
+    const target = new IDBFactory();
+    await importRecordings(blob, roomy, target);
+    const first = await snapshot(target);
+    expect(await importRecordings(blob, roomy, target)).toEqual({ tracksAdded: 0, tracksSkipped: 3, takesAdded: 0, takesSkipped: 2 });
+    expect(await snapshot(target)).toEqual(first);
+    // On the device the zip came from, too.
+    const origin = await withCopy();
+    const before = await snapshot(origin);
+    expect(await importRecordings((await exportRecordings(NOW, origin)).blob, roomy, origin)).toMatchObject({ tracksAdded: 0, takesAdded: 0 });
+    expect(await snapshot(origin)).toEqual(before);
+  });
+
+  it("exports a copy whose source was deleted with no link, and imports it as a track of its own with its takes", async () => {
+    const idb = await withCopy();
+    const song = (await byTitle(idb)).get(SONG);
+    await deleteTrack(song?.id ?? 0, idb);
+    // The record on the device still names the deleted source: nothing rewrites it.
+    expect((await byTitle(idb)).get(COPY)?.from).toBe(song?.id);
+
+    const { blob } = await exportRecordings(NOW, idb);
+    const index = JSON.parse(await (await (await readZip(blob)).open(INDEX_NAME)).text()) as { tracks: Record<string, unknown>[] };
+    for (const item of index.tracks) expect(item).not.toHaveProperty("from");
+
+    const target = new IDBFactory();
+    await importRecordings(blob, roomy, target);
+    const copy = (await byTitle(target)).get(COPY);
+    expect(copy).toBeDefined();
+    expect(copy).not.toHaveProperty("from");
+    expect((await listTakes(target)).find((item) => item.name === "over the copy")?.track).toBe(copy?.id);
+  });
+
+  it("imports a copy whose source is not in the zip with no link, rather than one to nothing, or to another track", async () => {
+    const index = {
+      format: RECORDINGS_FORMAT,
+      version: 1,
+      tracks: [{ id: 1, title: COPY, kind: "instrumental", from: 5, duration: 10, addedAt: AT, type: "audio/wav", file: "tracks/t1.wav" }],
+      takes: [],
+    };
+    const zip = await writeZip([{ name: INDEX_NAME, blob: blobOf(JSON.stringify(index)) }, { name: "tracks/t1.wav", blob: blobOf("wav") }], NOW);
+    const target = new IDBFactory();
+    await addTrack(track("Already here", { addedAt: "2026-01-01T10:00:00.000Z" }), target);
+    await addTrack(track("And here", { addedAt: "2026-01-02T10:00:00.000Z" }), target);
+    expect(await importRecordings(zip, roomy, target)).toMatchObject({ tracksAdded: 1 });
+    const copy = (await byTitle(target)).get(COPY);
+    expect(copy).toMatchObject({ kind: "instrumental" });
+    expect(copy).not.toHaveProperty("from");
+  });
+
+  it("refuses a link that is not a track id, with nothing written", async () => {
+    const index = (from: unknown): unknown => ({
+      format: RECORDINGS_FORMAT,
+      version: 1,
+      tracks: [{ id: 1, title: COPY, kind: "instrumental", from, duration: 10, addedAt: AT, type: "audio/wav", file: "tracks/t1.wav" }],
+      takes: [],
+    });
+    for (const from of [0, -2, 0.5, "1", null]) {
+      const zip = await writeZip([{ name: INDEX_NAME, blob: blobOf(JSON.stringify(index(from))) }, { name: "tracks/t1.wav", blob: blobOf("wav") }], NOW);
+      const target = new IDBFactory();
+      expect(await reasonOf(importRecordings(zip, roomy, target)), String(from)).toBe("invalid");
+      expect(await listTracks(target)).toEqual([]);
+    }
+  });
+
+  it("still imports a zip made before the field existed, with every track as it was", async () => {
+    // The index of the current format: no `from` anywhere, a kind and a transpose on some records.
+    const index = {
+      format: RECORDINGS_FORMAT,
+      version: 1,
+      exportedAt: NOW.toISOString(),
+      tracks: [
+        { id: 1, title: "Autumn Leaves", key: "G minor", kind: "song", duration: 200.4, addedAt: AT, type: "audio/mpeg", file: "tracks/t1.mp3" },
+        { id: 2, title: "Backing", kind: "instrumental", duration: 90, addedAt: "2026-12-01T10:00:00.000Z", type: "audio/wav", file: "tracks/t2.wav" },
+      ],
+      takes: [{ id: 1, track: 2, name: "Take 1", recordedAt: AT, duration: 62.4, type: "audio/webm", shift: 0.045, transpose: -2, stage: "learning", file: "takes/k1.webm" }],
+    };
+    const files = { "tracks/t1.mp3": "song", "tracks/t2.wav": "backing", "takes/k1.webm": "voice" };
+    const zip = await writeZip([{ name: INDEX_NAME, blob: blobOf(JSON.stringify(index)) }, ...Object.entries(files).map(([name, text]) => ({ name, blob: blobOf(text) }))], NOW);
+    const target = new IDBFactory();
+    expect(await importRecordings(zip, roomy, target)).toEqual({ tracksAdded: 2, tracksSkipped: 0, takesAdded: 1, takesSkipped: 0 });
+    const tracks = await listTracks(target);
+    expect(tracks.map((item) => [item.title, item.kind])).toEqual([
+      ["Autumn Leaves", "song"],
+      ["Backing", "instrumental"],
+    ]);
+    for (const item of tracks) expect(item).not.toHaveProperty("from");
+    expect(await listTakes(target)).toMatchObject([{ name: "Take 1", track: tracks[1]?.id, transpose: -2 }]);
+  });
+
+  it("keeps the tracks stored before a copy's write failed, and the copy links to its source when the zip is imported again", async () => {
+    const { blob } = await exportRecordings(NOW, await withCopy());
+    const target = new IDBFactory();
+    // The source is the first group stored; the copy is the second.
+    await expect(importRecordings(blob, roomy, failingWrite(target, 2))).rejects.toMatchObject({ reason: "storage", added: { tracks: 1, takes: 1 } });
+    expect([...(await byTitle(target)).keys()]).toEqual([SONG]);
+    expect(await importRecordings(blob, roomy, target)).toEqual({ tracksAdded: 2, tracksSkipped: 1, takesAdded: 1, takesSkipped: 1 });
+    const tracks = await byTitle(target);
+    expect(tracks.get(COPY)?.from).toBe(tracks.get(SONG)?.id);
   });
 });
 

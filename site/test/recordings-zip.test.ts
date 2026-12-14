@@ -398,6 +398,85 @@ describe("packRecordings and unpackRecordings", () => {
     });
   });
 
+  describe("the source of a karaoke copy", () => {
+    type Index = { tracks: Record<string, unknown>[] };
+    const indexOf = async (zip: Blob): Promise<Index> => JSON.parse(await (await (await readZip(zip)).open(INDEX_NAME)).text()) as Index;
+    const withCopy = { ...goodTrack, id: 2, title: "Autumn Leaves (instrumental)", kind: "instrumental", file: "tracks/t2.wav", type: "audio/wav", from: 1 };
+    const copyFiles = { ...goodFiles, "tracks/t2.wav": "instrumental audio" };
+
+    it("writes the id of the source in the index for a copy, whose audio goes in the zip, and nothing for a track that has no source", async () => {
+      const tracks = keyed([track("Autumn Leaves"), track("Autumn Leaves (instrumental)", { kind: "instrumental", from: 10, type: "audio/wav" })]);
+      const zip = await packRecordings(tracks, keyed([take("over the copy", { track: 11 })]), NOW);
+      const index = await indexOf(zip);
+      expect(index.tracks[0]).not.toHaveProperty("from");
+      expect(index.tracks[1]).toMatchObject({ id: 2, kind: "instrumental", from: 1, file: "tracks/t2-autumn-leaves-instrumental.wav" });
+      const archive = await readZip(zip);
+      expect(await (await archive.open("tracks/t2-autumn-leaves-instrumental.wav")).text()).toBe("audio of Autumn Leaves (instrumental)");
+    });
+
+    it("writes no source for a copy whose source is not among the tracks, or is itself", async () => {
+      const tracks = keyed([track("Copy", { kind: "instrumental", from: 99 }), track("Self", { from: 11 })]);
+      const index = await indexOf(await packRecordings(tracks, [], NOW));
+      expect(index.tracks[0]).not.toHaveProperty("from");
+      expect(index.tracks[1]).not.toHaveProperty("from");
+    });
+
+    it("gives the copy back after its source, wherever the index lists it, with no `from` in the record and the audio intact", async () => {
+      const tracks = keyed([track("Copy", { kind: "instrumental", from: 11, blob: blobOf("copy audio") }), track("Source"), track("Plain")]);
+      const takes = keyed([take("over the copy", { track: 10 }), take("over the source", { track: 11 })]);
+      const unpacked = await unpackRecordings(await packRecordings(tracks, takes, NOW));
+      expect(unpacked.tracks.map((entry) => entry.record.title)).toEqual(["Source", "Copy", "Plain"]);
+      const [source, copy, plain] = unpacked.tracks;
+      expect(copy?.source).toBe(source);
+      expect(source).not.toHaveProperty("source");
+      expect(plain).not.toHaveProperty("source");
+      for (const entry of unpacked.tracks) expect(entry.record).not.toHaveProperty("from");
+      expect(copy?.record).toMatchObject({ title: "Copy", kind: "instrumental" });
+      expect(await copy?.record.blob.text()).toBe("copy audio");
+      expect(copy?.takes.map((item) => item.name)).toEqual(["over the copy"]);
+      expect(source?.takes.map((item) => item.name)).toEqual(["over the source"]);
+    });
+
+    it("reads a copy after a copy, and keeps a source that has a source of its own", async () => {
+      const chain = [{ ...withCopy, id: 3, title: "Copy of the copy", file: "tracks/t3.wav", from: 2 }, withCopy, goodTrack];
+      const unpacked = await unpackRecordings(await zipOf(goodIndex({ tracks: chain, takes: [] }), { ...copyFiles, "tracks/t3.wav": "c" }));
+      expect(unpacked.tracks.map((entry) => entry.record.title)).toEqual(["Autumn Leaves", "Autumn Leaves (instrumental)", "Copy of the copy"]);
+      expect(unpacked.tracks[1]?.source).toBe(unpacked.tracks[0]);
+      expect(unpacked.tracks[2]?.source).toBe(unpacked.tracks[1]);
+    });
+
+    it("reads a link to no track of the index, to itself or in a loop as no source, and refuses none of them", async () => {
+      for (const from of [7, 2]) {
+        const unpacked = await unpackRecordings(await zipOf(goodIndex({ tracks: [goodTrack, { ...withCopy, from }], takes: [] }), copyFiles));
+        expect(unpacked.tracks.map((entry) => entry.source)).toEqual([undefined, undefined]);
+        expect(unpacked.tracks).toHaveLength(2);
+      }
+      const loop = [{ ...goodTrack, from: 2 }, { ...withCopy, from: 1 }];
+      const unpacked = await unpackRecordings(await zipOf(goodIndex({ tracks: loop, takes: [] }), copyFiles));
+      expect(unpacked.tracks.map((entry) => !!entry.source).sort()).toEqual([false, true]);
+      expect(unpacked.tracks.map((entry) => entry.record.title).sort()).toEqual(["Autumn Leaves", "Autumn Leaves (instrumental)"]);
+    });
+
+    it("still reads a zip in the current format, which has no source for any track", async () => {
+      expect(goodIndex().version).toBe(1);
+      const unpacked = await unpackRecordings(await zipOf(goodIndex(), goodFiles));
+      expect(unpacked.tracks).toHaveLength(1);
+      expect(unpacked.tracks[0]).not.toHaveProperty("source");
+      expect(unpacked.tracks[0]?.record).not.toHaveProperty("from");
+    });
+
+    it("refuses a source that is not a whole number from 1, as invalid, naming the track", async () => {
+      for (const from of [0, -1, 1.5, "1", null, true, [1], Number.NaN]) {
+        const index = goodIndex({ tracks: [goodTrack, { ...withCopy, from }], takes: [] });
+        expect(await reasonOf(unpackRecordings(await zipOf(index, copyFiles))), String(from)).toEqual({ reason: "invalid", detail: "Autumn Leaves (instrumental)" });
+      }
+    });
+
+    it("does not change the version, since the field is optional", () => {
+      expect(RECORDINGS_VERSION).toBe(1);
+    });
+  });
+
   describe("refuses, with its own reason", () => {
     it("a file that is not a zip", async () => {
       expect((await reasonOf(unpackRecordings(blobOf("{\"format\": 1}")))).reason).toBe("not-zip");
