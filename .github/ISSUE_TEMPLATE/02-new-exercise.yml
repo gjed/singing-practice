@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping. The editor on the site fills in the `.vex` text for you. A maintainer will review the exercise and add it to the library.
+        Thanks for helping. The Exercise editor on the site fills in the `.vex` text for you. A maintainer will review the exercise and add it to the library.
   - type: textarea
     id: trains
     attributes:

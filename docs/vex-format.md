@@ -35,7 +35,7 @@ Version 1 has no version marker. The parser rejects everything this page does no
 | Blank              | A space or a tab. No other whitespace character is allowed (a no-break space is an error).                                                                                                                |
 | Blank lines        | Ignored. Indentation has no meaning.                                                                                                                                                                      |
 | Case               | Everything is case-sensitive. Directive names, facet values, parameter names and scale names are lowercase. `r` is a rest and `R` is an error. Roman numerals keep their case because it carries meaning. |
-| Comments           | None. The visual editor edits the parsed model and writes the text back, so a comment could not survive a round trip.                                                                                     |
+| Comments           | None. The Exercise editor edits the parsed model and writes the text back, so a comment could not survive a round trip.                                                                                   |
 | Control characters | U+0000 to U+001F (except tab) and U+007F are errors everywhere.                                                                                                                                           |
 | Positions          | Line and column are 1-based. A column counts UTF-16 code units from the start of the line. A tab counts as one.                                                                                           |
 | Size limits        | A file is at most 65 536 bytes and holds at most 1 024 pattern items (see [Pattern items](#pattern-items)). Both limits keep shared links cheap to parse.                                                 |
@@ -199,7 +199,7 @@ A chord is a Roman numeral in brackets. The numeral names the scale degree of th
 - `{else}` is optional. `{if}` blocks do not nest, and there is no `and`, `or`, `not`, `else if` or comparison other than equality.
 - A block can span lines: the tokens are pattern items, and line ends inside a block are fine.
 - A directive line inside a block is an error.
-- An `{if}` block is an opaque lane for the visual editor, which shows it locked.
+- An `{if}` block is an opaque lane for the Exercise editor, which shows it locked.
 
 The pattern is the union of the branches: the engine picks one branch per `{if}` from the current parameter value, and the parser keeps both.
 
@@ -463,7 +463,7 @@ A hand-written parser follows this order:
 
 Every error carries `line`, `column`, a stable `code` and a human `message`. Tests compare `code`, `line` and `column`; the message wording is free.
 
-A parser reports every error it finds, sorted by line and then column, so the editor and `vex lint` can show every problem. For syntax errors it recovers at the next line and reports at most one per line. A file with any error has no AST. File-level errors are reported only when there are no syntax errors, because they depend on the whole file.
+A parser reports every error it finds, sorted by line and then column, so the Exercise editor and `vex lint` can show every problem. For syntax errors it recovers at the next line and reports at most one per line. A file with any error has no AST. File-level errors are reported only when there are no syntax errors, because they depend on the whole file.
 
 The column is the first character the grammar cannot accept. At the end of a line it is the column just past the last character. The tables below name the position for each code.
 
