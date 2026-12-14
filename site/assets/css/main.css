@@ -1521,6 +1521,8 @@ output { font-size: 14px; font-weight: 600; }
 /* Both marks are in the page; the one for the ground is shown. The light mark is for the light themes. */
 .made-by .mark-dark, :root[data-theme="dark"] .made-by .mark-light { display: none; }
 :root[data-theme="dark"] .made-by .mark-dark { display: block; }
+/* The Settings page's mark is for the screens with no sidebar: from 900px up the sidebar's is on screen, and one is enough. */
+@media (min-width: 900px) { .pref-credit-narrow { display: none; } }
 
 /* ── Settings page ─────────────────────────────────────────────────────── */
 
