@@ -5,6 +5,7 @@ import { isCheckins, readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { OBJECT_STORES, modify, replaceAll } from "./db";
 import type { Factory } from "./db";
+import { migratePlan } from "./plan-choice";
 import { STORES } from "./storage";
 import type { Store } from "./storage";
 import { KEYS } from "./store-keys";
@@ -12,7 +13,7 @@ import { LIBRARY_ID } from "./submit";
 
 /*
  * Sync across devices (docs/sync.md). When the site is built with the sign-in values and the API's address, and a visitor is signed in,
- * their favourites, routines, saved exercises, plan, range and check-ins follow them from one device to the next, through the items API
+ * their favourites, routines, saved exercises, planned plans, range and check-ins follow them from one device to the next, through the items API
  * (docs/api.md). Everything else stays where it is: the other stores, the sign-in session and recordings never leave the device.
  *
  * No DOM, and nothing the stores do not already import. `createSync(env)` is the whole thing over a fake `fetch`, token source, clock,
@@ -20,7 +21,7 @@ import { LIBRARY_ID } from "./submit";
  * it reads nothing, calls nothing and starts nothing. Signed out it does nothing either.
  *
  * How it works, in one paragraph. Each store is cut into items (`ADAPTERS`): one per favourite, routine and saved exercise, one for the
- * range and one for the plan, one per check-in. A device-only record (`singing-practice-device.sync`, never in a backup) holds, for each
+ * range, one for each planned instance, one per check-in. A device-only record (`singing-practice-device.sync`, never in a backup) holds, for each
  * item, when it was last changed and a digest of its value, and the cursor of the last pull. A run compares the stores with the record:
  * what differs is a local change, stamped with the time of the run, and an element that is gone is a delete. It sends those changes in
  * batches, pulls what the account holds after the cursor, and applies each pulled change to the stores by last change wins. A run holds a
@@ -40,7 +41,7 @@ export const DELETING_KEY = "singing-practice-device.deleting";
 
 export const SYNC_LOCK = "singing-practice-device.sync";
 
-/** The id of an item that is the whole of a store (the range, the plan). */
+/** The id of an item that is the whole of a store (the range). */
 export const SINGLE_ID = "_";
 
 export const BATCH = 25;
@@ -144,9 +145,12 @@ export function subOf(token: string): string | undefined {
 
 // ---- what is cut into items -------------------------------------------------------------------------------
 
-export type Kind = "myExercises" | "favourites" | "routines" | "plan" | "range" | "checkins";
+export type Kind = "myExercises" | "favourites" | "routines" | "planned" | "range" | "checkins";
 
 // The kinds that sync are these and no others. The other kinds the API has (`language`, `mode`, `palette`, `noteLabels`, `pitchCheck`) are per device on purpose.
+// `plan` is another the API has, and no longer synced: it was the one choice of plan of versions before the planned instances, one item with the id `_`. This
+// version neither reads, writes nor deletes it, so a device that still has the old version goes on using it untouched (docs/sync.md); it is the
+// reason the planned instances have a kind of their own and not the old one with a new shape, which an old device would take for a plan it can read.
 
 interface Element {
   /** The item id, or `undefined` when this element cannot be an item. */
@@ -171,8 +175,8 @@ const storeNamed = (name: string): Store => STORES.find((store) => store.name ==
 const listOf = (current: unknown): unknown[] => (Array.isArray(current) ? current : []);
 const idOf = (element: unknown): string | undefined => (isObject(element) && typeof element["id"] === "string" ? element["id"] : undefined);
 
-/** A list of objects with an `id` of their own (routines, saved exercises): one item each, with that id, which the API's alphabet already allows. */
-const keyed = (kind: "myExercises" | "routines"): Adapter => ({
+/** A list of objects with an `id` of their own (routines, saved exercises, planned instances): one item each, with that id, which the API's alphabet already allows. */
+const keyed = (kind: "myExercises" | "routines" | "planned"): Adapter => ({
   kind,
   store: storeNamed(kind),
   elements: (value) => listOf(value).map((element) => ({ id: ITEM_ID.test(idOf(element) ?? "") ? idOf(element) : undefined, value: element })),
@@ -184,7 +188,7 @@ const keyed = (kind: "myExercises" | "routines"): Adapter => ({
   accepts: (id, value) => isObject(value) && value["id"] === id,
 });
 
-const single = (kind: "plan" | "range"): Adapter => ({
+const single = (kind: "range"): Adapter => ({
   kind,
   store: storeNamed(kind),
   elements: (value) => (value === undefined ? [] : [{ id: SINGLE_ID, value }]),
@@ -204,7 +208,7 @@ const ADAPTERS: readonly Adapter[] = [
     accepts: (id, value) => typeof value === "string" && encodeItemId(value) === id,
   },
   keyed("routines"),
-  single("plan"),
+  keyed("planned"),
   single("range"),
 ];
 
@@ -235,7 +239,7 @@ interface SyncRecord {
   ask?: true;
   /** The visitor chose to replace this device's data with the account's: done on the next run. */
   replace?: true;
-  /** A first run of this record has finished: before it, a single value (range, plan) this device has yields to the one the account holds. */
+  /** A first run of this record has finished: before it, a single value (the range) this device has yields to the one the account holds. */
   synced?: true;
 }
 
@@ -262,7 +266,7 @@ function isRecord(value: unknown): value is SyncRecord {
 const keyOf = (kind: string, id: string): string => `${kind}/${id}`;
 
 /** The items that are the whole of a store. */
-const SINGLE_KEYS: readonly string[] = ["range", "plan"].map((kind) => keyOf(kind, SINGLE_ID));
+const SINGLE_KEYS: readonly string[] = ["range"].map((kind) => keyOf(kind, SINGLE_ID));
 const splitKey = (key: string): [string, string] => {
   const at = key.indexOf("/");
   return [key.slice(0, at), key.slice(at + 1)];
@@ -512,6 +516,8 @@ export function createSync(env: SyncEnv) {
    * newest records first, or keep a count in the record.
    */
   async function snapshot(): Promise<Snapshot> {
+    // The plan of older versions is moved into the list first, so it is read, sent and replaced like the rest.
+    if (env.storage) migratePlan(env.storage);
     const items = new Map<string, Local>();
     const readable = new Set<Kind>();
     const kept = new Map<string, "tooLarge" | "refused">();
@@ -1002,7 +1008,7 @@ export function createSync(env: SyncEnv) {
       } else {
         detect(record, snap);
         if (!saveRecord(record)) throw new StorageFailure("record");
-        // A first sync of a device: the range and the plan are single values, so what the device has must not overwrite what the account
+        // A first sync of a device: the range is a single value, so what the device has must not overwrite what the account
         // already holds (an old range on a phone that signs in after the laptop). They wait while the account is read; whatever it holds
         // none of is sent with the rest.
         const waiting = new Map<string, Entry>();

@@ -12,7 +12,7 @@ import { parse } from "@singing-practice/engine";
  * accounts that hide, and the two allowances (`429 rate_limited` with `Retry-After`).
  */
 
-const KINDS = new Set(["language", "mode", "palette", "noteLabels", "range", "myExercises", "favourites", "routines", "plan", "pitchCheck", "checkins"]);
+const KINDS = new Set(["language", "mode", "palette", "noteLabels", "range", "myExercises", "favourites", "routines", "plan", "planned", "pitchCheck", "checkins"]);
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -110,6 +110,8 @@ export class FakeApi {
   readonly calls: Call[] = [];
   /** The most items an account keeps, tombstones counted. */
   limit = 5000;
+  /** The kinds it takes: a test removes one to be an API that was deployed before the site began to send it. */
+  readonly kinds = new Set(KINDS);
   /** What the server's clock says. */
   clock: () => number = () => Date.now();
   /** The display names, by account. */
@@ -366,7 +368,7 @@ export class FakeApi {
     if (typeof raw !== "object" || raw === null) throw new Refusal(fault(400, "bad_request", "each item must be an object"));
     const item = raw as Record<string, unknown>;
     const { kind, id, updatedAt } = item;
-    if (typeof kind !== "string" || !KINDS.has(kind)) throw new Refusal(fault(400, "bad_request", "kind must be one of the kinds"));
+    if (typeof kind !== "string" || !this.kinds.has(kind)) throw new Refusal(fault(400, "bad_request", "kind must be one of the kinds"));
     if (typeof id !== "string" || !ID.test(id)) throw new Refusal(fault(400, "bad_request", "id must be 1 to 64 letters, numbers, hyphens or underscores"));
     if (typeof updatedAt !== "number" || !Number.isSafeInteger(updatedAt) || updatedAt < 0)
       throw new Refusal(fault(400, "bad_request", "updatedAt must be a whole number of milliseconds since the epoch"));
