@@ -288,7 +288,9 @@ the takes are in `site/assets/js/take.ts`, the latency in
 `site/assets/js/latency.ts` and the microphone, recorder and playback over Web
 Audio in `site/assets/js/recorder.ts`. The A/B comparison of two takes is scheduled in
 `site/assets/js/compare.ts`, tested in `site/test/compare.test.ts` with a fake audio
-context.
+context. The key shift of a track is in `site/assets/js/transpose.ts` and its shifter
+bundle `site/assets/js/transpose-engine.ts`, tested in `site/test/transpose.test.ts`
+(see [Key shift of a track](#key-shift-of-a-track)).
 
 - **Upload.** "Upload a backing track" picks one audio file (`accept="audio/*"`).
   The browser's own media element reads its length from its metadata, so a file
@@ -382,6 +384,62 @@ secure), a recorder that fails and a track too long to decode each give their ow
 message; nothing is thrown into the page. The track is decoded whole, so a very long
 track can fail on a small device.
 
+### Key shift of a track
+
+A singer whose voice does not fit a song's key moves the backing track up or down in
+the Record section: **Key shift**, a − button, the value and a + button, a whole
+number of semitones from −6 to +6 (`MAX_TRANSPOSE` in `transpose.ts`). A line under
+the control says what the number means ("+2 semitones, a whole tone higher", or "No
+shift: the track plays in its own key."), and the details above the player show the
+shift beside the track's key ("G minor, +2"; "Key shift +2" for a track with no key).
+The page never names the new key: the key of a track is free text that nothing reads.
+
+- **Range.** Six semitones reach every key from any other; a larger move only names
+  the same keys an octave away. The shifter was checked by measuring test audio
+  (pitch, length and timing at ±2 and ±6), not by listening, so the quality of a
+  large shift on a real song is not known.
+- **How it shifts.** [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/)
+  (MIT) renders the shifted copy in an AudioWorklet of an `OfflineAudioContext`, once
+  for a track and a value, faster than it plays. Nothing is shifted live, because a live
+  shifter adds a delay that the latency measurement (see [Latency](#latency)) does not
+  see, and `detune` and `playbackRate` are not used, because they change the speed with
+  the pitch (+2 semitones plays 12% faster). The copy has the length of the original to
+  the frame, and its sounds fall within 2 ms of the original's, so a take's latency
+  `shift` means the same over both.
+- **Loaded on demand.** The shifter is `site/assets/js/transpose-engine.ts`, built by
+  Hugo as a bundle of its own, the way the tag reader is: its URL is the
+  `data-transpose` attribute of the Studio page and `studio-page.ts` imports it (through
+  `createShifter` in `transpose.ts`) the first time the key shift changes, and never
+  before. No other page names it, and a page that is never shifted never downloads it.
+  It is 102 kB as built and about 46 kB gzipped. The service worker saves it the first
+  time it loads, so shifting works offline after that.
+- **Stepping.** A press of − or + moves the number at once and waits 0.6 s after the
+  last press before it renders, so a shift of four semitones is one render, not four.
+  Choosing a track starts it at 0; the shift is not remembered between visits, but each
+  take remembers its own.
+- **Progress and Cancel.** While it renders, a progress bar and a line ("Shifting the
+  track to +2: 26%") show how far it is, and the focus moves to a Cancel button, which
+  gives it back to the button pressed when the render ends. Cancel stops the render
+  and leaves the shift where it was. The render stops at 99 points along the track to
+  report progress and to look for a Cancel, so a Cancel takes effect within a fraction
+  of a second. A 4-minute stereo track renders in about 6 s on a desktop (Chrome
+  158, Intel Core Ultra 7); the spike estimated about 23 s on a core four times slower,
+  and a phone has not been tried. While it renders, and for the 0.6 s before, the
+  buttons and Record are `aria-disabled`.
+- **What is kept.** The original and one shifted copy of the track, decoded: about
+  170 MB for 4 minutes of stereo audio at 44.1 kHz, and 21 MB more for each minute
+  more. Asking for another value, or choosing another track, drops the old copy
+  (`createShifter` in `transpose.ts`, a `SIMPLIFIED:` note names the ceiling); a track
+  too long for the device fails to shift and the page says so. The player also holds
+  a 16-bit WAV of the copy it shows, half the size of the decoded one, until the copy
+  or the track changes.
+- **What uses the copy.** The player, Record, playing a take and the A/B comparison.
+  Record sings over the track at the shift the page shows; **Record again** does too,
+  not at the shift of the take it was pressed on. A take plays at its own shift,
+  whatever the control says: playing a take made at another shift renders that copy
+  (with progress and Stop, which cancels it) in place of the one held, and leaves the
+  control where it was.
+
 ### Latency
 
 What the singer sings to reaches the ears `outputLatency` (and `baseLatency`) after
@@ -415,13 +473,17 @@ there is none yet, measures and keeps it when its microphone starts.
 
 A take is a record with the audio as a blob, its MIME type, the key of its track, a
 name ("Take 1", counted on from the takes the track has; a take can be renamed, at
-most 120 characters), when it was recorded, its length and its shift. The records
+most 120 characters), when it was recorded, its length and its shift. A take made
+over a shifted track also has `transpose`, the key shift in semitones, left out when
+it is 0 like `stage` and `section`, so no stored take needs an upgrade; the take's row
+shows it ("Key shift +2"). The records
 are checked when they are read back; one that fails the check is left out. The
 track list shows how many takes each track has, and the takes of the chosen track
 are listed under it, newest first, with their date and length. Each can be:
 
 - **Played** over its track, in sync, from one `AudioContext` clock reading and the
-  backing volume of the slider; playing a take stops the track's own player. The
+  backing volume of the slider, at the key shift the take was recorded at; playing a
+  take stops the track's own player. The
   button reads Play or Stop and says nothing more: the label is the state.
 - **Renamed**, from a prompt.
 - **Exported** as a file named after the take, with the extension of its type
@@ -514,6 +576,16 @@ unrelated voices, too briefly to hear as one. There is no seeking, no loop and n
 pitch alignment: the comparison starts at the beginning of the track and plays to
 its end.
 
+**Only takes at the same key shift are compared.** Both takes play over one copy of
+the track, so a take with no other at its shift cannot be chosen (its option is
+disabled), and the options carry the shift ("Take 2 · Key shift +2"). Choosing a take
+at another shift than the one chosen on the other side moves the other side to the
+newest other take at the new take's shift and says so in the region. The other choice
+would have been to switch the backing with the take, which cannot be done without a
+gap or a jump that A/B exists to avoid. A line under the selects says so while the
+takes have more than one shift. A track whose takes were all made at one shift, 0 for
+every take stored before this, compares as it did.
+
 - **By button.** The A and B buttons are 44 px wide and high. Before Play, the
   button chosen is the take heard first.
 - **By key.** `A` selects take A and `B` take B, in either case. They work only
@@ -579,7 +651,7 @@ stored it (`tracks/t1-autumn-leaves.mp3`, `takes/k3-take-1.webm`), and an index,
   ],
   "takes": [
     { "id": 1, "track": 1, "name": "Take 1", "recordedAt": "2026-12-07T10:00:00.000Z",
-      "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045,
+      "duration": 62.4, "type": "audio/webm;codecs=opus", "shift": 0.045, "transpose": 2,
       "stage": "learning", "section": "Chorus", "file": "takes/k1-take-1.webm" }
   ]
 }
@@ -615,6 +687,12 @@ them, with neither, imports as it always did. An index with an `artist` or `albu
 not text, is empty or is longer than the Studio allows (120 characters) is refused
 with the reason `invalid`, naming the track, and nothing is stored. A track already on
 the device keeps its own artist and album when a zip with the same track is imported.
+
+**Key shift in the zip.** A take carries its `transpose` when it is not 0, added to
+version 1 the way `artist` and `album` were: no new `version`, and a zip made before it,
+with none, imports as takes at 0. An index with a `transpose` that is not a whole number
+or is more than six semitones either way is refused with the reason `invalid`, naming the
+take, and nothing is stored. A `transpose` written as 0 imports as none.
 
 **The zip itself** is the plain kind: every entry stored (method 0), because audio
 is already compressed, with a CRC-32, a central directory and an end record, so
