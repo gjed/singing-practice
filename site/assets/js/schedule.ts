@@ -26,9 +26,20 @@ import type { CheckinRecord, Rating } from "./checkin";
  * - A missed day rolls forward without any bookkeeping: which session is next depends only on how many have counted, and
  *   at most one is due on a day, so a session not sung on its day is due on the next practice day, never lost and never
  *   doubled. A session sung on a day that is not a practice day counts, and that day's session is done.
+ * - A session may be moved to another day (`Planned.moves`, by the number of the session in the instance: the count of sessions sung plus
+ *   one for the next, from 1). A move puts that session on the day it names, which need not be a practice day, and every later session
+ *   after it, as a missed session does; a skip is a move to the next practice day. The level is unchanged, since it depends only on how
+ *   many sessions counted, and nothing is lost or doubled. A session never goes before the day after the session before it, or before
+ *   today (or tomorrow once a session was sung today) or the start day: a move that would is not honoured and the session falls on its
+ *   practice day, as one missed. So a session moved away from today is not due today and one moved onto today is, and `schedule` and
+ *   `project` agree on it. The moves of sessions already sung are ignored, and `pruneMoves` drops them when the instance is saved. An
+ *   instance with no moves follows the rules above as they are.
  * - A plan with `weeks` is finished when its last week is done, whatever level it reached; a plan without is never.
  * - A start in the future: nothing is due, no check-in counts yet, and the next practice day is the first one on or after
  *   the start.
+ *
+ * The time of day (`Planned.time`) is for the calendar and the export of sessions: it never decides which session is due, which is due all of
+ * its day.
  *
  * The projection (`project`) lays the coming sessions out with the same rules, for the Plan page's calendar (#245). It cannot know what
  * will be sung, so it assumes every coming session is sung on its practice day and every coming week goes up a level, which is
@@ -112,9 +123,9 @@ export interface Schedule {
   practiceDay: boolean;
   /** Whether a session was sung today (of any rating). */
   doneToday: boolean;
-  /** Whether the next session is for today: started, not finished, a practice day and none sung yet. */
+  /** Whether the next session is for today: started, not finished, none sung yet and the session on today's practice day or moved onto today, and not moved away from it. */
   due: boolean;
-  /** The first practice day after today, on or after the start, as `YYYY-MM-DD`; `null` with no practice days. */
+  /** The first day after today, on or after the start, with a session of the plan, as `YYYY-MM-DD`: a practice day, or the day a session is moved to; `null` with neither. */
   next: string | null;
   /** The week being sung, from 1; the last one when finished. */
   week: number;
@@ -163,6 +174,18 @@ function firstPracticeDay(days: ReadonlySet<number>, from: string): string | nul
   }
   return null;
 }
+
+/** The day `planned` moves `session` to, or `undefined` when it does not. */
+const moveOf = (planned: Pick<Planned, "moves">, session: number): string | undefined => {
+  const day = planned.moves?.[String(session)];
+  return day !== undefined && parseDay(day) !== undefined ? day : undefined;
+};
+
+/** Where `session` goes when it may be on `after` or later: the day it is moved to, when that is not before `after`, otherwise the first practice day on or after `after`; `null` with neither. */
+const placeOf = (planned: Pick<Planned, "moves">, days: ReadonlySet<number>, session: number, after: string): string | null => {
+  const move = moveOf(planned, session);
+  return move !== undefined && move >= after ? move : firstPracticeDay(days, after);
+};
 
 /** The sessions that count toward the plan, oldest first: its check-ins from the start day on, the first of each local day. The Today page's week reads the days from it. */
 export function sessionsOf(played: string, start: string, checkins: readonly CheckinRecord[]): { day: string; rating: Rating }[] {
@@ -272,14 +295,17 @@ export function schedule(plan: SitePlan, planned: Planned, checkins: readonly Ch
   const started = today >= planned.start;
   const practiceDay = started && days.has(weekdayOf(today));
   const doneToday = sessions.some(({ day }) => day === today);
-  const from = addDays(today, 1) > planned.start ? addDays(today, 1) : planned.start;
-  const next = firstPracticeDay(days, from);
+  const tomorrow = addDays(today, 1) > planned.start ? addDays(today, 1) : planned.start;
+  const upcoming = placeOf(planned, days, sessions.length + 1, doneToday ? tomorrow : today > planned.start ? today : planned.start);
+  const due = !finished && upcoming === today;
+  // The first day after today with a session of the plan: the next one, or the one after it when the next is today's.
+  const next = placeOf(planned, days, sessions.length + (due ? 2 : 1), tomorrow);
 
   return {
     started,
     practiceDay,
     doneToday,
-    due: !finished && practiceDay && !doneToday,
+    due,
     next,
     week,
     level,
@@ -307,7 +333,15 @@ export interface PastSession {
 
 /** A session still to sing: where the projection puts it. */
 export interface ComingSession {
+  /** The number of the session in the instance, from 1: the sessions sung plus the place in the coming ones. What `Planned.moves` is keyed by. */
+  session: number;
   day: string;
+  /** The first day the session may be moved to: not before today, the start day or the day after the session before it. */
+  earliest: string;
+  /** Whether the session is on the day it was moved to, and not on its practice day. */
+  moved: boolean;
+  /** The first practice day after `day`, where a skip puts the session; `null` with no practice day. */
+  skipTo: string | null;
   /** The plan week it is in, from 1. */
   week: number;
   /** Which session of that week it is, from 1. */
@@ -351,19 +385,25 @@ export function project(plan: SitePlan, planned: Planned, checkins: readonly Che
   const progress = progressOf(plan);
 
   const coming: ComingSession[] = [];
-  let day = state.finished ? null : state.due ? today : state.next;
+  let session = past.length + 1;
+  let earliest = state.doneToday ? addDays(today, 1) : today;
+  if (earliest < planned.start) earliest = planned.start;
+  let day = state.finished ? null : placeOf(planned, days, session, earliest);
   let week = state.week;
   let done = state.sessionsDone;
   while (day !== null && day <= horizon) {
     const level = week === state.week ? state.level : state.level + (week - state.week) - (clean ? 0 : 1);
-    coming.push({ day, week, n: done + 1, level, items: itemsAt(plan, level) });
+    const move = moveOf(planned, session);
+    coming.push({ session, day, earliest, moved: move === day && move >= earliest, skipTo: firstPracticeDay(days, addDays(day, 1)), week, n: done + 1, level, items: itemsAt(plan, level) });
     done += 1;
     if (done === plan.sessionsPerWeek) {
       if (plan.weeks !== undefined && week >= plan.weeks) break;
       week += 1;
       done = 0;
     }
-    day = firstPracticeDay(days, addDays(day, 1));
+    session += 1;
+    earliest = addDays(day, 1);
+    day = placeOf(planned, days, session, earliest);
   }
 
   const weeks: ComingWeek[] = [];
@@ -374,4 +414,46 @@ export function project(plan: SitePlan, planned: Planned, checkins: readonly Che
     else weeks.push({ week: session.week, level: session.level, current: session.week === state.week, days: session.week === state.week ? [...sung, session.day] : [session.day], end: (progress?.end ?? 0) * session.level, tempo: (progress?.tempo ?? 0) * session.level });
   }
   return { past, coming, weeks, horizon };
+}
+
+/** `planned` with `moves`, or with none of the key when there are none: an instance never moved is the record it always was. */
+function withMoves(planned: Planned, moves: Readonly<Record<string, string>>): Planned {
+  const { moves: _before, ...rest } = planned;
+  return Object.keys(moves).length === 0 ? rest : { ...rest, moves };
+}
+
+/** The moves of `planned` for the sessions not yet sung, `sung` being how many have been. */
+const keptMoves = (planned: Planned, sung: number): Record<string, string> =>
+  Object.fromEntries(Object.entries(planned.moves ?? {}).filter(([session]) => Number(session) > sung));
+
+/** `planned` without the moves of sessions already sung, which the scheduler ignores: for when the instance is saved, so the record does not grow. */
+export function pruneMoves(planned: Planned, checkins: readonly CheckinRecord[]): Planned {
+  if (planned.moves === undefined) return planned;
+  const kept = keptMoves(planned, sessionsOf(planPlayed(planned.id), planned.start, checkins).length);
+  return Object.keys(kept).length === Object.keys(planned.moves).length ? planned : withMoves(planned, kept);
+}
+
+/**
+ * `planned` with `session` (the number in the instance, as `ComingSession.session`) moved to `day`, the other moves kept and those of sessions
+ * sung dropped; later sessions shift after it when the scheduler runs. `undefined`, and nothing changed, when the session is not one to come
+ * within the projection (it was sung already, or is past the horizon), when `day` is not a day, is before the session's `earliest` (the past,
+ * or the day of the session before it) or is past the projection's horizon, or when the instance would hold more than MAX_MOVES.
+ */
+export function moveSession(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date, session: number, day: string): Planned | undefined {
+  const projection = project(plan, planned, checkins, now);
+  const coming = projection.coming.find((one) => one.session === session);
+  if (coming === undefined || parseDay(day) === undefined || day < coming.earliest || day > projection.horizon) return undefined;
+  const moves = { ...keptMoves(planned, projection.past.length), [String(session)]: day };
+  return Object.keys(moves).length > MAX_MOVES ? undefined : withMoves(planned, moves);
+}
+
+/** `planned` with `session` skipped: moved to the next practice day after the day it is on now, every later one after it. `undefined` as `moveSession` is, and with no practice day to skip to. */
+export function skipSession(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date, session: number): Planned | undefined {
+  const skipTo = project(plan, planned, checkins, now).coming.find((one) => one.session === session)?.skipTo;
+  return skipTo === null || skipTo === undefined ? undefined : moveSession(plan, planned, checkins, now, session, skipTo);
+}
+
+/** `planned` with the move of `session`, or its skip, undone: the session is back on its practice day. */
+export function unmoveSession(planned: Planned, session: number): Planned {
+  return withMoves(planned, Object.fromEntries(Object.entries(planned.moves ?? {}).filter(([key]) => key !== String(session))));
 }
