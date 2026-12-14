@@ -13,6 +13,19 @@ describe("PUT /items/{kind}/{id}", () => {
     expect(response.headers["cache-control"]).toBe("no-store");
   });
 
+  it("takes a planned instance under its own id, next to the single plan of older versions, and tells them apart", async () => {
+    const api = setup();
+    const instance = { id: "p1k2j3h4g5f", plan: "range-builder", start: "2026-12-07", days: [1, 3, 5] };
+    const planned = await putItem(api, ALICE, "planned", instance.id, instance, NOW);
+    expect(planned.body).toMatchObject({ kind: "planned", id: "p1k2j3h4g5f", applied: true, deleted: false, cursor: 1 });
+    const second = await putItem(api, ALICE, "planned", "range-builder", { ...instance, id: "range-builder" }, NOW);
+    expect(second.body).toMatchObject({ kind: "planned", id: "range-builder", applied: true, cursor: 2 });
+    const single = await putItem(api, ALICE, "plan", "_", { plan: "range-builder", start: "2026-12-07", days: [1] }, NOW);
+    expect(single.body).toMatchObject({ kind: "plan", id: "_", applied: true, cursor: 3 });
+    const all = await api.call("GET /items", { sub: ALICE });
+    expect(all.body.items.map((item: { kind: string; id: string }) => `${item.kind}/${item.id}`)).toEqual(["planned/p1k2j3h4g5f", "planned/range-builder", "plan/_"]);
+  });
+
   it("takes the next cursor for each winning change, across kinds", async () => {
     const api = setup();
     await putItem(api, ALICE, "range", "_", { low: "C3" }, NOW);

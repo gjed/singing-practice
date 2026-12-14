@@ -4,7 +4,8 @@ import { DISPLAY_NAME_MAX, DISPLAY_NAME_MIN, MAX_REPORTED_ERRORS, MAX_TEXT, MAX_
 
 /**
  * The kinds of item the site keeps: the stores of site/assets/js/storage.ts (STORES) and the check-ins of its
- * IndexedDB. A kind is added here when the site gets a store that syncs. Only `myExercises` is checked beyond size
+ * IndexedDB. A kind is added here when the site gets a store that syncs: `planned` is the planned instances, one item each, and `plan` the single
+ * choice of plan of the versions before them, which a device still on one of those syncs. Only `myExercises` is checked beyond size
  * and being JSON: the other validators live in the site, and a value this API cannot judge is not made up here.
  */
 export const KINDS: ReadonlySet<string> = new Set([
@@ -17,6 +18,7 @@ export const KINDS: ReadonlySet<string> = new Set([
   "favourites",
   "routines",
   "plan",
+  "planned",
   "pitchCheck",
   "checkins",
 ]);
