@@ -493,7 +493,7 @@ Later: nothing is planned beyond M8. Live pitch detection, which this line used 
 
 - [x] **Name.** Decided: "Singing Practice", as the repository is named ([#34](https://github.com/gjed/singing-practice/issues/34#issuecomment-7317890413)).
 - [x] **Dynamics syntax.** Decided on 14 December 2026: no dynamics syntax. A piano note decays and cannot swell, so a crescendo is the singer's job, and a long-tone exercise with a written instruction covers it ([#35](https://github.com/gjed/singing-practice/issues/35#issuecomment-7697284269)).
-- [ ] **Accompaniment styles.** Now a feature, not a question: block chords, arpeggiated or a drone, as an `accompaniment` setting ([#36](https://github.com/gjed/singing-practice/issues/36)).
+- [x] **Accompaniment styles.** A feature, not a question: block chords, arpeggiated or a drone, as an `accompaniment` setting ([#36](https://github.com/gjed/singing-practice/issues/36)).
 - [x] **Tuning reference.** Decided on 14 December 2026: A = 440 Hz, fixed. Reopen if a choir asks ([#37](https://github.com/gjed/singing-practice/issues/37#issuecomment-7697285232)).
 - [x] **Raw Strudel blocks.** Decided on 14 December 2026: not allowed, not even in library files, so every exercise stays shareable and publishable as `.vex` ([#38](https://github.com/gjed/singing-practice/issues/38#issuecomment-7697286404)).
 - [x] **Default theme.** Decided: Tangerine, the `default` palette in `site/data/themes.yaml` ([#39](https://github.com/gjed/singing-practice/issues/39)).
