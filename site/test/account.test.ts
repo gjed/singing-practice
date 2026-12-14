@@ -246,6 +246,14 @@ describe("the Account card of Settings", () => {
   });
 
   it.each([
+    ["en", "Kept on this device. They apply to every page."],
+    ["it", "Restano su questo dispositivo e valgono per tutte le pagine."],
+  ])("keeps the old subtitle in %s for a build that keeps nothing in an account, and uses the new one only with the sign-in values and the API's address", (lang, text) => {
+    expect(strings(lang)["settingsIntroLocal"]).toBe(text);
+    expect(settings).toMatch(/and \.loginbaseurl \.clientid \(site\.Params\.api\)\.baseurl[^]*i18n \(cond \$kept "settingsIntro" "settingsIntroLocal"\)/);
+  });
+
+  it.each([
     [
       "en",
       "Free and optional. With an account you can:",
