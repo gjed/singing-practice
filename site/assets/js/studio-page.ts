@@ -9,6 +9,8 @@ import { STAGES, addTake, countByTrack, deleteTake, deleteTakesOf, exportName, i
 import type { Stage, TakeInfo } from "./take";
 import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
 import type { TrackInfo } from "./track";
+import { decode44, startRemoval, wavOf } from "./vocal-removal";
+import type { Removal } from "./vocal-removal";
 
 /*
  * The Studio page (studio/): the backing tracks (track.ts) and the takes sung over them (take.ts) on the device, read when the page
@@ -115,6 +117,10 @@ function start(page: HTMLElement): void {
   const recMessage = must<HTMLElement>(page, "[data-rec-message]");
   const recLive = must<HTMLElement>(page, "[data-rec-live]");
   const volumeInput = must<HTMLInputElement>(page, "[data-volume]");
+  const vocalButton = must<HTMLButtonElement>(page, "[data-vocal]");
+  const vocalCancel = must<HTMLButtonElement>(page, "[data-vocal-cancel]");
+  const vocalProgress = must<HTMLProgressElement>(page, "[data-vocal-progress]");
+  const vocalStatus = must<HTMLElement>(page, "[data-vocal-status]");
   const latencyLine = must<HTMLElement>(page, "[data-latency]");
   const measureButton = must<HTMLButtonElement>(page, "[data-measure]");
   const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
@@ -390,6 +396,77 @@ function start(page: HTMLElement): void {
     if (gain) gain.gain.value = Number(volumeInput.value) / 100;
   });
 
+  // ── Vocal remover (prototype, spike #260) ──────────────────────────────────────
+
+  let removal: Removal | undefined;
+
+  const megabytes = (bytes: number): string => `${(bytes / 1e6).toFixed(0)} MB`;
+
+  /** Takes the vocal out of the selected track in a worker and stores the result as a track of its own, kind `instrumental`. */
+  async function removeVocal(): Promise<void> {
+    const id = selected;
+    const track = tracks.find((candidate) => candidate.id === id);
+    if (id === undefined || !track || phase !== "idle" || removal) return;
+    stopPlayback();
+    audio.pause();
+    vocalButton.disabled = true;
+    vocalCancel.hidden = false;
+    vocalProgress.hidden = false;
+    vocalProgress.removeAttribute("value");
+    vocalStatus.textContent = "Reading the track…";
+    const started = performance.now();
+    try {
+      const loaded = await loadAudio(id);
+      if (!loaded) throw new Error("the track could not be read");
+      const channels = await decode44(loaded.blob);
+      const length = channels[0]?.length ?? 0;
+      removal = startRemoval(page.dataset["vocalWorker"] ?? "", channels, {
+        onDownload: (done, total) => {
+          vocalProgress.max = total || 1;
+          vocalProgress.value = done;
+          vocalStatus.textContent = `Downloading the model: ${megabytes(done)}${total ? ` of ${megabytes(total)}` : ""}. It is kept on this device.`;
+        },
+        onStage: (stage) => {
+          vocalProgress.max = 1;
+          if (stage === "session") {
+            vocalProgress.removeAttribute("value");
+            vocalStatus.textContent = "Starting the model…";
+          } else {
+            vocalProgress.value = 0;
+            vocalStatus.textContent = "Taking the vocal out…";
+          }
+        },
+        onProgress: (fraction) => {
+          vocalProgress.value = fraction;
+          vocalStatus.textContent = `Taking the vocal out: ${Math.round(fraction * 100)}%`;
+        },
+      });
+      const result = await removal.result;
+      if (!result) {
+        vocalStatus.textContent = "Cancelled. Nothing was kept.";
+        return;
+      }
+      vocalStatus.textContent = "Saving…";
+      const wav = wavOf(result.channels, 44100);
+      const file = Object.assign(new File([wav], `${track.title} (instrumental).wav`, { type: "audio/wav" }));
+      const record = newTrack(file, length / 44100, new Date());
+      if (!record) throw new Error("the result is not a track");
+      const info = await addTrack({ ...record, ...(track.key === undefined ? {} : { key: track.key }), kind: "instrumental" });
+      vocalStatus.textContent = `Done in ${((performance.now() - started) / 1000).toFixed(1)} s on ${result.provider} (download ${(result.ms.download / 1000).toFixed(1)} s, session ${(result.ms.session / 1000).toFixed(1)} s, separation ${(result.ms.separate / 1000).toFixed(1)} s). Stored ${megabytes(wav.size)}.`;
+      await refresh();
+      await select(info.id, false);
+    } catch (error) {
+      vocalStatus.textContent = `It did not work: ${error instanceof Error ? error.message : String(error)}`;
+    } finally {
+      removal = undefined;
+      vocalButton.disabled = phase !== "idle";
+      vocalCancel.hidden = true;
+      vocalProgress.hidden = true;
+    }
+  }
+  vocalButton.addEventListener("click", () => void removeVocal());
+  vocalCancel.addEventListener("click", () => removal?.cancel());
+
   // ── Recording ─────────────────────────────────────────────────────────────────
 
   function setPhase(next: Phase): void {
@@ -403,6 +480,7 @@ function start(page: HTMLElement): void {
     setBusy(upload, locked || reading);
     setBusy(deleteButton, locked);
     setBusy(measureButton, locked);
+    vocalButton.disabled = locked || removal !== undefined;
     for (const button of list.querySelectorAll<HTMLButtonElement>("button")) button.disabled = locked;
     drawTakes();
   }
