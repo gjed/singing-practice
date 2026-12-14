@@ -2277,7 +2277,7 @@ other = "Create an account"
 other = "Opening the page to create your account…"
 
 [accountEntryLine]
-other = "An account syncs your devices and lets you publish to the community gallery."
+other = "Sync your devices and publish exercises"
 
 # The one suggestion of an account, shown once after a first favourite, saved exercise or check-in (assets/js/account-nudge.ts, docs/shell.md#account).
 

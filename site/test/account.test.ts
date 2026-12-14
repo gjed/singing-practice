@@ -210,6 +210,10 @@ describe("Create an account", () => {
     expect(own["accountSignUp"]).not.toBe(own["accountSignIn"]);
   });
 
+  it.each(LANGUAGES)("keeps the sidebar's line short in %s, so it fits the narrow column on two lines", (lang) => {
+    expect(strings(lang)["accountEntryLine"]?.length).toBeLessThanOrEqual(48);
+  });
+
   it("is beside Sign in in the Account section of Settings", () => {
     const settings = readFileSync(join(site, "layouts/settings.html"), "utf8");
     const signedOut = settings.slice(settings.indexOf("data-account-out"), settings.indexOf("data-account-in "));

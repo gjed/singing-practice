@@ -2272,7 +2272,7 @@ other = "Crea un account"
 other = "Apro la pagina per creare il tuo account…"
 
 [accountEntryLine]
-other = "Un account sincronizza i tuoi dispositivi e ti permette di pubblicare nella galleria della community."
+other = "Sincronizza i dispositivi e pubblica esercizi"
 
 # The one suggestion of an account, shown once after a first favourite, saved exercise or check-in (assets/js/account-nudge.ts, docs/shell.md#account).
 
