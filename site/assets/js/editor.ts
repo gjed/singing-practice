@@ -768,7 +768,10 @@ export function createEditor(page: HTMLElement): Editor {
       return shareLink(`${location.origin}${location.pathname}`, textarea.value, preview.layer());
     },
     issue: () => issueLink(textarea.value, fromLibrary?.id, exercise.title),
-    publish: async () => ({ text: textarea.value, returnTo: await shareLink(location.pathname, textarea.value, preview.layer()).catch(() => location.pathname) }),
+    publish: async () => ({
+      text: textarea.value,
+      returnTo: await shareLink(`${location.pathname}${location.search}`, textarea.value, preview.layer()).catch(() => `${location.pathname}${location.search}`),
+    }),
   }).clear;
 
   // ---- my exercises and .vex files ----------------------------------------------------------------------
