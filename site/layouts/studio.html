@@ -1,7 +1,8 @@
 {{- /* The Studio page, at studio/ (assets/js/studio-page.ts): the backing tracks the singer uploaded, kept on the device in IndexedDB (assets/js/track.ts), and the takes the singer recorded over them (assets/js/take.ts, recorder.ts). A track can be a song to study: each take has a stage, and the page counts the takes and their time by stage (assets/js/study.ts). The page carries no data: the lists, the player, the recorder and the storage figures are drawn in the browser from what the device holds. */ -}}
 {{ define "main" }}
+  {{ $engine := resources.Get "js/transpose-engine.ts" | js.Build (dict "target" "es2022" "format" "esm" "minify" hugo.IsProduction) | fingerprint }}
   <div class="page">
-    <article class="studio-page" data-studio>
+    <article class="studio-page" data-studio data-transpose="{{ $engine.RelPermalink }}">
       <header class="studio-head">
         <div class="player-head">
           <h1>{{ i18n "studio" }}</h1>
@@ -46,6 +47,13 @@
                 <label for="studio-volume">{{ i18n "studioVolume" }}</label>
                 <input type="range" id="studio-volume" min="0" max="100" value="70" data-volume>
               </div>
+            </div>
+            <div class="studio-field" role="group" aria-label="Key shift (prototype)">
+              <span>Key shift (semitones)</span>
+              <button type="button" class="button-secondary" aria-label="One semitone lower" data-transpose-down>−</button>
+              <output data-transpose-value>0</output>
+              <button type="button" class="button-secondary" aria-label="One semitone higher" data-transpose-up>+</button>
+              <span class="hint" role="status" data-transpose-status></span>
             </div>
             <p class="studio-notice" role="alert" data-rec-message></p>
             <p class="visually-hidden" role="status" aria-live="polite" data-rec-live></p>

@@ -9,6 +9,7 @@ import { STAGES, addTake, countByTrack, deleteTake, deleteTakesOf, exportName, i
 import type { Stage, TakeInfo } from "./take";
 import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration } from "./track";
 import type { TrackInfo } from "./track";
+import { MAX_TRANSPOSE, renderTransposed, transposeText, wavOf } from "./transpose";
 
 /*
  * The Studio page (studio/): the backing tracks (track.ts) and the takes sung over them (take.ts) on the device, read when the page
@@ -115,6 +116,10 @@ function start(page: HTMLElement): void {
   const recMessage = must<HTMLElement>(page, "[data-rec-message]");
   const recLive = must<HTMLElement>(page, "[data-rec-live]");
   const volumeInput = must<HTMLInputElement>(page, "[data-volume]");
+  const transposeDown = must<HTMLButtonElement>(page, "[data-transpose-down]");
+  const transposeUp = must<HTMLButtonElement>(page, "[data-transpose-up]");
+  const transposeValue = must<HTMLElement>(page, "[data-transpose-value]");
+  const transposeStatus = must<HTMLElement>(page, "[data-transpose-status]");
   const latencyLine = must<HTMLElement>(page, "[data-latency]");
   const measureButton = must<HTMLButtonElement>(page, "[data-measure]");
   const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
@@ -155,7 +160,8 @@ function start(page: HTMLElement): void {
   let reading = false;
   let context: AudioContext | undefined;
   let gain: GainNode | undefined;
-  let backing: { id: number; buffer: AudioBuffer } | undefined;
+  let backing: { id: number; buffer: AudioBuffer; shifted?: { semitones: number; buffer: AudioBuffer } } | undefined;
+  let transpose = 0;
   let recording: Recording | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let playing: { id: number; playback?: Playback } | undefined;
@@ -285,6 +291,7 @@ function start(page: HTMLElement): void {
     }
     releaseAudio();
     if (selected !== id) resetCompare();
+    if (selected !== id) drawTranspose(0);
     selected = id;
     objectUrl = URL.createObjectURL(loaded.blob);
     audio.src = objectUrl;
@@ -373,18 +380,62 @@ function start(page: HTMLElement): void {
   }
 
   /** The decoded audio of track `id`, kept for the track that is selected so a take can be started at once. */
-  async function backingFor(ctx: AudioContext, id: number): Promise<AudioBuffer> {
-    if (backing?.id === id) return backing.buffer;
+  async function backingFor(ctx: AudioContext, id: number, semitones = transpose): Promise<AudioBuffer> {
+    let original: AudioBuffer;
+    if (backing?.id === id) original = backing.buffer;
+    else {
+      try {
+        const loaded = await loadAudio(id);
+        if (!loaded) throw new RecorderError("backing");
+        original = await decode(ctx, loaded.blob);
+        backing = { id, buffer: original };
+      } catch (error) {
+        throw error instanceof RecorderError && error.reason === "backing" ? error : new RecorderError("backing", error);
+      }
+    }
+    if (semitones === 0) return original;
+    if (backing?.shifted?.semitones === semitones) return backing.shifted.buffer;
     try {
-      const loaded = await loadAudio(id);
-      if (!loaded) throw new RecorderError("backing");
-      const buffer = await decode(ctx, loaded.blob);
-      backing = { id, buffer };
+      const { buffer, ms } = await renderTransposed(page.dataset["transpose"] ?? "", original, semitones);
+      transposeStatus.textContent = `Rendered ${transposeText(semitones)} in ${(ms / 1000).toFixed(1)} s`;
+      if (backing?.id === id) backing.shifted = { semitones, buffer };
       return buffer;
     } catch (error) {
-      throw error instanceof RecorderError && error.reason === "backing" ? error : new RecorderError("backing", error);
+      throw new RecorderError("backing", error);
     }
   }
+
+  function drawTranspose(next: number): void {
+    transpose = next;
+    transposeValue.textContent = transposeText(next);
+    transposeDown.disabled = next <= -MAX_TRANSPOSE;
+    transposeUp.disabled = next >= MAX_TRANSPOSE;
+    if (next === 0) transposeStatus.textContent = "";
+  }
+
+  /** Renders the selected track at `next` semitones and loads the result into the page's player. */
+  async function applyTranspose(next: number): Promise<void> {
+    const id = selected;
+    if (id === undefined || phase !== "idle") return;
+    stopPlayback();
+    audio.pause();
+    drawTranspose(next);
+    transposeStatus.textContent = next === 0 ? "" : "Rendering…";
+    try {
+      const { ctx } = audioContext();
+      const buffer = await backingFor(ctx, id, next);
+      if (selected !== id || transpose !== next) return;
+      const source = next === 0 ? (await loadAudio(id))?.blob : wavOf(buffer);
+      if (!source || selected !== id || transpose !== next) return;
+      releaseAudio();
+      objectUrl = URL.createObjectURL(source);
+      audio.src = objectUrl;
+    } catch {
+      transposeStatus.textContent = "The track could not be shifted.";
+    }
+  }
+  transposeDown.addEventListener("click", () => void applyTranspose(transpose - 1));
+  transposeUp.addEventListener("click", () => void applyTranspose(transpose + 1));
 
   volumeInput.addEventListener("input", () => {
     if (gain) gain.gain.value = Number(volumeInput.value) / 100;
@@ -400,6 +451,8 @@ function start(page: HTMLElement): void {
     recState.textContent = t(next === "recording" ? "studioStateRecording" : next === "preparing" ? "studioStatePreparing" : next === "saving" ? "studioStateSaving" : "studioStateReady");
     if (next !== "recording") recTime.textContent = "";
     const locked = next !== "idle";
+    transposeDown.disabled = locked || transpose <= -MAX_TRANSPOSE;
+    transposeUp.disabled = locked || transpose >= MAX_TRANSPOSE;
     setBusy(upload, locked || reading);
     setBusy(deleteButton, locked);
     setBusy(measureButton, locked);
@@ -427,7 +480,8 @@ function start(page: HTMLElement): void {
     try {
       const { ctx, volume } = audioContext();
       await ctx.resume();
-      const buffer = await backingFor(ctx, id);
+      const semitones = transpose;
+      const buffer = await backingFor(ctx, id, semitones);
       stream = await openMic();
       const shift = readLatency()?.seconds ?? (await measureAndKeep(ctx, stream));
       const session = await record(ctx, stream, buffer, volume);
@@ -445,7 +499,7 @@ function start(page: HTMLElement): void {
           recording = undefined;
         })
         .then(
-          (recorded) => saveTake(id, recorded, shift, section),
+          (recorded) => saveTake(id, recorded, shift, section, semitones),
           (error: unknown) => {
             recMessage.textContent = problemText(error);
             setPhase("idle");
@@ -458,10 +512,10 @@ function start(page: HTMLElement): void {
     }
   }
 
-  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number, section?: string): Promise<void> {
+  async function saveTake(id: number, recorded: { blob: Blob; type: string; duration: number }, shift: number, section?: string, semitones = 0): Promise<void> {
     setPhase("saving");
     const name = nextName((n) => t("studioTakeName", { n }), takes.filter((take) => take.track === id).map((take) => take.name));
-    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift, ...(section === undefined ? {} : { section }) }, new Date());
+    const made = newTake(recorded, { track: id, name, duration: recorded.duration, shift, transpose: semitones, ...(section === undefined ? {} : { section }) }, new Date());
     try {
       if (!made) throw new Error("not a take");
       const { usage, quota } = await estimateStorage();
@@ -705,8 +759,9 @@ function start(page: HTMLElement): void {
       const { ctx, volume } = audioContext();
       await ctx.resume();
       const [a, b] = await Promise.all([voice(ctx, "a"), voice(ctx, "b")]);
-      const over = await backingFor(ctx, id);
+      const over = await backingFor(ctx, id, takeNamed("a")?.transpose ?? 0);
       if (mine !== playToken) return;
+      if (takeNamed("a")?.transpose !== takeNamed("b")?.transpose) compareNotice = "These takes were sung in different keys; the track plays in the key of A.";
       const playback = compareTogether(ctx, { a, b }, over, volume, audible);
       comparing = { playback };
       compareLive.textContent = t("studioComparePlaying", { side: sideLetter(audible), name: takeNamed(audible)?.name ?? "" });
@@ -785,7 +840,7 @@ function start(page: HTMLElement): void {
       const loaded = await loadTake(take.id);
       if (!loaded) throw new RecorderError("unplayable");
       const voice = await decode(ctx, loaded.blob);
-      const over = tracks.some((candidate) => candidate.id === take.track) ? await backingFor(ctx, take.track) : undefined;
+      const over = tracks.some((candidate) => candidate.id === take.track) ? await backingFor(ctx, take.track, take.transpose) : undefined;
       if (mine !== playToken) return;
       const playback = playTogether(ctx, voice, take.shift, over, volume);
       playing = { id: take.id, playback };
