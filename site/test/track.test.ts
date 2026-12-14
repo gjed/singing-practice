@@ -5,11 +5,16 @@ import type { Factory } from "../assets/js/db";
 import {
   DEFAULT_KIND,
   KINDS,
+  MAX_ALBUM,
+  MAX_ARTIST,
   MAX_DURATION,
   MAX_KEY,
   MAX_TITLE,
   QUOTA_WARNING,
   addTrack,
+  canonicalTrack,
+  cleanAlbum,
+  cleanArtist,
   cleanKey,
   cleanTitle,
   deleteTrack,
@@ -24,6 +29,7 @@ import {
   newTrack,
   passesThreshold,
   titleOf,
+  trackLabel,
 } from "../assets/js/track";
 import type { TrackRecord } from "../assets/js/track";
 
@@ -51,6 +57,23 @@ describe("cleanTitle and cleanKey", () => {
     expect(cleanKey("  ")).toBeUndefined();
     expect(cleanKey("k".repeat(100))).toHaveLength(MAX_KEY);
   });
+
+  it("do the same for an artist and an album, and read nothing as none", () => {
+    expect(cleanArtist("  Bill   Evans ")).toBe("Bill Evans");
+    expect(cleanArtist("   ")).toBeUndefined();
+    expect(cleanArtist("a".repeat(500))).toHaveLength(MAX_ARTIST);
+    expect(cleanAlbum(" Portrait  in Jazz")).toBe("Portrait in Jazz");
+    expect(cleanAlbum("")).toBeUndefined();
+    expect(cleanAlbum("b".repeat(500))).toHaveLength(MAX_ALBUM);
+  });
+});
+
+describe("trackLabel", () => {
+  it("puts the artist before the title and writes the title alone for a track with no artist", () => {
+    expect(trackLabel({ title: "Autumn Leaves", artist: "Bill Evans" })).toBe("Bill Evans – Autumn Leaves");
+    expect(trackLabel({ title: "Autumn Leaves" })).toBe("Autumn Leaves");
+    expect(trackLabel({ title: "Autumn Leaves", artist: "" })).toBe("Autumn Leaves");
+  });
 });
 
 describe("isAudioType", () => {
@@ -77,6 +100,20 @@ describe("isTrack", () => {
     }
     for (const kind of ["", "Song", "backing", 1, null, undefined]) expect(isTrack({ ...record(), kind }), String(kind)).toBe(false);
     expect(isTrack({ ...record({ kind: "instrumental" }), extra: 1 })).toBe(false);
+  });
+
+  it("accepts an artist and an album, together or alone, with or without the other fields", () => {
+    expect(isTrack(record({ artist: "Bill Evans" }))).toBe(true);
+    expect(isTrack(record({ album: "Portrait in Jazz" }))).toBe(true);
+    expect(isTrack(record({ artist: "Bill Evans", album: "Portrait in Jazz", key: "G minor", kind: "instrumental" }))).toBe(true);
+    expect(isTrack(record({ artist: "a".repeat(MAX_ARTIST), album: "b".repeat(MAX_ALBUM) }))).toBe(true);
+  });
+
+  it("refuses an artist or an album that is empty, too long or not text", () => {
+    for (const field of ["artist", "album"]) {
+      const max = field === "artist" ? MAX_ARTIST : MAX_ALBUM;
+      for (const value of ["", "x".repeat(max + 1), 5, null, undefined, ["x"]]) expect(isTrack({ ...record(), [field]: value }), `${field} ${String(value)}`).toBe(false);
+    }
   });
 
   it("refuses what is not a track", () => {
@@ -118,12 +155,33 @@ describe("kind", () => {
   });
 });
 
+describe("canonicalTrack", () => {
+  it("leaves out an empty artist and album and the kind song, and keeps the rest as it is", () => {
+    const made = canonicalTrack(record({ artist: "", album: "", kind: "song", key: "G minor" }));
+    expect(Object.keys(made).sort()).toEqual(["addedAt", "blob", "duration", "key", "title", "type"]);
+    expect(canonicalTrack(record({ artist: "Bill Evans", album: "Portrait in Jazz", kind: "instrumental" }))).toMatchObject({ artist: "Bill Evans", album: "Portrait in Jazz", kind: "instrumental" });
+    expect(isTrack(made)).toBe(true);
+  });
+});
+
 describe("newTrack", () => {
   it("keeps the audio, its type and the title of the file name", async () => {
     const made = newTrack(file("Summertime.m4a", "data", "audio/mp4"), 168.2, new Date(AT));
     expect(made).toMatchObject({ type: "audio/mp4", title: "Summertime", duration: 168.2, addedAt: AT });
     expect(made && (await text(made.blob))).toBe("data");
     expect(made?.key).toBeUndefined();
+  });
+
+  it("has no artist and no album when the file has no tags, and takes them, tidied, from the tags it has", () => {
+    const plain = newTrack(file("Summertime.mp3"), 10, new Date(AT));
+    expect(plain).not.toHaveProperty("artist");
+    expect(plain).not.toHaveProperty("album");
+    expect(newTrack(file("Summertime.mp3"), 10, new Date(AT), { title: " ", artist: "  ", album: "" })).toEqual(plain);
+    const tagged = newTrack(file("01 track.mp3"), 10, new Date(AT), { title: "  Autumn   Leaves", artist: "Bill Evans", album: "Portrait in Jazz" });
+    expect(tagged).toMatchObject({ title: "Autumn Leaves", artist: "Bill Evans", album: "Portrait in Jazz" });
+    expect(isTrack(tagged)).toBe(true);
+    expect(newTrack(file("x.mp3"), 10, new Date(AT), { artist: "a".repeat(500) })?.artist).toHaveLength(MAX_ARTIST);
+    expect(newTrack(file("x.mp3"), 10, new Date(AT), { title: "Only the artist is tagged" })).not.toHaveProperty("artist");
   });
 
   it("makes nothing of a file with no name or no usable length", () => {
@@ -179,6 +237,34 @@ describe("the tracks on the device", () => {
     expect(listed).toEqual([a, b]);
     expect(listed[1]).toEqual({ id: b.id, title: "B", key: "G minor", kind: "song", duration: 200.4, addedAt: AT, size: 5, type: "" });
     for (const track of listed) expect(track).not.toHaveProperty("blob");
+  });
+
+  it("carry the artist and the album through a reload, and a track without them has neither key", async () => {
+    const idb = new IDBFactory();
+    const tagged = await addTrack(record({ title: "A", artist: "Bill Evans", album: "Portrait in Jazz" }), idb);
+    const plain = await addTrack(record({ title: "B" }), idb);
+    expect(tagged).toMatchObject({ artist: "Bill Evans", album: "Portrait in Jazz" });
+    expect(plain).not.toHaveProperty("artist");
+    expect(plain).not.toHaveProperty("album");
+    expect(await listTracks(idb)).toEqual([tagged, plain]);
+    expect(await get<Record<string, unknown>>(OBJECT_STORES.tracks, plain.id, idb)).not.toHaveProperty("artist");
+  });
+
+  it("are given an artist and an album, or lose them, and an edit that says nothing of them leaves them", async () => {
+    const idb = new IDBFactory();
+    const a = await addTrack(record({ title: "A", blob: new Blob(["aaa"]) }), idb);
+    expect(await editTrack(a.id, { title: "A", key: "", artist: "  Bill  Evans ", album: "Portrait in Jazz" }, idb)).toBe(true);
+    expect((await listTracks(idb))[0]).toMatchObject({ artist: "Bill Evans", album: "Portrait in Jazz", size: 3 });
+    expect(isTrack(await get(OBJECT_STORES.tracks, a.id, idb))).toBe(true);
+
+    expect(await editTrack(a.id, { title: "A2", key: "" }, idb)).toBe(true);
+    expect((await listTracks(idb))[0]).toMatchObject({ title: "A2", artist: "Bill Evans", album: "Portrait in Jazz" });
+
+    expect(await editTrack(a.id, { title: "A2", key: "", artist: "  ", album: "" }, idb)).toBe(true);
+    const stored = await get<Record<string, unknown>>(OBJECT_STORES.tracks, a.id, idb);
+    expect(stored).not.toHaveProperty("artist");
+    expect(stored).not.toHaveProperty("album");
+    expect(isTrack(stored)).toBe(true);
   });
 
   it("give back the audio of one track, with its bytes and type", async () => {
