@@ -47,6 +47,7 @@ local server can sync with the real stack.
 | check-ins (IndexedDB)                                               | `checkins`              | one per check-in, id from the record (below)             | yes   |
 | `language`, `mode`, `palette`, `noteLabels`                         | (the API has the kinds) | none                                                     | no    |
 | `pitchCheck`                                                        | (the API has the kind)  | none                                                     | no    |
+| `accountNudge` (the banner that suggests an account is over)        | none                    | none                                                     | no    |
 | recordings, takes, backing tracks                                   | none                    | none                                                     | no    |
 | the sign-in session and every other `singing-practice-device.*` key | none                    | none                                                     | no    |
 
