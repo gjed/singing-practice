@@ -87,10 +87,12 @@ function start(page: HTMLElement): void {
   const playHref = page.dataset["play"] ?? "";
   const calendar = startCalendar(must<HTMLElement>(page, "[data-calendar]"), {
     playHref,
+    playUrl: page.dataset["playUrl"] ?? "",
     titleOf: (id) => data.exercises[id] ?? id,
     onMove: (entry, day) => editSession(entry, (now, session) => moveSession(entry.instance.plan, entry.instance.planned, checkins, now, session, day), "planMoved", day),
     onSkip: (entry) => editSession(entry, (now, session) => skipSession(entry.instance.plan, entry.instance.planned, checkins, now, session), "planMoved"),
     onUndo: (entry) => editSession(entry, (_now, session) => unmoveSession(entry.instance.planned, session), "planMoveUndone"),
+    onExported: (file) => notify(t("planExported", { file })),
   });
 
   const lang = document.documentElement.lang || undefined;

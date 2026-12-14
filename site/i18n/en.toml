@@ -1742,6 +1742,15 @@ other = "That day is not possible. Choose a day from {from} to {to}."
 [planMoveTooMany]
 other = "Too many sessions are moved. Put some back on their usual day first."
 
+[planExport]
+other = "Export to your calendar"
+
+[planExportNotice]
+other = "The file is a copy: changes you make here reach your calendar only when you export again, and a date can move after a missed session."
+
+[planExported]
+other = "Saved {file}. Open it in your calendar app to add the sessions."
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

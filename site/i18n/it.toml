@@ -1735,6 +1735,15 @@ other = "Quel giorno non è possibile. Giorni possibili: da {from} a {to}."
 [planMoveTooMany]
 other = "Ci sono troppe sessioni spostate. Rimettine prima qualcuna nel giorno abituale."
 
+[planExport]
+other = "Esporta nel calendario"
+
+[planExportNotice]
+other = "Il file è una copia: le modifiche fatte qui arrivano nel calendario solo se esporti di nuovo, e una data può spostarsi dopo una sessione saltata."
+
+[planExported]
+other = "Salvato {file}. Aprilo nella tua app di calendario per aggiungere le sessioni."
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

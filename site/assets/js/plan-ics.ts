@@ -41,6 +41,9 @@ export interface IcsOptions {
   placeOf: (instance: CalendarInstance, session: ComingSession) => string;
 }
 
+/** The name of the downloaded file: the same every time, for every plan and in every language, so that a calendar app sees one file. */
+export const ICS_FILE = "singing-practice-plans.ics";
+
 const CRLF = "\r\n";
 const encoder = new TextEncoder();
 
