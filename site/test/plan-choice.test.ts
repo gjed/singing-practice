@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { WEEK, choose, defaultDays, isChoice, loadChoice, saveChoice, withDay, withStart } from "../assets/js/plan-choice";
+import {
+  MAX_PLANNED,
+  WEEK,
+  defaultDays,
+  isChoice,
+  isPlanned,
+  isPlannedList,
+  isPlannedListShape,
+  isPlannedShape,
+  loadPlanned,
+  migrateChoice,
+  migratePlan,
+  newPlannedId,
+  planFrom,
+  plannedOf,
+  plannedQuery,
+  savePlanned,
+  withDay,
+  withStart,
+} from "../assets/js/plan-choice";
+import type { Planned } from "../assets/js/schedule";
 import { KEYS } from "../assets/js/store-keys";
 
 function memory(entries: Record<string, string> = {}, failOn?: string) {
@@ -11,36 +31,100 @@ function memory(entries: Record<string, string> = {}, failOn?: string) {
       if (key === failOn) throw new Error("quota");
       map.set(key, value);
     },
+    removeItem: (key: string) => void map.delete(key),
   };
 }
 
-const CHOICE = { plan: "range-builder", start: "2026-12-07", days: [1, 3, 5, 0] as const };
+const OLD = { plan: "range-builder", start: "2026-12-07", days: [1, 3, 5, 0] as const };
+const PLANNED: Planned = { id: "range-builder", ...OLD };
+const SECOND: Planned = { id: "p1k2j3h4g5f", plan: "range-builder", start: "2026-12-14", days: [2, 6] };
 
-describe("a choice", () => {
+describe("the single choice of older versions", () => {
   it("is usable with a plan id, a start that is a day and different weekdays", () => {
-    expect(isChoice(CHOICE)).toBe(true);
-    expect(isChoice({ ...CHOICE, days: [] })).toBe(true);
-    expect(isChoice({ ...CHOICE, start: "2028-02-29" })).toBe(true);
+    expect(isChoice(OLD)).toBe(true);
+    expect(isChoice({ ...OLD, days: [] })).toBe(true);
+    expect(isChoice({ ...OLD, start: "2028-02-29" })).toBe(true);
   });
 
-  it("is not usable with a start that is not on the calendar, or a weekday out of range", () => {
-    expect(isChoice({ ...CHOICE, start: "2027-02-29" })).toBe(false);
-    expect(isChoice({ ...CHOICE, start: "2026-12-7" })).toBe(false);
-    expect(isChoice({ ...CHOICE, days: [7] })).toBe(false);
-    expect(isChoice({ ...CHOICE, days: [1.5] })).toBe(false);
+  it("is not usable with a start that is not on the calendar, a weekday out of range or an id of its own", () => {
+    expect(isChoice({ ...OLD, start: "2027-02-29" })).toBe(false);
+    expect(isChoice({ ...OLD, start: "2026-12-7" })).toBe(false);
+    expect(isChoice({ ...OLD, days: [7] })).toBe(false);
+    expect(isChoice({ ...OLD, days: [1.5] })).toBe(false);
+    expect(isChoice({ ...OLD, id: "x" })).toBe(false);
     expect(isChoice(null)).toBe(false);
   });
 
   it("is checked against the library's plans when they are given", () => {
-    expect(isChoice(CHOICE, ["range-builder"])).toBe(true);
-    expect(isChoice(CHOICE, ["agility-starter"])).toBe(false);
+    expect(isChoice(OLD, ["range-builder"])).toBe(true);
+    expect(isChoice(OLD, ["agility-starter"])).toBe(false);
+  });
+
+  it("becomes one instance whose id is the plan's, so that the check-ins named `plan/<plan id>` count for it", () => {
+    expect(migrateChoice({ ...OLD, days: [0, 3, 1, 5] })).toEqual({ id: "range-builder", plan: "range-builder", start: "2026-12-07", days: [1, 3, 5, 0] });
+  });
+
+  it("is not migrated when the plan id is too long to be an id", () => {
+    expect(migrateChoice({ ...OLD, plan: `${"a".repeat(30)}-${"b".repeat(30)}-${"c".repeat(10)}` })).toBeUndefined();
   });
 });
 
-describe("choosing", () => {
-  it("starts a first choice on the day given, with days spread through the week for the sessions a week", () => {
-    expect(choose({ id: "range-builder", sessionsPerWeek: 4 }, "2026-12-07")).toEqual({ plan: "range-builder", start: "2026-12-07", days: [1, 3, 5, 0] });
-    expect(choose({ id: "daily-warm-up-habit", sessionsPerWeek: 7 }, "2026-12-07").days).toEqual([1, 2, 3, 4, 5, 6, 0]);
+describe("a planned instance", () => {
+  it("is usable with an id, a plan id, a start that is a day and different weekdays", () => {
+    expect(isPlanned(PLANNED)).toBe(true);
+    expect(isPlanned({ ...PLANNED, days: [] })).toBe(true);
+    expect(isPlanned(SECOND)).toBe(true);
+  });
+
+  it("has an id the API's item id rule accepts, and `plan/<id>` is a valid `played`", () => {
+    for (const id of ["a", "range-builder", "p1k2j3h4g5f", "a".repeat(64)]) {
+      expect(isPlannedShape({ ...PLANNED, id })).toBe(true);
+    }
+    for (const id of ["", "Range", "a_b", "a b", "-a", "a-", "a--b", "a/b", "a".repeat(65), 7]) {
+      expect(isPlannedShape({ ...PLANNED, id })).toBe(false);
+    }
+  });
+
+  it("is not usable with a start that is not on the calendar, a weekday out of range or a key it does not have", () => {
+    expect(isPlanned({ ...PLANNED, start: "2027-02-29" })).toBe(false);
+    expect(isPlannedShape({ ...PLANNED, start: "2027-02-29" })).toBe(true);
+    expect(isPlanned({ ...PLANNED, start: "2026-12-7" })).toBe(false);
+    expect(isPlanned({ ...PLANNED, days: [7] })).toBe(false);
+    expect(isPlanned({ ...PLANNED, days: [1, 1] })).toBe(false);
+    expect(isPlanned({ ...PLANNED, extra: 1 })).toBe(false);
+    expect(isPlanned({ plan: "range-builder", start: "2026-12-07", days: [] })).toBe(false);
+    expect(isPlanned(null)).toBe(false);
+  });
+});
+
+describe("the list of instances", () => {
+  it("holds instances with different ids, two of them from the same plan, overlapping on the same days", () => {
+    expect(isPlannedList([PLANNED, SECOND])).toBe(true);
+    expect(isPlannedList([PLANNED, { ...SECOND, days: PLANNED.days }])).toBe(true);
+    expect(isPlannedList([])).toBe(true);
+  });
+
+  it("refuses two instances with the same id, a list that is not a list, and one with too many", () => {
+    expect(isPlannedList([PLANNED, { ...SECOND, id: PLANNED.id }])).toBe(false);
+    expect(isPlannedList(PLANNED)).toBe(false);
+    expect(isPlannedList([PLANNED, "x"])).toBe(false);
+    const many = Array.from({ length: MAX_PLANNED + 1 }, (_, index) => ({ ...SECOND, id: `p${index}` }));
+    expect(isPlannedList(many)).toBe(false);
+    expect(isPlannedList(many.slice(0, MAX_PLANNED))).toBe(true);
+  });
+
+  it("is well formed, for a restore, when only a start is not a day of the calendar", () => {
+    const stale = [PLANNED, { ...SECOND, start: "2027-02-29" }];
+    expect(isPlannedList(stale)).toBe(false);
+    expect(isPlannedListShape(stale)).toBe(true);
+    expect(isPlannedListShape([{ ...SECOND, id: "No" }])).toBe(false);
+  });
+});
+
+describe("planning", () => {
+  it("starts an instance on the day given, with days spread through the week for the sessions a week", () => {
+    expect(planFrom({ id: "range-builder", sessionsPerWeek: 4 }, "2026-12-07", "p1")).toEqual({ id: "p1", plan: "range-builder", start: "2026-12-07", days: [1, 3, 5, 0] });
+    expect(planFrom({ id: "daily-warm-up-habit", sessionsPerWeek: 7 }, "2026-12-07", "p2").days).toEqual([1, 2, 3, 4, 5, 6, 0]);
   });
 
   it("gives every sessions-a-week count of the library days of its own, as many as it asks, all different", () => {
@@ -51,44 +135,114 @@ describe("choosing", () => {
     }
   });
 
-  it("keeps the practice days of the choice it replaces", () => {
-    expect(choose({ id: "agility-starter", sessionsPerWeek: 4 }, "2026-12-10", { plan: "range-builder", start: "2026-12-07", days: [2, 6] })).toEqual({
-      plan: "agility-starter",
-      start: "2026-12-10",
-      days: [2, 6],
-    });
+  it("makes a new id that is none of those taken, whatever the clock and the dice say", () => {
+    const first = newPlannedId([], 1_800_000_000_000, () => 0.5);
+    expect(first).toMatch(/^p[0-9a-z]+$/);
+    expect(isPlannedShape({ ...PLANNED, id: first })).toBe(true);
+    const dice = [0.5, 0.25];
+    expect(newPlannedId([first], 1_800_000_000_000, () => dice.shift() ?? 0.75)).not.toBe(first);
+    expect(newPlannedId(["range-builder", first])).not.toBe("range-builder");
   });
 
   it("turns a weekday on or off and keeps the days in the order of the week, Monday first", () => {
-    expect(withDay(CHOICE, 2, true).days).toEqual([1, 2, 3, 5, 0]);
-    expect(withDay(CHOICE, 0, false).days).toEqual([1, 3, 5]);
-    expect(withDay(CHOICE, 1, true).days).toEqual([1, 3, 5, 0]);
+    expect(withDay(PLANNED, 2, true).days).toEqual([1, 2, 3, 5, 0]);
+    expect(withDay(PLANNED, 0, false).days).toEqual([1, 3, 5]);
+    expect(withDay(PLANNED, 1, true).days).toEqual([1, 3, 5, 0]);
     expect([...WEEK]).toEqual([1, 2, 3, 4, 5, 6, 0]);
   });
 
-  it("moves the start", () => {
-    expect(withStart(CHOICE, "2026-12-14").start).toBe("2026-12-14");
+  it("moves the start of one instance and leaves its id", () => {
+    expect(withStart(SECOND, "2026-12-21")).toEqual({ ...SECOND, start: "2026-12-21" });
   });
 });
 
-describe("the stored choice", () => {
-  it("is read back as saved", () => {
+describe("the stored instances", () => {
+  it("are read back as saved, in the order they were planned", () => {
     const storage = memory();
-    expect(saveChoice(CHOICE, storage)).toBe(true);
-    expect(loadChoice(storage)).toEqual({ plan: "range-builder", start: "2026-12-07", days: [1, 3, 5, 0] });
+    expect(savePlanned([PLANNED, SECOND], storage)).toBe(true);
+    expect(loadPlanned(storage)).toEqual([PLANNED, SECOND]);
+    expect(JSON.parse(storage.map.get(KEYS.planned) as string)).toEqual([PLANNED, SECOND]);
   });
 
-  it("is none when nothing usable is stored", () => {
-    expect(loadChoice(memory())).toBeUndefined();
-    expect(loadChoice(memory({ [KEYS.plan]: "{ nope" }))).toBeUndefined();
-    expect(loadChoice(memory({ [KEYS.plan]: JSON.stringify({ ...CHOICE, start: "2026-13-01" }) }))).toBeUndefined();
-    expect(loadChoice({ getItem: () => { throw new Error("denied"); } })).toBeUndefined();
+  it("are stored with their days in the order of the week", () => {
+    const storage = memory();
+    savePlanned([{ ...PLANNED, days: [0, 5, 1] }], storage);
+    expect(loadPlanned(storage)[0]?.days).toEqual([1, 5, 0]);
   });
 
-  it("writes nothing for a choice that is not usable or that the browser refuses", () => {
+  it("are none when nothing usable is stored", () => {
+    expect(loadPlanned(memory())).toEqual([]);
+    expect(loadPlanned(memory({ [KEYS.planned]: "{ nope" }))).toEqual([]);
+    expect(loadPlanned(memory({ [KEYS.planned]: JSON.stringify([{ ...PLANNED, start: "2026-13-01" }]) }))).toEqual([]);
+    expect(loadPlanned({ getItem: () => { throw new Error("denied"); }, setItem: () => {}, removeItem: () => {} })).toEqual([]);
+  });
+
+  it("write nothing for a list that is not usable or that the browser refuses, and nothing is left for the empty list", () => {
     const storage = memory();
-    expect(saveChoice({ ...CHOICE, start: "soon" }, storage)).toBe(false);
+    expect(savePlanned([{ ...PLANNED, start: "soon" }], storage)).toBe(false);
+    expect(savePlanned([PLANNED, PLANNED], storage)).toBe(false);
     expect(storage.map.size).toBe(0);
-    expect(saveChoice(CHOICE, memory({}, KEYS.plan))).toBe(false);
+    expect(savePlanned([PLANNED], memory({}, KEYS.planned))).toBe(false);
+    savePlanned([PLANNED], storage);
+    expect(savePlanned([], storage)).toBe(true);
+    expect(storage.map.has(KEYS.planned)).toBe(false);
+  });
+});
+
+describe("the migration of the single plan of older versions", () => {
+  it("makes the stored choice the one instance, with the plan's id, start and days, and removes the old key", () => {
+    const storage = memory({ [KEYS.plan]: JSON.stringify(OLD) });
+    expect(loadPlanned(storage)).toEqual([PLANNED]);
+    expect(storage.map.has(KEYS.plan)).toBe(false);
+    expect(JSON.parse(storage.map.get(KEYS.planned) as string)).toEqual([PLANNED]);
+  });
+
+  it("happens on the first read and is done: the second finds the instance and no old key", () => {
+    const storage = memory({ [KEYS.plan]: JSON.stringify(OLD) });
+    expect(migratePlan(storage)).toBe(true);
+    expect(migratePlan(storage)).toBe(false);
+    expect(loadPlanned(storage)).toEqual([PLANNED]);
+  });
+
+  it("adds the instance after the ones the list holds, and leaves a list that has one of that id as it is", () => {
+    const storage = memory({ [KEYS.plan]: JSON.stringify(OLD), [KEYS.planned]: JSON.stringify([SECOND]) });
+    expect(loadPlanned(storage)).toEqual([SECOND, PLANNED]);
+    const kept = memory({ [KEYS.plan]: JSON.stringify(OLD), [KEYS.planned]: JSON.stringify([{ ...PLANNED, start: "2026-12-21" }]) });
+    expect(loadPlanned(kept)).toEqual([{ ...PLANNED, start: "2026-12-21" }]);
+    expect(kept.map.has(KEYS.plan)).toBe(false);
+  });
+
+  it("drops a choice that is not usable, with its key, and keeps the list", () => {
+    for (const raw of ["{ nope", JSON.stringify({ ...OLD, start: "2026-13-01" }), JSON.stringify({ plan: 3 }), "[]"]) {
+      const storage = memory({ [KEYS.plan]: raw, [KEYS.planned]: JSON.stringify([SECOND]) });
+      expect(loadPlanned(storage)).toEqual([SECOND]);
+      expect(storage.map.has(KEYS.plan)).toBe(false);
+    }
+  });
+
+  it("leaves the old key when the list is stored but cannot be read, and when the browser refuses the write, so the next read tries again", () => {
+    const unreadable = memory({ [KEYS.plan]: JSON.stringify(OLD), [KEYS.planned]: "{ nope" });
+    expect(migratePlan(unreadable)).toBe(false);
+    expect(unreadable.map.get(KEYS.plan)).toBe(JSON.stringify(OLD));
+    expect(unreadable.map.get(KEYS.planned)).toBe("{ nope");
+    const refusing = memory({ [KEYS.plan]: JSON.stringify(OLD) }, KEYS.planned);
+    expect(migratePlan(refusing)).toBe(false);
+    expect(refusing.map.get(KEYS.plan)).toBe(JSON.stringify(OLD));
+  });
+});
+
+describe("the instance a link names", () => {
+  const list = [PLANNED, SECOND];
+
+  it("is the one whose id the link holds", () => {
+    expect(plannedOf(plannedQuery(SECOND.id), list)).toEqual(SECOND);
+    expect(plannedOf(plannedQuery("range-builder"), list)).toEqual(PLANNED);
+    expect(plannedOf(plannedQuery("nope"), list)).toBeUndefined();
+  });
+
+  it("is the one instance there is when the link names none, as the links of older versions do, and none when there are several", () => {
+    expect(plannedOf("", [SECOND])).toEqual(SECOND);
+    expect(plannedOf("", list)).toBeUndefined();
+    expect(plannedOf("", [])).toBeUndefined();
   });
 });

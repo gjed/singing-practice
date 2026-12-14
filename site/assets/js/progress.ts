@@ -179,7 +179,7 @@ export const minutesOf = (seconds: number): number => (seconds > 0 ? Math.max(1,
 
 export type PlayedKind = "exercise" | "routine" | "mine" | "plan" | "favourites";
 
-/** What a record's `played` names (see checkin.ts): an exercise id has a slash, a singer's own routine is `mine/<id>`, a session of a plan is `plan/<id>`, the Favourites routine is `favourites`, any other id is a library routine. */
+/** What a record's `played` names (see checkin.ts): an exercise id has a slash, a singer's own routine is `mine/<id>`, a session of a planned instance of a plan is `plan/<instance id>`, the Favourites routine is `favourites`, any other id is a library routine. */
 export function playedKind(played: string): PlayedKind {
   if (played === "favourites") return "favourites";
   if (played.startsWith("mine/")) return "mine";

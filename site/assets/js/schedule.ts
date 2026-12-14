@@ -1,12 +1,16 @@
 import type { CheckinRecord, Rating } from "./checkin";
 
 /*
- * The plan scheduler, with no DOM, no storage and no clock of its own: from a library plan, what the singer chose (which
- * plan, the day it started, the weekdays they practise), the check-ins and "now", it works out whether today is a practice
- * day, which session is next and at what level, how far the week has got, and the climb of every week. The Plan page (#176)
- * draws it; the tests are in `site/test/schedule.test.ts`. The rules, in the words of docs/player.md ("Plans"):
+ * The plan scheduler, with no DOM, no storage and no clock of its own: from a library plan and one planned instance of it (which
+ * plan, the day it started, the weekdays the singer practises), the check-ins and "now", it works out whether today is a practice
+ * day, which session is next and at what level, how far the week has got, and the climb of every week. It runs once for each
+ * planned instance, and each run knows nothing of the others: two instances, whether of two plans or of the same one, never see
+ * each other's sessions. The Plan page (#176) draws it; the tests are in `site/test/schedule.test.ts`. The rules, in the words of
+ * docs/player.md ("Plans"):
  *
- * - A session of a plan is a check-in whose `played` is `plan/<plan id>` (`planPlayed`), made on or after the start day.
+ * - A session of an instance is a check-in whose `played` is `plan/<instance id>` (`planPlayed`), made on or after the start
+ *   day. The instance migrated from the single plan of older versions has the plan's id as its own, so the check-ins it
+ *   already had still count.
  *   Days are the singer's own local days. Of the sessions on one local day only the first counts: a plan asks for one
  *   session a day, so a second run the same day (or a catch-up) never moves it on twice.
  * - A plan week is not a calendar week. It is a run of `sessionsPerWeek` counted sessions, so it starts when the previous
@@ -50,9 +54,14 @@ export type SitePlanItem =
 /** A weekday as `Date.getDay` numbers it: 0 is Sunday, 1 is Monday, 6 is Saturday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
-/** What the singer chose on the Plan page. */
-export interface Choice {
-  /** The id of the plan. */
+/**
+ * A planned instance: a library plan, which is a template, as the singer follows it. Several may exist at once, overlapping on
+ * the same days and made from the same plan.
+ */
+export interface Planned {
+  /** The id of the instance, lowercase words joined by hyphens, at most 64 characters; the API's item id and the name in `played`. */
+  id: string;
+  /** The id of the plan it was made from. */
   plan: string;
   /** The first day of the plan, a local date as `YYYY-MM-DD`. */
   start: string;
@@ -107,7 +116,7 @@ export interface Schedule {
   climb: ClimbWeek[];
 }
 
-/** What `played` is on the check-in of a session of plan `id`. */
+/** What `played` is on the check-in of a session of planned instance `id`. */
 export const planPlayed = (id: string): string => `plan/${id}`;
 
 const pad = (value: number): string => String(value).padStart(2, "0");
@@ -147,15 +156,15 @@ export function sessionsOf(played: string, start: string, checkins: readonly Che
 }
 
 /**
- * The schedule of `plan` for `choice` as of `now`. Throws a RangeError when `choice.start` is not a `YYYY-MM-DD` date: the
+ * The schedule of `plan` for `planned`, one instance of it, as of `now`. Throws a RangeError when `planned.start` is not a `YYYY-MM-DD` date: the
  * page takes it from a date input, so it is the caller's to get right.
  */
-export function schedule(plan: SitePlan, choice: Choice, checkins: readonly CheckinRecord[], now: Date): Schedule {
-  const start = parseDay(choice.start);
-  if (start === undefined) throw new RangeError(`The start day is not a YYYY-MM-DD date: ${choice.start}`);
+export function schedule(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date): Schedule {
+  const start = parseDay(planned.start);
+  if (start === undefined) throw new RangeError(`The start day is not a YYYY-MM-DD date: ${planned.start}`);
   const today = dayOf(now);
   const { sessionsPerWeek, weeks } = plan;
-  const sessions = sessionsOf(planPlayed(plan.id), choice.start, checkins);
+  const sessions = sessionsOf(planPlayed(planned.id), planned.start, checkins);
 
   const levels = [0];
   let week = 1;
@@ -209,11 +218,11 @@ export function schedule(plan: SitePlan, choice: Choice, checkins: readonly Chec
             },
       );
 
-  const days = new Set<number>(choice.days);
-  const started = today >= choice.start;
+  const days = new Set<number>(planned.days);
+  const started = today >= planned.start;
   const practiceDay = started && days.has(weekdayOf(today));
   const doneToday = sessions.some(({ day }) => day === today);
-  const from = addDays(today, 1) > choice.start ? addDays(today, 1) : choice.start;
+  const from = addDays(today, 1) > planned.start ? addDays(today, 1) : planned.start;
   let next: string | null = null;
   for (let count = 0; count < 7 && days.size > 0 && next === null; count += 1) {
     const day = addDays(from, count);

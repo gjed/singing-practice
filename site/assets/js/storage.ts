@@ -7,7 +7,7 @@ import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
 import { isCheckWanted } from "./pitch-setting";
-import { isChoice, isChoiceShape } from "./plan-choice";
+import { isChoice, isChoiceShape, isPlannedList, isPlannedListShape, migrateChoice, migratePlan } from "./plan-choice";
 import { isRoutines } from "./routines";
 import { KEYS } from "./store-keys";
 
@@ -111,9 +111,10 @@ export const STORES: readonly Store[] = [
   jsonStore("myExercises", KEYS.myExercises, isMyExercises),
   jsonStore("favourites", KEYS.favourites, isFavourites),
   jsonStore("routines", KEYS.routines, isRoutines),
+  // The planned instances, one list. An older backup has the single `plan` of older versions instead (LEGACY_PLAN).
   withShape(
-    jsonStore("plan", KEYS.plan, (value, { plans }) => isChoice(value, plans)),
-    isChoiceShape,
+    jsonStore("planned", KEYS.planned, (value) => isPlannedList(value)),
+    isPlannedListShape,
   ),
   // One switch: a value that is not a boolean is dropped from a backup, never a reason to refuse the file.
   withShape(jsonStore("pitchCheck", KEYS.pitchCheck, isCheckWanted), () => true),
@@ -121,6 +122,12 @@ export const STORES: readonly Store[] = [
 
 type Reader = Pick<Storage, "getItem">;
 type Keeper = Reader & Pick<Storage, "setItem" | "removeItem">;
+
+/**
+ * The name a backup made before the planned instances gives the single plan of those versions. It is read and never written: a
+ * restore turns it into one instance, as the first load after the update does for the stored choice (plan-choice.ts).
+ */
+const LEGACY_PLAN = "plan";
 
 /** The name of the check-ins in a backup. They are kept in IndexedDB, not listed in STORES. */
 const CHECKINS = "checkins";
@@ -215,7 +222,9 @@ async function historyOf(storage?: Reader & Pick<Storage, "removeItem">, idb?: F
  * Every store that holds something usable, as a backup. What is not stored, or is unusable, is left out. Rejects when the
  * check-in history exists but cannot be read.
  */
-export async function createBackup(now: Date = new Date(), storage?: Reader & Pick<Storage, "removeItem">, idb?: Factory): Promise<Backup> {
+export async function createBackup(now: Date = new Date(), storage?: Keeper, idb?: Factory): Promise<Backup> {
+  // A plan of older versions that no page has moved yet is in the backup as the instance it becomes.
+  migratePlan(storage);
   const data: Record<string, unknown> = {};
   for (const store of STORES) {
     const value = readStore(store, {}, storage);
@@ -242,7 +251,7 @@ export type RestoreError =
 
 export type Restore = { ok: true; data: Record<string, unknown> } | { ok: false; error: RestoreError; name?: string };
 
-/** Reads backup text and checks all of it. Nothing is written: a file that is not good in every part is refused whole, except for a language, a palette or a plan this build does not ship, or a plan start that is not a day, which is left out. */
+/** Reads backup text and checks all of it. Nothing is written: a file that is not good in every part is refused whole, except for a language, a palette or the single plan of older versions this build does not ship, or an instance start that is not a day, which is left out. A file of older versions with its one `plan` restores as one planned instance. */
 export function checkBackup(text: string, context: Context = {}): Restore {
   let file: unknown;
   try {
@@ -257,7 +266,11 @@ export function checkBackup(text: string, context: Context = {}): Restore {
   if (version > BACKUP_VERSION) return { ok: false, error: "newer" };
   const data = file["data"];
   if (!isObject(data) || typeof file["exportedAt"] !== "string") return { ok: false, error: "malformed" };
-  const checks: Pick<Store, "name" | "check" | "shape">[] = [...STORES, { name: CHECKINS, check: isCheckins }];
+  const checks: Pick<Store, "name" | "check" | "shape">[] = [
+    ...STORES,
+    { name: CHECKINS, check: isCheckins },
+    { name: LEGACY_PLAN, check: (value, { plans }) => isChoice(value, plans), shape: isChoiceShape },
+  ];
   for (const name of Object.keys(data)) {
     if (!checks.some((store) => store.name === name)) return { ok: false, error: "unknown-key", name };
   }
@@ -269,6 +282,12 @@ export function checkBackup(text: string, context: Context = {}): Restore {
     const value = data[store.name];
     if (store.check(value, context)) kept[store.name] = value;
     else if (!(store.shape ? store.shape(value) : store.check(value, {}))) return { ok: false, error: "invalid", name: store.name };
+  }
+  // The single plan of older versions is the one instance it stands for; a list of instances in the same file wins over it.
+  if (Object.hasOwn(kept, LEGACY_PLAN)) {
+    const instance = isChoice(kept[LEGACY_PLAN]) ? migrateChoice(kept[LEGACY_PLAN]) : undefined;
+    delete kept[LEGACY_PLAN];
+    if (instance !== undefined && !Object.hasOwn(data, "planned")) kept["planned"] = [instance];
   }
   return { ok: true, data: kept };
 }
@@ -283,7 +302,7 @@ export function checkBackup(text: string, context: Context = {}): Restore {
  */
 export async function applyBackup(data: Record<string, unknown>, storage?: Keeper, idb?: Factory): Promise<Restore> {
   const target = storage ?? localStorage;
-  const keys = [...STORES.map((store) => store.key), KEYS.checkins];
+  const keys = [...STORES.map((store) => store.key), KEYS.checkins, KEYS.plan];
   let before: (readonly [string, string | null])[];
   try {
     before = keys.map((key) => [key, target.getItem(key)] as const);
@@ -308,6 +327,8 @@ export async function applyBackup(data: Record<string, unknown>, storage?: Keepe
       else target.removeItem(store.key);
     }
     target.removeItem(KEYS.checkins);
+    // The single plan of older versions is replaced like the rest: left in place, it would be moved into the list on the next load.
+    target.removeItem(KEYS.plan);
   } catch {
     for (const [key, raw] of before) {
       try {

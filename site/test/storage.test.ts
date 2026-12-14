@@ -56,7 +56,14 @@ const CHECKIN: CheckinRecord = {
   items: [{ id: "warm-up/siren", tempo: 100, start: "C3", end: "C4", direction: "up", lowest: "C3", highest: "G4" }],
 };
 
+/** What versions before the planned instances kept under `singing-practice.plan`, and wrote into a backup as `plan`. */
 const CHOICE = { plan: "range-builder", start: "2026-03-02", days: [1, 3, 5, 0] };
+
+/** The instance the old choice becomes: the plan's id is its own. */
+const MIGRATED = { id: "range-builder", ...CHOICE };
+
+/** Two instances of one plan, overlapping. */
+const PLANNED = [MIGRATED, { id: "p1k2j3h4g5f", plan: "range-builder", start: "2026-03-09", days: [1, 2, 6] }];
 
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
@@ -82,15 +89,16 @@ const full = () => {
   saveMyExercise(FIFTHS, new Date("2026-03-02T10:00:00Z"), storage, () => "two");
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
   storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
-  storage.setItem(KEYS.plan, JSON.stringify(CHOICE));
+  storage.setItem(KEYS.planned, JSON.stringify(PLANNED));
   storage.setItem(KEYS.pitchCheck, "true");
   return storage;
 };
 
 describe("the keys", () => {
   it("each has one store, with a name of its own", () => {
-    // The check-ins are in IndexedDB; their key is only where older versions kept them.
-    expect([...STORES.map((store) => store.key), KEYS.checkins].sort()).toEqual(Object.values(KEYS).sort());
+    // The check-ins are in IndexedDB and the single plan is the instances now: their keys are only where older versions kept them.
+    expect([...STORES.map((store) => store.key), KEYS.checkins, KEYS.plan].sort()).toEqual(Object.values(KEYS).sort());
+    expect(STORES.map((store) => store.key)).not.toContain(KEYS.plan);
     expect(STORES.map((store) => store.name)).not.toContain("checkins");
     expect(new Set(STORES.map((store) => store.name)).size).toBe(STORES.length);
     for (const key of Object.values(KEYS)) expect(key).toMatch(/^singing-practice\.[A-Za-z]+$/);
@@ -145,8 +153,9 @@ describe("the validators", () => {
     expect(accepts("routines", [{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }] }])).toBe(true);
     expect(accepts("pitchCheck", true)).toBe(true);
     expect(accepts("pitchCheck", false)).toBe(true);
-    expect(accepts("plan", CHOICE)).toBe(true);
-    expect(accepts("plan", { plan: "daily-warm-up-habit", start: "2024-02-29", days: [] })).toBe(true);
+    expect(accepts("planned", PLANNED)).toBe(true);
+    expect(accepts("planned", [])).toBe(true);
+    expect(accepts("planned", [{ id: "p1", plan: "daily-warm-up-habit", start: "2024-02-29", days: [] }])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -175,21 +184,22 @@ describe("the validators", () => {
     expect(accepts("pitchCheck", 1)).toBe(false);
     expect(accepts("pitchCheck", null)).toBe(false);
     expect(accepts("pitchCheck", { wanted: true })).toBe(false);
-    expect(accepts("plan", [])).toBe(false);
-    expect(accepts("plan", { ...CHOICE, plan: "Range Builder" })).toBe(false);
-    expect(accepts("plan", { ...CHOICE, start: "2026-02-30" })).toBe(false);
-    expect(accepts("plan", { ...CHOICE, start: "2026-3-2" })).toBe(false);
-    expect(accepts("plan", { ...CHOICE, days: [1, 1] })).toBe(false);
-    expect(accepts("plan", { ...CHOICE, days: [7] })).toBe(false);
-    expect(accepts("plan", { ...CHOICE, days: "1,3" })).toBe(false);
-    expect(accepts("plan", { plan: "range-builder", start: "2026-03-02" })).toBe(false);
-    expect(accepts("plan", { ...CHOICE, extra: 1 })).toBe(false);
+    expect(accepts("planned", {})).toBe(false);
+    expect(accepts("planned", CHOICE)).toBe(false);
+    expect(accepts("planned", [CHOICE])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, id: "Range Builder" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, plan: "Range Builder" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, start: "2026-02-30" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, start: "2026-3-2" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, days: [1, 1] }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, days: [7] }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, days: "1,3" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, extra: 1 }])).toBe(false);
+    expect(accepts("planned", [MIGRATED, MIGRATED])).toBe(false);
   });
 
-  it("check a plan against the library's, when the page says which", () => {
-    expect(accepts("plan", CHOICE, { plans: ["range-builder", "agility-starter"] })).toBe(true);
-    expect(accepts("plan", CHOICE, { plans: ["agility-starter"] })).toBe(false);
-    expect(accepts("plan", CHOICE, { plans: [] })).toBe(false);
+  it("keep an instance of a plan the library does not have, as the page only does not show it", () => {
+    expect(accepts("planned", PLANNED, { plans: ["agility-starter"] })).toBe(true);
   });
 
   it("check a language and a palette against the ones the build ships, when the page says which", () => {
@@ -397,8 +407,8 @@ describe("a backup", () => {
     expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.favourites]: JSON.stringify(["warm-up/siren"]) });
   });
 
-  it("restores a backup made before plans existed, with no plan choice", async () => {
-    const target = memory({ [KEYS.plan]: JSON.stringify(CHOICE) });
+  it("restores a backup made before plans existed, with no plan, and clears the instances and the single plan of older versions", async () => {
+    const target = memory({ [KEYS.plan]: JSON.stringify(CHOICE), [KEYS.planned]: JSON.stringify(PLANNED) });
     const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", routines: [] } });
     expect((await restoreBackup(file, { plans: ["range-builder"] }, target, new IDBFactory())).ok).toBe(true);
     expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.routines]: "[]" });
@@ -408,7 +418,7 @@ describe("a backup", () => {
     const target = memory({ [KEYS.pitchCheck]: "true" });
     const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { mode: "dark", plan: CHOICE } });
     expect((await restoreBackup(file, { plans: ["range-builder"] }, target, new IDBFactory())).ok).toBe(true);
-    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.plan]: JSON.stringify(CHOICE) });
+    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.planned]: JSON.stringify([MIGRATED]) });
     expect(loadCheckWanted(target)).toBe(false);
   });
 
@@ -423,14 +433,46 @@ describe("a backup", () => {
     expect((await createBackup(new Date(), source.storage, source.idb)).data["pitchCheck"]).toBe(false);
   });
 
-  it("carries the plan choice and restores it", async () => {
+  it("carries the planned instances and restores both of them, in order", async () => {
     const source = await device();
     const backup = await createBackup(new Date(), source.storage, source.idb);
-    expect(backup.data["plan"]).toEqual(CHOICE);
+    expect(backup.data["planned"]).toEqual(PLANNED);
+    expect(backup.data).not.toHaveProperty("plan");
     const target = memory();
     const result = await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory());
     expect(result.ok).toBe(true);
-    expect(JSON.parse(target.map.get(KEYS.plan) as string)).toEqual(CHOICE);
+    expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual(PLANNED);
+    expect(target.map.has(KEYS.plan)).toBe(false);
+  });
+
+  it("restores a backup made by the version with the single plan into one instance, with the plan's id so that its check-ins still count", async () => {
+    const written = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 1,
+      exportedAt: "2026-03-05T10:00:00.000Z",
+      data: { language: "en", plan: CHOICE, checkins: [{ ...CHECKIN, played: "plan/range-builder" }] },
+    });
+    const target = memory({ [KEYS.planned]: JSON.stringify(PLANNED) });
+    const idb = new IDBFactory();
+    const result = await restoreBackup(written, { plans: ["range-builder"], languages: ["en", "it"] }, target, idb);
+    expect(result).toMatchObject({ ok: true, data: { planned: [MIGRATED] } });
+    expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual([MIGRATED]);
+    expect(target.map.has(KEYS.plan)).toBe(false);
+    expect((await getAll<CheckinRecord>(OBJECT_STORES.checkins, idb)).map((record) => record.played)).toEqual(["plan/range-builder"]);
+  });
+
+  it("restores a backup of the instances over a device that still holds the single plan, which is then not moved into the list", async () => {
+    const target = memory({ [KEYS.plan]: JSON.stringify({ ...CHOICE, plan: "agility-starter" }) });
+    const file = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-01-01T00:00:00Z", data: { planned: [PLANNED[1]] } });
+    expect((await restoreBackup(file, {}, target, new IDBFactory())).ok).toBe(true);
+    expect(Object.fromEntries(target.map)).toEqual({ [KEYS.planned]: JSON.stringify([PLANNED[1]]) });
+  });
+
+  it("makes a backup of a device that has not yet moved its single plan into the list, with the instance the plan becomes", async () => {
+    const storage = memory({ [KEYS.plan]: JSON.stringify(CHOICE) });
+    const backup = await createBackup(new Date(), storage, new IDBFactory());
+    expect(backup.data).toEqual({ planned: [MIGRATED] });
+    expect(storage.map.has(KEYS.plan)).toBe(false);
   });
 
   it("replaces what is stored: a store the file lacks is cleared, the check-ins too", async () => {
@@ -515,13 +557,20 @@ describe("a restore", () => {
     expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark", [KEYS.noteLabels]: "solfege" });
   });
 
-  it("drops a plan choice for a plan the library no longer has, or a start that is not a day, and restores the rest", async () => {
+  it("drops the single plan of older versions for a plan the library no longer has, or a start that is not a day, and restores the rest", async () => {
     for (const choice of [{ ...CHOICE, plan: "gone-plan" }, { ...CHOICE, start: "2026-02-30" }]) {
       const storage = memory({ ...before, [KEYS.plan]: JSON.stringify(CHOICE) });
       const result = await restoreBackup(file({}, { mode: "dark", plan: choice }), { plans: ["range-builder"] }, storage, new IDBFactory());
       expect(result).toEqual({ ok: true, data: { mode: "dark" } });
       expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
     }
+  });
+
+  it("drops a list of instances with a start that is not a day, and restores the rest", async () => {
+    const storage = memory({ ...before, [KEYS.planned]: JSON.stringify(PLANNED) });
+    const result = await restoreBackup(file({}, { mode: "dark", planned: [{ ...MIGRATED, start: "2026-02-30" }] }), { plans: ["range-builder"] }, storage, new IDBFactory());
+    expect(result).toEqual({ ok: true, data: { mode: "dark" } });
+    expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
   });
 
   it("drops a pitch check value that is not a boolean and restores the rest, as the file is still good", async () => {
@@ -533,9 +582,12 @@ describe("a restore", () => {
     }
   });
 
-  it("refuses a plan choice that is malformed", async () => {
+  it("refuses a plan choice that is malformed, in the single plan of older versions and in the instances", async () => {
     await refused(file({}, { mode: "dark", plan: { ...CHOICE, days: [9] } }), "invalid", "plan", { plans: ["range-builder"] });
     await refused(file({}, { plan: "range-builder" }), "invalid", "plan");
+    await refused(file({}, { mode: "dark", planned: [{ ...MIGRATED, days: [9] }] }), "invalid", "planned");
+    await refused(file({}, { planned: CHOICE }), "invalid", "planned");
+    await refused(file({}, { planned: [MIGRATED, MIGRATED] }), "invalid", "planned");
   });
 
   it("puts back what was stored when the browser refuses a write part way, in localStorage and in IndexedDB", async () => {
@@ -546,6 +598,14 @@ describe("a restore", () => {
     expect(result).toEqual({ ok: false, error: "storage" });
     expect(Object.fromEntries(storage.map)).toEqual({ ...before, [KEYS.checkins]: JSON.stringify([CHECKIN]) });
     expect(await getAll(OBJECT_STORES.checkins, idb)).toEqual([{ ...CHECKIN, played: "range/major-arpeggio" }]);
+  });
+
+  it("puts the instances and the single plan of older versions back when the restore of the instances fails", async () => {
+    const stored = { [KEYS.planned]: JSON.stringify(PLANNED), [KEYS.plan]: JSON.stringify({ ...CHOICE, plan: "agility-starter" }) };
+    const storage = memory({ ...before, ...stored }, KEYS.planned);
+    const result = await applyBackup({ mode: "dark", planned: [PLANNED[1]] }, storage, new IDBFactory());
+    expect(result).toEqual({ ok: false, error: "storage" });
+    expect(Object.fromEntries(storage.map)).toEqual({ ...before, ...stored });
   });
 
   it("changes nothing when IndexedDB will not take the check-ins", async () => {

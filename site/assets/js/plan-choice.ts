@@ -1,21 +1,35 @@
 import { announceChange } from "./changed";
 import { parseDay } from "./schedule";
-import type { Choice, Weekday } from "./schedule";
+import type { Planned, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
 /*
- * What the singer chose on the Plan page, with no DOM: which library plan, the day it starts and the weekdays they practise,
- * kept in localStorage under KEYS.plan as one JSON object, `{"plan":"range-builder","start":"2026-12-07","days":[1,3,5,0]}`.
- * It is the `Choice` the scheduler reads (schedule.ts). The check-ins that count toward the plan are in IndexedDB and are not
- * kept here, so switching plan never loses the history.
+ * What the singer plans, with no DOM: the planned instances, each one library plan (a template) the singer follows, kept in
+ * localStorage under KEYS.planned as one JSON list,
+ * `[{"id":"range-builder","plan":"range-builder","start":"2026-12-07","days":[1,3,5,0]}]`. An instance is what the scheduler
+ * reads (schedule.ts) and what sync carries, one item each (sync.ts). Several may exist at once, overlapping on the same days
+ * and made from the same plan. The check-ins that count toward an instance are in IndexedDB and are not kept here: a session
+ * of an instance is a check-in whose `played` is `plan/<its id>`, so stopping an instance never loses the history.
  *
- * `isChoice` is the validator of the store (storage.ts) and of the reader: a value that is not an object of this shape, a
- * start that is not a day of the calendar, or, when the caller knows the library's plans, a plan the library no longer has,
- * is not usable. A reader treats it as no choice, and a restore drops it without refusing the rest of the backup.
+ * An instance has an id of its own: lowercase words joined by hyphens, at most 64 characters, which is the API's item id and
+ * stays a valid `played` for the versions that know only plan ids. A new one gets a generated id (`newPlannedId`). The one
+ * migrated from the single plan of older versions has the plan's id as its own, so that the check-ins it already had, whose
+ * `played` is `plan/<plan id>`, still count for it, at the same session and level, with nothing rewritten.
+ *
+ * Older versions kept one choice under KEYS.plan, `{"plan":"range-builder","start":"2026-12-07","days":[1,3,5,0]}`.
+ * `migrateChoice` turns it into an instance and `migratePlan` does it in the storage, on the first read after the update; the
+ * old key is removed once the instance is stored.
+ *
+ * `isPlannedList` is the validator of the store (storage.ts) and of the reader: a value that is not a list of this shape, or a
+ * start that is not a day of the calendar, is not usable. A reader treats it as no instance, and a restore drops it without
+ * refusing the rest of the backup. An instance of a plan the library no longer has is kept, and not shown.
  */
 
 /** The weekdays as `Date.getDay` numbers them, Monday first as a week is written on the page. */
 export const WEEK: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 0];
+
+/** The most instances a singer plans at once: the list is one value of localStorage and each instance is one item of the account. */
+export const MAX_PLANNED = 20;
 
 /** The practice days a plan starts with, by its sessions a week, spread through the week. */
 const DEFAULT_DAYS: Readonly<Record<number, readonly Weekday[]>> = {
@@ -30,73 +44,179 @@ const DEFAULT_DAYS: Readonly<Record<number, readonly Weekday[]>> = {
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** The longest instance id: the API's item id. */
+const MAX_ID = 64;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isWeekday = (value: unknown): value is Weekday => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 6;
 
-/** Whether `value` has the shape of a choice: a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, 0 to 6. Whether the start is a real day and the plan exists is `isChoice`'s. */
-export function isChoiceShape(value: unknown): value is Choice {
-  if (!isObject(value) || Object.keys(value).length !== 3) return false;
-  const { plan, start, days } = value;
-  return (
-    typeof plan === "string" &&
-    ID.test(plan) &&
-    typeof start === "string" &&
-    DAY.test(start) &&
-    Array.isArray(days) &&
-    days.length <= 7 &&
-    days.every(isWeekday) &&
-    new Set(days).size === days.length
-  );
+/** What older versions kept under KEYS.plan: one plan, the day it starts and the weekdays, with no id. */
+export interface LegacyChoice {
+  plan: string;
+  start: string;
+  days: readonly Weekday[];
 }
 
-/** Whether `value` is a choice the scheduler can read: its shape, a start that is a day of the calendar and, given `plans` (the ids of the library's), one of them. */
-export const isChoice = (value: unknown, plans?: readonly string[]): value is Choice =>
+const hasWhen = (plan: unknown, start: unknown, days: unknown): boolean =>
+  typeof plan === "string" &&
+  ID.test(plan) &&
+  typeof start === "string" &&
+  DAY.test(start) &&
+  Array.isArray(days) &&
+  days.length <= 7 &&
+  days.every(isWeekday) &&
+  new Set(days).size === days.length;
+
+/** Whether `value` has the shape of the old single choice: a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, 0 to 6. Whether the start is a real day and the plan exists is `isChoice`'s. */
+export function isChoiceShape(value: unknown): value is LegacyChoice {
+  return isObject(value) && Object.keys(value).length === 3 && hasWhen(value["plan"], value["start"], value["days"]);
+}
+
+/** Whether `value` is an old single choice the scheduler could read: its shape, a start that is a day of the calendar and, given `plans` (the ids of the library's), one of them. */
+export const isChoice = (value: unknown, plans?: readonly string[]): value is LegacyChoice =>
   isChoiceShape(value) && parseDay(value.start) !== undefined && (plans === undefined || plans.includes(value.plan));
 
-/** The practice days a new choice of a plan with `sessionsPerWeek` starts with. */
+/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays. Whether the start is a real day is `isPlanned`'s. */
+export function isPlannedShape(value: unknown): value is Planned {
+  if (!isObject(value) || Object.keys(value).length !== 4) return false;
+  const { id } = value;
+  return typeof id === "string" && id.length <= MAX_ID && ID.test(id) && hasWhen(value["plan"], value["start"], value["days"]);
+}
+
+/** Whether `value` is an instance the scheduler can read: its shape and a start that is a day of the calendar. */
+export const isPlanned = (value: unknown): value is Planned => isPlannedShape(value) && parseDay(value.start) !== undefined;
+
+const listOf = (value: unknown, each: (element: unknown) => boolean): value is Planned[] =>
+  Array.isArray(value) &&
+  value.length <= MAX_PLANNED &&
+  value.every(each) &&
+  new Set(value.map((element: Planned) => element.id)).size === value.length;
+
+/** Whether `value` is a list of well formed instances with different ids, at most MAX_PLANNED. A start that is not a day of the calendar is `isPlannedList`'s to refuse. */
+export const isPlannedListShape = (value: unknown): value is Planned[] => listOf(value, isPlannedShape);
+
+/** Whether `value` is a list the store can hold: instances with different ids and starts that are days of the calendar. The empty list is one. */
+export const isPlannedList = (value: unknown): value is Planned[] => listOf(value, isPlanned);
+
+/** The practice days a new instance of a plan with `sessionsPerWeek` starts with. */
 export const defaultDays = (sessionsPerWeek: number): Weekday[] => [...(DEFAULT_DAYS[Math.min(7, Math.max(1, Math.trunc(sessionsPerWeek)))] ?? [])];
 
 const sorted = (days: readonly Weekday[]): Weekday[] => [...days].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b));
 
 /**
- * The choice of plan `plan` starting on `today`. A singer who already had a choice keeps their practice days; the first
- * choice starts with the days spread through the week for the plan's sessions a week.
+ * A new id for an instance, one that is none of `taken`: `p` and a base 36 number made of the time and a random part, lowercase and
+ * digits so that `plan/<id>` is a valid `played`. `taken` holds the ids of the instances and of the library's plans: the migrated
+ * instance has its plan's id, and no new one may take it, or two instances would count each other's sessions.
  */
-export const choose = (plan: { id: string; sessionsPerWeek: number }, today: string, previous?: Choice): Choice => ({
+export function newPlannedId(taken: Iterable<string>, now: number = Date.now(), random: () => number = Math.random): string {
+  const used = new Set(taken);
+  let id: string;
+  do id = `p${now.toString(36)}${Math.floor(random() * 36 ** 5).toString(36).padStart(5, "0")}`;
+  while (used.has(id));
+  return id;
+}
+
+/** A new instance of `plan` starting on `today`, with the days spread through the week for the plan's sessions a week. */
+export const planFrom = (plan: { id: string; sessionsPerWeek: number }, today: string, id: string): Planned => ({
+  id,
   plan: plan.id,
   start: today,
-  days: previous ? sorted(previous.days) : defaultDays(plan.sessionsPerWeek),
+  days: defaultDays(plan.sessionsPerWeek),
 });
 
-/** `choice` with weekday `day` on or off. */
-export const withDay = (choice: Choice, day: Weekday, on: boolean): Choice => ({
-  ...choice,
-  days: sorted(on ? [...new Set([...choice.days, day])] : choice.days.filter((other) => other !== day)),
+/** `planned` with weekday `day` on or off. */
+export const withDay = (planned: Planned, day: Weekday, on: boolean): Planned => ({
+  ...planned,
+  days: sorted(on ? [...new Set([...planned.days, day])] : planned.days.filter((other) => other !== day)),
 });
 
-/** `choice` starting on `start`. */
-export const withStart = (choice: Choice, start: string): Choice => ({ ...choice, start });
+/** `planned` starting on `start`. */
+export const withStart = (planned: Planned, start: string): Planned => ({ ...planned, start });
 
-/** The stored choice, or `undefined` when nothing usable is stored or the storage cannot be read. */
-export function loadChoice(storage?: Pick<Storage, "getItem">): Choice | undefined {
+/** The instance an old single choice becomes, or `undefined` when its plan id is too long to be an id. Its id is the plan's, so its check-ins still count. */
+export const migrateChoice = (choice: LegacyChoice): Planned | undefined =>
+  choice.plan.length <= MAX_ID ? { id: choice.plan, plan: choice.plan, start: choice.start, days: sorted(choice.days) } : undefined;
+
+type Reader = Pick<Storage, "getItem">;
+type Writer = Reader & Pick<Storage, "setItem" | "removeItem">;
+
+/** The value of the stored text under `key`: `undefined` for none, `null` for text that is not JSON. */
+function stored(storage: Reader, key: string): unknown {
+  const raw = storage.getItem(key);
+  if (raw === null) return undefined;
   try {
-    const raw = (storage ?? localStorage).getItem(KEYS.plan);
-    const value: unknown = raw === null ? undefined : JSON.parse(raw);
-    return isChoice(value) ? value : undefined;
+    return JSON.parse(raw) as unknown;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
-/** Stores `choice`. False when it is not usable or the browser refused it, and nothing is written then. */
-export function saveChoice(choice: Choice, storage?: Pick<Storage, "setItem">): boolean {
-  if (!isChoice(choice)) return false;
+/**
+ * Moves the single choice of older versions into the list of instances, and removes the old key once the list is stored. The
+ * instance is added unless the list already holds one with that id, which is then the one that stays; a choice that is not usable
+ * is dropped with its key. Does nothing when the old key is not there, so it is safe to run on every read and in two tabs. A key
+ * that cannot be read or written is left as it is, and the next read tries again. True when it stored something.
+ */
+export function migratePlan(storage?: Writer): boolean {
   try {
-    (storage ?? localStorage).setItem(KEYS.plan, JSON.stringify({ plan: choice.plan, start: choice.start, days: sorted(choice.days) }));
+    const target = storage ?? localStorage;
+    const old = stored(target, KEYS.plan);
+    if (old === undefined) return false;
+    const choice = isChoice(old) ? migrateChoice(old) : undefined;
+    let wrote = false;
+    if (choice !== undefined) {
+      const list = stored(target, KEYS.planned);
+      // What is stored but cannot be read is never overwritten: the old key waits.
+      if (list !== undefined && !isPlannedList(list)) return false;
+      if (list === undefined || !list.some((one) => one.id === choice.id)) {
+        if ((list?.length ?? 0) < MAX_PLANNED) {
+          target.setItem(KEYS.planned, JSON.stringify([...(list ?? []), choice]));
+          wrote = true;
+        }
+      }
+    }
+    target.removeItem(KEYS.plan);
+    if (wrote) announceChange();
+    return wrote;
+  } catch {
+    return false;
+  }
+}
+
+/** The stored instances, migrated from the old single choice when that is what is stored; none when nothing usable is stored or the storage cannot be read. */
+export function loadPlanned(storage?: Writer): Planned[] {
+  migratePlan(storage);
+  try {
+    const value = stored(storage ?? localStorage, KEYS.planned);
+    return isPlannedList(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Stores `list`, or removes the key for the empty list. False when it is not usable or the browser refused it, and nothing is written then. */
+export function savePlanned(list: readonly Planned[], storage?: Pick<Storage, "setItem" | "removeItem">): boolean {
+  if (!isPlannedList(list)) return false;
+  try {
+    const target = storage ?? localStorage;
+    if (list.length === 0) target.removeItem(KEYS.planned);
+    else target.setItem(KEYS.planned, JSON.stringify(list.map((planned) => ({ id: planned.id, plan: planned.plan, start: planned.start, days: sorted(planned.days) }))));
     announceChange();
     return true;
   } catch {
     return false;
   }
+}
+
+/** The query that makes the player's page for a plan play the session of instance `id`. */
+export const plannedQuery = (id: string): string => `?planned=${encodeURIComponent(id)}`;
+
+/**
+ * The instance of `list` that `search` names with `?planned=`, or `undefined` when no instance has that id. A page with no `?planned=`
+ * (a link made before there were several instances) plays the singer's one instance, and none when they have several or none.
+ */
+export function plannedOf(search: string, list: readonly Planned[]): Planned | undefined {
+  const id = new URLSearchParams(search).get("planned");
+  if (id === null) return list.length === 1 ? list[0] : undefined;
+  return list.find((planned) => planned.id === id);
 }

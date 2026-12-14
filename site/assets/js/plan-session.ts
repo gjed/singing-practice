@@ -5,7 +5,7 @@ import { planRange } from "./layers";
 import type { QueueItem } from "./queue";
 import { NOTE_MAX, NOTE_MIN } from "./range";
 import { planPlayed, schedule } from "./schedule";
-import type { Choice, Schedule, ScheduledItem, SitePlan } from "./schedule";
+import type { Planned, Schedule, ScheduledItem, SitePlan } from "./schedule";
 
 /*
  * A session of a plan as the player's queue (queue.ts), with no DOM. The scheduler (schedule.ts) says which items are next
@@ -52,23 +52,23 @@ export function planItems(items: readonly ScheduledItem[], exercises: ReadonlyMa
 /** What the player plays for a plan: the queue, and what the check-in at the end says was played. */
 export interface PlanSession {
   schedule: Schedule;
-  /** `plan/<id>`: the value of `played` that the scheduler counts. */
+  /** `plan/<instance id>`: the value of `played` that the scheduler counts for the instance. */
   played: string;
   items: QueueItem[];
 }
 
 /**
- * The next session of `plan` for `choice` as of `now`, in the singer's saved range. It is the next one, whether or not it is for
+ * The next session of planned instance `planned` of `plan` as of `now`, in the singer's saved range. It is the next one, whether or not it is for
  * today: the page decides whether to offer it. A plan that is finished has no items.
  */
 export function planSession(
   plan: SitePlan,
-  choice: Choice,
+  planned: Planned,
   checkins: readonly CheckinRecord[],
   now: Date,
   exercises: ReadonlyMap<string, Exercise>,
   saved: SettingsLayer,
 ): PlanSession {
-  const next = schedule(plan, choice, checkins, now);
-  return { schedule: next, played: planPlayed(plan.id), items: planItems(next.items, exercises, saved) };
+  const next = schedule(plan, planned, checkins, now);
+  return { schedule: next, played: planPlayed(planned.id), items: planItems(next.items, exercises, saved) };
 }
