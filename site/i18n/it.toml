@@ -346,6 +346,10 @@ other = "Nota di partenza"
 [ladderStatus]
 other = "Nota di partenza {note}, giro {n} di {total}"
 
+# The label of a starting note of the ladder that is still to be sung.
+[ladderNext]
+other = "Prossima"
+
 [settingFrom]
 other = "Da"
 
@@ -422,7 +426,7 @@ other = "Avanzamento"
 other = "{n} di {total}"
 
 [cue]
-other = "Guida"
+other = "Accordo iniziale"
 
 [useMyRange]
 other = "Usa la mia estensione"

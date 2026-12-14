@@ -20,7 +20,7 @@ import { loadRoutines, playedOf, routineOf, routineQuery } from "./routines";
 import { afterPass, createAddressWriter, isCueChord, markHolder, passSettings, pendingChange, statusKey, withLiveTempo } from "./run";
 import type { Phase } from "./run";
 import { guideHeights, patternGeometry, placeRepetition, positionText, tickStates } from "./pattern";
-import { guideLine, noteItem, showProgress } from "./pattern-view";
+import { guideLine, makeCueBox, noteItem, showProgress } from "./pattern-view";
 import { contourOf, contourText } from "./contour-words";
 import { beatsAfter, clock, endSessionHref, ladderRows, nextStart, rememberedLibrary, runBeats, runSeconds, secondsLeft, sessionSegments } from "./session";
 import type { SessionItem } from "./session";
@@ -376,12 +376,18 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   function renderLadder(): void {
     const rows = ladderRows(shown.roots, repetition, shown.settings.step);
     ladderView.replaceChildren(
-      ...rows.map(({ offset, root }) => {
+      ...rows.map(({ offset, root, upcoming }) => {
         const size = offset === 0 ? "current" : Math.abs(offset) === 1 ? "near" : "far";
         const item = document.createElement("li");
         item.className = `ladder-row ladder-${size}`;
         if (root === undefined) item.classList.add("ladder-empty");
         else item.textContent = rootLabel(root, mode, shown.scale);
+        if (upcoming) {
+          const tag = document.createElement("span");
+          tag.className = "ladder-next";
+          tag.textContent = t("ladderNext");
+          item.append(tag);
+        }
         if (offset === 0 && root !== undefined) item.setAttribute("aria-current", "step");
         return item;
       }),
@@ -501,8 +507,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
 
     cueBox = undefined;
     if (hasCue && exercise.cue) {
-      cueBox = element("div", "cue");
-      cueBox.textContent = `${t("cue")} [${exercise.cue.numeral}${exercise.cue.quality}]`;
+      cueBox = makeCueBox(t("cue"), `${exercise.cue.numeral}${exercise.cue.quality}`);
       if (current && isCue(current)) cueBox.setAttribute("aria-current", "true");
       decoration.push(cueBox);
     }

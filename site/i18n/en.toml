@@ -349,6 +349,10 @@ other = "Starting note"
 [ladderStatus]
 other = "Starting note {note}, run {n} of {total}"
 
+# The label of a starting note of the ladder that is still to be sung.
+[ladderNext]
+other = "Next"
+
 [settingFrom]
 other = "From"
 
@@ -425,7 +429,7 @@ other = "Run progress"
 other = "{n} of {total}"
 
 [cue]
-other = "Cue"
+other = "Starting chord"
 
 [useMyRange]
 other = "Use my range"

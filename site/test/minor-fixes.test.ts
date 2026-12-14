@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { makeCueBox } from "../assets/js/pattern-view";
 
 const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const read = (path: string) => readFileSync(join(site, path), "utf8");
@@ -35,5 +36,65 @@ describe("the player's way out", () => {
     expect(string(lang, "backToLibrary")).toBe(text);
     const page = read("layouts/page.html");
     expect(page).toMatch(/\{\{ if \$exercise \}\}[^{]*<svg[^>]*><path d="M19 12H5M11 6l-6 6 6 6"\/><\/svg>\s*\{\{ i18n "backToLibrary" \}\}\s*\{\{ else \}\}[^{]*<svg[^>]*><path d="M6 6l12 12M18 6L6 18"\/><\/svg>\s*\{\{ i18n "endSession" \}\}\s*\{\{ end \}\}/);
+  });
+});
+
+describe("the player's labels", () => {
+  it.each([
+    ["en", "Next", "Starting chord"],
+    ["it", "Prossima", "Accordo iniziale"],
+  ])("name the upcoming starting notes and the cue in %s: %j and %j", (lang, next, cue) => {
+    expect(string(lang, "ladderNext")).toBe(next);
+    expect(string(lang, "cue")).toBe(cue);
+  });
+
+  it("is one cue box, made the same way in the player and in the editor's preview, without the numeral in its text", () => {
+    for (const file of ["assets/js/player.ts", "assets/js/editor-preview.ts"]) {
+      const script = read(file);
+      expect(script).toContain('makeCueBox(t("cue"),');
+      expect(script).not.toMatch(/\[\$\{[^}]*numeral\}/);
+    }
+    expect(read("assets/js/player.ts")).toContain('t("ladderNext")');
+  });
+
+  it("shows the numeral on hover and focus only, and keeps it in the box for a screen reader", () => {
+    const css = read("assets/css/main.css");
+    expect(css).toMatch(/\.cue-numeral \{ position: absolute; width: 1px; height: 1px;/);
+    expect(css).toContain(".cue:hover .cue-numeral, .cue:focus .cue-numeral {");
+  });
+});
+
+describe("makeCueBox", () => {
+  it("is a focusable box named Starting chord and its numeral, with the numeral as its own element", () => {
+    const made = (tag: string) => {
+      const attributes: Record<string, string> = {};
+      const node = {
+        tag,
+        className: "",
+        textContent: "",
+        tabIndex: -1,
+        style: { setProperty: () => undefined },
+        children: [] as unknown[],
+        setAttribute: (name: string, value: string) => void (attributes[name] = value),
+        append(...nodes: unknown[]) {
+          node.children.push(...nodes);
+        },
+        attributes,
+      };
+      return node;
+    };
+    vi.stubGlobal("document", { createElement: made });
+    try {
+      const box = makeCueBox("Starting chord", "V7") as unknown as ReturnType<typeof made>;
+      expect(box.className).toBe("cue");
+      expect(box.tabIndex).toBe(0);
+      expect(box.attributes["aria-label"]).toBe("Starting chord V7");
+      expect(box.children.map((child) => [(child as ReturnType<typeof made>).className, (child as ReturnType<typeof made>).textContent])).toEqual([
+        ["cue-name", "Starting chord"],
+        ["cue-numeral", "V7"],
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
