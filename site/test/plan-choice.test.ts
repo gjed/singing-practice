@@ -3,6 +3,7 @@ import {
   MAX_PLANNED,
   WEEK,
   defaultDays,
+  followDays,
   isChoice,
   isPlanned,
   isPlannedList,
@@ -357,5 +358,26 @@ describe("a planned instance with the plan the singer changed", () => {
     expect(withDay(CHANGED, 2, true).content).toEqual(CONTENT);
     expect(withTime(CHANGED, undefined).content).toEqual(CONTENT);
     expect(withStart(CHANGED, "2026-12-21").content).toEqual(CONTENT);
+  });
+});
+
+describe("the practice days when the sessions a week change", () => {
+  const four: Planned = { ...PLANNED, days: [1, 3, 5, 0] };
+
+  it("follow the days suggested for the new number when they were still the ones suggested for the old", () => {
+    expect(followDays(four, 4, 2).days).toEqual(defaultDays(2));
+    expect(followDays(four, 4, 7).days).toEqual(defaultDays(7));
+    expect(followDays({ ...four, days: [0, 5, 3, 1] }, 4, 2).days).toEqual(defaultDays(2));
+  });
+
+  it("stay as the singer set them, and when the number is the same", () => {
+    expect(followDays({ ...four, days: [1, 3, 5] }, 4, 2)).toEqual({ ...four, days: [1, 3, 5] });
+    expect(followDays({ ...four, days: [] }, 4, 2).days).toEqual([]);
+    expect(followDays(four, 4, 4)).toBe(four);
+  });
+
+  it("keep everything else of the instance", () => {
+    const changed = followDays({ ...four, time: "19:30", moves: { "5": "2026-12-20" } }, 4, 3);
+    expect(changed).toEqual({ ...four, days: [1, 3, 5], time: "19:30", moves: { "5": "2026-12-20" } });
   });
 });

@@ -235,7 +235,7 @@ interface Replay {
   finished: boolean;
 }
 
-function replay(plan: SitePlan, sessions: readonly { rating: Rating }[]): Replay {
+function replay(plan: Pick<SitePlan, "weeks" | "sessionsPerWeek" | "rules">, sessions: readonly { rating: Rating }[]): Replay {
   const { sessionsPerWeek, weeks } = plan;
   const levels = [0];
   let week = 1;
@@ -448,10 +448,19 @@ function withMoves(planned: Planned, moves: Readonly<Record<string, string>>): P
 const keptMoves = (planned: Planned, sung: number): Record<string, string> =>
   Object.fromEntries(Object.entries(planned.moves ?? {}).filter(([session]) => Number(session) > sung));
 
-/** `planned` without the moves of sessions already sung, which the scheduler ignores: for when the instance is saved, so the record does not grow. */
-export function pruneMoves(planned: Planned, checkins: readonly CheckinRecord[]): Planned {
+/**
+ * `planned` without the moves of sessions already sung, which the scheduler ignores: for when the instance is saved, so the record does not grow.
+ * Given the `plan` it follows, also without the moves of sessions it no longer has, when the singer made it shorter: the sessions sung plus those left in its weeks.
+ */
+export function pruneMoves(planned: Planned, checkins: readonly CheckinRecord[], plan?: Pick<SitePlan, "weeks" | "sessionsPerWeek" | "rules">): Planned {
   if (planned.moves === undefined) return planned;
-  const kept = keptMoves(planned, sessionsOf(planPlayed(planned.id), planned.start, checkins).length);
+  const sessions = sessionsOf(planPlayed(planned.id), planned.start, checkins);
+  let last = Number.POSITIVE_INFINITY;
+  if (plan?.weeks !== undefined) {
+    const { week, done, finished } = replay(plan, sessions);
+    last = finished ? sessions.length : sessions.length + (plan.weeks - week + 1) * plan.sessionsPerWeek - done;
+  }
+  const kept = Object.fromEntries(Object.entries(keptMoves(planned, sessions.length)).filter(([session]) => Number(session) <= last));
   return Object.keys(kept).length === Object.keys(planned.moves).length ? planned : withMoves(planned, kept);
 }
 

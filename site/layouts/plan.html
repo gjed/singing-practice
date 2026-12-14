@@ -1,4 +1,4 @@
-{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): a calendar of the sessions of every planned instance (assets/js/plan-calendar.ts), the plans the singer follows, each as a planned instance of a library plan, with its weekly climb, the sessions of its current week with Start, its practice days, start date, optional time of day and a way to stop it, and below them the library's plans, the templates the singer plans another from. Several instances may run at once, from different plans or from the same one. What the singer planned is on the device (localStorage) and so are the check-ins that say how far each instance has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans, the titles of the exercises in the page language and their text, which gives the length of an exercise in a plan the singer changed. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The calendar's Export button writes the coming sessions as an .ics file (assets/js/plan-ics.ts), whose events link to that page by its absolute address, data-play-url. The markup of one instance is the <template>, which the script clones for each one. */ -}}
+{{- /* The Plan page, at plan/ (assets/js/plan-page.ts): a calendar of the sessions of every planned instance (assets/js/plan-calendar.ts), the plans the singer follows, each as a planned instance of a library plan, with its weekly climb, the sessions of its current week with Start, its practice days, start date, optional time of day, the form that changes the plan's content (assets/js/plan-editor.ts) and a way to stop it, and below them the library's plans, the templates the singer plans another from. Several instances may run at once, from different plans or from the same one. What the singer planned is on the device (localStorage) and so are the check-ins that say how far each instance has got (IndexedDB), so everything is drawn in the browser. The page carries only the library's plans, the titles of the exercises in the page language and their text, which gives the length of an exercise in a plan the singer changed. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The calendar's Export button writes the coming sessions as an .ics file (assets/js/plan-ics.ts), whose events link to that page by its absolute address, data-play-url. The markup of one instance is the <template>, which the script clones for each one. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $plans := slice }}
@@ -10,13 +10,17 @@
   {{ end }}
   {{ $exercises := dict }}
   {{ $sources := dict }}
+  {{ $picker := slice }}
   {{ range hugo.Data.exercises.exercises }}
-    {{ $exercises = merge $exercises (dict .id (partial "localise.html" (dict "item" . "field" "title" "lang" $lang))) }}
+    {{ $title := partial "localise.html" (dict "item" . "field" "title" "lang" $lang) }}
+    {{ $exercises = merge $exercises (dict .id $title) }}
     {{ $sources = merge $sources (dict .id .source) }}
+    {{ $category := index (where hugo.Data.exercises.categories "id" .category) 0 }}
+    {{ $picker = $picker | append (dict "id" .id "title" $title "category" (partial "localise.html" (dict "item" $category "field" "name" "lang" $lang))) }}
   {{ end }}
   <div class="page">
     <article class="plan-page" data-plan-page data-play="{{ "routines/plan/" | relLangURL }}" data-play-url="{{ "routines/plan/" | absLangURL }}">
-      <script type="application/json" data-plan-data>{{ dict "plans" $plans "exercises" $exercises "sources" $sources | jsonify | safeJS }}</script>
+      <script type="application/json" data-plan-data>{{ dict "plans" $plans "exercises" $exercises "sources" $sources "picker" $picker | jsonify | safeJS }}</script>
 
       <header class="plan-head">
         <div class="player-head">
@@ -69,6 +73,7 @@
             </div>
             <p class="controls">
               <button type="button" class="button-secondary" aria-expanded="false" data-change>{{ i18n "planChangeSchedule" }}</button>
+              <button type="button" class="button-secondary" aria-expanded="false" data-change-plan>{{ i18n "planEditButton" }}</button>
               <button type="button" class="button-secondary" data-stop>{{ i18n "planStop" }}</button>
             </p>
           </header>
@@ -87,6 +92,61 @@
               <button type="button" class="band-link" data-time-clear hidden>{{ i18n "planTimeClear" }}</button>
             </div>
           </section>
+
+          <section class="plan-card plan-content" data-content hidden>
+            <h3 class="section-label" data-content-title>{{ i18n "planEditButton" }}</h3>
+            <p class="hint">{{ i18n "planEditHint" }}</p>
+            <details class="fold">
+              <summary>{{ i18n "planEditHow" }}</summary>
+              <p>{{ i18n "planEditHowCopy" }}</p>
+              <p>{{ i18n "planEditHowPast" }}</p>
+              <p>{{ i18n "planEditHowDays" }}</p>
+            </details>
+            <form class="plan-edit" novalidate data-edit-form>
+              <fieldset class="plan-edit-group">
+                <legend>{{ i18n "planEditLength" }}</legend>
+                <div class="plan-edit-row">
+                  <div class="plan-field">
+                    <label data-weeks-label>{{ i18n "planEditWeeks" }}</label>
+                    <input type="number" inputmode="numeric" min="1" max="520" step="1" data-weeks>
+                  </div>
+                  <label class="plan-check" data-ongoing-label><input type="checkbox" data-ongoing> {{ i18n "planEditOngoing" }}</label>
+                  <div class="plan-field">
+                    <label data-per-week-label>{{ i18n "planEditPerWeek" }}</label>
+                    <input type="number" inputmode="numeric" min="1" max="7" step="1" data-per-week>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset class="plan-edit-group">
+                <legend>{{ i18n "planEditSession" }}</legend>
+                <ol class="plan-edit-items" data-edit-items></ol>
+                <div class="plan-edit-row plan-edit-add">
+                  <div class="plan-field">
+                    <label data-add-label>{{ i18n "planEditAddExercise" }}</label>
+                    <select data-add-select></select>
+                  </div>
+                  <p class="plan-edit-buttons">
+                    <button type="button" data-add-exercise>{{ i18n "planEditAddExerciseButton" }}</button>
+                    <button type="button" data-add-pause>{{ i18n "planEditAddPause" }}</button>
+                  </p>
+                </div>
+              </fieldset>
+              <fieldset class="plan-edit-group">
+                <legend>{{ i18n "planEditRules" }}</legend>
+                <p class="hint">{{ i18n "planEditRulesHint" }}</p>
+                <div class="plan-edit-row" data-edit-rules></div>
+              </fieldset>
+              <ul class="plan-edit-errors" role="alert" tabindex="-1" data-edit-errors hidden></ul>
+              <p class="plan-edit-buttons">
+                <button type="submit">{{ i18n "planEditSave" }}</button>
+                <button type="button" data-edit-reset hidden>{{ i18n "planEditReset" }}</button>
+                <button type="button" data-edit-close>{{ i18n "planEditClose" }}</button>
+              </p>
+            </form>
+          </section>
+
+          <p class="plan-notice plan-changed" data-changed hidden></p>
+          <p class="plan-notice plan-dropped" data-dropped hidden></p>
 
           <p class="plan-status" data-plan-status></p>
 

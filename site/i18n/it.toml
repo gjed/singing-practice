@@ -1744,6 +1744,221 @@ other = "Il file è una copia: le modifiche fatte qui arrivano nel calendario so
 [planExported]
 other = "Salvato {file}. Aprilo nella tua app di calendario per aggiungere le sessioni."
 
+# Modifica del contenuto di un allenamento pianificato (site/assets/js/plan-editor.ts, plan-edit.ts, layouts/plan.html, docs/plan-format.md). Come in en.toml.
+
+[planEditButton]
+other = "Modifica l'allenamento"
+
+[planEditButtonLabel]
+other = "Modifica il contenuto di {plan} (inizio {date})"
+
+[planEditHint]
+other = "Le modifiche valgono solo per questo allenamento; quello della libreria resta com'era."
+
+[planEditHow]
+other = "Come funziona"
+
+[planEditHowCopy]
+other = "Finché non cambi nulla, questo allenamento segue quello della libreria. Quando salvi una modifica ne tiene una copia tutta sua, così un cambiamento successivo della libreria non lo tocca, e «Rimetti quello della libreria» scarta la copia."
+
+[planEditHowPast]
+other = "Una modifica vale per tutto l'allenamento, comprese le sessioni già cantate: vengono rilette con la nuova durata, le nuove sessioni a settimana e le nuove regole. Le sessioni che hai spostato a un altro giorno restano spostate, a meno che l'allenamento diventi troppo corto per averle."
+
+[planEditHowDays]
+other = "I giorni di pratica restano come li hai scelti, a meno che fossero ancora quelli suggeriti per il vecchio numero di sessioni a settimana."
+
+[planEditLength]
+other = "Durata"
+
+[planEditWeeks]
+other = "Settimane"
+
+[planEditOngoing]
+other = "Senza scadenza"
+
+[planEditPerWeek]
+other = "Sessioni a settimana"
+
+[planEditSession]
+other = "Sessione"
+
+[planEditAddExercise]
+other = "Esercizio da aggiungere"
+
+[planEditAddExerciseButton]
+other = "Aggiungi esercizio"
+
+[planEditAddPause]
+other = "Aggiungi pausa"
+
+[planEditRules]
+other = "Che cosa fa ogni voto"
+
+[planEditRulesHint]
+other = "Scegli che cosa succede quando dai un voto a una sessione: fa avanzare l'allenamento, lo tiene dov'è, oppure nessuna delle due."
+
+[planEditSave]
+other = "Salva le modifiche"
+
+[planEditReset]
+other = "Rimetti quello della libreria"
+
+[planEditClose]
+other = "Chiudi"
+
+[planEditPauseName]
+other = "Pausa"
+
+[planEditMoveUp]
+other = "Sposta su"
+
+[planEditMoveDown]
+other = "Sposta giù"
+
+[planEditRemove]
+other = "Togli"
+
+[planEditMoveUpLabel]
+other = "Sposta su {item}"
+
+[planEditMoveDownLabel]
+other = "Sposta giù {item}"
+
+[planEditRemoveLabel]
+other = "Togli {item}"
+
+[planEditPauseSeconds]
+other = "Pausa, in secondi"
+
+[planEditExercise]
+other = "Esercizio"
+
+[planEditSettings]
+other = "Impostazioni"
+
+[planEditRemoveSettingLabel]
+other = "Togli {setting} da {item}"
+
+[planEditAddSettingButton]
+other = "Aggiungi impostazione"
+
+[planEditAddSettingLabel]
+other = "Aggiungi l'impostazione scelta a {item}"
+
+[planEditAddSetting]
+other = "Aggiungi un'impostazione"
+
+[planEditProgress]
+other = "Ogni livello aggiunge"
+
+[planEditProgressEnd]
+other = "Nota più alta, in semitoni"
+
+[planEditProgressTempo]
+other = "Tempo, in bpm"
+
+[planEditProgressHint]
+other = "Lascia vuoto un campo per non aggiungere nulla; il segno meno scende."
+
+[planEditRuleAdvance]
+other = "Fa avanzare"
+
+[planEditRuleHold]
+other = "Tiene il livello"
+
+[planEditRuleNeither]
+other = "Nessuna delle due"
+
+[planEditHintTempo]
+other = "Un numero intero da 20 a 300."
+
+[planEditHintStep]
+other = "Da +1 a +12, con il segno."
+
+[planEditHintDirection]
+other = "Una di: up, down, up-down, down-up."
+
+[planEditHintOnOff]
+other = "on oppure off."
+
+[planEditHintCountIn]
+other = "off, oppure da 1bar a 4bar."
+
+[planEditHintAccompaniment]
+other = "Una di: block, arpeggio, drone."
+
+[planEditHintOptions]
+other = "Una di: {values}."
+
+[planEditHintRange]
+other = "Un numero intero da {min} a {max}."
+
+[planEditChanged]
+other = "Modificato da te: questo allenamento non segue più {plan} della libreria."
+
+[planEditDropped]
+other = "Tolto da questo allenamento perché la libreria non ha più {exercises}."
+
+[planEditSaved]
+other = "Salvato: {plan} ora ha le tue modifiche."
+
+[planEditSavedSame]
+other = "{plan} coincide con quello della libreria, quindi lo segue di nuovo."
+
+[planEditDaysMatched]
+other = "I tuoi giorni di pratica ora corrispondono alle sessioni a settimana: {days}."
+
+[planEditResetConfirm]
+other = "Rimettere {plan} com'è nella libreria? Le tue modifiche vanno perse, mentre le tue sessioni restano nella cronologia."
+
+[planEditResetDone]
+other = "{plan} segue di nuovo l'allenamento della libreria."
+
+[planProblemShape]
+other = "Questo non è un allenamento che il sito può usare."
+
+[planProblemWeeks]
+other = "Le settimane devono essere un numero intero da 1 a {maxWeeks}, oppure l'allenamento deve essere continuo."
+
+[planProblemSessions]
+other = "Le sessioni a settimana devono essere un numero intero da 1 a 7."
+
+[planProblemSessionEmpty]
+other = "La sessione ha bisogno di almeno un esercizio o una pausa."
+
+[planProblemSessionLong]
+other = "La sessione può avere al massimo {maxItems} elementi."
+
+[planProblemItem]
+other = "L'elemento {item} non è valido."
+
+[planProblemPause]
+other = "Elemento {item}: una pausa è un numero intero di secondi da 1 a {maxPause}."
+
+[planProblemExercise]
+other = "Elemento {item}: {value} non è un esercizio della libreria."
+
+[planProblemSettingRange]
+other = "Elemento {item}: un allenamento non può impostare {key}, perché si svolge nella tua estensione."
+
+[planProblemSettingKey]
+other = "Elemento {item}: questo esercizio non ha un'impostazione chiamata {key}."
+
+[planProblemSettingValue]
+other = "Elemento {item}: “{value}” non è un valore di {key}."
+
+[planProblemSettingMany]
+other = "L'elemento {item} ha troppe impostazioni."
+
+[planProblemProgress]
+other = "Elemento {item}: ciò che aggiunge un livello è un numero intero, fino a {maxEnd} semitoni e {maxTempo} bpm, in più o in meno."
+
+[planProblemAdvanceNone]
+other = "Almeno un voto deve far avanzare l'allenamento."
+
+[planProblemRatingBoth]
+other = "{rating} non può far avanzare l'allenamento e tenerlo fermo insieme."
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

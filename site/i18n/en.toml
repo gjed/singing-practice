@@ -1751,6 +1751,221 @@ other = "The file is a copy: changes you make here reach your calendar only when
 [planExported]
 other = "Saved {file}. Open it in your calendar app to add the sessions."
 
+# Changing the content of a planned plan (site/assets/js/plan-editor.ts, plan-edit.ts, layouts/plan.html, docs/plan-format.md).
+
+[planEditButton]
+other = "Change the plan"
+
+[planEditButtonLabel]
+other = "Change the content of {plan} (start date {date})"
+
+[planEditHint]
+other = "Your changes are for this plan only; the library's plan stays as it was."
+
+[planEditHow]
+other = "How it works"
+
+[planEditHowCopy]
+other = "Until you change something this plan follows the library's plan. Once you save a change it keeps its own copy, so a later change to the library does not alter it, and Put back to the library's plan gives the copy up."
+
+[planEditHowPast]
+other = "A change counts for the whole plan, the sessions you have already sung included: they are read again with the new length, sessions a week and rules. Sessions you moved to another day stay moved, unless the plan gets too short to have them."
+
+[planEditHowDays]
+other = "Your practice days stay as you set them, unless they were still the ones suggested for the old number of sessions a week."
+
+[planEditLength]
+other = "Length"
+
+[planEditWeeks]
+other = "Weeks"
+
+[planEditOngoing]
+other = "Ongoing, no end"
+
+[planEditPerWeek]
+other = "Sessions a week"
+
+[planEditSession]
+other = "Session"
+
+[planEditAddExercise]
+other = "Exercise to add"
+
+[planEditAddExerciseButton]
+other = "Add exercise"
+
+[planEditAddPause]
+other = "Add pause"
+
+[planEditRules]
+other = "What each rating does"
+
+[planEditRulesHint]
+other = "Choose what happens when you rate a session: it moves the plan on, holds it where it is, or neither."
+
+[planEditSave]
+other = "Save changes"
+
+[planEditReset]
+other = "Put back to the library's plan"
+
+[planEditClose]
+other = "Close"
+
+[planEditPauseName]
+other = "Pause"
+
+[planEditMoveUp]
+other = "Move up"
+
+[planEditMoveDown]
+other = "Move down"
+
+[planEditRemove]
+other = "Remove"
+
+[planEditMoveUpLabel]
+other = "Move {item} up"
+
+[planEditMoveDownLabel]
+other = "Move {item} down"
+
+[planEditRemoveLabel]
+other = "Remove {item}"
+
+[planEditPauseSeconds]
+other = "Pause, in seconds"
+
+[planEditExercise]
+other = "Exercise"
+
+[planEditSettings]
+other = "Settings"
+
+[planEditRemoveSettingLabel]
+other = "Remove {setting} from {item}"
+
+[planEditAddSettingButton]
+other = "Add setting"
+
+[planEditAddSettingLabel]
+other = "Add the chosen setting to {item}"
+
+[planEditAddSetting]
+other = "Add a setting"
+
+[planEditProgress]
+other = "Each level adds"
+
+[planEditProgressEnd]
+other = "Top note, in semitones"
+
+[planEditProgressTempo]
+other = "Tempo, in bpm"
+
+[planEditProgressHint]
+other = "Leave a field empty to add nothing; a minus sign goes down."
+
+[planEditRuleAdvance]
+other = "Moves the plan on"
+
+[planEditRuleHold]
+other = "Holds the level"
+
+[planEditRuleNeither]
+other = "Neither"
+
+[planEditHintTempo]
+other = "A whole number, 20 to 300."
+
+[planEditHintStep]
+other = "+1 to +12, with the sign."
+
+[planEditHintDirection]
+other = "One of: up, down, up-down, down-up."
+
+[planEditHintOnOff]
+other = "on or off."
+
+[planEditHintCountIn]
+other = "off, or 1bar to 4bar."
+
+[planEditHintAccompaniment]
+other = "One of: block, arpeggio, drone."
+
+[planEditHintOptions]
+other = "One of: {values}."
+
+[planEditHintRange]
+other = "A whole number, {min} to {max}."
+
+[planEditChanged]
+other = "Changed by you: this plan no longer follows the library's {plan}."
+
+[planEditDropped]
+other = "Left out of this plan because the library no longer has {exercises}."
+
+[planEditSaved]
+other = "Saved: {plan} now has your changes."
+
+[planEditSavedSame]
+other = "{plan} matches the library's plan, so it follows it again."
+
+[planEditDaysMatched]
+other = "Your practice days now match the sessions a week: {days}."
+
+[planEditResetConfirm]
+other = "Put {plan} back to the library's plan? Your changes to it are lost, and your sessions stay in your history."
+
+[planEditResetDone]
+other = "{plan} follows the library's plan again."
+
+[planProblemShape]
+other = "This is not a plan the site can use."
+
+[planProblemWeeks]
+other = "Weeks must be a whole number from 1 to {maxWeeks}, or the plan must be ongoing."
+
+[planProblemSessions]
+other = "Sessions a week must be a whole number from 1 to 7."
+
+[planProblemSessionEmpty]
+other = "The session needs at least one exercise or pause."
+
+[planProblemSessionLong]
+other = "The session can have at most {maxItems} items."
+
+[planProblemItem]
+other = "Item {item} is not valid."
+
+[planProblemPause]
+other = "Item {item}: a pause is a whole number of seconds from 1 to {maxPause}."
+
+[planProblemExercise]
+other = "Item {item}: {value} is not an exercise in the library."
+
+[planProblemSettingRange]
+other = "Item {item}: a plan cannot set {key}, because it runs in your own range."
+
+[planProblemSettingKey]
+other = "Item {item}: this exercise has no setting called {key}."
+
+[planProblemSettingValue]
+other = "Item {item}: “{value}” is not a value of {key}."
+
+[planProblemSettingMany]
+other = "Item {item} has too many settings."
+
+[planProblemProgress]
+other = "Item {item}: what a level adds is a whole number, up to {maxEnd} semitones and {maxTempo} bpm, plus or minus."
+
+[planProblemAdvanceNone]
+other = "At least one rating must move the plan on."
+
+[planProblemRatingBoth]
+other = "{rating} cannot both move the plan on and hold it."
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

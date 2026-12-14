@@ -172,6 +172,17 @@ export function withStart(planned: Planned, start: string): Planned {
   return { ...rest, start };
 }
 
+/**
+ * `planned` after its sessions a week went from `before` to `after`: the practice days follow when they are still the ones suggested for `before` sessions a week (`defaultDays`),
+ * which the singer never chose; days the singer picked are left as they are, as are the days of a change that leaves the number as it was.
+ */
+export function followDays(planned: Planned, before: number, after: number): Planned {
+  const suggested = sorted(defaultDays(before));
+  const own = sorted(planned.days);
+  if (before === after || own.length !== suggested.length || !own.every((day, index) => day === suggested[index])) return planned;
+  return { ...planned, days: sorted(defaultDays(after)) };
+}
+
 /** `planned` at `time` of day, `HH:MM`; with no time, or one that is not, the instance has none and the key is left out. */
 export function withTime(planned: Planned, time: string | undefined): Planned {
   const { time: _before, ...rest } = planned;
