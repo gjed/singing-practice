@@ -4,7 +4,8 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "dependencies": {
-    "@singing-practice/engine": "*"
+    "@singing-practice/engine": "*",
+    "signalsmith-stretch": "^1.3.2"
   },
   "scripts": {
     "test": "vitest run",
