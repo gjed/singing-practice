@@ -441,6 +441,22 @@ own. Plans are library-only: it never sees a plan the singer made.
   climb chart one entry per week with its level, the offsets of the first item
   that has a `progress`, and whether the week is done, current or to come. The
   level of a week to come assumes every remaining session is rated in advance.
+- **The projection.** `project` (same file, tests in `site/test/schedule.test.ts`)
+  lays out the sessions of one instance for the Plan page's calendar: those sung
+  (the sessions above, with their day and rating) and those still to come, each with
+  its day, its week and place in the week, its level and its items with the level's
+  offsets. It runs the rules above and cannot know what will be sung, so it assumes
+  every coming session is sung on its practice day and every coming week goes up a
+  level. Its first coming session is the one the scheduler calls next, at the level
+  it gives: today when the session is due, otherwise the next practice day. A
+  session that is not sung on its day is not a gap in the projection; the next
+  projection, drawn after the day has passed, starts from the next practice day. A
+  week that is spoiled, by a session in hold or in neither list, repeats the level
+  and the climb resumes after it, as the scheduler's climb says. It stops at the
+  plan's last week, or at twelve weeks (84 days) from today, whichever comes first,
+  so a plan without `weeks` is shown twelve weeks ahead. An instance that is
+  finished, or has no practice day, has no coming session, and one that has not
+  started has its first on the first practice day on or after the start.
 
 ### Planned instances
 
