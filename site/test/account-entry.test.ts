@@ -370,6 +370,11 @@ describe("the prompts of Made by me and the gallery", () => {
     expect(member.hidden).toBe(true);
   });
 
+  it("are not asked twice: the suggestion of an account is a prompt of its own, so the shell's entry steps aside while it is shown, and it does not count itself", () => {
+    expect(read("layouts/_partials/account-nudge.html")).toMatch(/data-account-nudge data-account-own hidden/);
+    expect(read("assets/js/account-nudge.ts")).toContain("[data-account-own]:not([data-account-nudge])");
+  });
+
   it("start hidden, so a signed-in visitor never sees them flash and a page without the script never has a button that does nothing", () => {
     for (const path of ["layouts/library.html", "layouts/gallery.html"]) expect(read(path)).toMatch(/data-account-prompt hidden/);
   });
