@@ -336,6 +336,12 @@ jobs:
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
+      # The vocal-removal model and the ONNX runtime's WebAssembly are served from the site's own origin and are not in git:
+      # fetched here into site/static/, checked against the SHA-256 of site/vocal-assets.sha256, and built into the Pages
+      # artifact by the next step. A file that does not match fails the release (docs/shell.md#studio).
+      - name: Fetch the vocal-removal model and the ONNX runtime
+        run: make vocal-assets
+
       # HUGO_RELEASE_VERSION is read by the footer partial; HUGO_BASEURL
       # overrides baseURL in site/hugo.toml with the Pages URL.
       - name: Build the site

@@ -3,7 +3,7 @@ HUGO ?= hugo
 HUGO_PORT ?= 1313
 TOFU ?= tofu
 
-.PHONY: all test typecheck lint contrast midi api-build site site-serve infra-check
+.PHONY: all test typecheck lint contrast midi api-build vocal-assets site site-serve infra-check
 
 all: typecheck lint contrast test
 
@@ -47,6 +47,22 @@ infra-check: api-build
 	$(TOFU) -chdir=infra init -backend=false -input=false
 	$(TOFU) -chdir=infra validate
 	$(TOFU) -chdir=infra test
+
+# Put the vocal-removal model and the ONNX runtime's WebAssembly where the site serves them from, site/static/models/ and
+# site/static/vendor/ (docs/shell.md#studio): the model from Hugging Face at the pinned revision, the runtime from the
+# installed onnxruntime-web, which package.json pins. Both are checked against the SHA-256 of site/vocal-assets.sha256, and
+# a file that does not match is deleted and fails the target. They are never committed (.gitignore). The release runs
+# this before `make site`; a local `make site` serves the Studio without them, and the karaoke copy then fails to download.
+VOCAL_MODEL_REV ?= fddec39677560e41e3194f24a9e4c4cd32ef0e83
+VOCAL_MODEL_URL ?= https://huggingface.co/Blane187/all_public_uvr_models/resolve/$(VOCAL_MODEL_REV)/UVR-MDX-NET-Inst_HQ_3.onnx
+VOCAL_SUMS ?= site/vocal-assets.sha256
+VOCAL_MODEL_DIR = site/static/models/vocal-removal
+VOCAL_RUNTIME_DIR = site/static/vendor/onnxruntime-web
+vocal-assets: node_modules
+	mkdir -p $(VOCAL_MODEL_DIR) $(VOCAL_RUNTIME_DIR)
+	test -f $(VOCAL_MODEL_DIR)/UVR-MDX-NET-Inst_HQ_3.onnx || curl -fsSL --retry 3 -o $(VOCAL_MODEL_DIR)/UVR-MDX-NET-Inst_HQ_3.onnx "$(VOCAL_MODEL_URL)"
+	cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm $(VOCAL_RUNTIME_DIR)/
+	sha256sum --check --strict $(VOCAL_SUMS) || { rm -f $(VOCAL_MODEL_DIR)/*.onnx $(VOCAL_RUNTIME_DIR)/*; exit 1; }
 
 # Build the site into site/public. `vex build-data` lints the library and writes site/data/exercises.json
 # first; that file is generated and not committed.
