@@ -91,31 +91,15 @@
             </div>
             <p class="today-range-text" data-range-text></p>
           </div>
-          {{- /* With no range saved: the setup in place, two steps (choose the notes, confirm). Saving it turns the card into the band above and updates the nav's range card (range.ts). */}}
-          <form class="today-setup" aria-labelledby="today-range-title" data-range-setup hidden>
+          {{- /* With no range saved: "Not set" and the voice presets; one tap saves the range of a voice, which turns the card into the band above and updates the nav's range card (range.ts). */}}
+          <div class="today-setup" data-range-setup hidden>
+            <p class="today-range-value">{{ i18n "rangeNotSet" }}</p>
             <p class="today-card-text">{{ i18n "todaySetupBody" }}</p>
-            <p class="today-card-text" id="today-range-hint">{{ i18n "todaySetupHint" }}</p>
-            <ol class="today-steps">
-              <li>
-                <b>{{ i18n "todaySetupStepChoose" }}</b>
-                <p class="field">
-                  <label for="today-range-start">{{ i18n "rangeLowest" }}</label>
-                  {{ partial "note-picker.html" (dict "id" "today-range-start" "label" (i18n "rangeLowest") "attr" "data-setup-start" "value" "" "hint" "today-range-hint") }}
-                </p>
-                <p class="field">
-                  <label for="today-range-end">{{ i18n "rangeHighest" }}</label>
-                  {{ partial "note-picker.html" (dict "id" "today-range-end" "label" (i18n "rangeHighest") "attr" "data-setup-end" "value" "" "hint" "today-range-hint") }}
-                </p>
-              </li>
-              <li>
-                <b>{{ i18n "todaySetupStepConfirm" }}</b>
-                <p class="controls"><button type="submit">{{ i18n "rangeSave" }}</button></p>
-              </li>
-            </ol>
+            {{ partial "range-presets.html" . }}
             <p class="today-setup-error" role="alert" data-setup-error></p>
-          </form>
-          {{- /* Under both states: the page where the range is changed, with the piano, is one tap from Today (the phone tab bar has no My range item). */}}
-          <a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
+          </div>
+          {{- /* Under both states, the one way to choose exact notes: the My range page, with the piano. The phone tab bar has no My range item. The script words it "Change my range" once a range is saved. */}}
+          <a class="band-link" href="{{ "my-range/" | relLangURL }}" data-range-link>{{ i18n "todayRangeFine" }}</a>
           <p class="visually-hidden" role="status" data-range-status></p>
         </figure>
       </section>

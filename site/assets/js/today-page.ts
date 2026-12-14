@@ -1,4 +1,4 @@
-import { BUILT_IN_SETTINGS, formatNote } from "@singing-practice/engine";
+import { formatNote } from "@singing-practice/engine";
 import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { loadFavourites } from "./favourites";
@@ -7,9 +7,9 @@ import { loadPlanned, plannedQuery } from "./plan-choice";
 import { planWords } from "./plan-text";
 import { sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan } from "./plan-view";
-import { initNotePickers, showNote } from "./note-picker";
 import { offsetOf } from "./progress";
-import { RANGE_CHANGED, loadRange, saveRange } from "./range";
+import { RANGE_CHANGED, loadRange } from "./range";
+import { bindPresets } from "./range-presets";
 import { loadRoutines, routineQuery } from "./routines";
 import { parseDay } from "./schedule";
 import { KEYS } from "./store-keys";
@@ -77,9 +77,8 @@ function start(page: HTMLElement): void {
   const warmUp = must<HTMLAnchorElement>(page, "[data-warm-up]");
   const rangeTitle = must<HTMLElement>(page, "#today-range-title");
   const rangeView = must<HTMLElement>(page, "[data-range-view]");
-  const rangeSetup = must<HTMLFormElement>(page, "[data-range-setup]");
-  const setupStart = must<HTMLInputElement>(rangeSetup, "[data-setup-start]");
-  const setupEnd = must<HTMLInputElement>(rangeSetup, "[data-setup-end]");
+  const rangeSetup = must<HTMLElement>(page, "[data-range-setup]");
+  const rangeLink = must<HTMLAnchorElement>(page, "[data-range-link]");
   const setupError = must<HTMLElement>(rangeSetup, "[data-setup-error]");
   const rangeStatus = must<HTMLElement>(page, "[data-range-status]");
   const rangeChart = must<HTMLElement>(page, "[data-range-chart]");
@@ -329,6 +328,7 @@ function start(page: HTMLElement): void {
     const range = loadRange();
     rangeView.hidden = range === undefined;
     rangeSetup.hidden = range !== undefined;
+    rangeLink.textContent = t(range ? "todayRangeChange" : "todayRangeFine");
     if (range) drawRange(rangeCard(range, checkins, now));
 
     // A finished plan asks for no session, so there is no week to count.
@@ -360,19 +360,14 @@ function start(page: HTMLElement): void {
     }
   }
 
-  // ---- the range setup of a singer with no range saved: the pickers start at the player's own defaults, as My range's do ----
-  initNotePickers(rangeSetup);
-  showNote(setupStart, formatNote(BUILT_IN_SETTINGS.start));
-  showNote(setupEnd, formatNote(BUILT_IN_SETTINGS.end));
+  // ---- the range of a singer with none saved: a tap on a voice saves it ----
   const setupErrors = { "invalid-start": t("rangeInvalidStart"), "invalid-end": t("rangeInvalidEnd"), "start-above-end": t("rangeStartAboveEnd"), storage: t("rangeStorage") };
-  rangeSetup.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const result = saveRange(setupStart.value, setupEnd.value);
+  bindPresets(rangeSetup, (result) => {
     if (!result.ok) {
       setupError.textContent = setupErrors[result.error];
       return;
     }
-    // Saving announced the change, so the card is the band already and the nav's range card has followed; the form is gone, so the focus moves to the card.
+    // Saving announced the change, so the card is the band already and the nav's range card has followed; the buttons are gone, so the focus moves to the card.
     setupError.textContent = "";
     rangeStatus.textContent = t("todayRangeSaved", { low: result.range.start, high: result.range.end });
     rangeTitle.focus();

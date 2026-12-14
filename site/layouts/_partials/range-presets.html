@@ -1,0 +1,6 @@
+{{- /* The voice presets (assets/js/range-presets.ts): one button for each voice, in one group of equal buttons. The notes come from the engine's VOICES when a button is pressed, not from here. */ -}}
+<div class="range-presets" role="group" aria-label="{{ i18n "rangePresetsLabel" }}">
+  {{- range slice "soprano" "alto" "tenor" "bass" }}
+  <button type="button" class="range-preset" data-range-preset="{{ . }}">{{ i18n (printf "voice%s" (. | title)) }}</button>
+  {{- end }}
+</div>
