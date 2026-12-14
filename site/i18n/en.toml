@@ -434,8 +434,8 @@ other = "Starting chord"
 [useMyRange]
 other = "Use my range"
 
-[noSavedRange]
-other = "No range saved yet. Set one on the {link} page."
+[useRangeHint]
+other = "Set your range first"
 
 [loading]
 other = "Loading the piano…"
@@ -458,8 +458,11 @@ other = "This exercise needs {needed} semitones; My range has {available}, so it
 [invalid]
 other = "This exercise could not be read."
 
-[showStrudelCode]
-other = "Show Strudel code"
+[advanced]
+other = "Advanced"
+
+[strudelCode]
+other = "Strudel code"
 
 [strudelCodeNote]
 other = "For reading and copying into the Strudel REPL. The player does not run this text."

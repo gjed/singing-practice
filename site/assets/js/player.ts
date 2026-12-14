@@ -7,7 +7,7 @@ import type { Rating, Sung } from "./checkin";
 import { t } from "./i18n";
 import { loadFavourites } from "./favourites";
 import { isNext, isPrevious, isRestart, keyBelongsTo, nudge, shortcutAllowed } from "./keys";
-import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
+import { loopOf, planRange, SAVED_RANGE_KEY, savedRange, searchWith, urlLayer } from "./layers";
 import { startPitchCheck } from "./pitch-panel";
 import { loadPlanned, plannedOf } from "./plan-choice";
 import { resolvePlan } from "./plan-resolve";
@@ -205,7 +205,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   const sheet = must<HTMLElement>(page, "[data-sheet]");
   const sheetToggle = must<HTMLButtonElement>(page, "[data-sheet-toggle]");
   const useRangeButton = must<HTMLButtonElement>(page, "[data-use-range]");
-  const settingsStatus = must<HTMLElement>(page, "[data-settings-status]");
+  const useRangeHint = must<HTMLElement>(page, "[data-use-range-hint]");
   const rangeNote = must<HTMLElement>(page, "[data-range-note]");
   const code = must<HTMLElement>(page, "[data-code]");
   const checkinPanel = must<HTMLElement>(page, "[data-checkin-panel]");
@@ -740,14 +740,16 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
   useRangeButton.addEventListener("click", () => {
     const saved = loadRange();
     if (saved) panel.apply({ start: saved.start, end: saved.end });
-    else {
-      // The page has no navigation, so the message carries the link to the page it names.
-      const [before = "", after = ""] = t("noSavedRange", { link: "\u0000" }).split("\u0000");
-      const link = document.createElement("a");
-      link.href = settingsStatus.dataset["myRange"] ?? "";
-      link.textContent = t("myRange");
-      settingsStatus.replaceChildren(before, link, after);
-    }
+  });
+  // With no range saved the button is off and its hint, a link to the My range page (the page has no navigation), says why.
+  const showUseRange = (): void => {
+    const saved = loadRange() !== undefined;
+    useRangeButton.disabled = !saved;
+    useRangeHint.hidden = saved;
+  };
+  showUseRange();
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === SAVED_RANGE_KEY) showUseRange();
   });
 
   const setSheet = (open: boolean) => {
