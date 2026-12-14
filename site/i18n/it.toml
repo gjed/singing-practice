@@ -85,7 +85,7 @@ other = "Alza {name} di un semitono"
 other = "Tasti del pianoforte"
 
 [pianoHint]
-other = "Premi un tasto per sentire la nota. Trova la nota più grave e la più acuta che canti senza sforzo, poi impostale qui sotto. Le frecce sinistra e destra si spostano tra i tasti."
+other = "Premi un tasto per sentire la nota."
 
 [settingVoice]
 other = "Voce predefinita"
@@ -211,7 +211,7 @@ other = "Salva la mia estensione"
 other = "Cancella la mia estensione"
 
 [rangeStored]
-other = "La tua estensione resta su questo dispositivo. Non viene inviato nulla."
+other = "La tua estensione resta su questo dispositivo e non viene inviato nulla."
 
 [rangeCurrent]
 other = "Estensione salvata: da {start} a {end}."
@@ -353,6 +353,12 @@ other = "A"
 other = "Altre opzioni"
 
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
+
+[todaySetupBodyMore]
+other = "Gli esercizi e gli allenamenti partono e finiscono al suo interno, così niente è troppo basso o troppo alto. Puoi rifinire le note quando vuoi."
+
+[pianoHintMore]
+other = "Trova la nota più grave e la più acuta che canti senza sforzo, poi impostale qui sotto. Le frecce sinistra e destra si spostano tra i tasti."
 
 [gridHintMore]
 other = "Premi una nota per modificarla qui sotto, o un'altra riga della sua colonna per spostarla. Premi il numero di un battito per aggiungere o togliere una stanghetta."
@@ -1141,7 +1147,7 @@ other = "Rinomina"
 other = "Voci"
 
 [routineNoItems]
-other = "Ancora nessuna voce. Apri un esercizio, impostalo e usa «Aggiungi a una routine» nelle sue impostazioni."
+other = "Ancora nessuna voce: apri un esercizio, impostalo e usa «Aggiungi a una routine» nelle sue impostazioni."
 
 [routinePauseLabel]
 other = "Durata della pausa (secondi)"
@@ -1294,7 +1300,7 @@ other = "La tua nota più alta di questa settimana è {note}, più giù di {last
 other = "La tua nota più alta di questa settimana è {note}."
 
 [todayRangeLast]
-other = "La settimana scorsa la tua nota più alta era {note}. Canta una sessione questa settimana per vederla muoversi."
+other = "La settimana scorsa la tua nota più alta era {note}: canta una sessione questa settimana per vederla muoversi."
 
 [todayRangeNone]
 other = "Valuta una sessione Facile o Comoda e qui comparirà la tua nota più alta."
@@ -1351,13 +1357,13 @@ other = "Sfoglia la libreria"
 other = "Ancora niente in programma"
 
 [todayNoPlanBody]
-other = "Un allenamento sceglie la sessione per ogni giorno che indichi e la rende un po' più impegnativa ogni settimana. Oppure riscaldati e basta."
+other = "Un allenamento sceglie la sessione per ogni giorno che indichi e la rende un po' più impegnativa ogni settimana, oppure riscaldati e basta."
 
 [todayWarmUp]
 other = "Riscaldati: {title} · {minutes}"
 
 [todaySetupBody]
-other = "Tocca la tua voce per impostarla. Gli esercizi e gli allenamenti partono e finiscono al suo interno, così niente è troppo basso o troppo alto. Puoi rifinire le note quando vuoi."
+other = "Tocca la tua voce per impostarla."
 
 [rangeNotSet]
 other = "Non impostata"
