@@ -12,16 +12,24 @@ fragment, which is the library's filters and the editor's shared exercise.
 
 The items are in `site/data/nav.yaml`: an `id`, the `titleKey` of the label in
 `site/i18n/<lang>.toml`, a `path` under the language root (empty is the home
-page, which is Today) and the `d` of a 24 by 24 stroked icon. A phase that adds a
-page adds an entry; the order is the artboards': Today, Library, Plan, Progress,
-Studio, and those are the items. The sidebar also has "Create an
-exercise", the My range card and the language, colour mode and settings buttons,
-and ends with "made by gjed". The tab bar shows the items, Create and Settings: seven
-in all. The columns are as wide as their labels and share what is left, so no label is
-cut, not even the Italian "Impostazioni" at 320px; from 380px up every item is at least
-44px wide. The bar has no My range item, because an eighth item cut more labels. On a phone the page is reached from the range card on Today, from the
-library's intro band and from the Settings page; while the singer is on My range no
-tab is marked current, as the page is outside the bar.
+page, which is Today), the `d` of a 24 by 24 stroked icon and `in`, which says where
+the item is: `sidebar`, `tabbar` or both. A phase that adds a page adds an entry; the
+order is the artboards': Today, Library, Plan, Progress, Studio, and those are the
+sidebar's items. The sidebar also has "Create an exercise", the My range card and
+the language, colour mode and settings buttons, and ends with "made by gjed".
+
+The tab bar of a phone has five items: Today, Library, Plan, Progress and **You**
+("Tu"), which is the Settings page under a phone's label (its link says "You:
+account and settings" to a screen reader). It is the page of the singer: the Account
+card is its first card, and the language, colours, note names, range, backup and
+recordings follow. A fifth label fits at 320px in both languages, where seven cut
+the Italian "Impostazioni". Studio and Create are not in the bar, and each is two
+taps from any page: Library in the bar, then the **Create an exercise** button
+(a plus) or the **Studio** link in the Library's intro band. A page of Studio, or the
+editor, marks Library in the bar (`tabAs` in `nav.yaml`), so the bar always shows
+where the singer is; the Settings and Privacy pages mark You. The bar has no My range
+item: the page is reached from the range card on Today, from the Library's intro band and
+from the Settings page, and while the singer is on it no tab is marked current.
 
 A page names its own item in its `nav` front matter, and the item gets
 `aria-current="page"`; the home page is Today and `nav.html` marks that item there.
@@ -517,7 +525,7 @@ without a track" again.
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the pitch check, the
 saved range, back up and restore, and export and import of recordings. All of it stays on the device unless the visitor
-signs in: when the build has the sign-in values it also has an Account section ([auth.md](auth.md)), which with the API's
+signs in: when the build has the sign-in values it also has an Account section, the first card ([auth.md](auth.md)), which with the API's
 address also syncs the favourites, routines, saved exercises, plan, range and check-ins across devices and shows its state
 ([sync.md](sync.md)); with the API's address and the user pool's region it also has **Delete my account**, an inline confirmation that
 deletes the account's data and the sign-in account and leaves what is on the device ([privacy.md](privacy.md#delete-my-account)). A
@@ -562,22 +570,20 @@ shell says that the site has accounts, and who is signed in. There are no artboa
 shape of the sidebar's range card and the phone's cards. Without the values the markup is not written and the script is
 not loaded, and the shell is what it was.
 
-One partial, `site/layouts/_partials/account-entry.html`, is written twice and shown once, by the width:
-
-- **Desktop (900px and up):** in the sidebar's foot, above the range card, as a card of the same kind. The foot is where
-  the other things about the visitor are (the range, language, colour mode, settings).
-- **Phone and tablet (below 900px):** a card above the page, before its heading, on every page with the shell. The tab bar has no room (#198 took My range out so that the labels fit), the nav has no new item, and a
-  top card is on every page without taking a place in the bar. It scrolls away with the page, so it costs the screen
-  once, not all the time.
+One partial, `site/layouts/_partials/account-entry.html`, is written once, in the sidebar's foot above the range card,
+as a card of the same kind. The foot is where the other things about the visitor are (the range, language, colour mode,
+settings). A phone has no copy of it at the top of its pages: a card above every title cost about 115px of an 844px
+screen, signed in or out, and the tab bar has no room for it. It has **You** instead (above): the signed-out entry and
+the signed-in address are the Account card of Settings, the first card of the page.
 
 It has two states, which `assets/js/account-entry.ts` chooses from `getSession()`. Both are written hidden: a page that
 cannot run the script has no button that does nothing.
 
-| State      | What it shows                                                                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Signed out | One line, "An account syncs your devices and lets you publish to the community gallery." (only when the build has the API's address, since without it an account holds nothing the site uses), then **Sign in** and **Create an account**. On a phone the two sit side by side. |
-| Signed in  | A person icon, "Signed in" and the address from the id token (`emailOf`), as one link to the Account section of Settings (`settings/#pref-account`). The address is cut by an ellipsis when it does not fit; its accessible name is the whole "Signed in as address".           |
-| No address | When the id token has no address: "Signed in" alone.                                                                                                                                                                                                                            |
+| State      | What it shows                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signed out | One line, "An account syncs your devices and lets you publish to the community gallery." (only when the build has the API's address, since without it an account holds nothing the site uses), then **Sign in**, an outline button, and **Create an account**, a text button: neither is filled, since the filled button of a screen is the page's own action. |
+| Signed in  | A person icon, "Signed in" and the address from the id token (`emailOf`), as one link to the Account section of Settings (`settings/#pref-account`). The address is cut by an ellipsis when it does not fit; its accessible name is the whole "Signed in as address".                                                                                          |
+| No address | When the id token has no address: "Signed in" alone.                                                                                                                                                                                                                                                                                                           |
 
 Behaviour:
 
@@ -586,6 +592,17 @@ Behaviour:
   `persisted`) missed those events, so it reads the stored session again, quietly. The focus on a control that goes away moves to the one that
   takes its place. When a session ends while the page is open the entry says so once ("You are signed out on this
   device.") in a status region, except on Settings, where the Account section says it.
+- **One prompt per screen.** A page that asks for a sign-in itself says so in its markup: the prompts of Made by me and the
+  gallery are `data-account-prompt`, and the Account card of Settings is `data-account-own`. While one of them is shown
+  (it and everything around it is not `hidden`, so the Made by me prompt counts only while that tab is open) the shell's
+  entry is hidden, signed out; signed in, the address is shown all the same. The script watches the `hidden` attribute for
+  the change of a tab, and writes only what changes. There is no list of pages in the script.
+- **Coming back from managed login.** The callback page leaves a mark in the tab (`singing-practice-device.signed-in` in
+  `sessionStorage`, gone when the tab closes) and the first page that opens takes it and says "Signed in as address" in its
+  status line: the Account card's on Settings, and on every other page the line at the head of the page
+  (`data-account-flash`, empty and not shown at any other time). A sign-in that was refused, denied or cancelled leaves
+  no mark, so no page says it, and the page the visitor comes back to has "Sign in" and "Create an account" on again (the
+  callback's link is a new page; the browser's back button restores the old one, which `pageshow` resets).
 - The script only reads the stored session. It starts no sign-in, asks for no token and never refreshes, so a page that
   only looks never leaves the page and never spends the refresh token. It must not throw on any page: a failure leaves the
   entry hidden.
@@ -601,12 +618,20 @@ Behaviour:
   could. The signed-in card is one row.
 
 **Made by me and the gallery** use the pages' accounts, so each says, signed out, the same line with the same two buttons
-(`_partials/account-actions.html`, `data-account-prompt`): in the note under the tabs while Made by me is open, and in the
+(`_partials/account-actions.html`, `data-account-prompt`), here with the filled Sign in, since the prompt is the page's own
+action: in the note under the tabs while Made by me is open, and in the
 gallery's intro band. Signed in the prompt is gone and nothing new is shown. They exist only in a build that has the
 gallery (the API's address too).
 
-**Settings** keeps its Sign in button in the Account section and has **Create an account** beside it, with the same
-"Opening…" line and back-button handling (`assets/js/sign-in-buttons.ts` is the one place that does it).
+**Settings** has its Sign in button in the Account card, the first card, with **Create an account** beside it, and the same
+"Opening…" line and back-button handling (`assets/js/sign-in-buttons.ts` is the one place that does it). The card leads
+with what an account gives, then the small print: "Free and optional. With an account you can:", two bullets (keep the
+favourites, routines, saved exercises, plan, range and check-ins on all devices, which is the table of
+[sync.md](sync.md#what-syncs-and-what-does-not); publish to the community gallery) and the small print (recordings and other settings stay on
+the device, the ways to sign in, the privacy page). A build with only the sign-in values has no API, so nothing syncs and
+nothing is published: its card says only that signing in is optional and links the privacy page. The page's subtitle says
+that most settings stay on the device and some are kept in the account. The link of the entry lands on the card, which is
+on the first screen, without moving the page (`scroll-margin-top` on `#pref-account`).
 
 ## Back up and restore
 
