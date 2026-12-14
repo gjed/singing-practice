@@ -9,5 +9,6 @@ session:
     speed: 2
     step: 2
     count-in: [1bar]
+    accompaniment: choir
 rules:
   advance: easy
