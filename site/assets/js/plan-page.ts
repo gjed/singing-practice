@@ -3,12 +3,15 @@ import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
 import { startCalendar } from "./plan-calendar";
 import { libraryOf } from "./plan-content";
-import { MAX_PLANNED, WEEK, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
+import { createEditor } from "./plan-editor";
+import type { PickerEntry } from "./plan-editor";
+import { resolvePlan, withContent, withoutContent } from "./plan-resolve";
+import { MAX_PLANNED, WEEK, followDays, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
 import { calendarOf, sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan, CalendarEntry, CalendarInstance, SessionRow } from "./plan-view";
 import { dayOf, moveSession, parseDay, project, pruneMoves, skipSession, unmoveSession } from "./schedule";
-import type { Planned, Projection, SitePlan, Weekday } from "./schedule";
+import type { PlanContent, Planned, Projection, SitePlan, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
 /*
@@ -31,6 +34,11 @@ import { KEYS } from "./store-keys";
  * shows the week the session is in now. A change the scheduler refuses, a day in the past or past what the calendar shows, says so and
  * changes nothing. The moves of sessions already sung are dropped whenever an instance is saved.
  *
+ * Change the plan opens the form of plan-editor.ts, which edits the content of the instance (plan-content.ts): the page saves what it makes with `withContent`
+ * (plan-resolve.ts), so an instance the singer changed keeps its own copy of the plan and one put back follows the library's plan again, and `viewOf` hands every
+ * reader of the page the plan the instance follows. The practice days follow a new number of sessions a week while they are still the suggested ones, and the
+ * moves of sessions a shorter plan no longer has are dropped with the others when the instance is saved.
+ *
  * Each instance also lists the weeks still to come, with their dates, level and what they add (from the projection, schedule.ts `project`), next to the climb chart and not instead of it: the chart
  * shows the whole climb at a glance, bars and past weeks included, and the list adds the dates.
  *
@@ -42,8 +50,10 @@ interface PlanData {
   plans: SitePlan[];
   /** Exercise id to its title in the page language. */
   exercises: Record<string, string>;
-  /** Exercise id to its `.vex` text: the library, for the length of an exercise in a plan the singer changed. */
+  /** Exercise id to its `.vex` text: the library, for the length of an exercise in a plan the singer changed and for what its settings take. */
   sources: Record<string, string>;
+  /** The exercises the singer may put in a plan, with the category each is listed under, in the page language. */
+  picker: PickerEntry[];
 }
 
 function must<T extends Element>(parent: ParentNode, selector: string): T {
@@ -126,7 +136,8 @@ function start(page: HTMLElement): void {
     after?.();
   }
 
-  const change = (next: Planned, after?: () => void): void => apply(planned.map((one) => (one.id === next.id ? pruneMoves(next, checkins) : one)), after);
+  const change = (next: Planned, after?: () => void): void =>
+    apply(planned.map((one) => (one.id === next.id ? pruneMoves(next, checkins, resolvePlan(data.plans, next, library)?.plan) : one)), after);
 
   /**
    * Moves, skips or puts back a coming session of an instance: `make` gives the instance as it is then, or nothing when the scheduler
@@ -148,6 +159,31 @@ function start(page: HTMLElement): void {
     change(next, () => {
       notify(t(notice, { plan: plan.title, week: at.week, n: at.n, day: dayText(day, true) }));
       calendar.show(day, entry.key);
+    });
+  }
+
+  /**
+   * Saves the content the form made for an instance: its own copy of the plan, or no copy when it says what the library's plan says. The practice days follow a new number of
+   * sessions a week when they were still the suggested ones. `after` runs once the page shows it.
+   */
+  function saveContent(view: ActivePlan, content: PlanContent, after: () => void): void {
+    const next = followDays(withContent(view.planned, content, view.template), view.plan.sessionsPerWeek, content.sessionsPerWeek);
+    const named = { plan: view.plan.title };
+    const matched = next.days.join() !== view.planned.days.join();
+    change(next, () => {
+      const names = new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(next.days.map((day) => new Intl.DateTimeFormat(lang, { weekday: "long" }).format(new Date(2026, 11, 6 + day))));
+      notify([t(next.content === undefined ? "planEditSavedSame" : "planEditSaved", named), matched ? t("planEditDaysMatched", { days: names }) : ""].filter(Boolean).join(" "));
+      after();
+    });
+  }
+
+  /** Puts an instance back to the library's plan, after asking: its own copy is thrown away. */
+  function resetContent(view: ActivePlan, after: () => void): void {
+    const named = { plan: view.plan.title };
+    if (!window.confirm(t("planEditResetConfirm", named))) return;
+    change(withoutContent(view.planned), () => {
+      notify(t("planEditResetDone", named));
+      after();
     });
   }
 
@@ -198,6 +234,11 @@ function start(page: HTMLElement): void {
     const facts = must<HTMLElement>(root, "[data-instance-facts]");
     const changeButton = must<HTMLButtonElement>(root, "[data-change]");
     const stopButton = must<HTMLButtonElement>(root, "[data-stop]");
+    const changePlanButton = must<HTMLButtonElement>(root, "[data-change-plan]");
+    const contentPanel = must<HTMLElement>(root, "[data-content]");
+    const contentTitle = must<HTMLElement>(root, "[data-content-title]");
+    const changedNote = must<HTMLElement>(root, "[data-changed]");
+    const droppedNote = must<HTMLElement>(root, "[data-dropped]");
     const schedulePanel = must<HTMLElement>(root, "[data-schedule]");
     const scheduleTitle = must<HTMLElement>(root, "[data-schedule-title]");
     const startLabel = must<HTMLLabelElement>(root, "[data-start-label]");
@@ -231,6 +272,10 @@ function start(page: HTMLElement): void {
     schedulePanel.id = `${uid}-schedule`;
     scheduleTitle.id = `${uid}-schedule-title`;
     schedulePanel.setAttribute("aria-labelledby", scheduleTitle.id);
+    contentPanel.id = `${uid}-content`;
+    contentTitle.id = `${uid}-content-title`;
+    contentPanel.setAttribute("aria-labelledby", contentTitle.id);
+    changePlanButton.setAttribute("aria-controls", contentPanel.id);
     changeButton.setAttribute("aria-controls", schedulePanel.id);
     startInput.id = `${uid}-start`;
     startLabel.htmlFor = startInput.id;
@@ -270,6 +315,35 @@ function start(page: HTMLElement): void {
       });
       dayButtons.set(weekday, button);
       daysView.append(button);
+    });
+
+    const closeContent = (focus: boolean): void => {
+      contentPanel.hidden = true;
+      changePlanButton.setAttribute("aria-expanded", "false");
+      if (focus) changePlanButton.focus();
+    };
+    const editor = createEditor(
+      contentPanel,
+      uid,
+      { t, library, picker: data.picker, titleOf, ratingText: (rating) => t(ratingKeys[rating] ?? rating) },
+      {
+        save: (content) => view !== undefined && saveContent(view, content, () => view !== undefined && editor.fill(view.plan, view.changed)),
+        reset: () => view !== undefined && resetContent(view, () => view !== undefined && editor.fill(view.plan, view.changed)),
+        close: () => closeContent(true),
+      },
+    );
+    changePlanButton.addEventListener("click", () => {
+      if (view === undefined) return;
+      if (!contentPanel.hidden) return closeContent(true);
+      editor.fill(view.plan, view.changed);
+      contentPanel.hidden = false;
+      changePlanButton.setAttribute("aria-expanded", "true");
+      editor.focus();
+    });
+    contentPanel.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || contentPanel.hidden) return;
+      event.preventDefault();
+      closeContent(true);
     });
 
     changeButton.addEventListener("click", () => {
@@ -403,6 +477,11 @@ function start(page: HTMLElement): void {
       facts.textContent = started;
       stopButton.setAttribute("aria-label", t("planStopLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
       changeButton.setAttribute("aria-label", t("planChangeScheduleLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
+      changePlanButton.setAttribute("aria-label", t("planEditButtonLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
+      changedNote.hidden = !now.changed;
+      changedNote.textContent = now.changed ? t("planEditChanged", { plan: now.template.title }) : "";
+      droppedNote.hidden = now.dropped.length === 0;
+      droppedNote.textContent = now.dropped.length === 0 ? "" : t("planEditDropped", { exercises: list.format(now.dropped.map(titleOf)) });
       status.textContent = statusText(now);
       startInput.value = now.planned.start;
       if (timeInput.value !== (now.planned.time ?? "")) timeInput.value = now.planned.time ?? "";

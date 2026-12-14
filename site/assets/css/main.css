@@ -1767,6 +1767,48 @@ output { font-size: 14px; font-weight: 600; }
 .plan-field .band-link { align-self: flex-start; }
 .plan-field input { height: 44px; padding: 0 12px; border: 1px solid var(--ink2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 15px; }
 
+/* The form that changes the content of a plan (assets/js/plan-editor.ts): groups of fields, the session as a list of items, each with its own buttons.
+   Every control is 44px high, and a checkbox is as wide as its label. */
+.plan-edit, .plan-edit-group { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.plan-edit-group { margin: 0; padding: 0; border: 0; }
+.plan-edit-group > legend, .plan-edit-settings > legend { padding: 0; font-weight: 700; }
+.plan-edit-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.plan-edit input[type="number"], .plan-edit input[type="text"] { height: 44px; padding: 0 12px; border: 1px solid var(--ink2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 15px; }
+.plan-edit .hint { color: var(--ink2); font-size: 14px; }
+.plan-check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.plan-edit-items { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.plan-edit-item { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
+.plan-edit-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.plan-edit-item-name { font-size: 16px; }
+.plan-edit-settings { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.plan-edit-setting { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+/* The buttons of the form are the buttons of the page, not the player's dock: `.controls` is that on a narrow screen. A button that cannot be pressed
+   (Move up on the first item) stays where it is, so the others do not jump. */
+.plan-edit-buttons { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0; }
+.plan-edit-buttons button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 15px/1.2 var(--font-text);
+  white-space: nowrap;
+}
+.plan-edit-buttons button:hover { background: var(--surface-2); }
+.plan-edit-buttons button:disabled { border-color: var(--line); color: var(--ink2); cursor: not-allowed; }
+.plan-edit-buttons button[type="submit"] { border-color: transparent; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.plan-edit-errors { margin: 0; padding: 14px var(--card-pad) 14px calc(var(--card-pad) + 18px); border: 2px solid var(--ink); border-radius: var(--radius-md); }
+.plan-edit-errors[hidden] { display: none; }
+.plan-edit-errors li + li { margin-top: 6px; }
+.plan-changed, .plan-dropped { font-size: 15px; }
+.plan-notice[hidden] { display: none; }
+
 .plan-chart-scroll { overflow-x: auto; padding: 4px; }
 .plan-chart { display: grid; grid-template-columns: repeat(var(--weeks, 6), minmax(44px, 1fr)); gap: 14px; height: 240px; margin: 0; padding: 0; list-style: none; }
 .plan-week-bar { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-width: 0; }

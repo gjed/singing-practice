@@ -5,7 +5,7 @@ import { contentOf, libraryOf } from "../assets/js/plan-content";
 import { planItems, planSession } from "../assets/js/plan-session";
 import { calendarOf, sessionMinutes, viewOf } from "../assets/js/plan-view";
 import type { ActivePlan } from "../assets/js/plan-view";
-import { planPlayed, project, schedule } from "../assets/js/schedule";
+import { planPlayed, project, pruneMoves, schedule } from "../assets/js/schedule";
 import type { ContentItem, PlanContent, Planned, SitePlan } from "../assets/js/schedule";
 import { exercisesOf } from "./library";
 
@@ -239,5 +239,40 @@ describe("the content of the instance and the template", () => {
     expect(view(base(), history, now).schedule).toMatchObject({ week: 3, level: 2 });
     expect(view(changed(() => ({ sessionsPerWeek: 4 })), history, now).schedule).toMatchObject({ week: 2, level: 1, sessionsDone: 0 });
     expect(view(changed(() => ({ weeks: 2 })), history, now).schedule).toMatchObject({ finished: true });
+  });
+});
+
+describe("the moved sessions when the length changes", () => {
+  // Sessions 1 and 2 are sung; 3 to 6 are to come in a plan of 3 weeks, 2 a week; two are moved.
+  const history = [sung(7), sung(9)];
+  const moved: Planned = { ...base(), moves: { "2": "2026-12-10", "4": "2026-12-18", "6": "2026-12-30", "7": "2027-01-04" } };
+  const own = (change: Partial<PlanContent>): Pick<SitePlan, "weeks" | "sessionsPerWeek" | "rules"> => ({ ...template, ...change });
+
+  it("drops the moves of sessions already sung, as before, and of no others when the plan is as long as it was", () => {
+    expect(pruneMoves(moved, history).moves).toEqual({ "4": "2026-12-18", "6": "2026-12-30", "7": "2027-01-04" });
+    expect(pruneMoves(moved, history, template).moves).toEqual({ "4": "2026-12-18", "6": "2026-12-30" });
+  });
+
+  it("drops the moves of sessions a shorter plan no longer has, and keeps the others", () => {
+    expect(pruneMoves(moved, history, own({ weeks: 2 })).moves).toEqual({ "4": "2026-12-18" });
+    expect(pruneMoves(moved, history, own({ weeks: 1 })).moves).toBeUndefined();
+    expect(Object.keys(pruneMoves(moved, history, own({ weeks: 1 })))).toEqual(["id", "plan", "start", "days"]);
+  });
+
+  it("counts the sessions of a week that has more of them, and keeps the moves of an ongoing plan", () => {
+    expect(pruneMoves(moved, history, own({ sessionsPerWeek: 3 })).moves).toEqual({ "4": "2026-12-18", "6": "2026-12-30", "7": "2027-01-04" });
+    const { weeks: _weeks, ...ongoing } = template;
+    expect(pruneMoves(moved, history, ongoing).moves).toEqual({ "4": "2026-12-18", "6": "2026-12-30", "7": "2027-01-04" });
+  });
+
+  it("counts a session held as one more sung, which the plan's weeks do not count, so the plan has one more session to come", () => {
+    const held = [sung(7), sung(9, "too-hard"), sung(11)];
+    expect(pruneMoves({ ...base(), moves: { "5": "2026-12-23", "6": "2026-12-30", "7": "2027-01-04", "8": "2027-01-06" } }, held, template).moves).toEqual({ "5": "2026-12-23", "6": "2026-12-30", "7": "2027-01-04" });
+  });
+
+  it("is the instance itself when there is nothing to drop", () => {
+    const only: Planned = { ...base(), moves: { "6": "2026-12-30" } };
+    expect(pruneMoves(only, history, template)).toBe(only);
+    expect(pruneMoves(base(), history, template)).toEqual(base());
   });
 });
