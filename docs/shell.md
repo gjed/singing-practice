@@ -657,7 +657,8 @@ suggests an account on its own: when there is something worth keeping.
   token. The buttons are the entry's (`sign-in-buttons.ts`) and say what they do in the banner's own status line.
 - It is a labelled landmark (`aside`, "Account suggestion"), in the Tab order where it is on the page, and the focus is not
   moved to it when it appears. The close button's name is "Dismiss this suggestion". Focus is the site's ring, and the colours
-  are the prompt's (`make contrast`).
+  are the entry's (`make contrast`). Its Sign in is an outline and Create an account a text button, as in the sidebar: the filled
+  button of a screen is the page's own action, and the banner is on every page.
 
 **Settings** has its Sign in button in the Account card, the first card, with **Create an account** beside it, and the same
 "Opening…" line and back-button handling (`assets/js/sign-in-buttons.ts` is the one place that does it). The card leads
