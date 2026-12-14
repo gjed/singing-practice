@@ -67,6 +67,24 @@ describe("the tab bar's markup", () => {
   });
 });
 
+describe("the sidebar's tools", () => {
+  const nav = read("layouts/_partials/nav.html");
+  const tools = nav.slice(nav.indexOf('<div class="nav-tools">'), nav.indexOf('{{ partial "made-by.html"'));
+
+  it("write their words beside the icon: the language and the mode it switches to, and Settings", () => {
+    expect(tools).toContain("<span>{{ .Language.Label }}</span>");
+    expect(tools).toContain('<span class="label-moon">{{ i18n "modeLabelDark" }}</span>');
+    expect(tools).toContain('<span class="label-sun">{{ i18n "modeLabelLight" }}</span>');
+    expect(tools).toContain('<span>{{ i18n "settingsTitle" }}</span>');
+  });
+
+  it.each(LANGUAGES)("have the visible mode words inside the accessible names of the mode button in %s (WCAG 2.5.3)", (lang) => {
+    const own = strings(lang);
+    expect(own["modeToDark"]?.toLowerCase()).toContain((own["modeLabelDark"] as string).toLowerCase());
+    expect(own["modeToLight"]?.toLowerCase()).toContain((own["modeLabelLight"] as string).toLowerCase());
+  });
+});
+
 describe("Create and the Studio on a phone", () => {
   const library = read("layouts/library.html");
   const band = library.slice(library.indexOf('<section class="band">'), library.indexOf("</section>"));

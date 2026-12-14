@@ -812,6 +812,12 @@ other = "Modalità colore: chiaro. Passa a scuro"
 [modeToLight]
 other = "Modalità colore: scuro. Passa a chiaro"
 
+[modeLabelDark]
+other = "Scuro"
+
+[modeLabelLight]
+other = "Chiaro"
+
 [settingsTitle]
 other = "Impostazioni"
 
