@@ -9,7 +9,7 @@ import type { Control, Translate } from "./sign-in-buttons";
  * layouts/_partials/account-entry.html, in the sidebar's foot (a phone has it on You, which is the Settings page, and not on every page). It is
  * written hidden and shown here, so a page that cannot run this script has no button that does nothing, and a build without the sign-in values
  * has none at all and does not load this script. Made by me and the gallery have a prompt (`data-account-prompt`) that is shown while signed
- * out, and the Account section of Settings has its own (`data-account-own`): while a page shows one the shell's entry stays out of the way,
+ * out (and Made by me a line that is shown while signed in instead of it, `data-account-signed-in`), and the Account section of Settings has its own (`data-account-own`): while a page shows one the shell's entry stays out of the way,
  * so a screen never asks twice.
  *
  * The session is read from storage (`getSession`) and followed (`onChange`, which includes another tab). Nothing here starts a sign-in or
@@ -59,6 +59,11 @@ export const showPrompt = (prompt: Hideable, session: Session): void => {
   prompt.hidden = session.signedIn;
 };
 
+/** What a page shows only to a visitor who is signed in (`data-account-signed-in`: the gallery link of Made by me, in the place of the prompt). */
+export const showMember = (member: Hideable, session: Session): void => {
+  member.hidden = !session.signedIn;
+};
+
 /**
  * The page a sign-in comes back to says so: "Signed in as …", once, in its status line. A page has one in its Account card (`data-account-status`,
  * Settings); every other page has the one the shell writes (`data-account-flash`), since the phone's pages no longer have an entry of their own.
@@ -94,7 +99,7 @@ export interface Account {
  */
 export function followSession(
   account: Account,
-  views: { entries: readonly EntryView[]; prompts: readonly Hideable[] },
+  views: { entries: readonly EntryView[]; prompts: readonly Hideable[]; members?: readonly Hideable[] },
   t: Translate,
   announce = true,
   ownPrompt: () => boolean = () => false,
@@ -102,6 +107,7 @@ export function followSession(
 ): () => void {
   const show = (session: Session): void => {
     for (const prompt of views.prompts) showPrompt(prompt, session);
+    for (const member of views.members ?? []) showMember(member, session);
     for (const entry of views.entries) showEntry(entry, session, t, ownPrompt());
   };
   // Only a change is written: the page's own watcher sees every write to `hidden`, so one that changes nothing would never end.
@@ -149,6 +155,7 @@ function start(): void {
   if (typeof document === "undefined" || !isConfigured()) return;
   const roots = [...document.querySelectorAll<HTMLElement>("[data-account-entry]")];
   const prompts = [...document.querySelectorAll<HTMLElement>("[data-account-prompt]")];
+  const members = [...document.querySelectorAll<HTMLElement>("[data-account-signed-in]")];
   const entries = roots.map(entryView).filter((view): view is EntryView => view !== undefined);
   if (entries.length === 0 && prompts.length === 0) return;
 
@@ -167,7 +174,7 @@ function start(): void {
   // A place counts while it and everything around it is shown: the Library's prompt is in the Made by me tab, which is hidden on the others.
   const ownPrompt = (): boolean => own.some((place) => place.closest("[hidden]") === null);
   const watch = (changed: () => void): void => new MutationObserver(changed).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
-  const resync = followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null, ownPrompt, watch);
+  const resync = followSession({ getSession, onChange }, { entries, prompts, members }, t, document.querySelector("[data-account-section]") === null, ownPrompt, watch);
   const flash = document.querySelector<HTMLElement>("[data-account-flash]");
   const status = document.querySelector<HTMLElement>("[data-account-status]");
   sayArrival(takeSignedIn(), getSession(), status ?? flash, t);

@@ -2370,6 +2370,9 @@ other = "La galleria richiede JavaScript."
 [galleryMineHint]
 other = "Condividi con altri un esercizio che hai salvato, oppure cercane da salvare:"
 
+[accountMineLine]
+other = "Accedi per pubblicare i tuoi esercizi e tenerli su tutti i tuoi dispositivi"
+
 [galleryLoading]
 other = "Caricamento della galleria…"
 

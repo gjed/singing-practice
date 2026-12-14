@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { flashOnChange, followSession, sayArrival, showEntry, showPrompt } from "../assets/js/account-entry";
+import { flashOnChange, followSession, sayArrival, showEntry, showMember, showPrompt } from "../assets/js/account-entry";
 import type { Account, EntryView, Hideable } from "../assets/js/account-entry";
 import type { Session } from "../assets/js/auth";
 import { translator } from "../assets/js/i18n";
@@ -314,7 +314,8 @@ describe("the account entry's markup", () => {
   });
 
   it("has the line on what an account gives only with the API's address, since without it an account holds nothing the site uses", () => {
-    expect(actions).toMatch(/with \(site\.Params\.api\)\.baseurl[^]*accountEntryLine/);
+    expect(actions).toMatch(/with \(site\.Params\.api\)\.baseurl[^]*i18n \$\.line/);
+    for (const path of ["layouts/_partials/account-entry.html", "layouts/gallery.html"]) expect(read(path)).toContain('"line" "accountEntryLine"');
   });
 
   it("is not an item of the navigation, and its Sign in is an outline in the sidebar: the filled one is the page's own, and the prompts'", () => {
@@ -343,6 +344,30 @@ describe("the prompts of Made by me and the gallery", () => {
     const band = gallery.slice(0, gallery.indexOf("</section>"));
     expect(band.slice(band.indexOf("{{ if $on }}", band.indexOf("band-links")))).toContain("data-account-prompt");
     expect(band).toContain("account-actions.html");
+  });
+
+  it("say it once on Made by me: one line with the buttons under it while signed out, and the gallery link only once signed in", () => {
+    const library = read("layouts/library.html");
+    const note = library.slice(library.indexOf("data-mine-gallery"), library.indexOf("data-empty-mine"));
+    expect(note).toContain('"line" "accountMineLine"');
+    expect(note).not.toContain("accountEntryLine");
+    expect(note).toMatch(/class="account-prompt account-prompt-stacked" data-account-prompt hidden/);
+    expect(note).toMatch(/<p class="hint" data-account-signed-in hidden>\{\{ i18n "galleryMineHint" \}\}[^]*gallery\/[^]*<\/p>/);
+    expect(read("assets/css/main.css")).toMatch(/\.account-prompt-stacked \{[^}]*flex-direction: column/);
+    expect(read("layouts/gallery.html")).toContain('"line" "accountEntryLine"');
+  });
+
+  it("show what is for a signed-in visitor only once someone is signed in, and follow the session", () => {
+    const member = { hidden: true as boolean | string };
+    const prompt = { hidden: true as boolean | string };
+    const { view } = entry();
+    const { api, change } = account(OUT);
+    followSession(api, { entries: [view], prompts: [prompt], members: [member] }, en);
+    expect([prompt.hidden, member.hidden]).toEqual([false, true]);
+    change(IN);
+    expect([prompt.hidden, member.hidden]).toEqual([true, false]);
+    showMember(member, OUT);
+    expect(member.hidden).toBe(true);
   });
 
   it("start hidden, so a signed-in visitor never sees them flash and a page without the script never has a button that does nothing", () => {

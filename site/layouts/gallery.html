@@ -12,7 +12,7 @@
     {{- /* Signed out: what an account gives and the two ways in, as in the shell (assets/js/account-entry.ts); gone once signed in. */}}
     {{ if $on }}
     <div class="account-prompt" data-account-prompt hidden>
-      {{ partial "account-actions.html" . }}
+      {{ partial "account-actions.html" (dict "line" "accountEntryLine") }}
       <p class="account-note" role="status" data-account-note></p>
     </div>
     {{ end }}
