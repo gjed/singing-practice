@@ -166,3 +166,14 @@ describe("the Studio", () => {
     expect(script).toContain("storage.hidden = tracks.length === 0 && takes.length === 0;");
   });
 });
+
+describe("the Plan page's card button", () => {
+  it.each([
+    ["en", "Start this plan", "Start this plan: {plan}"],
+    ["it", "Inizia questo allenamento", "Inizia questo allenamento: {plan}"],
+  ])("says %s: %j, and its accessible name starts with the visible text", (lang, text, label) => {
+    expect(string(lang, "planChoose")).toBe(text);
+    expect(string(lang, "planChooseLabel")).toBe(label);
+    expect(label.startsWith(text)).toBe(true);
+  });
+});

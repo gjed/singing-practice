@@ -1484,10 +1484,10 @@ other = "Cambia il calendario di {plan} (data di inizio {date})"
 other = "La libreria non ha ancora nessun allenamento."
 
 [planChoose]
-other = "Pianifica"
+other = "Inizia questo allenamento"
 
 [planChooseLabel]
-other = "Pianifica {plan}"
+other = "Inizia questo allenamento: {plan}"
 
 [planSaveFailed]
 other = "Non è stato possibile salvare la modifica su questo dispositivo."
