@@ -908,7 +908,7 @@ other = "Change my range"
 other = "Back up and restore"
 
 [settingsBackupHint]
-other = "Your language, colours, note names, range, favourites, routines, plan, pitch-check choice and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
+other = "Your language, colours, note names, range, favourites, routines, plans, pitch-check choice and saved exercises, in one file you can restore on another device. Backing tracks and takes in the Studio stay on this device and are not in the file; export them as a zip under Recordings. Restoring replaces what this device holds now, but never the backing tracks or takes."
 
 [backupButton]
 other = "Back up my data"
@@ -1150,13 +1150,13 @@ other = "This routine was changed in another tab. The list now shows what is sto
 other = "Today's session"
 
 [planEmpty-none]
-other = "You have not chosen a plan yet."
+other = "This is not one of the plans you have planned."
 
 [planEmpty-history]
 other = "This browser cannot read your check-ins, so the plan cannot tell which session comes next."
 
 [planEmpty-finished]
-other = "You have finished this plan. On the Plan page you can pick another one or start it again."
+other = "You have finished this plan. On the Plan page you can stop it or plan it again."
 
 [planNothingToPlay]
 other = "This plan has no exercise to sing."
@@ -1192,6 +1192,9 @@ other = "{plan} · finished"
 
 [todayPlanLinkNotStarted]
 other = "{plan} · starts {date}"
+
+[todayPlanLinkMany]
+other = "{n} plans"
 
 [todayNextSession]
 other = "Next session"
@@ -1240,6 +1243,9 @@ other = "Rate a session Easy or Comfortable and your top note will show here."
 
 [todayWeek]
 other = "This week"
+
+[todayWeekOf]
+other = "This week · {plan}"
 
 [todayWeekDone]
 other = "Sessions done: {done} of {total}."
@@ -1318,9 +1324,6 @@ other = "Routines from the library, and your own, start straight away."
 [plan]
 other = "Plan"
 
-[planYourPlan]
-other = "Your plan"
-
 [planChangeSchedule]
 other = "Change schedule"
 
@@ -1331,7 +1334,7 @@ other = "Start date"
 other = "Sessions you sing before this day do not count toward the plan."
 
 [planStartSaved]
-other = "The plan starts on {date}."
+other = "{plan} starts on {date}."
 
 [planPick]
 other = "Pick a plan"
@@ -1339,41 +1342,56 @@ other = "Pick a plan"
 [planPickBody]
 other = "A plan gives you a session to sing on the days you choose, and makes it a little harder each week. Pick one to start it; you can change the days and the start date afterwards."
 
+[planYourPlans]
+other = "Your plans"
+
+[planSummaryOne]
+other = "You are following 1 plan."
+
+[planSummaryMany]
+other = "You are following {n} plans."
+
+[planPlanAnother]
+other = "Plan another"
+
+[planPlanAnotherBody]
+other = "Plans run side by side, and you can plan the same one more than once. Each keeps its own sessions and level."
+
+[planPlanned]
+other = "Now planned: {plan}."
+
+[planTooMany]
+other = "You can plan at most {n} plans at once. Stop one to plan another."
+
+[planStop]
+other = "Stop"
+
+[planStopLabel]
+other = "Stop {plan} (start date {date})"
+
+[planStopConfirm]
+other = "Stop {plan}, which started {date}? Your sessions of it stay in your history."
+
+[planStopped]
+other = "Stopped: {plan}, started {date}."
+
+[planChangeScheduleLabel]
+other = "Change the schedule of {plan} (start date {date})"
+
 [planNone]
 other = "The library has no plans yet."
 
 [planChoose]
-other = "Choose"
+other = "Plan it"
 
 [planChooseLabel]
-other = "Choose {plan}"
-
-[planSwitch]
-other = "Switch"
-
-[planSwitchLabel]
-other = "Switch to {plan}"
-
-[planAgain]
-other = "Do it again"
-
-[planAgainLabel]
-other = "Do it again: {plan}"
-
-[planSwitchConfirm]
-other = "Switch to {plan}? Your sessions of {current} stay in your history."
-
-[planSwitched]
-other = "Now following {plan}."
+other = "Plan {plan}"
 
 [planSaveFailed]
 other = "The change could not be saved on this device."
 
 [planUnsupported]
 other = "This browser cannot read your check-ins, so the Plan page cannot tell where you are in the plan. Try a current Firefox, Chrome, Safari or Edge, in a normal window rather than a private one."
-
-[planOthers]
-other = "Other plans"
 
 [planDays]
 other = "Practice days"
@@ -1505,7 +1523,7 @@ other = "You sang today. Choose a practice day to schedule the next session."
 other = "The plan starts on {date}. Nothing counts before then."
 
 [planStatusFinished]
-other = "You finished {plan}. Switch to another plan, or do it again."
+other = "You finished {plan}. Stop it to take it off the page, or plan it again below."
 
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
@@ -1619,6 +1637,9 @@ other = "Favourites"
 
 [progressDeletedRoutine]
 other = "A routine you deleted"
+
+[progressDeletedPlan]
+other = "A plan you stopped"
 
 [progressTime]
 other = "Time sung"
@@ -2246,7 +2267,7 @@ other = "An account syncs your devices and lets you publish to the community gal
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncLocalHint]
-other = "Favourites, your routines, saved exercises, plan, range and check-ins follow you to your other devices. Language, appearance, note names, the microphone check and recordings stay on each device."
+other = "Favourites, your routines, saved exercises, plans, range and check-ins follow you to your other devices. Language, appearance, note names, the microphone check and recordings stay on each device."
 
 [syncSyncing]
 other = "Syncing…"
@@ -2294,7 +2315,7 @@ other = "{count} over the account's limit"
 other = "{count} changes from your account could not be used."
 
 [syncChoose]
-other = "You signed in with a different account than the one this device last synced with. Its favourites, routines, saved exercises, plan, range and check-ins are still here, and nothing has been sent or replaced. What should happen to them?"
+other = "You signed in with a different account than the one this device last synced with. Its favourites, routines, saved exercises, plans, range and check-ins are still here, and nothing has been sent or replaced. What should happen to them?"
 
 [syncChooseMerge]
 other = "Add this device's data to the account"
@@ -2306,7 +2327,7 @@ other = "Download a backup of this device first"
 other = "Replace it with the account's data"
 
 [syncReplaceConfirm]
-other = "Replace the favourites, routines, saved exercises, plan, range and check-ins on this device with the ones in the account? Download a backup first if you want to keep them."
+other = "Replace the favourites, routines, saved exercises, plans, range and check-ins on this device with the ones in the account? Download a backup first if you want to keep them."
 
 # Community gallery (site/assets/js/gallery.ts, gallery-view.ts, docs/gallery.md).
 
@@ -2586,7 +2607,7 @@ other = "Delete your account?"
 other = "This deletes:"
 
 [deleteWill1]
-other = "the favourites, routines, saved exercises, plan, range and check-ins kept in your account;"
+other = "the favourites, routines, saved exercises, plans, range and check-ins kept in your account;"
 
 [deleteWill2]
 other = "your display name;"
@@ -2687,7 +2708,7 @@ other = "What this site keeps about you, where, who can see it, and how to delet
 other = "Without an account"
 
 [privacyDevice]
-other = "The site works without signing in. The library, the player, your recordings and backing tracks, your plan, range and check-ins, and your settings are stored in this browser, on this device, and are not sent anywhere. Audio from the microphone is processed in your browser and is never sent; it is stored, on this device only, when you record a take. The site has no analytics, advertising or tracking code, and sets no cookies itself. It is served by GitHub Pages, which, like any web host, sees the requests made to it."
+other = "The site works without signing in. The library, the player, your recordings and backing tracks, your plans, range and check-ins, and your settings are stored in this browser, on this device, and are not sent anywhere. Audio from the microphone is processed in your browser and is never sent; it is stored, on this device only, when you record a take. The site has no analytics, advertising or tracking code, and sets no cookies itself. It is served by GitHub Pages, which, like any web host, sees the requests made to it."
 
 [privacyHoldsTitle]
 other = "What an account holds"
@@ -2699,7 +2720,7 @@ other = "Signing in is the only thing that sends anything away. An account holds
 other = "your email address, kept by the sign-in service (an Amazon Cognito user pool), which also sends you the sign-in emails. The site's own data store never holds it, and it is never shown to anyone;"
 
 [privacyHolds2]
-other = "your favourites, routines, saved exercises, plan, range and check-ins, so that your devices share them. Recordings, backing tracks, language, appearance, note names and the microphone check stay on each device and never go to the account;"
+other = "your favourites, routines, saved exercises, plans, range and check-ins, so that your devices share them. Recordings, backing tracks, language, appearance, note names and the microphone check stay on each device and never go to the account;"
 
 [privacyHolds3]
 other = "a display name, if you set one. It is public;"
@@ -2759,7 +2780,7 @@ other = "Your other devices that are still signed in stop syncing: for about an 
 other = "Taking a copy"
 
 [privacyCopy]
-other = "Back up and restore, in Settings, makes a file with the favourites, routines, saved exercises, plan, range, check-ins and settings of this device. Recordings and backing tracks are exported as a zip in the same page. If you are signed in, your account's synced items reach every device you sign in on: make the backup on one of them. Exercises you published are public, so anyone can copy their text."
+other = "Back up and restore, in Settings, makes a file with the favourites, routines, saved exercises, plans, range, check-ins and settings of this device. Recordings and backing tracks are exported as a zip in the same page. If you are signed in, your account's synced items reach every device you sign in on: make the backup on one of them. Exercises you published are public, so anyone can copy their text."
 
 [privacyContactTitle]
 other = "Contact"

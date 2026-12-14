@@ -904,7 +904,7 @@ other = "Cambia la mia estensione"
 other = "Backup e ripristino"
 
 [settingsBackupHint]
-other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, l'allenamento, la scelta del controllo dell'intonazione e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
+other = "La tua lingua, i colori, i nomi delle note, l'estensione, i preferiti, le routine, gli allenamenti, la scelta del controllo dell'intonazione e gli esercizi salvati, in un solo file da ripristinare su un altro dispositivo. Le basi e le registrazioni dello Studio restano su questo dispositivo e non sono nel file: esportale come zip in Registrazioni. Il ripristino sostituisce ciò che questo dispositivo conserva ora, ma non le basi né le registrazioni."
 
 [backupButton]
 other = "Salva i miei dati"
@@ -1146,13 +1146,13 @@ other = "Questa routine è stata modificata in un'altra scheda. L'elenco ora mos
 other = "La sessione di oggi"
 
 [planEmpty-none]
-other = "Non hai ancora scelto un allenamento."
+other = "Questo non è uno degli allenamenti che hai pianificato."
 
 [planEmpty-history]
 other = "Questo browser non riesce a leggere i tuoi check-in, quindi l'allenamento non sa quale sessione tocca adesso."
 
 [planEmpty-finished]
-other = "Hai finito questo allenamento. Dalla pagina dell'allenamento puoi sceglierne un altro o ricominciarlo."
+other = "Hai finito questo allenamento. Dalla pagina puoi interromperlo o pianificarlo di nuovo."
 
 [planNothingToPlay]
 other = "Questo allenamento non ha esercizi da cantare."
@@ -1188,6 +1188,9 @@ other = "{plan} · concluso"
 
 [todayPlanLinkNotStarted]
 other = "{plan} · inizia il {date}"
+
+[todayPlanLinkMany]
+other = "{n} allenamenti"
 
 [todayNextSession]
 other = "Prossima sessione"
@@ -1236,6 +1239,9 @@ other = "Valuta una sessione Facile o Comoda e qui comparirà la tua nota più a
 
 [todayWeek]
 other = "Questa settimana"
+
+[todayWeekOf]
+other = "Questa settimana · {plan}"
 
 [todayWeekDone]
 other = "Sessioni svolte: {done} su {total}."
@@ -1314,9 +1320,6 @@ other = "Le routine della libreria e le tue partono subito."
 [plan]
 other = "Allenamento"
 
-[planYourPlan]
-other = "Il tuo allenamento"
-
 [planChangeSchedule]
 other = "Cambia calendario"
 
@@ -1327,7 +1330,7 @@ other = "Data di inizio"
 other = "Le sessioni cantate prima di questo giorno non contano per l'allenamento."
 
 [planStartSaved]
-other = "L'allenamento inizia il {date}."
+other = "{plan} inizia il {date}."
 
 [planPick]
 other = "Scegli un allenamento"
@@ -1335,41 +1338,56 @@ other = "Scegli un allenamento"
 [planPickBody]
 other = "Un allenamento ti dà una sessione da cantare nei giorni che scegli e la rende un po' più impegnativa ogni settimana. Scegline uno per iniziare; i giorni e la data di inizio li puoi cambiare dopo."
 
+[planYourPlans]
+other = "I tuoi allenamenti"
+
+[planSummaryOne]
+other = "Stai seguendo 1 allenamento."
+
+[planSummaryMany]
+other = "Stai seguendo {n} allenamenti."
+
+[planPlanAnother]
+other = "Pianificane un altro"
+
+[planPlanAnotherBody]
+other = "Più allenamenti possono andare avanti insieme, e puoi pianificare lo stesso più di una volta. Ognuno ha le sue sessioni e il suo livello."
+
+[planPlanned]
+other = "Pianificato: {plan}."
+
+[planTooMany]
+other = "Puoi pianificare al massimo {n} allenamenti insieme. Interrompine uno per pianificarne un altro."
+
+[planStop]
+other = "Interrompi"
+
+[planStopLabel]
+other = "Interrompi {plan} (data di inizio {date})"
+
+[planStopConfirm]
+other = "Interrompere {plan}, iniziato il {date}? Le sessioni già cantate restano nella tua cronologia."
+
+[planStopped]
+other = "Interrotto: {plan}, iniziato il {date}."
+
+[planChangeScheduleLabel]
+other = "Cambia il calendario di {plan} (data di inizio {date})"
+
 [planNone]
 other = "La libreria non ha ancora nessun allenamento."
 
 [planChoose]
-other = "Scegli"
+other = "Pianifica"
 
 [planChooseLabel]
-other = "Scegli {plan}"
-
-[planSwitch]
-other = "Passa a questo"
-
-[planSwitchLabel]
-other = "Passa a questo allenamento: {plan}"
-
-[planAgain]
-other = "Rifallo"
-
-[planAgainLabel]
-other = "Rifallo: {plan}"
-
-[planSwitchConfirm]
-other = "Passare a {plan}? Le sessioni di {current} restano nella tua cronologia."
-
-[planSwitched]
-other = "Ora segui {plan}."
+other = "Pianifica {plan}"
 
 [planSaveFailed]
 other = "Non è stato possibile salvare la modifica su questo dispositivo."
 
 [planUnsupported]
 other = "Questo browser non riesce a leggere i tuoi check-in, quindi la pagina dell'allenamento non sa a che punto sei. Prova con una versione recente di Firefox, Chrome, Safari o Edge, in una finestra normale e non privata."
-
-[planOthers]
-other = "Altri allenamenti"
 
 [planDays]
 other = "Giorni di pratica"
@@ -1501,7 +1519,7 @@ other = "Oggi hai cantato. Scegli un giorno di pratica per fissare la prossima s
 other = "L'allenamento inizia il {date}. Prima di allora niente conta."
 
 [planStatusFinished]
-other = "Hai finito {plan}. Passa a un altro allenamento oppure rifallo."
+other = "Hai finito {plan}. Interrompilo per toglierlo dalla pagina, oppure pianificalo di nuovo qui sotto."
 
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
@@ -1615,6 +1633,9 @@ other = "Preferiti"
 
 [progressDeletedRoutine]
 other = "Una routine eliminata"
+
+[progressDeletedPlan]
+other = "Un allenamento che hai interrotto"
 
 [progressTime]
 other = "Tempo di canto"
@@ -2241,7 +2262,7 @@ other = "Un account sincronizza i tuoi dispositivi e ti permette di pubblicare n
 # Sync across devices, in the Account section of the settings page (assets/js/account.ts), shown when the build has the sign-in values and the API's address (docs/sync.md).
 
 [syncLocalHint]
-other = "Preferiti, le tue routine, gli esercizi salvati, l'allenamento, l'estensione e i check-in ti seguono sugli altri dispositivi. Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
+other = "Preferiti, le tue routine, gli esercizi salvati, gli allenamenti, l'estensione e i check-in ti seguono sugli altri dispositivi. Lingua, aspetto, nomi delle note, il controllo del microfono e le registrazioni restano su ogni dispositivo."
 
 [syncSyncing]
 other = "Sincronizzazione in corso…"
@@ -2289,7 +2310,7 @@ other = "{count} oltre il limite dell'account"
 other = "{count} modifiche del tuo account non si sono potute usare."
 
 [syncChoose]
-other = "Hai effettuato l'accesso con un account diverso da quello con cui questo dispositivo si è sincronizzato l'ultima volta. Preferiti, routine, esercizi salvati, allenamento, estensione e check-in sono ancora qui e non è stato inviato né sostituito nulla. Che cosa ne facciamo?"
+other = "Hai effettuato l'accesso con un account diverso da quello con cui questo dispositivo si è sincronizzato l'ultima volta. Preferiti, routine, esercizi salvati, allenamenti, estensione e check-in sono ancora qui e non è stato inviato né sostituito nulla. Che cosa ne facciamo?"
 
 [syncChooseMerge]
 other = "Aggiungi i dati di questo dispositivo all'account"
@@ -2301,7 +2322,7 @@ other = "Scarica prima un backup di questo dispositivo"
 other = "Sostituiscili con i dati dell'account"
 
 [syncReplaceConfirm]
-other = "Sostituire preferiti, routine, esercizi salvati, allenamento, estensione e check-in di questo dispositivo con quelli dell'account? Scarica prima un backup se vuoi conservarli."
+other = "Sostituire preferiti, routine, esercizi salvati, allenamenti, estensione e check-in di questo dispositivo con quelli dell'account? Scarica prima un backup se vuoi conservarli."
 
 # Community gallery (site/assets/js/gallery.ts, gallery-view.ts, docs/gallery.md).
 
@@ -2581,7 +2602,7 @@ other = "Eliminare il tuo account?"
 other = "Verranno eliminati:"
 
 [deleteWill1]
-other = "preferiti, routine, esercizi salvati, allenamento, estensione e check-in conservati nel tuo account;"
+other = "preferiti, routine, esercizi salvati, allenamenti, estensione e check-in conservati nel tuo account;"
 
 [deleteWill2]
 other = "il tuo nome visibile;"
@@ -2682,7 +2703,7 @@ other = "Che cosa il sito conserva di te, dove, chi può vederlo e come eliminar
 other = "Senza un account"
 
 [privacyDevice]
-other = "Il sito funziona senza accedere. La libreria, il player, le tue registrazioni e basi, il tuo allenamento, l'estensione, i check-in e le impostazioni sono conservati in questo browser, su questo dispositivo, e non vengono inviati da nessuna parte. L'audio del microfono è elaborato nel tuo browser e non viene mai inviato; viene salvato, solo su questo dispositivo, quando fai una registrazione. Il sito non ha codice di analisi, pubblicità o tracciamento e di per sé non imposta cookie. È servito da GitHub Pages che, come ogni host web, vede le richieste che gli arrivano."
+other = "Il sito funziona senza accedere. La libreria, il player, le tue registrazioni e basi, i tuoi allenamenti, l'estensione, i check-in e le impostazioni sono conservati in questo browser, su questo dispositivo, e non vengono inviati da nessuna parte. L'audio del microfono è elaborato nel tuo browser e non viene mai inviato; viene salvato, solo su questo dispositivo, quando fai una registrazione. Il sito non ha codice di analisi, pubblicità o tracciamento e di per sé non imposta cookie. È servito da GitHub Pages che, come ogni host web, vede le richieste che gli arrivano."
 
 [privacyHoldsTitle]
 other = "Che cosa contiene un account"
@@ -2694,7 +2715,7 @@ other = "Accedere è l'unica cosa che invia qualcosa altrove. Un account contien
 other = "il tuo indirizzo email, conservato dal servizio di accesso (un user pool di Amazon Cognito), che ti invia anche le email di accesso. L'archivio dati del sito non lo conserva mai e non viene mostrato a nessuno;"
 
 [privacyHolds2]
-other = "i tuoi preferiti, le routine, gli esercizi salvati, l'allenamento, l'estensione e i check-in, così i tuoi dispositivi li condividono. Registrazioni, basi, lingua, aspetto, nomi delle note e controllo del microfono restano su ciascun dispositivo e non vanno mai nell'account;"
+other = "i tuoi preferiti, le routine, gli esercizi salvati, gli allenamenti, l'estensione e i check-in, così i tuoi dispositivi li condividono. Registrazioni, basi, lingua, aspetto, nomi delle note e controllo del microfono restano su ciascun dispositivo e non vanno mai nell'account;"
 
 [privacyHolds3]
 other = "un nome visibile, se ne imposti uno. È pubblico;"
@@ -2754,7 +2775,7 @@ other = "Gli altri dispositivi su cui hai ancora effettuato l'accesso smettono d
 other = "Fare una copia"
 
 [privacyCopy]
-other = "«Backup e ripristino», nelle Impostazioni, crea un file con preferiti, routine, esercizi salvati, allenamento, estensione, check-in e impostazioni di questo dispositivo. Registrazioni e basi si esportano come zip nella stessa pagina. Se hai effettuato l'accesso, gli elementi sincronizzati del tuo account arrivano su ogni dispositivo in cui accedi: fai il backup su uno di quelli. Gli esercizi che hai pubblicato sono pubblici, quindi chiunque può copiarne il testo."
+other = "«Backup e ripristino», nelle Impostazioni, crea un file con preferiti, routine, esercizi salvati, allenamenti, estensione, check-in e impostazioni di questo dispositivo. Registrazioni e basi si esportano come zip nella stessa pagina. Se hai effettuato l'accesso, gli elementi sincronizzati del tuo account arrivano su ogni dispositivo in cui accedi: fai il backup su uno di quelli. Gli esercizi che hai pubblicato sono pubblici, quindi chiunque può copiarne il testo."
 
 [privacyContactTitle]
 other = "Contatti"

@@ -1552,7 +1552,10 @@ output { font-size: 14px; font-weight: 600; }
 .today-notice { padding: 14px var(--card-pad); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
 
 .today-hero { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px; padding: var(--card-pad); border-radius: var(--radius-xl); background: var(--surface); }
-.today-session { display: flex; flex: 999 1 420px; flex-direction: column; gap: 24px; min-width: 0; }
+.today-sessions { display: flex; flex: 999 1 420px; flex-direction: column; gap: 32px; min-width: 0; }
+.today-session-list { display: flex; flex-direction: column; gap: 32px; margin: 0; padding: 0; list-style: none; }
+.today-session-list > li + li { padding-top: 32px; border-top: 1px solid var(--line); }
+.today-session { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .today-session-head { display: flex; flex-direction: column; gap: 6px; }
 .today-eyebrow, .today-summary { color: var(--ink2); }
 .today-eyebrow { font-size: 15px; }
@@ -1617,6 +1620,7 @@ output { font-size: 14px; font-weight: 600; }
 .today-setup-error { padding: 10px 14px; border: 1px solid var(--accent-strong); border-radius: var(--radius-md); font-size: 14px; }
 .today-setup-error:empty { display: none; }
 
+.today-week-cards { display: contents; }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; gap: 20px; }
 .today-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 22px 24px; border-radius: var(--radius-lg); background: var(--surface); }
 .today-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; color: var(--ink2); font-size: 13px; list-style: none; text-align: center; }
@@ -1717,11 +1721,15 @@ output { font-size: 14px; font-weight: 600; }
 /* The plan the singer follows (assets/js/plan-page.ts): its weekly climb (one bar a week: the weeks done in ink, the current week in
    the accent with an outline, the weeks to come in grey, so a week reads without colour alone), the current week's sessions with
    Start, the practice days, and the plans to switch to. */
-.plan-page, .plan-body { display: flex; flex-direction: column; gap: 28px; }
+.plan-page, .plan-instance { display: flex; flex-direction: column; gap: 28px; }
+.plan-instances { display: flex; flex-direction: column; gap: 48px; margin: 0; padding: 0; list-style: none; }
+.plan-instance + .plan-instance { padding-top: 48px; border-top: 1px solid var(--line-strong); }
+.plan-instance-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.plan-instance-head .player-head .description { font-size: 15px; }
+.plan-instance-head .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.plan-instance-title { font-size: 28px; line-height: 1.15; }
 .plan-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .plan-head .player-head .description { font-size: 15px; }
-.plan-head .controls { margin: 0; }
-.plan-eyebrow { color: var(--ink2); font-size: 15px; }
 .plan-notice { margin: 0; padding: 14px var(--card-pad); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
 .plan-notice:empty { display: none; }
 .plan-status { margin: 0; padding: 16px var(--card-pad); border-radius: var(--radius-lg); background: var(--accent-tint); font-weight: 600; }
@@ -1795,12 +1803,12 @@ output { font-size: 14px; font-weight: 600; }
 .plan-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .plan-pick-facts, .plan-pick-description { color: var(--ink2); font-size: 14px; }
 .plan-pick-description { margin-top: 6px; }
-.plan-other { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.plan-switch { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; font: 600 14px/1.2 var(--font-text); }
-.plan-switch:hover { background: var(--surface-2); }
 
 @media (max-width: 719px) {
-  .plan-page, .plan-body { gap: 20px; }
+  .plan-page, .plan-instance { gap: 20px; }
+  .plan-instances { gap: 36px; }
+  .plan-instance + .plan-instance { padding-top: 36px; }
+  .plan-instance-title { font-size: 24px; }
   .plan-chart { height: 200px; gap: 8px; }
   .plan-bar-top { font-size: 16px; }
   .plan-week-word { display: none; }
@@ -1808,8 +1816,8 @@ output { font-size: 14px; font-weight: 600; }
   .plan-days { gap: 2px; }
   .plan-session { grid-template-columns: minmax(0, 1fr); }
   .plan-session-side { justify-self: start; }
-  .plan-head .controls { flex: 1 1 100%; }
-  .plan-head .controls button { flex: 1 1 100%; }
+  .plan-instance-head .controls { flex: 1 1 100%; }
+  .plan-instance-head .controls button { flex: 1 1 140px; }
 }
 
 /* ── Studio page ───────────────────────────────────────────────────────── */
