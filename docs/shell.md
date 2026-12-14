@@ -368,7 +368,10 @@ Audio in `site/assets/js/recorder.ts`. The A/B comparison of two takes is schedu
 `site/assets/js/compare.ts`, tested in `site/test/compare.test.ts` with a fake audio
 context. The key shift of a track is in `site/assets/js/transpose.ts` and its shifter
 bundle `site/assets/js/transpose-engine.ts`, tested in `site/test/transpose.test.ts`
-(see [Key shift of a track](#key-shift-of-a-track)).
+(see [Key shift of a track](#key-shift-of-a-track)). The vocal remover, which makes a
+copy of a track without its lead vocal, is in `site/assets/js/vocal-removal.ts` and
+`site/assets/js/vocal-worker.ts`, tested in `site/test/vocal-removal.test.ts` (see
+[Taking the vocal out](#taking-the-vocal-out)).
 
 - **Upload.** "Upload a backing track" picks one audio file (`accept="audio/*"`).
   The browser's own media element reads its length from its metadata, so a file
@@ -521,6 +524,85 @@ The page never names the new key: the key of a track is free text that nothing r
   whatever the control says: playing a take made at another shift renders that copy
   (with progress and Stop, which cancels it) in place of the one held, and leaves the
   control where it was.
+
+### Taking the vocal out
+
+A model that takes the lead vocal out of a track, so a singer can sing over the song
+itself, runs in the tab and sends nothing anywhere. This part of the Studio is the
+engine of that: `site/assets/js/vocal-removal.ts` (the page's side) and
+`site/assets/js/vocal-worker.ts` (the worker), tested in
+`site/test/vocal-removal.test.ts` and `site/test/vocal-assets.test.ts`. The button, the
+progress line and the storing of the copy as a track are not part of it yet; they call
+`startRemoval`, which hands back `{ cancel, result }`.
+
+- **Loaded on demand.** The worker is a module worker built by Hugo as a bundle of its
+  own, the way the tag reader and the shifter are. Its URL is the `data-vocal-worker`
+  attribute of the Studio page, and nothing else on the page names it: a page that never
+  asks for a copy requests no worker, no model and no runtime. The bundle is 500 kB, 142
+  kB gzipped (ONNX Runtime Web, [web-audio-separation](https://github.com/incidentist/web-audio-separation)
+  and its WebAssembly STFT).
+- **WebGPU only.** The worker asks for an adapter first, before it downloads a byte
+  (`providersFor`). No adapter is `no-adapter`, and a software one (SwiftShader, or any
+  adapter whose `info.isFallbackAdapter` is `true`) is `software-adapter`: it would take
+  about five hours for four minutes. The run uses `executionProviders: ['webgpu']` and
+  nothing else, because onnxruntime otherwise falls back to WebAssembly without a word
+  and takes 16 to 24 minutes. `providersFor` can also be called on the page, to decide
+  whether to offer the feature at all.
+- **The model.** UVR-MDX-NET Inst HQ 3 in 32 bits, 66.8 MB (63.7 MiB), unchanged from
+  the file published on Hugging Face (see
+  [`ATTRIBUTION.md`](../site/static/models/vocal-removal/ATTRIBUTION.md) for the
+  licence, the maintainer's decision to ship it, the revision and the checksum). fp16
+  would halve the download, but it needs `shader-f16` on the adapter and a conversion
+  nobody publishes, so a second file and a second code path would serve the devices
+  without it; fp32 runs on every adapter.
+- **Where the files are served from.** The site's own origin: the model at
+  `models/vocal-removal/UVR-MDX-NET-Inst_HQ_3.onnx` and the runtime's WebAssembly
+  (`ort-wasm-simd-threaded.jsep.wasm`, 27.8 MB, and its `.mjs` loader) at
+  `vendor/onnxruntime-web/`. The worker finds them from its own address (it is at `js/`),
+  so the page carries no other setting. The library points onnxruntime at jsDelivr every
+  time it loads a model; the worker fixes `env.wasm.wasmPaths` to the site's copy, and
+  the library's assignment does nothing. Nothing is requested from a third party.
+- **Release.** The files are not in git. `make vocal-assets` (run by the release before
+  `make site`) fetches the model from Hugging Face at a pinned revision, copies the
+  runtime from the installed `onnxruntime-web` (pinned in `site/package.json`, with
+  `web-audio-separation`) and checks all three against the SHA-256 of
+  `site/vocal-assets.sha256`. A file that does not match fails the release. `make test`
+  checks that the installed runtime still matches the pins, so a version bump fails in a
+  pull request and not at the release; the model is checked only by the release. Raising
+  the model or the runtime means changing the pins, the checksum, the `MODEL_VERSION` in
+  the worker (the cache key) and `ATTRIBUTION.md` together.
+- **First download.** The model, about 67 MB, once; the runtime, 27.8 MB (about 6.5 MB
+  gzipped); the worker, 142 kB gzipped. The worker reads the model with a reader so the
+  page can show `loaded` of `total`, puts it in Cache Storage under `web-demix2-models`
+  (the cache the library reads) and drops older models from it. The next run downloads no
+  model. The service worker leaves the model alone twice over: it deletes only caches that
+  start with `singing-practice:`, and it leaves every request under `models/` to the
+  browser, so the 67 MB is not saved a second time and goes with a release. A browser that
+  does not keep Cache Storage, or has no room, gives `not-kept`.
+- **The run.** The page decodes the track to 44.1 kHz stereo (`decode44`) and hands the
+  samples to the worker, which keeps them to itself. It calls the library's `demix`
+  (private in its types) and not `separate`, which needs an `OfflineAudioContext` and
+  rescales the stems by the mix's peak. The file is padded with one chunk (261,120
+  samples) of silence and the result cut back, so it has the input's exact length: without
+  it, a file of some lengths comes back with its last seconds silent. The result is the
+  instrumental as `[channel][sample]`; `wavOf` writes it as a 16-bit WAV. The page hears
+  `download`, `stage` (`session`, `separating`) and `progress` (one step per 4.4 s of
+  audio).
+- **Cancel.** `cancel()` terminates the worker, because the library has no abort, and
+  `result` resolves to nothing. A worker that is terminated mid-download has not stored
+  the model yet, so nothing is kept; a run that is cancelled later has kept the model and
+  no output.
+- **Failures.** A `VocalError` with a `code` and a message in the page language: `no-adapter`,
+  `software-adapter`, `download-failed`, `not-kept`, `out-of-memory`, and `failed` for
+  anything else. The strings are `vocalNoAdapter` and its siblings in `en.toml` and
+  `it.toml`.
+- **No COOP and COEP.** WebGPU needs no `SharedArrayBuffer`, and the site, on GitHub Pages,
+  cannot send the headers.
+- **Measured.** On a desktop (Chrome 159, an Intel Arc integrated GPU with the flags the
+  spike used), with a synthesised mix: 75 s in about 21 s (the first run, with the model
+  coming from the site) and 240 s in about 68 s. Both results had the input's exact length
+  and no silent tail. Memory and a phone have not been measured here: the spike saw 1.4 GB
+  for the browser at four minutes, and did not try a phone.
 
 ### Latency
 
@@ -1255,7 +1337,8 @@ register never reaches the page.
   fingerprinted ones have a new address whenever they change, and a release has
   a cache of its own, so a saved copy is never stale.
 - Only same-origin `GET` requests under the scope are handled; anything else,
-  a range request, the worker itself and any address that carries a sign-in's `code`, `state` or `error`
+  a range request, the worker itself, the vocal-removal model under `models/`
+  ([Taking the vocal out](#taking-the-vocal-out)) and any address that carries a sign-in's `code`, `state` or `error`
   ([auth.md](auth.md)) included, goes to the network untouched.
   A response that is not a plain success, or came through a redirect, is never
   saved.
