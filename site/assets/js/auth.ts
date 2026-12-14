@@ -20,6 +20,9 @@ export const SESSION_KEY = "singing-practice-device.session";
 /** What a sign-in in progress needs when the browser comes back, in `sessionStorage`: one tab's, and gone when the tab closes. */
 export const PENDING_KEY = "singing-practice-device.sign-in";
 
+/** Set in the tab by a sign-in that just succeeded, and taken by the first page that opens after it, which says "Signed in as …" (`takeSignedIn`). Gone when the tab closes. */
+export const SIGNED_IN_KEY = "singing-practice-device.signed-in";
+
 /** The Web Lock that serialises a refresh across the tabs of the site. */
 export const REFRESH_LOCK = "singing-practice-device.refresh";
 
@@ -517,6 +520,11 @@ export function createAuth(env: Env) {
       };
       if (!write(session)) return failure("storage");
       retryAt = 0;
+      try {
+        env.tab?.setItem(SIGNED_IN_KEY, "1");
+      } catch {
+        // Only the sentence on the page that follows is lost.
+      }
       emit();
       return { ok: true, returnTo: returnTo ?? config.homePath };
     },
@@ -549,6 +557,17 @@ export function createAuth(env: Env) {
         }
       }
       if (!options.stay) env.navigate(logoutUrl(config));
+    },
+
+    /** Whether a sign-in just ended in this tab and nobody has said so yet: true once, and only while the session is there. */
+    takeSignedIn(): boolean {
+      try {
+        const arrived = env.tab?.getItem(SIGNED_IN_KEY) === "1";
+        env.tab?.removeItem(SIGNED_IN_KEY);
+        return arrived && read() !== undefined;
+      } catch {
+        return false;
+      }
     },
 
     /** Calls `listener` when the session changes here or, through `localStorage`, in another tab. Returns the function that stops it. */
@@ -605,5 +624,6 @@ export const getAccessToken = (): Promise<string | undefined> => auth().getAcces
 export const signIn = (returnTo?: string): Promise<void> => auth().signIn(returnTo);
 export const signUp = (returnTo?: string): Promise<void> => auth().signUp(returnTo);
 export const signOut = (options?: SignOutOptions): void => auth().signOut(options);
+export const takeSignedIn = (): boolean => auth().takeSignedIn();
 export const completeSignIn = (search: string): Promise<CallbackResult> => auth().completeSignIn(search);
 export const onChange = (listener: (session: Session) => void): (() => void) => auth().onChange(listener);

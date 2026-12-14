@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { followSession, showEntry, showPrompt } from "../assets/js/account-entry";
+import { followSession, sayArrival, showEntry, showPrompt } from "../assets/js/account-entry";
 import type { Account, EntryView, Hideable } from "../assets/js/account-entry";
 import type { Session } from "../assets/js/auth";
 import { translator } from "../assets/js/i18n";
@@ -112,6 +112,39 @@ describe("the account entry of the shell", () => {
     expect(prompt.hidden).toBe(false);
     showPrompt(prompt, IN);
     expect(prompt.hidden).toBe(true);
+  });
+});
+
+describe("the page a sign-in comes back to", () => {
+  const line = () => ({ textContent: "" as string | null });
+
+  it("says who is signed in, in its status line, when the visitor has just come back from managed login", () => {
+    const status = line();
+    sayArrival(true, IN, status, en);
+    expect(status.textContent).toBe("Signed in as singer@example.test");
+  });
+
+  it("says it in Italian too, and says only that someone is signed in when the id token has no address", () => {
+    const status = line();
+    sayArrival(true, IN, status, translator(strings("it")));
+    expect(status.textContent).toBe("Hai effettuato l'accesso come singer@example.test");
+    const bare = line();
+    sayArrival(true, { signedIn: true }, bare, en);
+    expect(bare.textContent).toBe("Signed in");
+  });
+
+  it("says nothing to a page that was only opened, nor when the session is not there any more, nor when it has no line", () => {
+    const status = line();
+    sayArrival(false, IN, status, en);
+    sayArrival(true, OUT, status, en);
+    sayArrival(true, IN, null, en);
+    expect(status.textContent).toBe("");
+  });
+
+  it("has a status line on every page of the shell that has the script, and the card on Settings has its own", () => {
+    const base = readFileSync(join(site, "layouts/baseof.html"), "utf8");
+    expect(base).toMatch(/if and \$shell \.loginbaseurl \.clientid[^]*role="status" data-account-flash/);
+    expect(readFileSync(join(site, "layouts/settings.html"), "utf8")).toMatch(/role="status"[^>]*data-account-status/);
   });
 });
 
