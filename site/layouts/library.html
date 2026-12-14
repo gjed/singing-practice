@@ -4,11 +4,11 @@
   {{- /* The community gallery is linked only when the build has the sign-in values and the API's address (docs/gallery.md). */}}
   {{ $gallery := partial "gallery-enabled.html" . }}
   <section class="band">
-    <p class="kicker">{{ i18n "heroKicker" }}</p>
     <h1>{{ i18n "heroTitle" }}</h1>
     <p class="lede">{{ i18n "siteTagline" }}</p>
     <p class="band-links">
-      <a class="band-link" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
+      {{- /* My range is the main button: the title promises exercises set to the singer's voice, and the range is how they are. The others are the way to other pages. */}}
+      <a class="band-link band-link-main" href="{{ "my-range/" | relLangURL }}">{{ i18n "myRange" }}</a>
       {{- /* Create and the Studio are here for a phone, whose tab bar has no item for either (docs/shell.md#items): two taps from any page. */}}
       <a class="band-link band-create" href="{{ "editor/" | relLangURL }}">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>

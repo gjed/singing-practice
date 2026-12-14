@@ -185,3 +185,18 @@ describe("the gallery's error state", () => {
     expect(read("layouts/gallery.html")).toMatch(/<h2 id="gallery-newest" tabindex="-1" data-gallery-heading>/);
   });
 });
+
+describe("the Library's intro", () => {
+  const page = read("layouts/library.html");
+
+  it("has no eyebrow over its title, and no string left for it", () => {
+    expect(page).not.toContain("kicker");
+    for (const lang of ["en", "it"]) expect(string(lang, "heroKicker")).toBeUndefined();
+  });
+
+  it("has one main button, My range, among its links", () => {
+    expect(page.match(/band-link-main/g)).toHaveLength(1);
+    expect(page).toMatch(/class="band-link band-link-main" href="[^\n]*my-range\/[^\n]*i18n "myRange"/);
+    expect(read("assets/css/main.css")).toMatch(/\.band-link-main \{ border-color: transparent; background: var\(--accent\); color: var\(--accent-ink\);/);
+  });
+});

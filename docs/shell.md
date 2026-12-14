@@ -1153,7 +1153,9 @@ Today never shows a hole:
 
 The library is its own page, at `library/` (`site/content/library.md`,
 `site/layouts/library.html`, `site/assets/js/library.ts`): the intro band, the tabs,
-the filters, the legend and the tiles of every exercise. It was the home page until
+the filters, the legend and the tiles of every exercise. The intro band is the title, its
+line and the links to My range (filled, the main button), Create an exercise, the Studio and,
+in a build that has it, the gallery (outlined); it has no eyebrow over the title. It was the home page until
 the home page became Today, so a link every page used to have to "the library"
 (the back links of the Exercise editor, My range and the routine page, the links of the
 Progress and player empty states, End session) points at `library/`, and the root
