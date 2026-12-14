@@ -68,6 +68,25 @@ both languages and in every palette and mode:
   Clear button turns off. Choosing a plan moves it to the plan's title.
 - The tab bar is fixed over the bottom of the page, so a page with the shell leaves room for it
   when the browser scrolls a focused control into view.
+- The sidebar's language, colour mode and Settings buttons have their words beside the icon, always
+  visible (no tooltip, which a touch screen cannot show): the language it switches to ("Italiano" on
+  the English page), the mode it switches to ("Dark" while the page is light, `modeLabelDark` and
+  `modeLabelLight`, shown by the same `data-theme` rule that picks the icon) and "Settings". Language
+  and mode share a row and Settings has the row below, because "Impostazioni" does not fit in half of
+  the sidebar. The accessible name of each is longer than the words and contains them (WCAG 2.5.3),
+  and `theme.ts` still rewrites the mode button's name with its state.
+- A hint, or any paragraph that explains something, is at least 14px. That is every `.hint`, the
+  sidebar's range label, account line and note, and the made-by line. What stays smaller is not
+  a paragraph: the tab bar's labels (12px, 11px below 480px, so the longest Italian label fits at
+  320px), the library tabs' counts, the axes, weekday headings and week labels of the charts and
+  calendar, and the drawn labels of the grid editor, the session strip and the piano.
+- A row of the grid editor is named by its degree and its octave: a comma or an apostrophe is not
+  spoken, so `7,` would be read as `7` ("Degree 7, octave 1 down, beat 1"; `spokenRow` in
+  `editor-model.ts`, also in the glide list).
+- Every page holds at 200% zoom (a 640px viewport at 1280px) and at 320px with no horizontal scroll,
+  except inside the grid editor's own scrolling area. The text on a palette's primary button is the
+  dark ink in every palette and mode, at least 7.6:1 in dark mode (`vex contrast` checks the pair
+  for every palette and both modes).
 
 ## Plan
 
