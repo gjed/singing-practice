@@ -208,14 +208,13 @@
                     <button type="button" class="link-button" data-use-range>{{ i18n "useMyRange" }}</button>
                   </span>
                 </legend>
-                <p id="note-hint" class="hint">{{ i18n "noteHint" }}</p>
                 <p class="field field-half">
                   <label for="setting-start">{{ i18n "settingFrom" }}</label>
-                  {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingFrom") "attr" "data-setting" "value" "start" "hint" "note-hint") }}
+                  {{ partial "note-picker.html" (dict "id" "setting-start" "label" (i18n "settingFrom") "attr" "data-setting" "value" "start") }}
                 </p>
                 <p class="field field-half">
                   <label for="setting-end">{{ i18n "settingTo" }}</label>
-                  {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingTo") "attr" "data-setting" "value" "end" "hint" "note-hint") }}
+                  {{ partial "note-picker.html" (dict "id" "setting-end" "label" (i18n "settingTo") "attr" "data-setting" "value" "end") }}
                 </p>
                 <p class="field field-tempo">
                   <label for="setting-tempo">{{ i18n "settingTempo" }}</label>

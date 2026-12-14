@@ -1264,6 +1264,28 @@ output { font-size: 14px; font-weight: 600; }
 
 .note-step:active, .piano-white:active { background: var(--accent-tint); }
 
+/* How to type a note, over the picker while it has the focus or the pointer (note-picker.ts). The tip is inside the field, so the pointer can move onto it without closing it. */
+.note-field { position: relative; min-width: 0; }
+
+.note-tip {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+
+.note-tip-end { right: 0; left: auto; }
+.note-tip-below { top: calc(100% + 6px); bottom: auto; }
+
 /* The piano keys of the My range page: white keys are the surface, black keys the ink. */
 .piano { display: flex; flex-direction: column; gap: 8px; }
 

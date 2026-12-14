@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { formatNote, parseNote } from "@singing-practice/engine";
 import { describe, expect, it } from "vitest";
-import { clampNote, noteState, stepNote, stepOf } from "../assets/js/note-picker";
+import { clampNote, noteState, stepNote, stepOf, tipOpen } from "../assets/js/note-picker";
 import { NOTE_MAX, NOTE_MIN, parseNoteText } from "../assets/js/range";
 
 describe("parseNoteText", () => {
@@ -89,5 +92,29 @@ describe("noteState", () => {
   it("tells an empty field from text that is no note", () => {
     expect(noteState("  ")).toEqual({ empty: true });
     expect(noteState(" H2 ")).toEqual({ empty: false, invalid: true, text: "H2" });
+  });
+});
+
+describe("the tooltip of the keyboard instructions", () => {
+  const site = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+  const read = (path: string): string => readFileSync(join(site, path), "utf8");
+
+  it("opens for the focus or the pointer, and Escape closes it until the picker is left", () => {
+    expect(tipOpen({ focused: false, hovered: false, dismissed: false })).toBe(false);
+    expect(tipOpen({ focused: true, hovered: false, dismissed: false })).toBe(true);
+    expect(tipOpen({ focused: false, hovered: true, dismissed: false })).toBe(true);
+    expect(tipOpen({ focused: true, hovered: true, dismissed: true })).toBe(false);
+  });
+
+  it("is written once in the picker, and every note input is described by it", () => {
+    const partial = read("layouts/_partials/note-picker.html");
+    expect(partial).toContain('aria-describedby="{{ .id }}-keys"');
+    expect(partial).toMatch(/<span class="note-tip" id="\{\{ \.id \}\}-keys" role="tooltip" hidden>\{\{ i18n "noteHint" \}\}<\/span>/);
+    for (const page of ["layouts/page.html", "layouts/my-range.html", "layouts/_partials/editor-settings.html"]) {
+      const html = read(page);
+      expect(html, page).toContain('partial "note-picker.html"');
+      expect(html, page).not.toContain("noteHint");
+      expect(html, page).not.toContain('"hint" "');
+    }
   });
 });

@@ -30,14 +30,13 @@
       </section>
 
       <form class="range-form" data-range-form>
-        <p id="range-hint" class="hint">{{ i18n "noteHint" }}</p>
         <p class="field">
           <label for="range-start">{{ i18n "rangeLowest" }}</label>
-          {{ partial "note-picker.html" (dict "id" "range-start" "label" (i18n "rangeLowest") "attr" "data-range-start" "value" "" "hint" "range-hint") }}
+          {{ partial "note-picker.html" (dict "id" "range-start" "label" (i18n "rangeLowest") "attr" "data-range-start" "value" "") }}
         </p>
         <p class="field">
           <label for="range-end">{{ i18n "rangeHighest" }}</label>
-          {{ partial "note-picker.html" (dict "id" "range-end" "label" (i18n "rangeHighest") "attr" "data-range-end" "value" "" "hint" "range-hint") }}
+          {{ partial "note-picker.html" (dict "id" "range-end" "label" (i18n "rangeHighest") "attr" "data-range-end" "value" "") }}
         </p>
         <p class="controls">
           <button type="submit">{{ i18n "rangeSave" }}</button>
