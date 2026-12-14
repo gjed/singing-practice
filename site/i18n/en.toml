@@ -1540,6 +1540,101 @@ other = "The plan starts on {date}. Nothing counts before then."
 [planStatusFinished]
 other = "You finished {plan}. Stop it to take it off the page, or plan it again below."
 
+# The calendar of the Plan page (site/assets/js/plan-calendar.ts).
+
+[planCalendar]
+other = "Calendar"
+
+[planCalView]
+other = "Calendar view"
+
+[planCalWeek]
+other = "Week"
+
+[planCalMonth]
+other = "Month"
+
+[planCalPrev]
+other = "Previous"
+
+[planCalNext]
+other = "Next"
+
+[planCalPrevWeek]
+other = "Previous week"
+
+[planCalNextWeek]
+other = "Next week"
+
+[planCalPrevMonth]
+other = "Previous month"
+
+[planCalNextMonth]
+other = "Next month"
+
+[planCalAssume]
+other = "Sessions still to come assume you sing each one on its practice day and go up a level every week. They are shown {n} weeks ahead. Change a day or sing a session and the calendar moves with it."
+
+[planCalLegend]
+other = "Plans on the calendar"
+
+[planCalNamed]
+other = "{plan} (from {date})"
+
+[planCalStarts]
+other = "starts {date}"
+
+[planCalFinished]
+other = "finished"
+
+[planCalNoDays]
+other = "no practice days chosen"
+
+[planCalFree]
+other = "No session"
+
+[planCalNothingMonth]
+other = "Nothing planned this month."
+
+[planCalSung]
+other = "Sung"
+
+[planCalAriaSung]
+other = "{date}: {plan}, sung, rated {rating}"
+
+[planCalAriaComing]
+other = "{date}: {plan}, week {week}, session {n}, coming up. Show or hide what it asks for"
+
+[planCalAriaDue]
+other = "{date}: {plan}, week {week}, session {n}, ready to sing today. Show or hide what it asks for"
+
+[planCalDaySung]
+other = "{plan} sung"
+
+[planCalDayComing]
+other = "{plan} coming up"
+
+[planCalDayAria]
+other = "{date}: {sessions}"
+
+[planCalLevel]
+other = "Level {n}"
+
+[planCalAdds]
+other = "The level adds"
+
+[planCalTopNote]
+other = "Top note {change}"
+
+[planCalTempo]
+other = "Tempo {n} bpm"
+
+[planCalTempoMore]
+other = "Tempo {change}"
+
+[planCalDirection]
+other = "Direction {direction}"
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]

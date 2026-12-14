@@ -1,6 +1,6 @@
-import type { CheckinRecord } from "./checkin";
-import { dayOf, schedule } from "./schedule";
-import type { ClimbWeek, Planned, Schedule, SitePlan, WeekState } from "./schedule";
+import type { CheckinRecord, Rating } from "./checkin";
+import { addDays, dayOf, parseDay, project, schedule } from "./schedule";
+import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan, WeekState } from "./schedule";
 
 /*
  * What the Plan page and the Today page show, decided with no DOM and with `now` passed in (plan-page.ts and today-page.ts draw
@@ -19,6 +19,14 @@ import type { ClimbWeek, Planned, Schedule, SitePlan, WeekState } from "./schedu
  *   first included, at level 0.
  *   The week's sessions are one row each, those that counted, the next one and those still to come; the climb is the chart.
  * With no instance the singer follows no plan, and the pages offer the templates.
+ *
+ * The calendar (`calendarOf`, #245) puts the sessions of every instance on the days: those sung, with their rating, from the
+ * check-ins, and those to come from the projection (schedule.ts `project`), which assumes each is sung on its day and every week goes
+ * up. Each instance gets a `marker`, its number in the order they were planned, so that two instances are told apart by more than
+ * their colour, and `shared` says that its plan's title is also another instance's, so that the page names it by its start day too.
+ * Only the instance's due session today is offered Start; the others, and the one of a day off, are not. A finished instance has
+ * only the sessions it sang, an instance that has not started has only its coming ones, and one with no practice day has no coming
+ * session. `weekDays` and `monthWeeks` lay days out, Monday first as the practice-day buttons are.
  */
 
 export type PlanStatus = "not-started" | "due" | "rest" | "done" | "finished";
@@ -118,3 +126,88 @@ export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], 
 
 /** About how long a session lasts, in whole minutes and at least one, from the plan's items as written. */
 export const sessionMinutes = (plan: Pick<SitePlan, "session">): number => Math.max(1, Math.round(plan.session.reduce((total, item) => total + item.seconds, 0) / 60));
+
+/** One planned instance on the calendar. */
+export interface CalendarInstance {
+  id: string;
+  /** From 1, in the order the instances were planned: shown next to its name, so that colour is never the only sign. */
+  marker: number;
+  plan: SitePlan;
+  planned: Planned;
+  status: PlanStatus;
+  /** Another instance has a plan with the same title, so the title alone does not name this one. */
+  shared: boolean;
+  projection: Projection;
+}
+
+/** A session on a day: one that was sung, or one that is to come. */
+export interface CalendarEntry {
+  /** Stable from one draw to the next, for keeping an entry open and its focus. */
+  key: string;
+  instance: CalendarInstance;
+  day: string;
+  kind: "sung" | "coming";
+  /** The rating of a session that was sung. */
+  rating?: Rating;
+  /** The projected session, when it is to come. */
+  coming?: ComingSession;
+  /** Whether this is the instance's session for today, which Start plays: the first coming one, today, with the instance due. */
+  due: boolean;
+}
+
+export interface Calendar {
+  instances: CalendarInstance[];
+  /** Every session of every instance, by day and, within a day, in the order the instances were planned. */
+  entries: CalendarEntry[];
+}
+
+/** The calendar of `instances` as of `now`. */
+export function calendarOf(instances: readonly ActivePlan[], checkins: readonly CheckinRecord[], now: Date): Calendar {
+  const made: CalendarInstance[] = [];
+  const entries: CalendarEntry[] = [];
+  instances.forEach((one, index) => {
+    const projection = project(one.plan, one.planned, checkins, now);
+    const instance: CalendarInstance = {
+      id: one.planned.id,
+      marker: index + 1,
+      plan: one.plan,
+      planned: one.planned,
+      status: one.status,
+      shared: instances.some((other) => other !== one && other.plan.title === one.plan.title),
+      projection,
+    };
+    made.push(instance);
+    for (const past of projection.past) entries.push({ key: `${instance.id}/${past.day}`, instance, day: past.day, kind: "sung", rating: past.rating, due: false });
+    projection.coming.forEach((coming, at) => {
+      entries.push({ key: `${instance.id}/${coming.day}`, instance, day: coming.day, kind: "coming", coming, due: at === 0 && one.status === "due" });
+    });
+  });
+  entries.sort((a, b) => (a.day === b.day ? a.instance.marker - b.instance.marker : a.day < b.day ? -1 : 1));
+  return { instances: made, entries };
+}
+
+/** The seven days of the week that has `day`, Monday first. */
+export function weekDays(day: string): string[] {
+  const weekday = (parseDay(day) as Date).getDay();
+  const monday = addDays(day, -((weekday + 6) % 7));
+  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+}
+
+/** The weeks that cover the month of `day`, Monday first, each of seven days; the first and the last may hold days of the months around it. */
+export function monthWeeks(day: string): string[][] {
+  const month = day.slice(0, 7);
+  const weeks: string[][] = [];
+  let from = `${month}-01`;
+  do {
+    const week = weekDays(from);
+    weeks.push(week);
+    from = addDays(week[6] as string, 1);
+  } while (from.slice(0, 7) === month);
+  return weeks;
+}
+
+/** The first day of the month `count` months from the one of `day`. */
+export function shiftMonth(day: string, count: number): string {
+  const date = parseDay(day) as Date;
+  return dayOf(new Date(date.getFullYear(), date.getMonth() + count, 1));
+}

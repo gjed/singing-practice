@@ -1536,6 +1536,101 @@ other = "L'allenamento inizia il {date}. Prima di allora niente conta."
 [planStatusFinished]
 other = "Hai finito {plan}. Interrompilo per toglierlo dalla pagina, oppure pianificalo di nuovo qui sotto."
 
+# Il calendario della pagina Allenamento (site/assets/js/plan-calendar.ts).
+
+[planCalendar]
+other = "Calendario"
+
+[planCalView]
+other = "Vista del calendario"
+
+[planCalWeek]
+other = "Settimana"
+
+[planCalMonth]
+other = "Mese"
+
+[planCalPrev]
+other = "Indietro"
+
+[planCalNext]
+other = "Avanti"
+
+[planCalPrevWeek]
+other = "Settimana precedente"
+
+[planCalNextWeek]
+other = "Settimana successiva"
+
+[planCalPrevMonth]
+other = "Mese precedente"
+
+[planCalNextMonth]
+other = "Mese successivo"
+
+[planCalAssume]
+other = "Le sessioni ancora da fare presuppongono che tu canti ciascuna nel suo giorno di pratica e che il livello salga ogni settimana. Si vedono per {n} settimane. Se cambi un giorno o canti una sessione, il calendario si aggiorna."
+
+[planCalLegend]
+other = "Allenamenti nel calendario"
+
+[planCalNamed]
+other = "{plan} (dal {date})"
+
+[planCalStarts]
+other = "inizia il {date}"
+
+[planCalFinished]
+other = "finito"
+
+[planCalNoDays]
+other = "nessun giorno di pratica scelto"
+
+[planCalFree]
+other = "Nessuna sessione"
+
+[planCalNothingMonth]
+other = "Niente in programma questo mese."
+
+[planCalSung]
+other = "Cantata"
+
+[planCalAriaSung]
+other = "{date}: {plan}, cantata, valutata {rating}"
+
+[planCalAriaComing]
+other = "{date}: {plan}, settimana {week}, sessione {n}, in programma. Mostra o nascondi cosa chiede"
+
+[planCalAriaDue]
+other = "{date}: {plan}, settimana {week}, sessione {n}, pronta da cantare oggi. Mostra o nascondi cosa chiede"
+
+[planCalDaySung]
+other = "{plan} cantata"
+
+[planCalDayComing]
+other = "{plan} in programma"
+
+[planCalDayAria]
+other = "{date}: {sessions}"
+
+[planCalLevel]
+other = "Livello {n}"
+
+[planCalAdds]
+other = "Il livello aggiunge"
+
+[planCalTopNote]
+other = "Nota più alta {change}"
+
+[planCalTempo]
+other = "Tempo {n} bpm"
+
+[planCalTempoMore]
+other = "Tempo {change}"
+
+[planCalDirection]
+other = "Direzione {direction}"
+
 # The Progress page (site/assets/js/progress.ts, progress-page.ts).
 
 [progress]
