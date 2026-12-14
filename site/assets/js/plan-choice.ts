@@ -1,5 +1,5 @@
 import { announceChange } from "./changed";
-import { parseDay } from "./schedule";
+import { MAX_MOVES, parseDay } from "./schedule";
 import type { Planned, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
@@ -19,6 +19,11 @@ import { KEYS } from "./store-keys";
  * Older versions kept one choice under KEYS.plan, `{"plan":"range-builder","start":"2026-12-07","days":[1,3,5,0]}`.
  * `migrateChoice` turns it into an instance and `migratePlan` does it in the storage, on the first read after the update; the
  * old key is removed once the instance is stored.
+ *
+ * An instance may also hold a `time` (`"19:30"`, the local time of day the singer plans to sing) and `moves` (`{"5":"2026-12-20"}`, sessions
+ * moved to another day, by session number: schedule.ts). Both are left out of the record when unset, so an instance the singer never
+ * gave a time or moved is the four keys it always was, which every version of the site reads. A version before them reads a record with
+ * either as not usable (below), so it is written only once the singer sets one.
  *
  * `isPlannedList` is the validator of the store (storage.ts) and of the reader: a value that is not a list of this shape, or a
  * start that is not a day of the calendar, is not usable. A reader treats it as no instance, and a restore drops it without
@@ -76,15 +81,35 @@ export function isChoiceShape(value: unknown): value is LegacyChoice {
 export const isChoice = (value: unknown, plans?: readonly string[]): value is LegacyChoice =>
   isChoiceShape(value) && parseDay(value.start) !== undefined && (plans === undefined || plans.includes(value.plan));
 
-/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays. Whether the start is a real day is `isPlanned`'s. */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** A session number: 1 to 9999, written with no leading zero. */
+const SESSION = /^[1-9]\d{0,3}$/;
+
+/** Whether `value` is the `moves` of an instance: at most MAX_MOVES session numbers, each with a day written as `YYYY-MM-DD`. Whether the day is a real one is `isPlanned`'s. */
+const isMovesShape = (value: unknown): value is Record<string, string> =>
+  isObject(value) && Object.keys(value).length <= MAX_MOVES && Object.entries(value).every(([session, day]) => SESSION.test(session) && typeof day === "string" && DAY.test(day));
+
+const OPTIONAL = ["time", "moves"];
+
+/** Whether `value` has the shape of an instance: an id, a plan id, a start as `YYYY-MM-DD` and a list of different weekdays, and the time of day and the moves when it has them. Whether the days are real ones is `isPlanned`'s. */
 export function isPlannedShape(value: unknown): value is Planned {
-  if (!isObject(value) || Object.keys(value).length !== 4) return false;
-  const { id } = value;
-  return typeof id === "string" && id.length <= MAX_ID && ID.test(id) && hasWhen(value["plan"], value["start"], value["days"]);
+  if (!isObject(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length < 4 || keys.length > 6 || !keys.every((key) => ["id", "plan", "start", "days", ...OPTIONAL].includes(key))) return false;
+  const { id, time, moves } = value;
+  return (
+    typeof id === "string" &&
+    id.length <= MAX_ID &&
+    ID.test(id) &&
+    hasWhen(value["plan"], value["start"], value["days"]) &&
+    (!("time" in value) || (typeof time === "string" && TIME.test(time))) &&
+    (!("moves" in value) || isMovesShape(moves))
+  );
 }
 
-/** Whether `value` is an instance the scheduler can read: its shape and a start that is a day of the calendar. */
-export const isPlanned = (value: unknown): value is Planned => isPlannedShape(value) && parseDay(value.start) !== undefined;
+/** Whether `value` is an instance the scheduler can read: its shape, and a start and moved days that are days of the calendar. */
+export const isPlanned = (value: unknown): value is Planned =>
+  isPlannedShape(value) && parseDay(value.start) !== undefined && Object.values(value.moves ?? {}).every((day) => parseDay(day) !== undefined);
 
 const listOf = (value: unknown, each: (element: unknown) => boolean): value is Planned[] =>
   Array.isArray(value) &&
@@ -132,6 +157,12 @@ export const withDay = (planned: Planned, day: Weekday, on: boolean): Planned =>
 
 /** `planned` starting on `start`. */
 export const withStart = (planned: Planned, start: string): Planned => ({ ...planned, start });
+
+/** `planned` at `time` of day, `HH:MM`; with no time, or one that is not, the instance has none and the key is left out. */
+export function withTime(planned: Planned, time: string | undefined): Planned {
+  const { time: _before, ...rest } = planned;
+  return time !== undefined && TIME.test(time) ? { ...rest, time } : rest;
+}
 
 /** The instance an old single choice becomes, or `undefined` when its plan id is too long to be an id. Its id is the plan's, so its check-ins still count. */
 export const migrateChoice = (choice: LegacyChoice): Planned | undefined =>
@@ -194,13 +225,23 @@ export function loadPlanned(storage?: Writer): Planned[] {
   }
 }
 
+/** The record of an instance as it is stored: its four keys, and the time and the moves only when it has them, so that an instance with neither is what older versions read. */
+const recordOf = (planned: Planned): Planned => ({
+  id: planned.id,
+  plan: planned.plan,
+  start: planned.start,
+  days: sorted(planned.days),
+  ...(planned.time === undefined ? {} : { time: planned.time }),
+  ...(planned.moves === undefined || Object.keys(planned.moves).length === 0 ? {} : { moves: planned.moves }),
+});
+
 /** Stores `list`, or removes the key for the empty list. False when it is not usable or the browser refused it, and nothing is written then. */
 export function savePlanned(list: readonly Planned[], storage?: Pick<Storage, "setItem" | "removeItem">): boolean {
   if (!isPlannedList(list)) return false;
   try {
     const target = storage ?? localStorage;
     if (list.length === 0) target.removeItem(KEYS.planned);
-    else target.setItem(KEYS.planned, JSON.stringify(list.map((planned) => ({ id: planned.id, plan: planned.plan, start: planned.start, days: sorted(planned.days) }))));
+    else target.setItem(KEYS.planned, JSON.stringify(list.map(recordOf)));
     announceChange();
     return true;
   } catch {

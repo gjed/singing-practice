@@ -66,6 +66,9 @@ const MIGRATED = { id: "range-builder", ...CHOICE };
 /** Two instances of one plan, overlapping. */
 const PLANNED = [MIGRATED, { id: "p1k2j3h4g5f", plan: "range-builder", start: "2026-03-09", days: [1, 2, 6] }];
 
+/** An instance with a time of day and two moved sessions, which a version before them cannot read. */
+const TIMED = { ...MIGRATED, time: "19:30", moves: { "4": "2026-03-20", "5": "2026-03-23" } };
+
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
 /** A device with every store set, the check-ins in its IndexedDB. */
@@ -160,6 +163,7 @@ describe("the validators", () => {
     expect(accepts("planned", PLANNED)).toBe(true);
     expect(accepts("planned", [])).toBe(true);
     expect(accepts("planned", [{ id: "p1", plan: "daily-warm-up-habit", start: "2024-02-29", days: [] }])).toBe(true);
+    expect(accepts("planned", [TIMED, { ...MIGRATED, id: "p2", time: "07:05" }])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -203,6 +207,11 @@ describe("the validators", () => {
     expect(accepts("planned", [{ ...MIGRATED, days: [7] }])).toBe(false);
     expect(accepts("planned", [{ ...MIGRATED, days: "1,3" }])).toBe(false);
     expect(accepts("planned", [{ ...MIGRATED, extra: 1 }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, time: "25:00" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, time: "7:30" }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, moves: { "0": "2026-03-20" } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, moves: { "4": "2026-02-30" } }])).toBe(false);
+    expect(accepts("planned", [{ ...MIGRATED, moves: { "4": "tomorrow" } }])).toBe(false);
     expect(accepts("planned", [MIGRATED, MIGRATED])).toBe(false);
   });
 
@@ -466,6 +475,17 @@ describe("a backup", () => {
     expect(target.map.has(KEYS.plan)).toBe(false);
   });
 
+  it("carries the time of day and the moved sessions of an instance and restores them", async () => {
+    const source = await device();
+    source.storage.setItem(KEYS.planned, JSON.stringify([TIMED, PLANNED[1]]));
+    const backup = await createBackup(new Date(), source.storage, source.idb);
+    expect(backup.data["planned"]).toEqual([TIMED, PLANNED[1]]);
+    const target = memory();
+    const result = await restoreBackup(JSON.stringify(backup), { plans: ["range-builder"] }, target, new IDBFactory());
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(target.map.get(KEYS.planned) as string)).toEqual([TIMED, PLANNED[1]]);
+  });
+
   it("restores a backup made by the version with the single plan into one instance, with the plan's id so that its check-ins still count", async () => {
     const written = JSON.stringify({
       format: BACKUP_FORMAT,
@@ -594,6 +614,13 @@ describe("a restore", () => {
     expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
   });
 
+  it("drops a list with a moved day that is not a day, and restores the rest", async () => {
+    const storage = memory({ ...before, [KEYS.planned]: JSON.stringify(PLANNED) });
+    const result = await restoreBackup(file({}, { mode: "dark", planned: [{ ...MIGRATED, moves: { "4": "2026-02-30" } }] }), { plans: ["range-builder"] }, storage, new IDBFactory());
+    expect(result).toEqual({ ok: true, data: { mode: "dark" } });
+    expect(Object.fromEntries(storage.map)).toEqual({ [KEYS.mode]: "dark" });
+  });
+
   it("drops a pitch check value that is not a boolean and restores the rest, as the file is still good", async () => {
     for (const value of ["yes", 1, null, { wanted: true }, []]) {
       const storage = memory({ ...before, [KEYS.pitchCheck]: "true" });
@@ -609,6 +636,9 @@ describe("a restore", () => {
     await refused(file({}, { mode: "dark", planned: [{ ...MIGRATED, days: [9] }] }), "invalid", "planned");
     await refused(file({}, { planned: CHOICE }), "invalid", "planned");
     await refused(file({}, { planned: [MIGRATED, MIGRATED] }), "invalid", "planned");
+    await refused(file({}, { planned: [{ ...MIGRATED, time: "25:00" }] }), "invalid", "planned");
+    await refused(file({}, { mode: "dark", planned: [{ ...MIGRATED, moves: { "0": "2026-03-20" } }] }), "invalid", "planned");
+    await refused(file({}, { planned: [{ ...MIGRATED, moves: ["2026-03-20"] }] }), "invalid", "planned");
   });
 
   it("puts back what was stored when the browser refuses a write part way, in localStorage and in IndexedDB", async () => {
