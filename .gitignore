@@ -14,3 +14,6 @@ site/.hugo_build.lock
 override.tf
 infra/*.auto.tfvars
 api/test/.tmp-scratch/
+
+# The vocal-removal model is fetched at release time (make vocal-assets), never committed.
+site/static/models/vocal-removal/*.onnx

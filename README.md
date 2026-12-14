@@ -18,3 +18,10 @@ The site follows the redesign: Figtree for text, with headings and note names in
 Personal touches: melodic contours drawn as exercise covers in each category's colours, and gjed only in the sidebar and on the settings page.
 
 The `.dc.html` files need the Claude Design canvas runtime to render; use them as a reference for markup and colour values.
+
+## Licence
+
+The code is licensed under AGPL-3.0 (`LICENSE`). Files that come from others are not covered by it and keep their
+own terms: the piano samples (CC BY 3.0) and the font in `site/static/`, and the vocal-removal model
+UVR-MDX-NET Inst HQ 3, whose authors state no licence for its weights and which the maintainer decided to ship
+(`site/static/models/vocal-removal/ATTRIBUTION.md`). The model's weights are not covered by the AGPL.
