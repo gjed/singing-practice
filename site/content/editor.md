@@ -1,5 +1,5 @@
 ---
-title: Editor
+title: Exercise editor
 titleKey: editor
 layout: editor
 nav: create

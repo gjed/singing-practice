@@ -570,9 +570,9 @@ describe("an entry's tile", () => {
     expect(text).toContain("by Alice Rossi");
     expect(text).toContain("Published Dec 7, 2026");
     expect(text).toContain(ENTRY.text);
-    expect(open?.textContent).toBe("Open in editor");
+    expect(open?.textContent).toBe("Open in the Exercise editor");
     expect(save?.textContent).toBe("Save to Made by me");
-    expect(open?.attributes.get("aria-label")).toBe("Open in editor: Scale up");
+    expect(open?.attributes.get("aria-label")).toBe("Open in the Exercise editor: Scale up");
     expect(save?.attributes.get("aria-label")).toBe("Save to Made by me: Scale up");
     expect(open?.hidden).toBe(true);
     expect(item.find((element) => element.tag === "time")[0]?.dateTime).toBe(ENTRY.publishedAt);
@@ -596,7 +596,7 @@ describe("an entry's tile", () => {
     expect(canOpen(entry.text)).toBe(true);
     const { item, open, save } = tileOf(entry);
     expect(item.textContent).toContain(`by ${hostile}`);
-    expect(open?.attributes.get("aria-label")).toBe(`Open in editor: ${hostile}`);
+    expect(open?.attributes.get("aria-label")).toBe(`Open in the Exercise editor: ${hostile}`);
     expect(save?.attributes.get("aria-label")).toBe(`Save to Made by me: ${hostile}`);
     const tags = new Set([item, ...item.find(() => true)].map((element) => element.tag));
     expect([...tags].sort()).toEqual(["a", "button", "details", "div", "h3", "li", "p", "pre", "span", "summary", "time"]);

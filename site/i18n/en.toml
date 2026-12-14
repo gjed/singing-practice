@@ -510,7 +510,7 @@ other = "{n} min"
 other = "No favourites yet. Press the star on an exercise to keep it here."
 
 [noMine]
-other = "Nothing saved yet. Write an exercise in the editor and press “Save to my exercises” to find it here."
+other = "Nothing saved yet. Write an exercise in the Exercise editor and press “Save to my exercises” to find it here."
 
 [savedAt]
 other = "Saved {when}"
@@ -526,10 +526,10 @@ other = "Favourite “{title}”"
 # The editor page (site/layouts/editor.html, site/assets/js/editor.ts).
 
 [editor]
-other = "Editor"
+other = "Exercise editor"
 
 [openInEditor]
-other = "Open in the editor"
+other = "Open in the Exercise editor"
 
 [editorIntro]
 other = "Build an exercise on a grid or write it as text. Both views edit the same exercise, and the preview below plays it."
@@ -538,7 +538,7 @@ other = "Build an exercise on a grid or write it as text. Both views edit the sa
 other = "Exercise"
 
 [editorViews]
-other = "Editor view"
+other = "Exercise editor view"
 
 [tabGrid]
 other = "Grid"
@@ -720,13 +720,13 @@ other = "Fix the errors in the text before sharing."
 other = "This exercise is too long to share: a link holds up to {kb} KB of text."
 
 [shareTooLarge]
-other = "This link holds more than {kb} KB of text, which is more than the editor opens."
+other = "This link holds more than {kb} KB of text, which is more than the Exercise editor opens."
 
 [shareBroken]
 other = "This link is damaged or incomplete, so its exercise could not be opened."
 
 [shareVersion]
-other = "This link was made by a newer version of the editor, so its exercise could not be opened."
+other = "This link was made by a newer version of the Exercise editor, so its exercise could not be opened."
 
 [shareParse]
 other = "The shared exercise has errors (line {line}, column {column}): {message} Its text is in the Text tab."
@@ -830,7 +830,7 @@ other = "Kept on this device. They apply to every page."
 other = "Note names"
 
 [settingsNoteNamesHint]
-other = "How the player and the editor name notes. The buttons in the player change it for that page only."
+other = "How the player and the Exercise editor name notes. The buttons in the player change it for that page only."
 
 [pitchCheck]
 other = "Check my pitch"
@@ -2468,7 +2468,7 @@ other = "Community gallery"
 other = "Shared by singers"
 
 [galleryLede]
-other = "Exercises that other singers published. Open one in the editor, or save it to Made by me. Nothing here plays by itself."
+other = "Exercises that other singers published. Open one in the Exercise editor, or save it to Made by me. Nothing here plays by itself."
 
 [galleryNewest]
 other = "Newest first"
@@ -2525,10 +2525,10 @@ other = "Published {date}"
 other = "Show the text"
 
 [galleryOpen]
-other = "Open in editor"
+other = "Open in the Exercise editor"
 
 [galleryOpenLabel]
-other = "Open in editor: {title}"
+other = "Open in the Exercise editor: {title}"
 
 [gallerySave]
 other = "Save to Made by me"

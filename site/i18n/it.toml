@@ -507,7 +507,7 @@ other = "{n} min"
 other = "Ancora nessun preferito. Premi la stella su un esercizio per tenerlo qui."
 
 [noMine]
-other = "Ancora nessun esercizio salvato. Scrivine uno nell'editor e premi «Salva nei miei esercizi» per trovarlo qui."
+other = "Ancora nessun esercizio salvato. Scrivine uno nell'Editor di esercizi e premi «Salva nei miei esercizi» per trovarlo qui."
 
 [savedAt]
 other = "Salvato il {when}"
@@ -523,10 +523,10 @@ other = "Preferito «{title}»"
 # The editor page (site/layouts/editor.html, site/assets/js/editor.ts).
 
 [editor]
-other = "Editor"
+other = "Editor di esercizi"
 
 [openInEditor]
-other = "Apri nell'editor"
+other = "Apri nell'Editor di esercizi"
 
 [editorIntro]
 other = "Costruisci un esercizio su una griglia o scrivilo come testo. Le due viste modificano lo stesso esercizio e l'anteprima qui sotto lo suona."
@@ -535,7 +535,7 @@ other = "Costruisci un esercizio su una griglia o scrivilo come testo. Le due vi
 other = "Esercizio"
 
 [editorViews]
-other = "Vista dell'editor"
+other = "Vista dell'Editor di esercizi"
 
 [tabGrid]
 other = "Griglia"
@@ -717,13 +717,13 @@ other = "Correggi gli errori nel testo prima di condividere."
 other = "Questo esercizio è troppo lungo da condividere: un link contiene al massimo {kb} KB di testo."
 
 [shareTooLarge]
-other = "Questo link contiene più di {kb} KB di testo, più di quanto l'editor apra."
+other = "Questo link contiene più di {kb} KB di testo, più di quanto l'Editor di esercizi apra."
 
 [shareBroken]
 other = "Questo link è danneggiato o incompleto, quindi non è stato possibile aprire il suo esercizio."
 
 [shareVersion]
-other = "Questo link è stato creato da una versione più recente dell'editor, quindi non è stato possibile aprire il suo esercizio."
+other = "Questo link è stato creato da una versione più recente dell'Editor di esercizi, quindi non è stato possibile aprire il suo esercizio."
 
 [shareParse]
 other = "L'esercizio condiviso ha errori (riga {line}, colonna {column}): {message} Il suo testo è nella scheda Testo."
@@ -826,7 +826,7 @@ other = "Restano su questo dispositivo e valgono per tutte le pagine."
 other = "Nomi delle note"
 
 [settingsNoteNamesHint]
-other = "Come il lettore e l'editor chiamano le note. I pulsanti nel lettore cambiano la scelta solo per quella pagina."
+other = "Come il lettore e l'Editor di esercizi chiamano le note. I pulsanti nel lettore cambiano la scelta solo per quella pagina."
 
 [pitchCheck]
 other = "Controlla l'intonazione"
@@ -2463,7 +2463,7 @@ other = "Galleria della community"
 other = "Condivisi da chi canta"
 
 [galleryLede]
-other = "Esercizi pubblicati da altre persone che cantano. Aprine uno nell'editor, oppure salvalo in Creati da me. Qui niente parte da solo."
+other = "Esercizi pubblicati da altre persone che cantano. Aprine uno nell'Editor di esercizi, oppure salvalo in Creati da me. Qui niente parte da solo."
 
 [galleryNewest]
 other = "Dal più recente"
@@ -2520,10 +2520,10 @@ other = "Pubblicato il {date}"
 other = "Mostra il testo"
 
 [galleryOpen]
-other = "Apri nell'editor"
+other = "Apri nell'Editor di esercizi"
 
 [galleryOpenLabel]
-other = "Apri nell'editor: {title}"
+other = "Apri nell'Editor di esercizi: {title}"
 
 [gallerySave]
 other = "Salva in Creati da me"
