@@ -1,0 +1,117 @@
+{
+  "settings": {
+    "start": 48,
+    "end": 55,
+    "tempo": 100,
+    "step": 12,
+    "direction": "up-down",
+    "cue": false,
+    "countIn": 0,
+    "accompaniment": "arpeggio",
+    "params": {}
+  },
+  "events": [
+    {
+      "kind": "chord",
+      "time": 0,
+      "duration": 0.5,
+      "midi": [
+        55
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 0.125,
+      "duration": 0.375,
+      "midi": [
+        59
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 0.25,
+      "duration": 0.25,
+      "midi": [
+        62
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 0.375,
+      "duration": 0.125,
+      "midi": [
+        65
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "note",
+      "time": 0,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 48
+    },
+    {
+      "kind": "note",
+      "time": 1,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52
+    },
+    {
+      "kind": "chord",
+      "time": 2,
+      "duration": 1,
+      "midi": [
+        48
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 2.333333333,
+      "duration": 0.666666667,
+      "midi": [
+        52
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "chord",
+      "time": 2.666666667,
+      "duration": 0.333333333,
+      "midi": [
+        55
+      ],
+      "repetition": 0,
+      "root": 48
+    },
+    {
+      "kind": "note",
+      "time": 2,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 55
+    },
+    {
+      "kind": "note",
+      "time": 3,
+      "duration": 1,
+      "repetition": 0,
+      "root": 48,
+      "midi": 52
+    }
+  ]
+}

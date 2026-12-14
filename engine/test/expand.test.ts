@@ -584,3 +584,123 @@ describe("expand: flip", () => {
     expect(roots(true)).toEqual(roots(false));
   });
 });
+
+describe("expand: accompaniment", () => {
+  type Tones = { time: number; duration: number; midi: number[] };
+  const chords = (events: Event[]): Tones[] =>
+    events.flatMap((e) => (e.kind === "chord" && !e.cue ? [{ time: e.time, duration: e.duration, midi: e.midi }] : []));
+  const as = (accompaniment: Settings["accompaniment"], source: string, overrides: Partial<Settings> = {}) =>
+    run(source, { start: 48, end: 59, step: 12, accompaniment, ...overrides });
+
+  it("plays block chords as written unless asked otherwise", () => {
+    const source = body("[I] 1 3 [V7] 5 [-] 1", "{cue: [I:2]}\n");
+    const settings = { start: 48, end: 59, step: 12, cue: true, countIn: 1 };
+    expect(as("block", source, settings)).toEqual(run(source, settings));
+    expect(chords(as("block", source))).toEqual([
+      { time: 0, duration: 2, midi: [48, 52, 55] },
+      { time: 2, duration: 1, midi: [55, 59, 62, 65] },
+    ]);
+  });
+
+  describe("arpeggio", () => {
+    it("breaks a chord from its lowest tone, an eighth note apart, each held until the chord ends", () => {
+      expect(chords(as("arpeggio", body("[I:2] 1:2")))).toEqual([
+        { time: 0, duration: 2, midi: [48] },
+        { time: 0.5, duration: 1.5, midi: [52] },
+        { time: 1, duration: 1, midi: [55] },
+      ]);
+    });
+
+    it("holds a chord that another chord, [-] or the end of the pattern cuts off until then", () => {
+      expect(chords(as("arpeggio", body("[I] 1:2 [-] 1:2 [IV] 4:2")))).toEqual([
+        { time: 0, duration: 2, midi: [48] },
+        { time: 0.5, duration: 1.5, midi: [52] },
+        { time: 1, duration: 1, midi: [55] },
+        { time: 4, duration: 2, midi: [53] },
+        { time: 4.5, duration: 1.5, midi: [57] },
+        { time: 5, duration: 1, midi: [60] },
+      ]);
+    });
+
+    it("spreads the tones over a chord too short for them at an eighth apart, so every tone sounds", () => {
+      // times are rounded to a billionth of a beat, as the cue and the pause are
+      expect(chords(as("arpeggio", body("[I] 1 [-] 3")))).toEqual([
+        { time: 0, duration: 1, midi: [48] },
+        { time: 0.333333333, duration: 0.666666667, midi: [52] },
+        { time: 0.666666667, duration: 0.333333333, midi: [55] },
+      ]);
+      expect(chords(as("arpeggio", body("[V7] 1 [-]"))).map((c) => c.time)).toEqual([0, 0.25, 0.5, 0.75]);
+    });
+
+    it("starts each tone from the chord's own start, in every repetition", () => {
+      const second = as("arpeggio", body("1 [I:2] 3 5"), { end: 56, step: 1 }).filter((e) => e.kind !== "click" && e.repetition === 1);
+      expect(chords(second).map((c) => [c.time, c.midi[0]])).toEqual([[4, 49], [4.5, 53], [5, 56]]);
+    });
+
+    it("plays every tone as an event of the same repetition and root, one pitch each", () => {
+      const events = as("arpeggio", body("[I] 1:2")).filter((e) => e.kind === "chord");
+      expect(events.every((e) => e.kind === "chord" && e.midi.length === 1 && e.repetition === 0 && e.root === 48)).toBe(true);
+    });
+
+    it("keeps the cue a block chord", () => {
+      const events = as("arpeggio", body("[I] 1:2", "{cue: [V7:2]}\n"), { cue: true });
+      expect(events.filter((e) => e.kind === "chord" && e.cue)).toEqual([
+        { kind: "chord", time: 0, duration: 2, midi: [55, 59, 62, 65], repetition: 0, root: 48, cue: true },
+      ]);
+    });
+
+    it("sings the same notes and drops the same roots as block", () => {
+      const source = body("[V7] 1 3 5");
+      const settings = { start: 105, end: 127, step: 1 };
+      expect(noteNumbers(as("arpeggio", source, settings))).toEqual(noteNumbers(as("block", source, settings)));
+      expect(rootsOf(as("arpeggio", source, settings))).toEqual(rootsOf(as("block", source, settings)));
+    });
+
+    it("leaves an exercise with no chords as it is", () => {
+      expect(as("arpeggio", body("1 3 5"), { end: 52 })).toEqual(as("block", body("1 3 5"), { end: 52 }));
+    });
+  });
+
+  describe("drone", () => {
+    it("holds the tonic an octave below the root for the whole pattern, instead of the chords", () => {
+      expect(chords(as("drone", body("[I] 1 3 [V7] 5 [-] 1:2")))).toEqual([{ time: 0, duration: 5, midi: [36] }]);
+    });
+
+    it("works on an exercise with no chords, and sounds under rests and glides too", () => {
+      const events = as("drone", body("1 r:2 1~5"));
+      expect(chords(events)).toEqual([{ time: 0, duration: 4, midi: [36] }]);
+      expect(events.map((e) => e.kind)).toEqual(["chord", "note", "glide"]);
+    });
+
+    it("gives each repetition its own tonic, the one of its root", () => {
+      const events = as("drone", body("1 3"), { end: 54, step: 2 });
+      expect(events.flatMap((e) => (e.kind === "chord" ? [[e.repetition, e.time, e.midi[0]]] : []))).toEqual([[0, 0, 36], [1, 2, 38]]);
+    });
+
+    it("starts with the pattern, after the cue and the pause", () => {
+      const events = as("drone", body("1 3", "{cue: [I:2]}\n"), { cue: true, tempo: 100 });
+      expect(events.filter((e) => e.kind === "chord" && e.cue).length).toBe(1);
+      expect(chords(events)).toEqual([{ time: 3, duration: 2, midi: [36] }]);
+    });
+
+    it("does not count toward end, so the roots are the ones of block with no chords", () => {
+      const source = body("1 3 5");
+      expect(rootsOf(as("drone", source, { end: 57, step: 1 }))).toEqual([48, 49, 50]);
+      expect(rootsOf(as("drone", body("[V7] 1"), { end: 50, step: 1 }))).toEqual([48, 49, 50]);
+    });
+
+    it("drops a root whose drone would fall under MIDI 0, and keeps the ones from 12 up", () => {
+      const source = body("1 5");
+      const range = { start: 0, end: 19, step: 1 };
+      expect(rootsOf(as("block", source, range)).slice(0, 2)).toEqual([0, 1]);
+      expect(rootsOf(as("drone", source, range))).toEqual([12]);
+      expect(as("drone", source, range).find((e) => e.kind === "chord")).toMatchObject({ midi: [0], root: 12 });
+    });
+
+    it("lets a chord that reaches high stay out of the range check", () => {
+      const range = { start: 120, end: 127, step: 1 };
+      expect(rootsOf(as("drone", body("[V7] 1"), range))).toEqual([120, 121, 122, 123, 124, 125, 126, 127]);
+      expect(rootsOf(as("block", body("[V7] 1"), range))).toEqual([]);
+    });
+  });
+});

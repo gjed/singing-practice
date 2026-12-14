@@ -1,0 +1,8 @@
+{
+  "start": "C-1",
+  "end": "G0",
+  "direction": "up",
+  "cue": false,
+  "countIn": 0,
+  "accompaniment": "drone"
+}

@@ -44,7 +44,12 @@ export interface GlideEvent {
   root: number;
 }
 
-/** A block chord, root position, lowest tone first. Plays as the `{cue}` or from the pattern. */
+/**
+ * The tones of a chord or a drone. A block chord, in root position with the lowest tone first, is one event with every
+ * tone in `midi`. It plays as the `{cue}`, from the pattern, or as the accompaniment of the pattern with `accompaniment`
+ * at `block`. With `arpeggio` each tone of a body chord is an event of its own, with one tone in `midi`, and with `drone`
+ * the one event of a repetition holds the one low tonic.
+ */
 export interface ChordEvent {
   kind: "chord";
   time: number;
@@ -79,6 +84,10 @@ export const SCALES: Readonly<Record<string, readonly number[]>> = {
 };
 
 const MIDI_MAX = 127;
+/** Beats between the tones of an arpeggiated chord: an eighth note. A chord too short for its tones at this gap spreads them evenly over its length. */
+const ARPEGGIO_GAP = 0.5;
+/** Semitones from the root to the drone: an octave below. */
+const DRONE_OFFSET = -12;
 const DEFAULT_METER = 4;
 /** Staccato sounds half of a note's written duration, but at least this many beats, and never more than written. */
 const STACCATO_RATIO = 0.5;
@@ -288,6 +297,13 @@ function ordered(grid: number[], direction: Direction): number[] {
  *   chords and the cue are unchanged, and `legato` is the pattern as written.
  * - **Chords.** A chord in the pattern sounds until the next chord, `[-]`, its own duration or the end of
  *   the pattern, whichever is first. One cut off at its own start never sounds and gives no event.
+ * - **Accompaniment.** `block` plays the chords as above. `arpeggio` breaks each body chord: its tones start one after
+ *   another from the lowest, `ARPEGGIO_GAP` beats apart, and each sounds until the chord ends; a chord too short for its
+ *   tones at that gap spreads them evenly over its length, so every tone sounds. `drone` plays no body chord and holds
+ *   the tonic of the root, an octave below it (`DRONE_OFFSET`), from the start of the pattern for its whole length, under
+ *   rests and glides too, and also for an exercise with no chords. The cue is a block chord whatever `accompaniment`
+ *   says, and neither the arpeggio nor the drone counts toward `end`; a root whose drone would fall under MIDI 0 is left
+ *   out like any root with a pitch outside MIDI 0 to 127.
  *
  * Parameter values missing from `settings.params` take their default.
  *
@@ -315,9 +331,11 @@ export function expand(exercise: Exercise, settings: Settings, options: { writte
   const cueLength = cue ? secondsToBeats((cue.duration ? beats(cue.duration) : 1) * CUE_BEAT_SECONDS, settings.tempo) : 0;
   const pauseLength = cue ? secondsToBeats(CUE_PAUSE_SECONDS, settings.tempo) : 0;
 
+  const drone = settings.accompaniment === "drone" && length > 0;
+  const played = settings.accompaniment === "drone" ? slots.filter((s) => s.kind !== "chord") : slots;
   const sung = slots.filter((s) => s.kind !== "chord").flatMap((s) => s.offsets);
   const top = sung.length > 0 ? Math.max(...sung) : Number.NEGATIVE_INFINITY;
-  const all = [...slots.flatMap((s) => s.offsets), ...cueOffsets];
+  const all = [...played.flatMap((s) => s.offsets), ...cueOffsets, ...(drone ? [DRONE_OFFSET] : [])];
   const lowest = all.length > 0 ? Math.min(...all) : 0;
   const highest = all.length > 0 ? Math.max(...all) : 0;
 
@@ -341,12 +359,18 @@ export function expand(exercise: Exercise, settings: Settings, options: { writte
       events.push({ kind: "pause", time: tidy(time + cueLength), duration: pauseLength, repetition, root });
     }
     const origin = cue ? tidy(time + cueLength + pauseLength) : time;
-    for (const slot of slots) {
+    if (drone) events.push({ kind: "chord", time: origin, duration: length, midi: [root + DRONE_OFFSET], repetition, root });
+    for (const slot of played) {
       const duration = detached && slot.kind === "note" ? staccato(slot.duration) : slot.duration;
       const base = { time: origin + slot.at, duration, repetition, root };
       const midi = slot.offsets.map((o) => root + o);
       const syllable = slot.syllable === undefined ? {} : { syllable: slot.syllable };
-      if (slot.kind === "chord") events.push({ kind: "chord", ...base, midi });
+      if (slot.kind === "chord" && settings.accompaniment === "arpeggio") {
+        const gap = Math.min(ARPEGGIO_GAP, slot.duration / midi.length);
+        midi.forEach((tone, i) => {
+          events.push({ kind: "chord", time: tidy(base.time + i * gap), duration: tidy(slot.duration - i * gap), midi: [tone], repetition, root });
+        });
+      } else if (slot.kind === "chord") events.push({ kind: "chord", ...base, midi });
       else if (slot.kind === "glide") events.push({ kind: "glide", ...base, midi: [midi[0]!, midi[1]!], ...syllable });
       else events.push({ kind: "note", ...base, midi: midi[0]!, ...syllable, ...(detached ? { detached: true as const } : {}) });
     }
