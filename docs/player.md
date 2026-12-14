@@ -512,7 +512,10 @@ them. Two instances may overlap on the same days and come from the same plan.
   A session may be moved from today up to the end of what the calendar shows (twelve
   weeks) and to no day before the session ahead of it, so it never lands on another
   session of the same instance; it may land on a day another instance has a session
-  on. A session already sung cannot be moved, and the entries of sessions sung are
+  on. Moving a session to the practice day it falls on anyway is no move: its entry,
+  if it had one, is removed. Changing the start day drops the moves, because the
+  numbers count the sessions from the start day on and would pin sessions the singer
+  never moved. A session already sung cannot be moved, and the entries of sessions sung are
   dropped when the instance is saved. At most 100 entries; a key is a number from 1 to
   9999 and a value a `YYYY-MM-DD` day, and a backup or an item from the account that
   has a bad time or a bad move is refused like any other value the store refuses (a
