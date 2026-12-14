@@ -28,7 +28,8 @@ import type { TrackRecord } from "./track";
  * `from` of a track, the id of the track of the index it was made from (a karaoke copy, whose own audio is in the zip like any track's, so
  * the takes sung over it keep their track), was added the same way and is written only when the track has one whose source is in the
  * zip: a copy whose source was deleted is written with no `from`. A zip without it imports as it always did, one whose `from` is not a
- * whole number from 1 is `invalid`, and one that names no track of the index, itself or a loop is read as a track with no source.
+ * whole number from 1 is `invalid`, one that names no track of the index or itself is read as a track with no source, and in a loop of
+ * links every one is kept but the one that would close it.
  *
  * The archive is the plain, stored (method 0) kind: audio is already compressed, so deflate would cost time and gain nothing. A
  * writer builds it from Blob parts and reads each audio blob only in slices (for its CRC-32), so no copy of the audio is held; a

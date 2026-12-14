@@ -445,7 +445,7 @@ describe("packRecordings and unpackRecordings", () => {
       expect(unpacked.tracks[2]?.source).toBe(unpacked.tracks[1]);
     });
 
-    it("reads a link to no track of the index, to itself or in a loop as no source, and refuses none of them", async () => {
+    it("reads a link to no track of the index or to itself as no source, drops only the link that closes a loop, and refuses none of them", async () => {
       for (const from of [7, 2]) {
         const unpacked = await unpackRecordings(await zipOf(goodIndex({ tracks: [goodTrack, { ...withCopy, from }], takes: [] }), copyFiles));
         expect(unpacked.tracks.map((entry) => entry.source)).toEqual([undefined, undefined]);

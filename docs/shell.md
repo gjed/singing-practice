@@ -758,8 +758,8 @@ the track they were sung over; a copy left out would turn them into takes withou
 source before the copy, whatever order the index has, and gives the copy the key the device gave the source, or
 the key of the track already on the device that the source matched. It does not
 write a `from` that leads nowhere: a copy whose source is not in the zip (the source was deleted before the
-export, which writes no `from` for it, or the index names an id it does not have), a link to itself and a loop are
-imported as a track with no source, and the copy is not refused. An index with a `from` that is not a whole number from 1 is
+export, which writes no `from` for it, or the index names an id it does not have) and a link to itself are
+imported as a track with no source, a loop keeps every link but the one that would close it, and no copy is refused. An index with a `from` that is not a whole number from 1 is
 refused with the reason `invalid`, naming the track, and nothing is stored. A copy already on the device is not
 changed by an import, so it keeps the link it has. Nothing else about tracks changes: the source has no field
 for its copy.
