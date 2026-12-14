@@ -816,6 +816,14 @@ other = "Colour mode: light. Switch to dark"
 [modeToLight]
 other = "Colour mode: dark. Switch to light"
 
+# The words beside the mode button's icon: the mode it switches to, so "Dark" while the page is light. Both are contained in the button's
+# accessible name (modeToDark, modeToLight).
+[modeLabelDark]
+other = "Dark"
+
+[modeLabelLight]
+other = "Light"
+
 [settingsTitle]
 other = "Settings"
 

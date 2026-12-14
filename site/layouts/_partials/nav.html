@@ -41,15 +41,18 @@
       {{- with $other }}
       <a class="nav-tool nav-tool-language" href="{{ .RelPermalink }}" lang="{{ .Language.Lang }}" hreflang="{{ .Language.Lang }}" data-language="{{ .Language.Lang }}" aria-label="{{ i18n "languageSwitchTo" (dict "Code" (upper site.Language.Lang) "Current" site.Language.Label "Other" .Language.Label) }}">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"></path></svg>
-        <span aria-hidden="true">{{ upper site.Language.Lang }}</span>
+        <span>{{ .Language.Label }}</span>
       </a>
       {{- end }}
       <button type="button" class="nav-tool" data-mode-toggle aria-label="{{ i18n "modeToDark" }}" hidden>
         <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg>
         <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        <span class="label-moon">{{ i18n "modeLabelDark" }}</span>
+        <span class="label-sun">{{ i18n "modeLabelLight" }}</span>
       </button>
-      <a class="nav-tool" href="{{ "settings/" | relLangURL }}" aria-label="{{ i18n "settingsTitle" }}"{{ with index $marked "settings" }} aria-current="{{ . }}"{{ end }}>
+      <a class="nav-tool nav-tool-settings" href="{{ "settings/" | relLangURL }}"{{ with index $marked "settings" }} aria-current="{{ . }}"{{ end }}>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+        <span>{{ i18n "settingsTitle" }}</span>
       </a>
     </div>
     {{ partial "made-by.html" . }}
