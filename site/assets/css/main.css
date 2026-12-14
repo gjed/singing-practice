@@ -1175,8 +1175,13 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
 .note[aria-current] .block { margin-block: -5px; overflow: visible; font-size: 16px; }
 .note-glide[aria-current] .block { height: calc(var(--box) + 10px); }
 
-.params, .field, .hint { grid-column: 1 / -1; }
+.params, .field, .hint, .help-block { grid-column: 1 / -1; }
 .hint { color: var(--ink2); font-size: 14px; line-height: 1.45; }
+
+/* A help block (_partials/help.html): one sentence, then a "How it works" toggle that opens the rest, as the other details do. */
+.help-block { min-width: 0; }
+.help summary { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--accent-strong); cursor: pointer; font-size: 14px; font-weight: 600; }
+.help[open] > p { padding-bottom: 8px; }
 
 /* ── Settings form ─────────────────────────────────────────────────────── */
 
@@ -1507,7 +1512,7 @@ output { font-size: 14px; font-weight: 600; }
 .pref .band-link { min-height: 44px; }
 .pref-benefits { margin: 0; padding-inline-start: 1.25em; }
 .pref-benefits li + li { margin-top: 6px; }
-.pref-benefits + .hint { margin-top: 12px; }
+.pref-benefits + .help-block { margin-top: 12px; }
 /* The account entry links here, and the card is on the first screen: a margin this big keeps the page where it is when it is, instead of scrolling the heading away. */
 #pref-account { scroll-margin-top: 50vh; }
 

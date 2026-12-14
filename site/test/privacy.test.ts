@@ -107,18 +107,17 @@ describe("the links to the privacy page", () => {
     expect(out.indexOf("accountPrivacy")).toBeLessThan(out.indexOf("data-account-sign-in"));
     expect(out.indexOf("accountSmallPrint")).toBeLessThan(out.indexOf("data-account-sign-in"));
     expect(out).toContain('aria-describedby="{{ $described }}"');
-    expect(out).toContain('"pref-account-hint pref-account-benefits pref-account-privacy"');
+    expect(out).toContain('"pref-account-hint pref-account-benefits pref-account-small pref-account-small-more pref-account-privacy"');
+    expect(out).toContain('"pref-account-hint pref-account-hint-more pref-account-privacy"');
     expect(settings.slice(settings.indexOf('aria-labelledby="pref-privacy"'))).toMatch(link);
   });
 
-  it("says in both languages where the privacy page is, in one sentence with the link, and the small print of the card in three, and is not a condition of signing in", () => {
+  it("says in both languages where the privacy page is, in one sentence with the link, kept visible next to the small print of the card, which is one sentence and one behind a toggle, and is not a condition of signing in", () => {
     for (const lang of LANGUAGES) {
       const text = strings(lang)["accountPrivacy"] as string;
       expect(text.match(/[.!?](\s|$)/g)?.length).toBe(1);
       expect(text).toContain("{{ .Link }}");
-      const small = strings(lang)["accountSmallPrint"] as string;
-      expect(small.match(/[.!?](\s|$)/g)?.length).toBe(3);
-      expect(small).toContain("{{ .Link }}");
+      for (const key of ["accountSmallPrint", "accountSmallPrintMore"]) expect((strings(lang)[key] as string).match(/[.!?](\s|$)/g)?.length, `${lang} ${key}`).toBe(1);
       for (const key of ["accountPrivacy", "accountSmallPrint"]) expect(strings(lang)[key]).not.toMatch(/accept|accett/i);
     }
   });
