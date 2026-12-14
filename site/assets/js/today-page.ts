@@ -6,7 +6,7 @@ import { t } from "./i18n";
 import { loadPlanned, plannedQuery } from "./plan-choice";
 import { libraryOf } from "./plan-content";
 import { planWords } from "./plan-text";
-import { sessionMinutes, viewOf } from "./plan-view";
+import { itemsMinutes, viewOf } from "./plan-view";
 import type { ActivePlan } from "./plan-view";
 import { offsetOf } from "./progress";
 import { RANGE_CHANGED, loadRange } from "./range";
@@ -155,9 +155,9 @@ function start(page: HTMLElement): void {
     eyebrow.textContent = t(canStart ? "planSession" : "todayNextSession");
     sessionTitle.textContent = view.plan.title;
 
-    const exercises = view.plan.session.filter((item) => item.kind === "exercise").length;
+    const exercises = view.schedule.items.filter((item) => item.kind === "exercise").length;
     summary.hidden = finished;
-    summary.textContent = t("todaySummary", { exercises: exercisesText(exercises), minutes: t("planMinutes", { n: sessionMinutes(view.plan) }) });
+    summary.textContent = t("todaySummary", { exercises: exercisesText(exercises), minutes: t("planMinutes", { n: itemsMinutes(view.schedule.items) }) });
     status.textContent = view.noDays ? `${words.statusText(view)} ${t("planNoDays")}` : words.statusText(view);
 
     const segments = stripOf(view.schedule.items, data.exercises);

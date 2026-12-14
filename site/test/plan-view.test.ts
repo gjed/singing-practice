@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinRecord, Rating } from "../assets/js/checkin";
-import { calendarOf, chartOf, monthWeeks, sessionMinutes, shiftMonth, viewOf, weekDays, weekRows } from "../assets/js/plan-view";
+import { calendarOf, chartOf, itemsMinutes, monthWeeks, sessionMinutes, shiftMonth, viewOf, weekDays, weekRows } from "../assets/js/plan-view";
 import type { ActivePlan } from "../assets/js/plan-view";
 import { planPlayed, schedule } from "../assets/js/schedule";
-import type { Planned, SitePlan, Weekday } from "../assets/js/schedule";
+import type { ContentItem, Planned, SitePlan, Weekday } from "../assets/js/schedule";
 
 const local = (month: number, day: number, hour = 12): Date => new Date(2026, month - 1, day, hour);
 
@@ -397,5 +397,52 @@ describe("the days of a week and a month", () => {
     expect(shiftMonth("2026-12-15", 1)).toBe("2027-01-01");
     expect(shiftMonth("2026-01-31", -1)).toBe("2025-12-01");
     expect(shiftMonth("2026-12-15", 0)).toBe("2026-12-01");
+  });
+});
+
+describe("an instance with level steps and edited sessions", () => {
+  const pause: ContentItem = { kind: "pause", seconds: 30 };
+  const stepped: Planned = { ...choice(), steps: { "3": -1 } };
+  const edited: Planned = { ...choice(), edits: { "2": { items: [{ kind: "exercise", id: "warm-up/siren" }, pause], later: true } } };
+  const now = local(12, 7, 9);
+
+  it("shows the calendar, the coming weeks, the week's rows and Today the levels the steps make, the chart in step with them", () => {
+    const view = viewOf(plans, [stepped], [], now);
+    const one = active(view);
+    const entries = calendarOf(view.instances, [], now).entries;
+    // Weeks of two sessions climb 0, 0, 1, 1, 2, 2; the step of -1 from session 3 on takes every session from there one level down.
+    expect(entries.map((entry) => entry.coming?.level)).toEqual([0, 0, 0, 0, 1, 1]);
+    expect(entries.map((entry) => entry.coming?.session)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(one.chart.map((week) => week.level)).toEqual([0, 0, 1]);
+    expect(one.schedule.level).toBe(0);
+  });
+
+  it("makes the session of the edit what the calendar, Today and the next session ask for", () => {
+    const view = viewOf(plans, [edited], [sung(7)], local(12, 9, 9));
+    const one = active(view);
+    // Session 2 is the next one, and it is edited "and later": every session after it is too.
+    expect(one.schedule.items).toEqual([
+      { kind: "exercise", id: "warm-up/siren", settings: {}, offsets: { end: 0, tempo: 0 }, seconds: 120 },
+      { kind: "pause", seconds: 30 },
+    ]);
+    const { entries } = calendarOf(view.instances, [sung(7)], local(12, 9, 9));
+    const coming = entries.filter((entry) => entry.kind === "coming");
+    expect(coming.map((entry) => entry.coming?.edit)).toEqual([{ from: 2, later: true }, { from: 2, later: true }, { from: 2, later: true }, { from: 2, later: true }, { from: 2, later: true }]);
+    expect(coming.every((entry) => entry.coming?.items.length === 2)).toBe(true);
+    expect(itemsMinutes(one.schedule.items)).toBe(3);
+  });
+
+  it("is the plan as it was when it has none of them", () => {
+    const view = viewOf(plans, [choice()], [], now);
+    const entries = calendarOf(view.instances, [], now).entries;
+    expect(entries.every((entry) => entry.coming?.edit === undefined)).toBe(true);
+    expect(entries.map((entry) => entry.coming?.level)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(itemsMinutes(active(view).schedule.items)).toBe(sessionMinutes(climbing));
+  });
+
+  it("gives itemsMinutes at least one minute and whole minutes", () => {
+    expect(itemsMinutes([])).toBe(1);
+    expect(itemsMinutes([{ seconds: 20 }])).toBe(1);
+    expect(itemsMinutes([{ seconds: 100 }, { seconds: 50 }])).toBe(3);
   });
 });

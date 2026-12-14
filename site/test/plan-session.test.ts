@@ -159,3 +159,46 @@ describe("planSession", () => {
     expect(planSession(short, choice, [sung(7), sung(9)], new Date(2026, 11, 11, 9), library, saved)).toMatchObject({ schedule: { finished: true }, items: [] });
   });
 });
+
+describe("planSession with level steps and edited sessions", () => {
+  const plan: SitePlan = {
+    id: "range-builder",
+    title: "Range builder",
+    translations: {},
+    weeks: 6,
+    sessionsPerWeek: 2,
+    session: [
+      { kind: "exercise", id: "warm-up/siren", seconds: 60 },
+      { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "88" }, progress: { end: 1, tempo: 4 }, seconds: 60 },
+    ],
+    rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] },
+    edits: { "3": { items: [{ kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "70" }, progress: { end: 2 }, seconds: 60 }], later: false } },
+  };
+  const choice: Planned = { id: "range-builder", plan: "range-builder", start: "2026-12-07", days: [1, 3, 5], steps: { "3": -1 } };
+  const sung = (day: number): CheckinRecord => ({
+    at: new Date(2026, 11, day, 18).toISOString(),
+    played: planPlayed("range-builder"),
+    rating: "comfortable",
+    items: [{ id: "range/major-arpeggio", tempo: 88, start: "A2", end: "E4", direction: "up", lowest: "A2", highest: "E4" }],
+  });
+  const saved = { start: "A2", end: "E4" };
+
+  it("plays the edited session of the instance at the level the steps make, the climb of its own progress included", () => {
+    // Session 3 is the first of week 2, at level 1; the step brings it to level 0, so the edit plays as written.
+    const first = planSession(plan, choice, [sung(7), sung(9)], new Date(2026, 11, 11, 9), library, saved);
+    expect(first.schedule.level).toBe(0);
+    expect(first.items).toEqual([{ kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "70" } }]);
+    // Without the step the level is 1: the item's own progress of 2 semitones raises the top note.
+    const climbed = planSession(plan, { ...choice, steps: undefined } as Planned, [sung(7), sung(9)], new Date(2026, 11, 11, 9), library, saved);
+    expect(climbed.items).toEqual([{ kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "70", end: "F#4" } }]);
+  });
+
+  it("plays the plan's own session for the sessions an edit is not for, at the level the steps make", () => {
+    const second = planSession(plan, choice, [sung(7), sung(9), sung(11)], new Date(2026, 11, 14, 9), library, saved);
+    expect(second.schedule.level).toBe(0);
+    expect(second.items).toEqual([
+      { kind: "exercise", id: "warm-up/siren", settings: {} },
+      { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "88" } },
+    ]);
+  });
+});

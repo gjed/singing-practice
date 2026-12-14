@@ -2,7 +2,7 @@ import { t } from "./i18n";
 import { plannedQuery } from "./plan-choice";
 import { ICS_FILE, icsOf } from "./plan-ics";
 import { planWords, rangeOf } from "./plan-text";
-import { monthWeeks, sessionMinutes, shiftMonth, weekDays } from "./plan-view";
+import { itemsMinutes, monthWeeks, shiftMonth, weekDays } from "./plan-view";
 import type { Calendar, CalendarEntry, CalendarInstance } from "./plan-view";
 import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
 
@@ -178,7 +178,7 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     const panel = element("div", "plan-cal-detail");
     panel.id = id;
     panel.hidden = !opened.has(entry.key);
-    panel.append(element("p", "plan-cal-meta", [t("planWeekN", { n: at.week }), t("planCalLevel", { n: at.level }), t("planMinutes", { n: sessionMinutes(entry.instance.plan) })].join(" · ")));
+    panel.append(element("p", "plan-cal-meta", [t("planWeekN", { n: at.week }), t("planCalLevel", { n: at.level }), t("planMinutes", { n: itemsMinutes(at.items) })].join(" · ")));
     const items = element("ul", "plan-cal-items");
     for (const item of at.items) {
       const row = element("li", item.kind === "pause" ? "plan-cal-item plan-cal-item-rest" : "plan-cal-item");
@@ -365,7 +365,7 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
       playUrl: options.playUrl,
       nameOf,
       titleOf: options.titleOf,
-      placeOf: (instance, session) => [t("planWeekN", { n: session.week }), t("planSessionN", { n: session.n }), t("planCalLevel", { n: session.level }), t("planMinutes", { n: sessionMinutes(instance.plan) })].join(" · "),
+      placeOf: (instance, session) => [t("planWeekN", { n: session.week }), t("planSessionN", { n: session.n }), t("planCalLevel", { n: session.level }), t("planMinutes", { n: itemsMinutes(session.items) })].join(" · "),
     });
     if (text === undefined) return;
     const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));

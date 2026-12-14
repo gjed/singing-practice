@@ -8,7 +8,7 @@ import type { PickerEntry } from "./plan-editor";
 import { resolvePlan, withContent, withoutContent } from "./plan-resolve";
 import { MAX_PLANNED, WEEK, followDays, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
-import { calendarOf, sessionMinutes, viewOf } from "./plan-view";
+import { calendarOf, itemsMinutes, viewOf } from "./plan-view";
 import type { ActivePlan, CalendarEntry, CalendarInstance, SessionRow } from "./plan-view";
 import { dayOf, moveSession, parseDay, project, pruneMoves, skipSession, unmoveSession } from "./schedule";
 import type { PlanContent, Planned, Projection, SitePlan, Weekday } from "./schedule";
@@ -456,7 +456,7 @@ function start(page: HTMLElement): void {
         middle.append(items);
         const current = now.schedule.climb.find((week) => week.state === "current");
         const level = current === undefined ? "" : climbText(current);
-        middle.append(element("span", "plan-session-meta", [t("planMinutes", { n: sessionMinutes(now.plan) }), level].filter(Boolean).join(" · ")));
+        middle.append(element("span", "plan-session-meta", [t("planMinutes", { n: itemsMinutes(now.schedule.items) }), level].filter(Boolean).join(" · ")));
         if (now.canStart) {
           const link = element("a", "plan-start", now.status === "due" ? t("planStart") : t("planStartAnyway"));
           link.href = `${playHref}${plannedQuery(now.planned.id)}`;
