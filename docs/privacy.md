@@ -26,8 +26,8 @@ It is a page to read, with no script: short sections in plain words, in English 
   entity and no claim of compliance with any regulation, because the repository states none. If you add one, add it here and
   to the page together.
 
-It is linked from the footer of every page, from the Account section (above the sign-in button, with one sentence on what
-signing in stores), from Settings and from the confirmation step of Delete my account.
+It is linked from the footer of every page, from the Account section (above the sign-in button, in its small print, or in one
+sentence when the build has no API), from Settings and from the confirmation step of Delete my account.
 
 ### Keep it true
 
