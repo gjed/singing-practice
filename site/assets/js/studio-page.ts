@@ -119,6 +119,8 @@ const isBusy = (button: HTMLElement): boolean => button.getAttribute("aria-disab
 
 function start(page: HTMLElement): void {
   const upload = must<HTMLButtonElement>(page, "[data-upload]");
+  const uploadSlot = must<HTMLElement>(page, "[data-upload-slot]");
+  const uploadEmpty = must<HTMLElement>(page, "[data-upload-empty]");
   const fileInput = must<HTMLInputElement>(page, "[data-file]");
   const status = must<HTMLElement>(page, "[data-status]");
   const unsupported = must<HTMLElement>(page, "[data-unsupported]");
@@ -266,8 +268,22 @@ function start(page: HTMLElement): void {
     audio.setAttribute("aria-label", t("studioPlayer", { title: trackLabel(track) }));
   }
 
+  /** The one Upload button is in the empty Tracks card while there is no track, and at the top of the page after. */
+  function placeUpload(): void {
+    const none = tracks.length === 0;
+    const home = none ? uploadEmpty : uploadSlot;
+    if (upload.parentElement !== home) {
+      const focused = document.activeElement === upload;
+      home.append(upload);
+      if (focused) upload.focus();
+    }
+    uploadEmpty.hidden = !none;
+    uploadSlot.hidden = none;
+  }
+
   function drawList(): void {
     empty.hidden = tracks.length > 0;
+    placeUpload();
     list.replaceChildren(
       ...tracks.map((track) => {
         const item = element("li");
@@ -286,6 +302,8 @@ function start(page: HTMLElement): void {
   }
 
   async function drawStorage(): Promise<void> {
+    // Nothing is stored before the first track, and the figures would read "0 B": the card waits for one (or a take kept after its track).
+    storage.hidden = tracks.length === 0 && takes.length === 0;
     spaceTracks.textContent = t("studioSpaceTracks", { size: formatSize(tracks.reduce((total, track) => total + track.size, 0), lang) });
     spaceTakes.textContent = t("studioSpaceTakes", { size: formatSize(takes.reduce((total, take) => total + take.size, 0), lang) });
     const { usage, quota } = await estimateStorage();

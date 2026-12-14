@@ -351,7 +351,9 @@ bundle `site/assets/js/transpose-engine.ts`, tested in `site/test/transpose.test
   one the browser cannot decode, and one with no usable length (a stream of
   unknown length, or more than a day). The file's own tags then give the track its
   title, artist and album (see "Tags of an uploaded file" below); a file with none
-  is added as before.
+  is added as before. The one button is inside the empty Tracks card while the page has
+  no track, under "No backing tracks yet.", and at the top right of the page once there is
+  one: the script moves it (and keeps the focus on it), so there is never a second one.
 - **A track** is a record with the audio as a blob, its MIME type, a title (the
   file name without its extension until it is renamed, or the title tag of the
   file, at most 120 characters), an optional artist and an optional album (free
@@ -373,7 +375,9 @@ bundle `site/assets/js/transpose-engine.ts`, tested in `site/test/transpose.test
   `navigator.storage.persist()` to keep the site's data, and says whether the
   browser agreed. It shows the space the tracks use, the space the takes use and,
   from `navigator.storage.estimate()`, how much of the browser's allowance the site
-  uses (takes included, as the estimate covers everything the site keeps). Before an
+  uses (takes included, as the estimate covers everything the site keeps). The card is
+  hidden until the page has a track (or a take kept after its track was deleted), so a
+  new visitor is not shown "0 B". Before an
   upload, or before saving a take, that would take the site past 80% of that
   allowance it asks whether to add the track or save the take anyway (cancelling
   throws a take away): the estimate is approximate and the site's other data shares
