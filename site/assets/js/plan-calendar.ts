@@ -11,8 +11,9 @@ import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
  * by month, like appointments. A session that was sung says so and how it was rated; one to come is where the projection puts it
  * (schedule.ts `project`), and opens to the exercises it asks for and their settings at its level, with Start only when it is the
  * instance's session for today, and to the controls that move it to another day, skip it to the next practice day or, when it was moved,
- * put it back (the page does it, plan-page.ts; the calendar only asks). A session with a time of day says it, and one that was moved says
- * so, in its entry and in its accessible name. The week is the first view, on a phone as well: a week has room for each session's name, which a
+ * put it back (the page does it, plan-page.ts; the calendar only asks). Every session, one sung as well as one to come, also opens to the changes
+ * from it on: easier, harder, and editing it (for this session only, or for it and the ones after, which the page's form asks), and, when it follows an
+ * edit, removing that edit. A session with a time of day says it, and one that was moved or edited says so, in its entry and in its accessible name. The week is the first view, on a phone as well: a week has room for each session's name, which a
  * month at 390 px has not (it shows a marker for each session of a day, and the day opens to the same entries below the grid).
  *
  * Instances are told apart by their name and a marker, their number in the order they were planned, whose shape and the style of
@@ -30,7 +31,7 @@ export interface CalendarPage {
   show(day: string, key: string): void;
 }
 
-/** What the page does when the singer moves, skips or puts back a coming session: each asks the page to change the instance. */
+/** What the page does when the singer moves, skips or puts back a coming session, or changes a session from it on: each asks the page to change the instance. */
 export interface CalendarActions {
   playHref: string;
   /** The absolute address of `playHref`, which the events of the exported file link to. */
@@ -39,6 +40,12 @@ export interface CalendarActions {
   onMove: (entry: CalendarEntry, day: string) => void;
   onSkip: (entry: CalendarEntry) => void;
   onUndo: (entry: CalendarEntry) => void;
+  /** The singer made this session and every later one one level easier (`-1`) or harder (`1`). */
+  onStep: (entry: CalendarEntry, by: 1 | -1) => void;
+  /** The singer wants to edit this session: the page opens its form. */
+  onEdit: (entry: CalendarEntry) => void;
+  /** The singer removes the edit this session follows. */
+  onUnsetEdit: (entry: CalendarEntry) => void;
   /** The file was handed to the browser: say so. */
   onExported: (file: string) => void;
 }
@@ -123,6 +130,7 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
       t(entry.due ? "planCalStateDue" : "planCalStateComing"),
       ...(time === undefined ? [] : [t("planCalAt", { time: timeText(time) })]),
       ...(entry.coming?.moved === true ? [t("planCalMovedSpoken")] : []),
+      ...(entry.coming?.edit === undefined ? [] : [t("planCalEditedSpoken")]),
     ];
   }
 
@@ -173,6 +181,51 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     return group;
   }
 
+  /** Easier, harder and edit from this session on, and the edit it follows when it follows one: the changes of a session, sung or to come, in a group of their own. */
+  function adjustOf(entry: CalendarEntry, id: string): HTMLElement {
+    const plan = nameOf(entry.instance);
+    const date = dayText(entry.day, true);
+    const group = element("div", "plan-cal-adjust");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", `${t("planAdjustGroup")}: ${plan}, ${date}`);
+    const hint = element("p", "hint", t("planAdjustHint"));
+    hint.id = `${id}-adjust-hint`;
+    group.setAttribute("aria-describedby", hint.id);
+
+    const buttons = element("div", "plan-cal-move-buttons");
+    const button = (key: string, label: string, on: () => void): HTMLButtonElement => {
+      const made = element("button", "band-link", t(key));
+      made.type = "button";
+      made.setAttribute("aria-label", t(label, { plan, date }));
+      made.addEventListener("click", on);
+      return made;
+    };
+    buttons.append(
+      button("planEasier", "planEasierLabel", () => options.onStep(entry, -1)),
+      button("planHarder", "planHarderLabel", () => options.onStep(entry, 1)),
+      button("planEditThisSession", "planEditThisSessionLabel", () => options.onEdit(entry)),
+    );
+    group.append(hint, buttons);
+
+    const edit = entry.coming?.edit;
+    if (edit !== undefined) {
+      const own = edit.from === entry.session;
+      const note = element("p", "plan-cal-meta", t(!own ? "planEditedEarlier" : edit.later ? "planEditedLater" : "planEditedOnly"));
+      const unset = button("planEditUnset", "planEditUnsetLabel", () => options.onUnsetEdit(entry));
+      group.append(note, unset);
+    }
+    return group;
+  }
+
+  /** What a session that was sung opens to: the changes from it on, which reach the sessions still to come. */
+  function sungDetailOf(entry: CalendarEntry, id: string): HTMLElement {
+    const panel = element("div", "plan-cal-detail");
+    panel.id = id;
+    panel.hidden = !opened.has(entry.key);
+    panel.append(adjustOf(entry, id));
+    return panel;
+  }
+
   function detailOf(entry: CalendarEntry, id: string): HTMLElement {
     const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
     const panel = element("div", "plan-cal-detail");
@@ -199,7 +252,7 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
       start.setAttribute("aria-label", `${t("planStart")}: ${nameOf(entry.instance)}`);
       panel.append(start);
     }
-    panel.append(controlsOf(entry, id));
+    panel.append(controlsOf(entry, id), adjustOf(entry, id));
     return panel;
   }
 
@@ -208,16 +261,6 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     item.dataset["kind"] = entry.kind;
     item.dataset["shape"] = String((entry.instance.marker - 1) % SHAPES);
     const name = element("b", "plan-cal-name", nameOf(entry.instance));
-    if (entry.kind === "sung") {
-      const row = element("div", "plan-cal-row");
-      const visible = element("span", "plan-cal-visible");
-      visible.setAttribute("aria-hidden", "true");
-      visible.append(marker(entry.instance), name, element("span", "plan-cal-meta", `${t("planCalSung")} · ${ratingText(entry.rating)}`));
-      row.append(visible, element("span", "visually-hidden", spokenOf(entry)));
-      item.append(row);
-      return item;
-    }
-    const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
     made += 1;
     const id = `plan-cal-detail${made}`;
     const toggle = element("button", "plan-cal-toggle");
@@ -226,13 +269,21 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     toggle.setAttribute("aria-expanded", String(opened.has(entry.key)));
     toggle.setAttribute("aria-controls", id);
     toggle.setAttribute("aria-label", spokenOf(entry));
-    const meta = [t("planSessionN", { n: at.n }), t("planWeekN", { n: at.week })];
-    const time = entry.instance.planned.time;
-    if (time !== undefined) meta.unshift(timeText(time));
-    if (entry.due) meta.unshift(t("planToday"));
-    if (at.moved) meta.push(t("planCalMoved"));
-    toggle.append(marker(entry.instance), name, element("span", "plan-cal-meta", meta.join(" · ")));
-    const detail = detailOf(entry, id);
+    let detail: HTMLElement;
+    if (entry.kind === "sung") {
+      toggle.append(marker(entry.instance), name, element("span", "plan-cal-meta", `${t("planCalSung")} · ${ratingText(entry.rating)}`));
+      detail = sungDetailOf(entry, id);
+    } else {
+      const at = entry.coming as NonNullable<CalendarEntry["coming"]>;
+      const meta = [t("planSessionN", { n: at.n }), t("planWeekN", { n: at.week })];
+      const time = entry.instance.planned.time;
+      if (time !== undefined) meta.unshift(timeText(time));
+      if (entry.due) meta.unshift(t("planToday"));
+      if (at.moved) meta.push(t("planCalMoved"));
+      if (at.edit !== undefined) meta.push(t("planCalEdited"));
+      toggle.append(marker(entry.instance), name, element("span", "plan-cal-meta", meta.join(" · ")));
+      detail = detailOf(entry, id);
+    }
     toggle.addEventListener("click", () => {
       const open = toggle.getAttribute("aria-expanded") !== "true";
       toggle.setAttribute("aria-expanded", String(open));

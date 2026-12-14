@@ -6,7 +6,7 @@ import type { Library } from "./plan-content";
 import { candidateOf, formOf, problemText, settingHint, settingsOf } from "./plan-edit";
 import type { RawForm, RawItem, Role } from "./plan-edit";
 import type { Translate } from "./plan-text";
-import type { PlanContent, SitePlan } from "./schedule";
+import type { ContentItem, PlanContent, SitePlan, SitePlanItem } from "./schedule";
 
 /*
  * The form that changes the content of a planned plan, on the Plan page (plan-page.ts), drawn into the markup of layouts/plan.html: the length (weeks or
@@ -16,6 +16,10 @@ import type { PlanContent, SitePlan } from "./schedule";
  * have is refused too). Nothing is saved until Save: what is wrong is listed, with the item it is about, and nothing changes. The form keeps what was
  * typed as text (`RawForm`); a button that changes the list of items draws the list again and puts the focus back on the button, or on the one that
  * took its place.
+ *
+ * The same form edits one session of an instance, which the calendar asks for (`fillSession`): the length and the rules are left out, the items are those of the
+ * session, and the singer says whether the change is for this session only or for it and the ones after (a session already sung can only have the second, as nothing
+ * of it is left to change). Saving hands the items and that choice to the page, which keeps them in the instance's record (schedule.ts `editSession`).
  */
 
 export interface PickerEntry {
@@ -40,12 +44,32 @@ export interface EditorHandlers {
   save(content: PlanContent): void;
   /** The singer put the plan back to the library's. */
   reset(): void;
+  /** The singer saved valid items for the session the form was filled with (`fillSession`), for it only or for it and the ones after. */
+  saveSession(items: ContentItem[], scope: "only" | "later"): void;
+  /** The singer removed the edit that the session the form was filled with follows. */
+  resetSession(): void;
   close(): void;
 }
 
+/** What the form shows when it edits one session. */
+export interface SessionForm {
+  /** The plan the instance follows: the form keeps its length and rules as they are and checks the items with them. */
+  plan: SitePlan;
+  /** The items the session plays now: its edit's, or the plan's own session. */
+  items: readonly SitePlanItem[];
+  /** The session was sung already: the change is for the ones after it. */
+  sung: boolean;
+  /** The session follows an edit, which the form offers to remove. */
+  edited: boolean;
+  /** The edit the session follows is for it and the ones after, which the form proposes again. */
+  later: boolean;
+}
+
 export interface Editor {
-  /** Fills the form with the content of the plan the instance follows, and shows `changed` (whether it has a copy of its own) as the Put back button. */
+  /** Fills the form with the content of the plan the instance follows, and shows `changed` (whether it has a copy of its own, or changes to sessions that Put back removes too) as the Put back button. */
   fill(plan: SitePlan, changed: boolean): void;
+  /** Fills the form with the items of one session, to be saved for that session only or for it and the ones after. */
+  fillSession(form: SessionForm): void;
   /** Puts the focus on the first field. */
   focus(): void;
 }
@@ -92,6 +116,12 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
   const rulesView = must<HTMLElement>("[data-edit-rules]");
   const errors = must<HTMLElement>("[data-edit-errors]");
   const resetButton = must<HTMLButtonElement>("[data-edit-reset]");
+  const wholeOnly = [...root.querySelectorAll<HTMLElement>("[data-whole]")];
+  const scope = must<HTMLElement>("[data-scope]");
+  const scopeOnly = must<HTMLInputElement>("[data-scope-only]");
+  const scopeOnlyLabel = must<HTMLLabelElement>("[data-scope-only-label]");
+  const scopeLater = must<HTMLInputElement>("[data-scope-later]");
+  const scopeHint = must<HTMLElement>("[data-scope-hint]");
   const closeButton = must<HTMLButtonElement>("[data-edit-close]");
 
   weeksInput.id = `${uid}-weeks`;
@@ -103,6 +133,11 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
   const ongoingId = `${uid}-ongoing`;
   ongoingInput.id = ongoingId;
   must<HTMLLabelElement>("[data-ongoing-label]").htmlFor = ongoingId;
+
+  scopeOnly.name = scopeLater.name = `${uid}-scope`;
+  scopeHint.id = `${uid}-scope-hint`;
+  scope.setAttribute("aria-describedby", scopeHint.id);
+  let mode: "plan" | "session" = "plan";
 
   let state: RawForm = formOf({ sessionsPerWeek: 1, session: [], rules: { advance: [], hold: [] } });
   let counter = 0;
@@ -341,13 +376,18 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
       return;
     }
     showErrors([]);
-    handlers.save(canonical(candidate as PlanContent));
+    if (mode === "session") handlers.saveSession(canonical(candidate as PlanContent).session, scopeLater.checked ? "later" : "only");
+    else handlers.save(canonical(candidate as PlanContent));
   });
-  resetButton.addEventListener("click", () => handlers.reset());
+  resetButton.addEventListener("click", () => (mode === "session" ? handlers.resetSession() : handlers.reset()));
   closeButton.addEventListener("click", () => handlers.close());
 
   return {
     fill(plan, changed) {
+      mode = "plan";
+      for (const part of wholeOnly) part.hidden = false;
+      scope.hidden = true;
+      resetButton.textContent = t("planEditReset");
       state = formOf(contentOf(plan));
       ongoingInput.checked = state.ongoing;
       perWeekInput.value = state.sessionsPerWeek;
@@ -357,8 +397,27 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
       showErrors([]);
       resetButton.hidden = !changed;
     },
+    fillSession(form) {
+      mode = "session";
+      for (const part of wholeOnly) part.hidden = true;
+      scope.hidden = false;
+      scopeOnlyLabel.hidden = form.sung;
+      scopeOnly.checked = !form.sung && !form.later;
+      scopeLater.checked = !scopeOnly.checked;
+      scopeHint.textContent = t(form.sung ? "planScopeSung" : "planScopeHint");
+      resetButton.textContent = t("planEditUnset");
+      state = formOf(contentOf({ ...form.plan, session: [...form.items] }));
+      ongoingInput.checked = state.ongoing;
+      perWeekInput.value = state.sessionsPerWeek;
+      syncWeeks();
+      drawRules();
+      draw();
+      showErrors([]);
+      resetButton.hidden = !form.edited;
+    },
     focus() {
-      (ongoingInput.checked ? perWeekInput : weeksInput).focus();
+      if (mode === "session") (scopeOnly.checked ? scopeOnly : scopeLater).focus();
+      else (ongoingInput.checked ? perWeekInput : weeksInput).focus();
     },
   };
 }

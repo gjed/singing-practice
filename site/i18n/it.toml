@@ -355,7 +355,7 @@ other = "Altre opzioni"
 # Help blocks (layouts/_partials/help.html): the rest of a help text, which sits behind "How it works" under its first sentence.
 
 [planCalAssumeMore]
-other = "Se cambi un giorno o canti una sessione, il calendario si aggiorna."
+other = "Se cambi un giorno o canti una sessione, il calendario si aggiorna. Apri una sessione per spostarla, renderla più facile o più difficile da lì in poi, o modificarla solo per quella sessione o anche per quelle dopo; una modifica resta con la sua sessione quando un giorno saltato sposta le altre."
 
 [studioLatencyMore]
 other = "Ogni registrazione viene spostata della latenza con cui è stata fatta, così resta a tempo con la base."
@@ -1673,7 +1673,7 @@ other = "Niente in programma questo mese."
 other = "Cantata"
 
 [planCalAriaSung]
-other = "{date}: {plan}, cantata, valutata {rating}"
+other = "{date}: {plan}, cantata, valutata {rating}. Mostra o nascondi cosa puoi cambiare da qui"
 
 [planCalDaySung]
 other = "{plan} cantata"
@@ -1793,6 +1793,104 @@ other = "Quel giorno non è possibile. Giorni possibili: da {from} a {to}."
 
 [planMoveTooMany]
 other = "Ci sono troppe sessioni spostate. Rimettine prima qualcuna nel giorno abituale."
+
+# Changing a session from the calendar: easier or harder from it, and editing it (site/assets/js/plan-calendar.ts, plan-page.ts, plan-editor.ts).
+
+[planCalLevels]
+other = "Livelli da {from} a {to}"
+
+[planCalEdited]
+other = "Modificata"
+
+[planCalEditedSpoken]
+other = "modificata"
+
+[planAdjustGroup]
+other = "Cambia da questa sessione in poi"
+
+[planAdjustHint]
+other = "«Più facile» e «più difficile» cambiano questa sessione e tutte le successive di un livello, e una modifica può valere solo per questa sessione o anche per quelle dopo."
+
+[planEasier]
+other = "Più facile da qui"
+
+[planHarder]
+other = "Più difficile da qui"
+
+[planEasierLabel]
+other = "Rendi {plan}, {date}, e ogni sessione successiva di un livello più facile"
+
+[planHarderLabel]
+other = "Rendi {plan}, {date}, e ogni sessione successiva di un livello più difficile"
+
+[planEditThisSession]
+other = "Modifica questa sessione"
+
+[planEditThisSessionLabel]
+other = "Modifica {plan}, {date}"
+
+[planEditedOnly]
+other = "Modificata solo per questa sessione."
+
+[planEditedLater]
+other = "Modificata da questa sessione in poi."
+
+[planEditedEarlier]
+other = "Modificata da una sessione precedente in poi."
+
+[planEditUnset]
+other = "Togli la modifica"
+
+[planEditUnsetLabel]
+other = "Togli la modifica che {plan}, {date}, segue"
+
+[planStepEasier]
+other = "{plan}, {date}: questa sessione e tutte le successive sono ora di un livello più facili."
+
+[planStepHarder]
+other = "{plan}, {date}: questa sessione e tutte le successive sono ora di un livello più difficili."
+
+[planStepNoLower]
+other = "Da lì in poi ogni sessione è già al livello 0, quindi nessuna può essere più facile."
+
+[planStepNoHigher]
+other = "Da lì in poi nessuna sessione può essere più difficile."
+
+[planSessionEditTitle]
+other = "Cambia la sessione: {date}"
+
+[planScopeLegend]
+other = "Applica la modifica a"
+
+[planScopeOnly]
+other = "Solo questa sessione"
+
+[planScopeLater]
+other = "Questa sessione e quelle dopo"
+
+[planScopeHint]
+other = "Una modifica fatta da una sessione successiva prende il posto di questa da quella sessione in poi."
+
+[planScopeSung]
+other = "Questa sessione è già stata cantata, quindi la modifica vale per quelle dopo."
+
+[planSessionSavedOnly]
+other = "{plan}: la sessione del {date} è cambiata."
+
+[planSessionSavedLater]
+other = "{plan}: la sessione del {date} e quelle dopo sono cambiate."
+
+[planSessionEditSame]
+other = "In questa sessione non è cambiato nulla."
+
+[planSessionEditRefused]
+other = "Non posso salvare questa modifica: ci sono troppe sessioni modificate. Togli prima qualche modifica."
+
+[planSessionUnset]
+other = "{plan}: la modifica della sessione del {date} è stata tolta."
+
+[planEditHowSessions]
+other = "Una sessione che hai modificato da sola e i livelli che hai spostato restano come sono quando cambi l'allenamento, e «Rimetti quello della libreria» li toglie."
 
 [planExport]
 other = "Esporta nel calendario"
@@ -1968,7 +2066,7 @@ other = "{plan} coincide con quello della libreria, quindi lo segue di nuovo."
 other = "I tuoi giorni di pratica ora corrispondono alle sessioni a settimana: {days}."
 
 [planEditResetConfirm]
-other = "Rimettere {plan} com'è nella libreria? Le tue modifiche vanno perse, mentre le tue sessioni restano nella cronologia."
+other = "Rimettere {plan} com'è nella libreria? Le tue modifiche, anche a singole sessioni e ai livelli, vanno perse, mentre le tue sessioni restano nella cronologia."
 
 [planEditResetDone]
 other = "{plan} segue di nuovo l'allenamento della libreria."

@@ -432,6 +432,16 @@ describe("an instance with level steps and edited sessions", () => {
     expect(itemsMinutes(one.schedule.items)).toBe(3);
   });
 
+  it("numbers every entry of the calendar by its session in the instance, one sung as well as one to come, and says the instance is adjusted", () => {
+    const history = [sung(7), sung(9)];
+    const view = viewOf(plans, [stepped], history, local(12, 10, 9));
+    const { entries } = calendarOf(view.instances, history, local(12, 10, 9));
+    expect(entries.map((entry) => [entry.kind, entry.session]).slice(0, 4)).toEqual([["sung", 1], ["sung", 2], ["coming", 3], ["coming", 4]]);
+    expect(active(view).adjusted).toBe(true);
+    expect(active(viewOf(plans, [edited], [], now)).adjusted).toBe(true);
+    expect(active(viewOf(plans, [choice()], [], now)).adjusted).toBe(false);
+  });
+
   it("is the plan as it was when it has none of them", () => {
     const view = viewOf(plans, [choice()], [], now);
     const entries = calendarOf(view.instances, [], now).entries;

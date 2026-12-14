@@ -10,8 +10,8 @@ import { MAX_PLANNED, WEEK, followDays, loadPlanned, newPlannedId, planFrom, pla
 import { signed, planWords } from "./plan-text";
 import { calendarOf, itemsMinutes, viewOf } from "./plan-view";
 import type { ActivePlan, CalendarEntry, CalendarInstance, SessionRow } from "./plan-view";
-import { dayOf, moveSession, parseDay, project, pruneMoves, skipSession, unmoveSession } from "./schedule";
-import type { PlanContent, Planned, Projection, SitePlan, Weekday } from "./schedule";
+import { dayOf, editSession as withSessionEdit, moveSession, parseDay, project, pruneAdjust, pruneMoves, sessionItems, skipSession, stepSession, unmoveSession, unsetEdit, withoutAdjust } from "./schedule";
+import type { ContentItem, PlanContent, Planned, Projection, SitePlan, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
 /*
@@ -33,6 +33,11 @@ import { KEYS } from "./store-keys";
  * change with the scheduler's `moveSession`, `skipSession` and `unmoveSession` (schedule.ts), saves it with the instance (sync carries it) and
  * shows the week the session is in now. A change the scheduler refuses, a day in the past or past what the calendar shows, says so and
  * changes nothing. The moves of sessions already sung are dropped whenever an instance is saved.
+ *
+ * A session on the calendar, sung or to come, is also made easier or harder from it on, and edited, with the scheduler's `stepSession`, `editSession` and `unsetEdit`
+ * (schedule.ts), which keep the change in the instance's record by the session's number, so it stays with its session when a missed day or a move shifts the rest. Edit
+ * opens the same form as Change the plan, with the items of that session, and asks whether the change is for that session only or for it and the ones after it. What
+ * a session sung makes useless is dropped whenever the instance is saved (`pruneAdjust`). Changing the whole plan leaves these as they are, and Put back removes them too.
  *
  * Change the plan opens the form of plan-editor.ts, which edits the content of the instance (plan-content.ts): the page saves what it makes with `withContent`
  * (plan-resolve.ts), so an instance the singer changed keeps its own copy of the plan and one put back follows the library's plan again, and `viewOf` hands every
@@ -82,6 +87,8 @@ interface Card {
   root: HTMLElement;
   title: HTMLElement;
   update(view: ActivePlan, projection: Projection): void;
+  /** Opens the form for the items of a session of the calendar. */
+  editSession(entry: CalendarEntry): void;
 }
 
 function start(page: HTMLElement): void {
@@ -105,6 +112,9 @@ function start(page: HTMLElement): void {
     onMove: (entry, day) => editSession(entry, (now, session) => moveSession(entry.instance.plan, entry.instance.planned, checkins, now, session, day), "planMoved", day),
     onSkip: (entry) => editSession(entry, (now, session) => skipSession(entry.instance.plan, entry.instance.planned, checkins, now, session), "planMoved"),
     onUndo: (entry) => editSession(entry, (_now, session) => unmoveSession(entry.instance.planned, session), "planMoveUndone"),
+    onStep: (entry, by) => stepFrom(entry, by),
+    onEdit: (entry) => cards.get(entry.instance.id)?.editSession(entry),
+    onUnsetEdit: (entry) => removeEdit(entry, entry.instance.planned),
     onExported: (file) => notify(t("planExported", { file })),
   });
 
@@ -137,7 +147,14 @@ function start(page: HTMLElement): void {
   }
 
   const change = (next: Planned, after?: () => void): void =>
-    apply(planned.map((one) => (one.id === next.id ? pruneMoves(next, checkins, resolvePlan(data.plans, next, library)?.plan) : one)), after);
+    apply(
+      planned.map((one) => {
+        if (one.id !== next.id) return one;
+        const followed = resolvePlan(data.plans, next, library)?.plan;
+        return pruneAdjust(pruneMoves(next, checkins, followed), checkins, followed);
+      }),
+      after,
+    );
 
   /**
    * Moves, skips or puts back a coming session of an instance: `make` gives the instance as it is then, or nothing when the scheduler
@@ -162,6 +179,50 @@ function start(page: HTMLElement): void {
     });
   }
 
+  /** Makes a session of the calendar, sung or to come, and every later one, one level easier or harder. The scheduler refuses a step that changes no session. */
+  function stepFrom(entry: CalendarEntry, by: 1 | -1): void {
+    const { plan, planned: instance } = entry.instance;
+    const next = stepSession(plan, instance, checkins, new Date(), entry.session, by);
+    if (next === undefined) {
+      notify(t(by < 0 ? "planStepNoLower" : "planStepNoHigher"));
+      return;
+    }
+    change(next, () => {
+      notify(t(by < 0 ? "planStepEasier" : "planStepHarder", { plan: plan.title, date: dayText(entry.day) }));
+      calendar.show(entry.day, entry.key);
+    });
+  }
+
+  /** Where a session of an instance is now: the day the calendar shows it on, which a change of its items or its level does not move. */
+  const dayOfSession = (view: ActivePlan, entry: CalendarEntry): string => project(view.plan, view.planned, checkins, new Date()).coming.find((one) => one.session === entry.session)?.day ?? entry.day;
+
+  /** Saves `items` as the items of a session of the calendar, for it only or for it and the ones after, and calls `after` once the page shows it. */
+  function saveSessionEdit(view: ActivePlan, entry: CalendarEntry, items: ContentItem[], scope: "only" | "later", after: () => void): void {
+    const next = withSessionEdit(view.plan, view.planned, checkins, new Date(), entry.session, items, scope);
+    if (next === undefined) {
+      notify(t("planSessionEditRefused"));
+      return;
+    }
+    const day = dayOfSession(view, entry);
+    const same = JSON.stringify(next) === JSON.stringify(view.planned);
+    change(next, () => {
+      notify(same ? t("planSessionEditSame") : t(scope === "later" ? "planSessionSavedLater" : "planSessionSavedOnly", { plan: view.plan.title, date: dayText(day) }));
+      after();
+      calendar.show(day, entry.key);
+    });
+  }
+
+  /** Removes the edit a session follows, from `instance`, which the page then shows. */
+  function removeEdit(entry: CalendarEntry, instance: Planned, after?: () => void): void {
+    const from = entry.coming?.edit?.from;
+    if (from === undefined) return;
+    change(unsetEdit(instance, from), () => {
+      notify(t("planSessionUnset", { plan: entry.instance.plan.title, date: dayText(entry.day) }));
+      after?.();
+      calendar.show(entry.day, entry.key);
+    });
+  }
+
   /**
    * Saves the content the form made for an instance: its own copy of the plan, or no copy when it says what the library's plan says. The practice days follow a new number of
    * sessions a week when they were still the suggested ones. `after` runs once the page shows it.
@@ -181,7 +242,7 @@ function start(page: HTMLElement): void {
   function resetContent(view: ActivePlan, after: () => void): void {
     const named = { plan: view.plan.title };
     if (!window.confirm(t("planEditResetConfirm", named))) return;
-    change(withoutContent(view.planned), () => {
+    change(withoutAdjust(withoutContent(view.planned)), () => {
       notify(t("planEditResetDone", named));
       after();
     });
@@ -317,6 +378,9 @@ function start(page: HTMLElement): void {
       daysView.append(button);
     });
 
+    /** The session of the calendar the form is open for, when it is open for one and not for the whole plan. */
+    let sessionEntry: CalendarEntry | undefined;
+
     const closeContent = (focus: boolean): void => {
       contentPanel.hidden = true;
       changePlanButton.setAttribute("aria-expanded", "false");
@@ -327,15 +391,19 @@ function start(page: HTMLElement): void {
       uid,
       { t, library, picker: data.picker, titleOf, ratingText: (rating) => t(ratingKeys[rating] ?? rating) },
       {
-        save: (content) => view !== undefined && saveContent(view, content, () => view !== undefined && editor.fill(view.plan, view.changed)),
-        reset: () => view !== undefined && resetContent(view, () => view !== undefined && editor.fill(view.plan, view.changed)),
+        save: (content) => view !== undefined && saveContent(view, content, () => view !== undefined && editor.fill(view.plan, view.changed || view.adjusted)),
+        reset: () => view !== undefined && resetContent(view, () => view !== undefined && editor.fill(view.plan, view.changed || view.adjusted)),
+        saveSession: (items, scope) => view !== undefined && sessionEntry !== undefined && saveSessionEdit(view, sessionEntry, items, scope, () => closeContent(false)),
+        resetSession: () => view !== undefined && sessionEntry !== undefined && removeEdit(sessionEntry, view.planned, () => closeContent(false)),
         close: () => closeContent(true),
       },
     );
     changePlanButton.addEventListener("click", () => {
       if (view === undefined) return;
       if (!contentPanel.hidden) return closeContent(true);
-      editor.fill(view.plan, view.changed);
+      sessionEntry = undefined;
+      contentTitle.textContent = t("planEditButton");
+      editor.fill(view.plan, view.changed || view.adjusted);
       contentPanel.hidden = false;
       changePlanButton.setAttribute("aria-expanded", "true");
       editor.focus();
@@ -345,6 +413,19 @@ function start(page: HTMLElement): void {
       event.preventDefault();
       closeContent(true);
     });
+
+    /** Opens the form with the items of a session of the calendar, to be saved for it only or for it and the ones after. */
+    function editSessionOf(entry: CalendarEntry): void {
+      if (view === undefined) return;
+      sessionEntry = entry;
+      const edit = entry.coming?.edit;
+      contentTitle.textContent = t("planSessionEditTitle", { date: dayText(entry.day, true) });
+      editor.fillSession({ plan: view.plan, items: sessionItems(view.plan, entry.session), sung: entry.kind === "sung", edited: edit !== undefined, later: edit?.later === true });
+      contentPanel.hidden = false;
+      changePlanButton.setAttribute("aria-expanded", "true");
+      contentPanel.scrollIntoView({ block: "nearest" });
+      editor.focus();
+    }
 
     changeButton.addEventListener("click", () => {
       schedulePanel.hidden = !schedulePanel.hidden;
@@ -425,7 +506,9 @@ function start(page: HTMLElement): void {
         ...projection.weeks.map((week) => {
           const item = element("li", "plan-coming-week");
           if (week.current) item.setAttribute("aria-current", "step");
-          const when = [rangeText(week.days[0] as string, week.days[week.days.length - 1] as string), t("planCalLevel", { n: week.level }), climbText(week) || t("planAsWritten")];
+          // A week whose sessions are not all at one level (a step begins inside it) says its levels, and not what a level adds.
+          const level = week.levelTo === undefined ? [t("planCalLevel", { n: week.level }), climbText(week) || t("planAsWritten")] : [t("planCalLevels", { from: week.level, to: week.levelTo })];
+          const when = [rangeText(week.days[0] as string, week.days[week.days.length - 1] as string), ...level];
           item.append(element("b", "plan-coming-n", t("planWeekN", { n: week.week })), element("span", "plan-coming-text", when.join(" · ")));
           if (week.current) item.append(element("span", "plan-coming-now", t("planCurrentWeek")));
           return item;
@@ -499,7 +582,7 @@ function start(page: HTMLElement): void {
       sessions.replaceChildren(...now.week.map((row) => sessionRow(now, row)));
     }
 
-    return { root, title: instanceTitle, update };
+    return { root, title: instanceTitle, update, editSession: editSessionOf };
   }
 
   // ---- the draw ----
