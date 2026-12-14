@@ -1,4 +1,4 @@
-{{- /* The Today page, the home page (assets/js/today-page.ts): today's session from the plan the singer follows with its strip, item list and Start, the saved range with this week's and last week's top note, the week's practice days, the last recording and a few quick routines. What the singer chose, the check-ins, the range, the takes and the routines are on the device (localStorage, IndexedDB), so everything personal is drawn in the browser. The page carries only the library's plans, routines and the titles and categories of its exercises, in the page language, as the Plan page does. Start goes to routines/plan/, the player's page for the session of the plan. */ -}}
+{{- /* The Today page, the home page (assets/js/today-page.ts): the session of each plan the singer follows, one for each planned instance, with its strip, item list and Start, the saved range with this week's and last week's top note, the week's practice days, the last recording and a few quick routines. What the singer planned, the check-ins, the range, the takes and the routines are on the device (localStorage, IndexedDB), so everything personal is drawn in the browser. The page carries only the library's plans, routines and the titles and categories of its exercises, in the page language, as the Plan page does. Start goes to routines/plan/?planned=<instance id>, the player's page for the session of that instance. The markup of one session and of one week card is a <template>, which the script clones for each instance. */ -}}
 {{ define "main" }}
   {{ $lang := site.Language.Lang }}
   {{ $plans := slice }}
@@ -41,24 +41,39 @@
       <noscript><p class="today-notice">{{ i18n "todayNoscript" }} <a href="{{ "library/" | relLangURL }}">{{ i18n "library" }}</a></p></noscript>
       <p class="today-notice" data-unsupported hidden>{{ i18n "planUnsupported" }}</p>
 
-      <section class="today-hero" aria-labelledby="today-session-title" data-hero hidden>
-        <div class="today-session" data-session>
-          <div class="today-session-head">
-            <p class="today-eyebrow" data-eyebrow></p>
-            <h2 id="today-session-title" data-session-title></h2>
-            <p class="today-summary" data-summary></p>
+      <section class="today-hero" aria-label="{{ i18n "planSession" }}" data-hero hidden>
+        <div class="today-sessions">
+          {{- /* With no plan planned: the Plan page, and the daily warm-up, which the player plays. */}}
+          <div class="today-session" data-offer hidden>
+            <div class="today-session-head">
+              <p class="today-eyebrow">{{ i18n "planSession" }}</p>
+              <h2>{{ i18n "todayNoPlanTitle" }}</h2>
+              <p class="today-summary">{{ i18n "todayNoPlanBody" }}</p>
+            </div>
+            <div class="today-actions">
+              <a class="today-start" href="{{ "plan/" | relLangURL }}">{{ i18n "planPick" }}</a>
+              <a class="band-link" href="{{ "routines/" | relLangURL }}" data-warm-up hidden></a>
+            </div>
           </div>
-          <p class="today-status" data-status></p>
-          <div class="today-strip" role="img" data-strip></div>
-          <ol class="today-items" data-items></ol>
-          <div class="today-actions">
-            <a class="today-start" href="{{ "routines/plan/" | relLangURL }}" data-start hidden>{{ i18n "todayStart" }}</a>
-            <a class="band-link" href="{{ "plan/" | relLangURL }}" data-open-plan hidden>{{ i18n "todayOpenPlan" }}</a>
-            {{- /* With no plan chosen: the Plan page, and the daily warm-up, which the player plays. */}}
-            <a class="today-start" href="{{ "plan/" | relLangURL }}" data-pick hidden>{{ i18n "planPick" }}</a>
-            <a class="band-link" href="{{ "routines/" | relLangURL }}" data-warm-up hidden></a>
-          </div>
+          <ol class="today-session-list" data-session-list></ol>
         </div>
+
+        <template data-session-template>
+          <li class="today-session">
+            <div class="today-session-head">
+              <p class="today-eyebrow" data-eyebrow></p>
+              <h2 data-session-title></h2>
+              <p class="today-summary" data-summary></p>
+            </div>
+            <p class="today-status" data-status></p>
+            <div class="today-strip" role="img" data-strip></div>
+            <ol class="today-items" data-items></ol>
+            <div class="today-actions">
+              <a class="today-start" href="{{ "routines/plan/" | relLangURL }}" data-start hidden>{{ i18n "todayStart" }}</a>
+              <a class="band-link" href="{{ "plan/" | relLangURL }}" data-open-plan hidden>{{ i18n "todayOpenPlan" }}</a>
+            </div>
+          </li>
+        </template>
 
         <figure class="today-range" data-range>
           <figcaption class="today-card-title" id="today-range-title" tabindex="-1">{{ i18n "todayRange" }}</figcaption>
@@ -106,11 +121,15 @@
       </section>
 
       <div class="today-cards">
-        <section class="today-card" aria-labelledby="today-week-title" data-week-card hidden>
-          <h2 id="today-week-title" class="today-card-title">{{ i18n "todayWeek" }}</h2>
-          <ol class="today-days" data-days></ol>
-          <p class="today-card-text" data-week-text></p>
-        </section>
+        {{- /* One card for each planned instance, filled by the script. */}}
+        <div class="today-week-cards" data-week-cards></div>
+        <template data-week-template>
+          <section class="today-card" data-week-card>
+            <h2 class="today-card-title" data-week-title></h2>
+            <ol class="today-days" data-days></ol>
+            <p class="today-card-text" data-week-text></p>
+          </section>
+        </template>
 
         <section class="today-card" aria-labelledby="today-take-title" data-take-card hidden>
           <h2 id="today-take-title" class="today-card-title">{{ i18n "todayLastRecording" }}</h2>

@@ -9,7 +9,7 @@ import { loadFavourites } from "./favourites";
 import { isNext, isPrevious, isRestart, keyBelongsTo, nudge, shortcutAllowed } from "./keys";
 import { loopOf, planRange, savedRange, searchWith, urlLayer } from "./layers";
 import { startPitchCheck } from "./pitch-panel";
-import { loadChoice } from "./plan-choice";
+import { loadPlanned, plannedOf } from "./plan-choice";
 import { planSession } from "./plan-session";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
@@ -35,9 +35,10 @@ import { screenWake } from "./wake-lock";
  * shows, expand, then play through the engine's Strudel adapter. An exercise page is a queue of one exercise; a routine
  * page is the items of a library collection; the Favourites routine is the starred exercises, and a singer's own routine
  * (`routines/mine/?mine=<id>`) the items of that routine, both read from the device when the page opens (queue.ts,
- * routines.ts). The session of the plan the singer follows (`routines/plan/`) is the items of the library plan that the scheduler
- * says are next, with the level's offsets applied on the saved range (plan-session.ts); the page carries the library's plans and the
- * script reads the choice from the device and the check-ins from IndexedDB before it starts, and its check-in says `plan/<id>`.
+ * routines.ts). The session of a planned instance (`routines/plan/?planned=<instance id>`) is the items of the instance's library
+ * plan that the scheduler says are next, with the level's offsets applied on the saved range (plan-session.ts); the page carries the
+ * library's plans and the script reads the instances from the device and the check-ins from IndexedDB before it starts, and its
+ * check-in says `plan/<instance id>`, so it counts for that instance and no other. With no `?planned=` the singer's one instance is played.
  * Only `.vex` is ever read, and only through the parser.
  *
  * A change in the panel does not touch a run in progress: the run goes on with the settings it started with,
@@ -134,9 +135,11 @@ type PlanLoad = { items: QueueItem[]; played: string; title: string } | { empty:
  */
 async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
   const data = JSON.parse(must<HTMLElement>(page, "[data-queue]").textContent ?? "{}") as QueueData;
-  const choice = loadChoice();
-  const plan = choice === undefined ? undefined : data.plans?.find((candidate) => candidate.id === choice.plan);
-  if (choice === undefined || plan === undefined) return { empty: "none" };
+  // The instances whose plan the library has; the page's `?planned=` says which one is played.
+  const known = loadPlanned().filter((one) => data.plans?.some((candidate) => candidate.id === one.plan));
+  const planned = plannedOf(location.search, known);
+  const plan = planned === undefined ? undefined : data.plans?.find((candidate) => candidate.id === planned.plan);
+  if (planned === undefined || plan === undefined) return { empty: "none" };
   let checkins: Awaited<ReturnType<typeof readCheckins>>;
   try {
     checkins = await readCheckins();
@@ -148,7 +151,7 @@ async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
     const result = parse(entry.source);
     if (result.ok) exercises.set(id, result.exercise);
   }
-  const session = planSession(plan, choice, checkins, new Date(), exercises, savedRange());
+  const session = planSession(plan, planned, checkins, new Date(), exercises, savedRange());
   return session.schedule.finished ? { empty: "finished" } : { items: session.items, played: session.played, title: plan.title };
 }
 

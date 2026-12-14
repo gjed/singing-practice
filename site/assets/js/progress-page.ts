@@ -2,6 +2,7 @@ import { formatNote } from "@singing-practice/engine";
 import { loadCheckins } from "./checkin";
 import type { Rating } from "./checkin";
 import { t } from "./i18n";
+import { loadPlanned } from "./plan-choice";
 import { PERIODS, axisOf, minutesOf, offsetOf, playedKind, summarise } from "./progress";
 import type { Move, Period, Summary } from "./progress";
 import { loadRoutines } from "./routines";
@@ -93,8 +94,10 @@ function start(page: HTMLElement): void {
         return loadRoutines().find((routine) => routine.id === id)?.title ?? t("progressDeletedRoutine");
       }
       case "plan": {
+        // `plan/<instance id>`: the title of the plan the instance was made from. An instance that was stopped is gone from the list, and so is
+        // the plan it came from, unless its id is the plan's (the one migrated from the single plan of older versions).
         const id = played.slice("plan/".length);
-        return titles.plans[id] ?? id;
+        return titles.plans[loadPlanned().find((one) => one.id === id)?.plan ?? id] ?? t("progressDeletedPlan");
       }
       case "routine":
         return titles.routines[played] ?? played;

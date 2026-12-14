@@ -3,7 +3,7 @@ import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { loadFavourites } from "./favourites";
 import { t } from "./i18n";
-import { loadChoice } from "./plan-choice";
+import { loadPlanned, plannedQuery } from "./plan-choice";
 import { planWords } from "./plan-text";
 import { sessionMinutes, viewOf } from "./plan-view";
 import type { ActivePlan } from "./plan-view";
@@ -19,16 +19,18 @@ import { listTracks } from "./track";
 import type { TrackInfo } from "./track";
 import { DAILY_WARM_UP, greetingOf, itemDetail, latestTake, quickRoutines, rangeCard, routineMinutes, stripLabel, stripOf, takeDay, weekOf } from "./today";
 import type { ExerciseInfo, LibraryRoutine, RangeCard } from "./today";
-import type { SitePlan } from "./schedule";
+import type { Planned, SitePlan } from "./schedule";
 
 /*
- * The Today page (the home page): what to sing now and where the singer stands. The plan choice, the saved range, the singer's
+ * The Today page (the home page): what to sing now and where the singer stands. The planned instances, the saved range, the singer's
  * routines and favourites are read from localStorage, and the check-ins, takes and tracks from IndexedDB, when the page opens and
  * again when another tab changes them or the browser brings the page back from its back/forward cache, so a session just sung is
- * counted. What the plan asks today is the Plan page's (plan-view.ts and the words of plan-text.ts), the top notes are the
+ * counted. What each plan asks today is the Plan page's (plan-view.ts and the words of plan-text.ts), one session for each planned
+ * instance, those that can be sung first, the top notes are the
  * Progress page's bands (progress.ts), and today.ts holds what only this page needs; this file draws it. The strip and the week's
  * dots are for the eyes: the strip is one image with a text alternative that names each item, and each day is named in text.
- * Start is a link to the player's page for the session (routines/plan/), which reads the choice itself. Nothing here evaluates text.
+ * Start is a link to the player's page for the session of that instance (routines/plan/?planned=<id>), which reads the instance
+ * itself. With no instance the page offers the Plan page and the daily warm-up. Nothing here evaluates text.
  */
 
 interface TodayData {
@@ -69,16 +71,9 @@ function start(page: HTMLElement): void {
   const planLinkText = must<HTMLElement>(page, "[data-plan-link-text]");
   const unsupported = must<HTMLElement>(page, "[data-unsupported]");
   const hero = must<HTMLElement>(page, "[data-hero]");
-  const session = must<HTMLElement>(page, "[data-session]");
-  const eyebrow = must<HTMLElement>(page, "[data-eyebrow]");
-  const sessionTitle = must<HTMLElement>(page, "[data-session-title]");
-  const summary = must<HTMLElement>(page, "[data-summary]");
-  const status = must<HTMLElement>(page, "[data-status]");
-  const strip = must<HTMLElement>(page, "[data-strip]");
-  const items = must<HTMLElement>(page, "[data-items]");
-  const startLink = must<HTMLAnchorElement>(page, "[data-start]");
-  const openPlan = must<HTMLElement>(page, "[data-open-plan]");
-  const pick = must<HTMLElement>(page, "[data-pick]");
+  const offer = must<HTMLElement>(page, "[data-offer]");
+  const sessionList = must<HTMLElement>(page, "[data-session-list]");
+  const sessionTemplate = must<HTMLTemplateElement>(page, "[data-session-template]");
   const warmUp = must<HTMLAnchorElement>(page, "[data-warm-up]");
   const rangeTitle = must<HTMLElement>(page, "#today-range-title");
   const rangeView = must<HTMLElement>(page, "[data-range-view]");
@@ -95,9 +90,8 @@ function start(page: HTMLElement): void {
   const rangeText = must<HTMLElement>(page, "[data-range-text]");
   const markWeek = must<HTMLElement>(page, '[data-mark="week"]');
   const markLast = must<HTMLElement>(page, '[data-mark="last"]');
-  const weekCard = must<HTMLElement>(page, "[data-week-card]");
-  const days = must<HTMLElement>(page, "[data-days]");
-  const weekText = must<HTMLElement>(page, "[data-week-text]");
+  const weekCards = must<HTMLElement>(page, "[data-week-cards]");
+  const weekTemplate = must<HTMLTemplateElement>(page, "[data-week-template]");
   const takeCard = must<HTMLElement>(page, "[data-take-card]");
   const takeName = must<HTMLElement>(page, "[data-take-name]");
   const takeMeta = must<HTMLElement>(page, "[data-take-meta]");
@@ -115,31 +109,45 @@ function start(page: HTMLElement): void {
   const dayLong = new Intl.DateTimeFormat(lang, { weekday: "long" });
   const known = new Set(Object.keys(data.exercises));
 
-  let choice = loadChoice();
+  let planned: Planned[] = loadPlanned();
   let checkins: CheckinRecord[] = [];
   let readable = true;
   let takes: TakeInfo[] = [];
   let tracks: TrackInfo[] = [];
 
   // ---- the header ----
-  function planLinkOf(view: ActivePlan): string {
-    const plan = view.plan.title;
-    if (view.status === "finished") return t("todayPlanLinkFinished", { plan });
-    if (view.status === "not-started") return t("todayPlanLinkNotStarted", { plan, date: words.dayText(view.choice.start) });
-    const { week, weeks } = view.schedule;
+  function planLinkOf(views: readonly ActivePlan[]): string {
+    const [only] = views;
+    if (only === undefined || views.length > 1) return t("todayPlanLinkMany", { n: views.length });
+    const plan = only.plan.title;
+    if (only.status === "finished") return t("todayPlanLinkFinished", { plan });
+    if (only.status === "not-started") return t("todayPlanLinkNotStarted", { plan, date: words.dayText(only.planned.start) });
+    const { week, weeks } = only.schedule;
     return weeks === undefined ? t("todayPlanLinkOngoing", { plan, week }) : t("todayPlanLink", { plan, week, weeks });
   }
 
-  function drawHead(now: Date, view: ReturnType<typeof viewOf> | undefined): void {
+  function drawHead(now: Date, views: readonly ActivePlan[]): void {
     date.textContent = dateFormat.format(now);
     const greetingKey = { morning: "todayGreetingMorning", afternoon: "todayGreetingAfternoon", evening: "todayGreetingEvening" }[greetingOf(now.getHours())];
     greeting.textContent = t(greetingKey);
-    planLink.hidden = view?.kind !== "active";
-    if (view?.kind === "active") planLinkText.textContent = planLinkOf(view);
+    planLink.hidden = views.length === 0;
+    if (views.length > 0) planLinkText.textContent = planLinkOf(views);
   }
 
-  // ---- today's session ----
-  function drawSession(view: ActivePlan): void {
+  // ---- today's sessions: one for each planned instance ----
+  /** The order of the sessions: what can be sung today first, then a day off, a session already sung, a plan not started and one finished. */
+  const RANK: Readonly<Record<ActivePlan["status"], number>> = { due: 0, rest: 1, done: 2, "not-started": 3, finished: 4 };
+
+  function drawSession(view: ActivePlan, many: boolean): HTMLElement {
+    const root = (sessionTemplate.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    const eyebrow = must<HTMLElement>(root, "[data-eyebrow]");
+    const sessionTitle = must<HTMLElement>(root, "[data-session-title]");
+    const summary = must<HTMLElement>(root, "[data-summary]");
+    const status = must<HTMLElement>(root, "[data-status]");
+    const strip = must<HTMLElement>(root, "[data-strip]");
+    const items = must<HTMLElement>(root, "[data-items]");
+    const startLink = must<HTMLAnchorElement>(root, "[data-start]");
+    const openPlan = must<HTMLAnchorElement>(root, "[data-open-plan]");
     const canStart = view.canStart;
     const finished = view.status === "finished";
     eyebrow.hidden = finished;
@@ -183,22 +191,19 @@ function start(page: HTMLElement): void {
       }),
     );
 
-    status.hidden = false;
-    pick.hidden = warmUp.hidden = true;
     startLink.hidden = !canStart;
-    startLink.href = playHref;
+    startLink.href = `${playHref}${plannedQuery(view.planned.id)}`;
     startLink.textContent = view.status === "due" ? t("todayStart") : t("planStartAnyway");
+    // Two sessions each have a Start: the name of the plan tells them apart for assistive technology.
+    if (many) startLink.setAttribute("aria-label", `${startLink.textContent}: ${view.plan.title}`);
     openPlan.hidden = canStart;
+    if (many) openPlan.setAttribute("aria-label", `${openPlan.textContent ?? ""}: ${view.plan.title}`);
+    return root;
   }
 
-  /** With no plan chosen: Pick a plan, and the daily warm-up, which the player plays. */
+  /** With no plan planned: Plan a plan, and the daily warm-up, which the player plays. */
   function drawOffer(): void {
-    eyebrow.hidden = summary.hidden = false;
-    eyebrow.textContent = t("planSession");
-    sessionTitle.textContent = t("todayNoPlanTitle");
-    summary.textContent = t("todayNoPlanBody");
-    status.hidden = strip.hidden = items.hidden = startLink.hidden = openPlan.hidden = true;
-    pick.hidden = false;
+    offer.hidden = false;
     const routine = data.routines.find((candidate) => candidate.id === DAILY_WARM_UP);
     warmUp.hidden = routine === undefined;
     if (routine) {
@@ -249,9 +254,14 @@ function start(page: HTMLElement): void {
     rangeChart.setAttribute("aria-label", t("todayRangeLabel", { low: formatNote(card.low), high: formatNote(card.high), text }));
   }
 
-  // ---- the week ----
-  function drawWeek(view: ActivePlan, now: Date): void {
-    const week = weekOf(view.plan, view.choice, checkins, now);
+  // ---- the week: a card for each instance that is still running ----
+  function drawWeek(view: ActivePlan, now: Date, many: boolean): HTMLElement {
+    const root = (weekTemplate.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    const heading = must<HTMLElement>(root, "[data-week-title]");
+    const days = must<HTMLElement>(root, "[data-days]");
+    const weekText = must<HTMLElement>(root, "[data-week-text]");
+    heading.textContent = many ? t("todayWeekOf", { plan: view.plan.title }) : t("todayWeek");
+    const week = weekOf(view.planned, checkins, now);
     days.replaceChildren(
       ...week.days.map((day) => {
         const date = parseDay(day.day) as Date;
@@ -269,6 +279,7 @@ function start(page: HTMLElement): void {
     );
     const base = week.total === 0 ? t("todayWeekNone") : t("todayWeekDone", { done: week.done, total: week.total });
     weekText.textContent = week.completesToday ? `${base} ${t("todayWeekCompletes")}` : base;
+    return root;
   }
 
   // ---- the last recording ----
@@ -304,15 +315,16 @@ function start(page: HTMLElement): void {
   function render(): void {
     const now = new Date();
     hero.hidden = false;
-    const view = viewOf(data.plans, choice, checkins, now);
-    // A plan whose progress cannot be read is not drawn: the page would offer a session it cannot place.
-    const active = readable && view.kind === "active" ? view : undefined;
+    const view = viewOf(data.plans, planned, checkins, now);
+    // Plans whose progress cannot be read are not drawn: the page would offer sessions it cannot place.
+    const running = readable ? [...view.instances].sort((a, b) => RANK[a.status] - RANK[b.status]) : [];
     unsupported.hidden = readable;
-    drawHead(now, active);
+    drawHead(now, running);
 
-    session.hidden = view.kind === "active" && !readable;
-    if (active) drawSession(active);
-    else if (view.kind === "none") drawOffer();
+    const many = running.length > 1;
+    sessionList.replaceChildren(...running.map((one) => drawSession(one, many)));
+    offer.hidden = true;
+    if (view.instances.length === 0) drawOffer();
 
     const range = loadRange();
     rangeView.hidden = range === undefined;
@@ -320,11 +332,11 @@ function start(page: HTMLElement): void {
     if (range) drawRange(rangeCard(range, checkins, now));
 
     // A finished plan asks for no session, so there is no week to count.
-    weekCard.hidden = active === undefined || active.status === "finished";
-    if (active) drawWeek(active, now);
+    const weeks = running.filter((one) => one.status !== "finished");
+    weekCards.replaceChildren(...weeks.map((one) => drawWeek(one, now, weeks.length > 1)));
     drawTake(now);
-    // The daily warm-up is left out of the quick routines only when the session card offers it, which is when no plan is chosen.
-    drawQuick(view.kind !== "none");
+    // The daily warm-up is left out of the quick routines only when the session card offers it, which is when nothing is planned.
+    drawQuick(view.instances.length > 0);
   }
 
   // The check-ins and the takes are in IndexedDB: read them before drawing the parts that need them.
@@ -369,17 +381,17 @@ function start(page: HTMLElement): void {
   void load().then(render);
 
   // Another tab changed what the page reads, or the range was saved or forgotten here.
-  const watched: readonly string[] = [KEYS.plan, KEYS.range, KEYS.routines, KEYS.favourites];
+  const watched: readonly string[] = [KEYS.planned, KEYS.plan, KEYS.range, KEYS.routines, KEYS.favourites];
   window.addEventListener("storage", (event) => {
     if (event.key !== null && !watched.includes(event.key)) return;
-    choice = loadChoice();
+    planned = loadPlanned();
     render();
   });
   document.addEventListener(RANGE_CHANGED, render);
   // Coming back from the player to a page the browser kept in its back/forward cache reads everything again, so the session just sung is counted.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
-    choice = loadChoice();
+    planned = loadPlanned();
     void load().then(render);
   });
 }
