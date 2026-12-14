@@ -1,5 +1,6 @@
 import { t } from "./i18n";
 import { plannedQuery } from "./plan-choice";
+import { ICS_FILE, icsOf } from "./plan-ics";
 import { planWords, rangeOf } from "./plan-text";
 import { monthWeeks, sessionMinutes, shiftMonth, weekDays } from "./plan-view";
 import type { Calendar, CalendarEntry, CalendarInstance } from "./plan-view";
@@ -18,6 +19,9 @@ import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
  * the entry's edge change with it, never by colour alone. Everything that is read out is complete in itself: each session's name
  * is its date, its plan and where it is in it. The calendar is redrawn from scratch on every `update`, so the entries the singer
  * opened stay opened (kept by key) and the focus returns to the control it was on. Dates are formatted by `Intl` in the page language.
+ *
+ * Below the calendar one Export button downloads the sessions to come of every instance as an .ics file (plan-ics.ts), made on the device when
+ * it is pressed, with a sentence next to it that the file is a copy. It is shown only when some instance has a session to come.
  */
 
 export interface CalendarPage {
@@ -29,10 +33,14 @@ export interface CalendarPage {
 /** What the page does when the singer moves, skips or puts back a coming session: each asks the page to change the instance. */
 export interface CalendarActions {
   playHref: string;
+  /** The absolute address of `playHref`, which the events of the exported file link to. */
+  playUrl: string;
   titleOf: (id: string) => string;
   onMove: (entry: CalendarEntry, day: string) => void;
   onSkip: (entry: CalendarEntry) => void;
   onUndo: (entry: CalendarEntry) => void;
+  /** The file was handed to the browser: say so. */
+  onExported: (file: string) => void;
 }
 
 type Mode = "week" | "month";
@@ -74,6 +82,8 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
   const todayButton = must<HTMLButtonElement>(section, "[data-cal-today]");
   const period = must<HTMLElement>(section, "[data-cal-period]");
   const body = must<HTMLElement>(section, "[data-cal-body]");
+  const exportRow = must<HTMLElement>(section, "[data-cal-export]");
+  const exportButton = must<HTMLButtonElement>(section, "[data-cal-export-button]");
 
   let model: Calendar = { instances: [], entries: [] };
   let today = dayOf(new Date());
@@ -348,9 +358,32 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     return item;
   }
 
+  /** Downloads the sessions to come as a file made now. */
+  function exportCalendar(): void {
+    const text = icsOf(model, {
+      now: new Date(),
+      playUrl: options.playUrl,
+      nameOf,
+      titleOf: options.titleOf,
+      placeOf: (instance, session) => [t("planWeekN", { n: session.week }), t("planSessionN", { n: session.n }), t("planCalLevel", { n: session.level }), t("planMinutes", { n: sessionMinutes(instance.plan) })].join(" · "),
+    });
+    if (text === undefined) return;
+    const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
+    const link = element("a");
+    link.href = url;
+    link.download = ICS_FILE;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    options.onExported(ICS_FILE);
+  }
+  exportButton.addEventListener("click", exportCalendar);
+
   function draw(): void {
     const focused = document.activeElement instanceof HTMLElement && section.contains(document.activeElement) ? document.activeElement.dataset["focus"] : undefined;
     section.hidden = model.instances.length === 0;
+    exportRow.hidden = !model.instances.some((instance) => instance.projection.coming.length > 0);
     assume.textContent = t("planCalAssume", { n: HORIZON_DAYS / 7 });
     legend.replaceChildren(...model.instances.map(legendItem));
     for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset["calMode"] === mode));

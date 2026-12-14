@@ -1874,6 +1874,9 @@ output { font-size: 14px; font-weight: 600; }
 .plan-cal-settings { color: var(--ink2); }
 .plan-cal-move { display: flex; flex-direction: column; gap: 10px; width: 100%; padding-top: 10px; border-top: 1px solid var(--line); }
 .plan-cal-move-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-cal-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.plan-cal-export[hidden] { display: none; }
+.plan-cal-export .hint { flex: 1 1 260px; margin: 0; }
 
 .plan-cal-weekdays, .plan-cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .plan-cal-weekdays { margin-bottom: 4px; color: var(--ink2); font-size: 13px; font-weight: 600; text-align: center; }
