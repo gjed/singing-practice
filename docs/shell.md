@@ -603,7 +603,9 @@ Behaviour:
   gallery are `data-account-prompt`, and the Account card of Settings is `data-account-own`. While one of them is shown
   (it and everything around it is not `hidden`, so the Made by me prompt counts only while that tab is open) the shell's
   entry is hidden, signed out; signed in, the address is shown all the same. The script watches the `hidden` attribute for
-  the change of a tab, and writes only what changes. There is no list of pages in the script.
+  the change of a tab, and writes only what changes. There is no list of pages in the script. The suggestion of an account
+  (below) is `data-account-own` too, so on a page with the sidebar the entry steps aside while the banner is shown and comes
+  back when it is dismissed.
 - **Coming back from managed login.** The callback page leaves a mark in the tab (`singing-practice-device.signed-in` in
   `sessionStorage`, gone when the tab closes) and the first page that opens takes it and says "Signed in as address" in its
   status line: the Account card's on Settings, and on every other page the line at the head of the page

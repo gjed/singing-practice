@@ -1,6 +1,6 @@
-{{- /* The one suggestion of an account (docs/shell.md#account): a banner at the head of the page, shown by assets/js/account-nudge.ts after a first favourite, saved exercise or check-in, to a visitor who is signed out and has not dismissed it. Written hidden, and only in a build that has the sign-in values and the API's address (without the API an account keeps nothing, so there is nothing to say). */ -}}
+{{- /* The one suggestion of an account (docs/shell.md#account): a banner at the head of the page, shown by assets/js/account-nudge.ts after a first favourite, saved exercise or check-in, to a visitor who is signed out and has not dismissed it. It is the page's own prompt while it is shown (`data-account-own`), so the shell's entry steps aside for it. Written hidden, and only in a build that has the sign-in values and the API's address (without the API an account keeps nothing, so there is nothing to say). */ -}}
 {{- with site.Params.auth }}{{ if and .loginbaseurl .clientid (site.Params.api).baseurl }}
-<aside class="account-nudge" aria-label="{{ i18n "accountNudgeLabel" }}" data-account-nudge hidden>
+<aside class="account-nudge" aria-label="{{ i18n "accountNudgeLabel" }}" data-account-nudge data-account-own hidden>
   <p class="account-nudge-line">{{ i18n "accountNudgeLine" }}</p>
   <div class="account-actions">
     <button type="button" class="account-button account-primary" data-account-sign-in>{{ i18n "accountSignIn" }}</button>

@@ -20,7 +20,8 @@ import { KEYS } from "./store-keys";
  * banner shows on the next page and not on the one where the item was saved. Dismissing it, or being signed in, ends it for good on this
  * device (nudge-dismissed.ts). While the page shows a signed-out prompt of its own (`data-account-prompt`, `data-account-own`: Made by
  * me, the gallery, the Account card of Settings) the banner is not shown, as the shell's entry is not (account-entry.ts): a screen asks
- * once.
+ * once. The reverse holds too: while the banner is shown it counts as the page's own prompt, so the shell's entry is hidden and a desktop
+ * page does not ask in two places.
  *
  * Like the entry, it only reads the stored session. Showing it starts no sign-in and asks for no token; the buttons do, when pressed.
  */
@@ -125,7 +126,9 @@ function start(): void {
   const reset = bindSignInButtons({ signIn: buttons("[data-account-sign-in]"), signUp: buttons("[data-account-sign-up]") }, (text) => {
     if (note) note.textContent = text;
   });
-  const own = [...document.querySelectorAll<HTMLElement>("[data-account-prompt], [data-account-own]")];
+  // Not the banner itself: it is marked `data-account-own` so that the shell's entry steps aside while it is shown (account-entry.ts), and
+  // it must not count itself as another prompt.
+  const own = [...document.querySelectorAll<HTMLElement>("[data-account-prompt], [data-account-own]:not([data-account-nudge])")];
   // A place counts while it and everything around it is shown: the Library's prompt is in the Made by me tab, which is hidden on the others.
   const ownPrompt = (): boolean => own.some((place) => place.closest("[hidden]") === null);
   const nudge = followNudge(root, { getSession, onChange }, { load: () => loadNudgeDismissed(), save: () => saveNudgeDismissed() }, () => hasSavedItem(), ownPrompt);
