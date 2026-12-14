@@ -8,14 +8,17 @@ import { STAGE_KEYS, study as studyOf } from "./study";
 import { STAGES, addTake, countByTrack, deleteTake, deleteTakesOf, exportName, isStage, listTakes, loadTake, newTake, nextName, renameTake, setSection, setStage } from "./take";
 import type { Stage, TakeInfo } from "./take";
 import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration, trackLabel } from "./track";
-import type { TrackInfo } from "./track";
+import type { FileTags, TrackInfo } from "./track";
 
 /*
  * The Studio page (studio/): the backing tracks (track.ts) and the takes sung over them (take.ts) on the device, read when the page
  * opens and again after every change, so the lists are what is stored and nothing is kept twice. A track is added from a file
  * picked with the Upload button, played with the browser's own audio controls (a track the browser cannot play was refused at
  * upload), and renamed, given an artist, an album or a key, or deleted from the details beside the player. Wherever the page names a
- * track in a list or a heading it writes `trackLabel` (track.ts), the artist before the title; the album only shows in the details. Before an upload or a take that would take the
+ * track in a list or a heading it writes `trackLabel` (track.ts), the artist before the title; the album only shows in the details.
+ * A file's title, artist and album tags (tag-reader.ts) are read when it is picked, by a bundle the page imports the first time and
+ * only then, and become the track's title, artist and album; a file with no tags, or a bundle that does not load, gives the file's
+ * name as the title and no artist or album, and the upload goes on. The singer changes any of them from the details afterwards. Before an upload or a take that would take the
  * site past QUOTA_WARNING of what the browser allows, the singer is asked; the first upload also asks the browser to keep the
  * site's data (`navigator.storage.persist`). A browser without IndexedDB gets a message and nothing else; one without the Storage
  * API only loses the figures and the warning.
@@ -73,6 +76,9 @@ const PROBLEM_TEXT: Record<Problem, string> = {
   unplayable: "studioTakeUnplayable",
 };
 const problemText = (error: unknown): string => t(PROBLEM_TEXT[error instanceof RecorderError ? error.reason : "recorder"]);
+
+/** How long the tags of a file may take to read before the track is added without them, in milliseconds. */
+const TAGS_TIMEOUT = 5000;
 
 type Phase = "idle" | "preparing" | "recording" | "saving";
 
@@ -310,6 +316,32 @@ function start(page: HTMLElement): void {
     if (play) void audio.play().catch(() => undefined);
   }
 
+  // The tag reader, imported by the first file picked and kept, a failed import included: a page asks for it at most once.
+  let tagReader: Promise<typeof import("./tag-reader") | undefined> | undefined;
+
+  /** What the tags of `file` say, or nothing when the reader does not load, the file has no tags or reading them takes more than TAGS_TIMEOUT. */
+  async function tagsOf(file: File): Promise<FileTags> {
+    tagReader ??= import(page.dataset["tagReader"] ?? "").then(
+      (loaded: typeof import("./tag-reader")) => loaded,
+      () => undefined,
+    );
+    const reader = await tagReader;
+    if (!reader) return {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        reader.readTags(file),
+        new Promise<FileTags>((resolve) => {
+          timer = setTimeout(() => resolve({}), TAGS_TIMEOUT);
+        }),
+      ]);
+    } catch {
+      return {};
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function add(file: File): Promise<void> {
     if (!isAudioType(file.type)) return say(t("studioNotAudio", { name: file.name }));
     let duration: number;
@@ -318,7 +350,7 @@ function start(page: HTMLElement): void {
     } catch {
       return say(t("studioNotAudio", { name: file.name }));
     }
-    const record = newTrack(file, duration, new Date());
+    const record = newTrack(file, duration, new Date(), await tagsOf(file));
     if (!record) return say(t("studioNotAudio", { name: file.name }));
 
     const { usage, quota } = await estimateStorage();
