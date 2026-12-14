@@ -6,9 +6,11 @@ import type { Control, Translate } from "./sign-in-buttons";
 
 /*
  * Who is signed in, and the way to sign in or create an account, on every page with the shell (docs/shell.md#account). The markup is
- * layouts/_partials/account-entry.html, twice: in the sidebar's foot and at the top of the page on a phone. Both are written hidden and
- * shown here, so a page that cannot run this script has no button that does nothing, and a build without the sign-in values has none at all
- * and does not load this script. Made by me and the gallery have a prompt (`data-account-prompt`) that is shown while signed out.
+ * layouts/_partials/account-entry.html, in the sidebar's foot (a phone has it on You, which is the Settings page, and not on every page). It is
+ * written hidden and shown here, so a page that cannot run this script has no button that does nothing, and a build without the sign-in values
+ * has none at all and does not load this script. Made by me and the gallery have a prompt (`data-account-prompt`) that is shown while signed
+ * out, and the Account section of Settings has its own (`data-account-own`): while a page shows one the shell's entry stays out of the way,
+ * so a screen never asks twice.
  *
  * The session is read from storage (`getSession`) and followed (`onChange`, which includes another tab). Nothing here starts a sign-in or
  * asks the pool for a token: a page that only looks must not leave the page or spend the refresh token (docs/auth.md).
@@ -35,11 +37,14 @@ export interface EntryView {
   focus?: (state: "out" | "signedIn") => void;
 }
 
-/** What the entry shows for `session`. */
-export function showEntry(view: EntryView, session: Session, t: Translate): void {
+/**
+ * What the entry shows for `session`. `quiet` is for a page that shows its own signed-out prompt: the entry is not shown then, and still
+ * is once signed in (the address, which links to the Account section).
+ */
+export function showEntry(view: EntryView, session: Session, t: Translate, quiet = false): void {
   // The control that had the focus is hidden by this: the focus goes to the one that takes its place, and does not drop to the page.
   const focused = view.hasFocus?.() ?? false;
-  view.root.hidden = false;
+  view.root.hidden = quiet && !session.signedIn;
   view.out.hidden = session.signedIn;
   view.signedIn.hidden = !session.signedIn;
   if (session.signedIn) {
@@ -64,12 +69,27 @@ export interface Account {
  * Shows the state of the session in every entry and prompt, and again whenever it changes, here or in another tab. A session that
  * ends while the page is open is said once in the entry (when `announce`; the Account section of Settings says it itself). Returns what shows
  * the stored session again without saying anything: a page restored from the back/forward cache is not sent the `storage` events it missed.
+ *
+ * `ownPrompt` says whether the page shows its own signed-out prompt right now, and `watch` is given what to call when that may have changed
+ * (a tab of the Library was opened): the entry is hidden while it does.
  */
-export function followSession(account: Account, views: { entries: readonly EntryView[]; prompts: readonly Hideable[] }, t: Translate, announce = true): () => void {
+export function followSession(
+  account: Account,
+  views: { entries: readonly EntryView[]; prompts: readonly Hideable[] },
+  t: Translate,
+  announce = true,
+  ownPrompt: () => boolean = () => false,
+  watch?: (changed: () => void) => void,
+): () => void {
   const show = (session: Session): void => {
-    for (const entry of views.entries) showEntry(entry, session, t);
     for (const prompt of views.prompts) showPrompt(prompt, session);
+    for (const entry of views.entries) showEntry(entry, session, t, ownPrompt());
   };
+  // Only a change is written: the page's own watcher sees every write to `hidden`, so one that changes nothing would never end.
+  watch?.(() => {
+    const quiet = !account.getSession().signedIn && ownPrompt();
+    for (const entry of views.entries) if (entry.root.hidden !== quiet) entry.root.hidden = quiet;
+  });
   let was = account.getSession().signedIn;
   show(account.getSession());
   account.onChange((session) => {
@@ -124,7 +144,11 @@ function start(): void {
       if (note) note.textContent = "";
     };
   });
-  const resync = followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null);
+  const own = [...prompts, ...document.querySelectorAll<HTMLElement>("[data-account-own]")];
+  // A place counts while it and everything around it is shown: the Library's prompt is in the Made by me tab, which is hidden on the others.
+  const ownPrompt = (): boolean => own.some((place) => place.closest("[hidden]") === null);
+  const watch = (changed: () => void): void => new MutationObserver(changed).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  const resync = followSession({ getSession, onChange }, { entries, prompts }, t, document.querySelector("[data-account-section]") === null, ownPrompt, watch);
   // The browser's back button restores the page as it was: from the sign-in page with the buttons off, and with the session of the time it was left.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
