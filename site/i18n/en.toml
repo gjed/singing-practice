@@ -1813,6 +1813,12 @@ other = "Details"
 [studioFieldTitle]
 other = "Title"
 
+[studioFieldArtist]
+other = "Artist"
+
+[studioFieldAlbum]
+other = "Album"
+
 [studioFieldKey]
 other = "Key"
 

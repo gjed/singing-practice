@@ -8,7 +8,7 @@ import type { Move, Period, Summary } from "./progress";
 import { loadRoutines } from "./routines";
 import { STAGE_KEYS, songSummaries } from "./study";
 import { listTakes } from "./take";
-import { formatDuration, listTracks } from "./track";
+import { formatDuration, listTracks, trackLabel } from "./track";
 
 /*
  * The Progress page (progress/): the check-ins on the device, read once when the page opens through `loadCheckins` (which moves
@@ -212,7 +212,7 @@ function start(page: HTMLElement): void {
   async function drawRecordings(): Promise<void> {
     try {
       const [takes, tracks] = await Promise.all([listTakes(), listTracks()]);
-      const titles = new Map(tracks.map((track) => [track.id, track.title]));
+      const titles = new Map(tracks.map((track) => [track.id, trackLabel(track)]));
       const latest = takes.sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || b.id - a.id).slice(0, RECORDINGS_SHOWN);
       recordings.hidden = latest.length === 0;
       const songs = songSummaries(tracks, takes);
@@ -221,7 +221,7 @@ function start(page: HTMLElement): void {
         ...songs.map((song) => {
           const item = element("li", "progress-song");
           item.append(
-            element("b", "progress-take-name", song.title),
+            element("b", "progress-take-name", trackLabel(song)),
             element("span", "progress-take-meta", `${t(song.takes === 1 ? "studioTakeCountOne" : "studioTakeCountMany", { n: song.takes })} · ${t("studioRecordedTime", { time: formatDuration(song.seconds) })} · ${t("progressSongLatest", { stage: t(STAGE_KEYS[song.latest]) })}`),
           );
           return item;

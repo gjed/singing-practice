@@ -131,6 +131,17 @@ describe("songSummaries", () => {
     ]);
   });
 
+  it("carries the artist of a song that has one, and no artist key for one that has not", () => {
+    const named = [{ id: 1, title: "Autumn Leaves", artist: "Bill Evans" }, { id: 2, title: "Summertime" }];
+    const takes = [
+      { ...take(1, 7, "learning", 60), track: 1 },
+      { ...take(2, 9, "learning", 40), track: 2 },
+    ];
+    const [second, first] = songSummaries(named, takes);
+    expect(first).toMatchObject({ track: 1, title: "Autumn Leaves", artist: "Bill Evans" });
+    expect(second).not.toHaveProperty("artist");
+  });
+
   it("leaves out a track with no takes and a take whose track is gone", () => {
     expect(songSummaries(songs, [{ ...take(1, 7, "learning", 60), track: 99 }])).toEqual([]);
     expect(songSummaries(songs, [])).toEqual([]);
