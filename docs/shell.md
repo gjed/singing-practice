@@ -529,7 +529,10 @@ without a track" again.
 
 The settings page (`site/content/settings.md`) holds what the masthead used to:
 language, the accent and the colour mode, plus the note names, the pitch check, the
-saved range, back up and restore, and export and import of recordings. All of it stays on the device unless the visitor
+saved range, back up and restore, and export and import of recordings. The range line says "Not set", and that
+each exercise uses its own start and end, until a range is saved; the same "Not set" is on the sidebar's range card and
+on My range (`nav.ts` shows the saved range or "Not set" in every `data-saved-range` element and the sentence in every
+`data-range-unset` one, and follows `RANGE_CHANGED` and other tabs). All of it stays on the device unless the visitor
 signs in: when the build has the sign-in values it also has an Account section, the first card ([auth.md](auth.md)), which with the API's
 address also syncs the favourites, routines, saved exercises, plans, range and check-ins across devices and shows its state
 ([sync.md](sync.md)); with the API's address and the user pool's region it also has **Delete my account**, an inline confirmation that
@@ -755,9 +758,10 @@ with `plan-page.ts`. What only Today needs is in `site/assets/js/today.ts`, test
   a dashed one. A top note is the highest note of the sessions rated Easy or Comfortable
   in that week, the top of the Progress page's band for it: weeks run Monday to Sunday,
   and a strained note is never called the top. The chart has a text alternative that
-  says the range and how the top note moved, and the same sentence is under it. A
-  "My range" link under the card, in both states (the band and the setup), opens the
-  page where the range is changed with the piano.
+  says the range and how the top note moved, and the same sentence is under it. One
+  link under the card, in both states, opens the My range page, where the range is
+  changed with the piano: "Fine-tune" while no range is saved, "Change my range" once
+  one is. There is no second button.
 - **This week.** One card for each planned instance that is not finished, named for
   its plan when there are several. Monday to Sunday of the calendar week, one dot for each day: filled
   when a session of the instance counted that day, ringed for a practice day still to
@@ -786,12 +790,17 @@ Today never shows a hole:
   (`collections/daily-warm-up.yaml`), which opens in the player. The week card is
   left out, since there is nothing to count, and the quick routines leave the daily
   warm-up out because it is offered above.
-- **No range saved:** the range card is a setup in place, in two steps: choose the
-  lowest and the highest comfortable note, then confirm. It uses the note picker of
-  My range (`note-picker.ts`, `range.ts`), works by keyboard and says what the range is
-  for. Saving it turns the card into the band and updates the nav's range card with no
-  reload, because `saveRange` announces the change (`RANGE_CHANGED`); the focus moves to
-  the card and a status says the range was saved.
+- **No range saved:** the range card says "Not set" and offers the voice presets,
+  soprano, alto, tenor and bass, and Fine-tune. A preset is a button
+  (`range-presets.ts`, `_partials/range-presets.html`): one tap saves the range of that
+  voice, with the notes of the engine's `VOICES` that the editor's voice setting uses,
+  and no note is written in the page. The presets are one grid of equal buttons, two
+  columns when the card is narrow and four when it is wide, and Fine-tune is as wide as
+  the grid. Saving turns the card into the band and updates the nav's range card and the
+  Settings page with no reload, because `saveRange` announces the change
+  (`RANGE_CHANGED`); the focus moves to the card title and the status line says "Range
+  saved: B2 to G4." to a screen reader. Fine-tune opens the My range page, the one
+  place with the piano and the note pickers, so the card has no pickers of its own.
 - **No history:** with a plan and no check-ins the week card shows an empty week and the
   range card shows the saved range with a sentence that says how to get a top note.
 - **A visitor with nothing at all** is offered a range, a plan, the warm-up and the
