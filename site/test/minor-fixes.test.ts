@@ -147,3 +147,22 @@ describe("the Exercise editor's rows", () => {
     expect(preview.match(/tonicChanged\(\);/g)).toHaveLength(3);
   });
 });
+
+describe("the Studio", () => {
+  const page = read("layouts/studio.html");
+  const script = read("assets/js/studio-page.ts");
+
+  it("has the one Upload button in the empty Tracks card, moved to the top of the page once there is a track", () => {
+    expect(page).toMatch(/<p class="controls" data-upload-slot>\s*<button type="button" data-upload>/);
+    expect(page).toMatch(/data-empty" "key" "studioEmpty"[^\n]*\n\s*<p class="controls" data-upload-empty hidden><\/p>\s*<\/section>/);
+    expect(page.match(/<button[^>]*data-upload>/g)).toHaveLength(1);
+    expect(script).toContain("const home = none ? uploadEmpty : uploadSlot;");
+    expect(script).toContain("if (focused) upload.focus();");
+    expect(script).toMatch(/function drawList\(\): void \{\s*empty\.hidden = tracks\.length > 0;\s*placeUpload\(\);/);
+  });
+
+  it("hides the Storage card until there is a track, or a take kept after its track", () => {
+    expect(page).toMatch(/<section class="studio-card" aria-labelledby="studio-storage-title" data-storage hidden>/);
+    expect(script).toContain("storage.hidden = tracks.length === 0 && takes.length === 0;");
+  });
+});

@@ -9,13 +9,14 @@
           <h1>{{ i18n "studio" }}</h1>
           <p class="description">{{ i18n "studioIntro" }}</p>
         </div>
-        <p class="controls">
+        {{- /* The one Upload button lives here once there is a track, and in the empty Tracks card (data-upload-empty) while there is none: the script moves it (assets/js/studio-page.ts). */}}
+        <p class="controls" data-upload-slot>
           <button type="button" data-upload>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>
             {{ i18n "studioUpload" }}
           </button>
-          <input type="file" accept="audio/*" hidden data-file>
         </p>
+        <input type="file" accept="audio/*" hidden data-file>
       </header>
 
       <p class="studio-notice" role="status" data-status></p>
@@ -26,6 +27,7 @@
           <h2 id="studio-tracks-title" class="section-label">{{ i18n "studioTracks" }}</h2>
           <ul class="studio-tracks" data-tracks></ul>
           {{ partial "help.html" (dict "attr" "data-empty" "key" "studioEmpty" "more" "studioEmptyMore") }}
+          <p class="controls" data-upload-empty hidden></p>
         </section>
 
         <section class="studio-card studio-detail" aria-labelledby="studio-detail-title" data-detail hidden>
@@ -155,7 +157,8 @@
         <ul class="studio-take-list" data-orphan-list></ul>
       </section>
 
-      <section class="studio-card" aria-labelledby="studio-storage-title" data-storage>
+      {{- /* Nothing is stored until the first track, so the card shows from then on (assets/js/studio-page.ts). */}}
+      <section class="studio-card" aria-labelledby="studio-storage-title" data-storage hidden>
         <h2 id="studio-storage-title" class="section-label">{{ i18n "studioStorage" }}</h2>
         <p data-space-tracks></p>
         <p data-space-takes></p>
