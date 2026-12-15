@@ -210,8 +210,19 @@ singer changed and what its settings take.
   holding it and an empty session. Save checks the title, the content with the library and
   the size of the record (32 KiB), lists what is wrong in one list ("Give the plan a title.",
   "Item 1 (Siren): “fast” is not a value of tempo. A whole number, 20 to 300.") and saves nothing;
-  saved, the form closes, the card is listed and has the focus and the page says so. Copy
-  opens the same form filled, with the title "Copy of" the original's (so a copy is never saved by
+  saved, the form closes, the card is listed and has the focus and the page says so. When an
+  edit changes the sessions a week, and some instance of the plan has no copy of its own and
+  still the practice days suggested for the old number, the form also offers, above Save and
+  on by default, to move the practice days of the plans followed from this one; it is not
+  offered when the number is the same or no instance would change. On, those instances take
+  the days suggested for the new number (`followDays`, as Change the plan does), in the same
+  write as the rest, and the page says how many moved and to which days. An instance with days
+  the singer picked, with a copy of its own, or of another plan is never touched. Whatever the
+  option says, the moves and level steps of sessions the plan no longer has go from every
+  instance that follows it (`afterPlanEdit`, `plan-choice.ts`). The plan and those instances are
+  stored together: if the browser will not store the instances, the plan stays as it was and the
+  page says so. Copy opens
+  the same form filled, with the title "Copy of" the original's (so a copy is never saved by
   a click): on a library plan it has the plan's content, and on an instance (a **Copy to my
   plans** button beside Change the plan) it has the content the instance follows now, its own copy
   or the library's plan, and not its steps and edits of single sessions, which belong to the
