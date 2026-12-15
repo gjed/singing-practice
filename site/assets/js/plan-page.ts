@@ -5,7 +5,7 @@ import { startCalendar } from "./plan-calendar";
 import { libraryOf } from "./plan-content";
 import { createEditor } from "./plan-editor";
 import type { PickerEntry } from "./plan-editor";
-import { resolvePlan, withContent, withoutContent } from "./plan-resolve";
+import { ownOf, resolvePlan, withContent, withoutContent } from "./plan-resolve";
 import { MAX_PLANNED, WEEK, followDays, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
 import { calendarOf, itemsMinutes, viewOf } from "./plan-view";
@@ -150,7 +150,7 @@ function start(page: HTMLElement): void {
     apply(
       planned.map((one) => {
         if (one.id !== next.id) return one;
-        const followed = resolvePlan(data.plans, next, library)?.plan;
+        const followed = resolvePlan(data.plans, next, library, ownOf(t("planGoneTitle")))?.plan;
         return pruneAdjust(pruneMoves(next, checkins, followed), checkins, followed);
       }),
       after,
@@ -592,7 +592,7 @@ function start(page: HTMLElement): void {
   // ---- the draw ----
   function render(): void {
     const now = new Date();
-    const view = viewOf(data.plans, planned, checkins, now, library);
+    const view = viewOf(data.plans, planned, checkins, now, library, ownOf(t("planGoneTitle")));
     const calendarModel = calendarOf(view.instances, checkins, now);
     const shown = new Set(view.instances.map((one) => one.planned.id));
     for (const [id, card] of cards) {
@@ -627,7 +627,7 @@ function start(page: HTMLElement): void {
 
   // Another tab changed what was planned, or an old version of the site wrote the single plan it kept.
   window.addEventListener("storage", (event) => {
-    if (event.key !== null && event.key !== KEYS.planned && event.key !== KEYS.plan) return;
+    if (event.key !== null && event.key !== KEYS.planned && event.key !== KEYS.myPlans && event.key !== KEYS.plan) return;
     planned = loadPlanned();
     render();
   });

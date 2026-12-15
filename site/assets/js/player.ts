@@ -10,7 +10,7 @@ import { isNext, isPrevious, isRestart, keyBelongsTo, nudge, shortcutAllowed } f
 import { loopOf, planRange, SAVED_RANGE_KEY, savedRange, searchWith, urlLayer } from "./layers";
 import { startPitchCheck } from "./pitch-panel";
 import { loadPlanned, plannedOf } from "./plan-choice";
-import { resolvePlan } from "./plan-resolve";
+import { ownOf, resolvePlan } from "./plan-resolve";
 import { planSession } from "./plan-session";
 import type { RangeNotice } from "./layers";
 import { createPanel, settingsSummary } from "./panel";
@@ -122,7 +122,7 @@ interface QueueData {
   mine: boolean;
   /** The page of the session of the plan the singer follows, `routines/plan/`; it has no items either. */
   plan?: boolean;
-  /** The library's plans, with their titles in the page language. Only the plan page carries them. */
+  /** The library's plans, with their titles in the page language, for the plan page; the singer's own are read from the device. */
   plans?: SitePlan[];
 }
 
@@ -139,9 +139,10 @@ type PlanLoad = { items: QueueItem[]; played: string; title: string } | { empty:
  */
 async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
   const data = JSON.parse(must<HTMLElement>(page, "[data-queue]").textContent ?? "{}") as QueueData;
-  // The instances whose plan the library has; the page's `?planned=` says which one is played.
+  // The instances that have a plan to follow, the library's or the singer's; the page's `?planned=` says which one is played.
   const plans = data.plans ?? [];
-  const known = loadPlanned().filter((one) => resolvePlan(plans, one) !== undefined);
+  const own = ownOf(t("planGoneTitle"));
+  const known = loadPlanned().filter((one) => resolvePlan(plans, one, undefined, own) !== undefined);
   const planned = plannedOf(location.search, known);
   if (planned === undefined) return { empty: "none" };
   let checkins: Awaited<ReturnType<typeof readCheckins>>;
@@ -156,7 +157,7 @@ async function loadPlan(page: HTMLElement): Promise<PlanLoad> {
     if (result.ok) exercises.set(id, result.exercise);
   }
   // The plan the instance follows: its own copy when the singer changed it, without the exercises the library no longer has.
-  const resolved = resolvePlan(plans, planned, { exercise: (id) => exercises.get(id) });
+  const resolved = resolvePlan(plans, planned, { exercise: (id) => exercises.get(id) }, own);
   if (resolved === undefined) return { empty: "none" };
   const plan = resolved.plan;
   const session = planSession(plan, planned, checkins, new Date(), exercises, savedRange());
