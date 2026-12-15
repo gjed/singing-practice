@@ -1,5 +1,7 @@
 import { compareTogether, sideForKey } from "./compare";
 import type { Comparison, Side, Voice } from "./compare";
+import { clampLevel, guideBuffer } from "./guide";
+import type { Guide } from "./guide";
 import { t } from "./i18n";
 import { MAX_COPY_SECONDS, MODEL_CACHE, copiesOf, copyPassesQuota, copyRecord, offersCopy, spaceNeeded, tooLong } from "./karaoke";
 import { readLatency, saveLatency } from "./latency";
@@ -51,6 +53,10 @@ import type { GpuFacts, Handlers, Removal } from "./vocal-removal";
  * the browser has a real WebGPU adapter (otherwise the section says why). Pressing it checks the length and the space, decodes the track and
  * starts the worker at `data-vocal-worker`, which loads nothing before that; the progress, then Cancel, which keeps nothing. The result is
  * stored as a track of its own, linked to its source, and selected. While it runs the rest of the page is locked, as it is for a take.
+ * Guide vocal (guide.ts): a karaoke copy whose song is still stored offers a "Guide vocal" slider, 0 to 100%, which mixes the song back in over
+ * the copy as `g · song + (1 − g) · copy`. It is heard in the page's player (a WAV of the mix put in it, as the key shift does), in a take
+ * played back and in a comparison, and never in a recording: a take is sung over the copy alone. The song is decoded the first time the
+ * slider leaves 0 and let go when it goes back to 0, another track is chosen, the key is shifted or the page is left. It works at key shift 0 only.
  * Nothing here throws into the page: what the browser refuses is said in words. The page opens on a take given in the address as
  * `?take=<id>` (the Progress page's Recordings card links so).
  */
@@ -88,6 +94,9 @@ class CopyCancelled extends Error {}
 
 /** The track of a karaoke copy could not be read or decoded again: not the worker's failure, and trying again will not help. */
 class CopyUnreadable extends Error {}
+
+/** How long after the last move of the guide slider the page waits before it mixes the player's audio, in milliseconds, so a drag is one mix and not twenty. */
+const GUIDE_DELAY = 300;
 
 /** How long after the last press of − or + the page waits before it renders, in milliseconds, so a shift of four semitones is one render and not four. */
 const SHIFT_DELAY = 600;
@@ -191,6 +200,12 @@ function start(page: HTMLElement): void {
   const karaokeLive = must<HTMLElement>(page, "[data-karaoke-live]");
   const karaokeNote = must<HTMLElement>(page, "[data-karaoke-note]");
   const karaokeMessage = must<HTMLElement>(page, "[data-karaoke-message]");
+  const guide = must<HTMLElement>(page, "[data-guide]");
+  const guideInput = must<HTMLInputElement>(page, "[data-guide-level]");
+  const guideValue = must<HTMLElement>(page, "[data-guide-value]");
+  const guideShifted = must<HTMLElement>(page, "[data-guide-shifted]");
+  const guideLive = must<HTMLElement>(page, "[data-guide-live]");
+  const guideMessage = must<HTMLElement>(page, "[data-guide-message]");
   const latencyLine = must<HTMLElement>(page, "[data-latency]");
   const measureButton = must<HTMLButtonElement>(page, "[data-measure]");
   const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
@@ -248,6 +263,11 @@ function start(page: HTMLElement): void {
   let checking = false;
   let gpuChecked = false;
   let gpuWhy: string | undefined;
+  // The guide vocal of the selected copy: the level the slider is at (0 to 1), and the song decoded for it, which is held only while the level is above 0.
+  let guideLevel = 0;
+  let guideSong: { id: number; buffer: Promise<AudioBuffer> } | undefined;
+  let guideToken = 0;
+  let guideTimer: ReturnType<typeof setTimeout> | undefined;
   let recording: Recording | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let playing: { id: number; playback?: Playback } | undefined;
@@ -295,6 +315,7 @@ function start(page: HTMLElement): void {
     backing = undefined;
     resetShift();
     resetKaraoke();
+    resetGuide();
     releaseAudio();
     detail.hidden = true;
     formStatus.textContent = "";
@@ -398,6 +419,8 @@ function start(page: HTMLElement): void {
     }
     releaseAudio();
     resetShift();
+    // The player is the stored track again, so the guide is off, and the song it held is let go.
+    resetGuide();
     if (selected !== id) {
       resetCompare();
       resetKaraoke();
@@ -575,6 +598,7 @@ function start(page: HTMLElement): void {
     shiftRender.hidden = shifting === undefined;
     setBusy(recordButton, phase === "preparing" || phase === "saving" || phase === "copying" || shifting !== undefined || pending !== undefined);
     drawKaraoke();
+    drawGuide();
     const track = tracks.find((candidate) => candidate.id === selected);
     if (track) drawDetailHead(track);
   }
@@ -609,6 +633,8 @@ function start(page: HTMLElement): void {
       if (!source) throw new RecorderError("backing");
       if (selected !== id || opening !== mine) return;
       releaseAudio();
+      // A shifted copy is played as it is: the song is not shifted along with it, so the guide goes off, and the song it held is let go.
+      resetGuide();
       objectUrl = URL.createObjectURL(source);
       audio.src = objectUrl;
       transpose = next;
@@ -818,6 +844,160 @@ function start(page: HTMLElement): void {
     copying.removal?.cancel();
   });
 
+  // ── Guide vocal ───────────────────────────────────────────────────────────────
+
+  /** The stored song `track` is a karaoke copy of: nothing for a track that is not a copy, or whose song is gone. */
+  const songOf = (track: TrackInfo | undefined): TrackInfo | undefined => (track?.from === undefined ? undefined : tracks.find((candidate) => candidate.id === track.from));
+
+  /** The slider and what it says, at the level the page holds. */
+  function drawGuideValue(): void {
+    const text = guideLevel === 0 ? t("studioGuideOff") : t("studioGuideValue", { percent: Math.round(guideLevel * 100) });
+    guideInput.value = String(Math.round(guideLevel * 100));
+    guideInput.setAttribute("aria-valuetext", text);
+    guideValue.textContent = text;
+  }
+
+  /**
+   * Draws the guide vocal of the selected track: nothing unless it is a karaoke copy whose song is stored (and the browser has Web Audio, which
+   * decoding the song needs). The slider is off while anything else is going on and at any key shift but 0, with the reason in words. A copy
+   * whose song has gone loses its guide: the slider is hidden and the player is the copy alone.
+   */
+  function drawGuide(): void {
+    const track = tracks.find((candidate) => candidate.id === selected);
+    const offered = songOf(track) !== undefined && canPlay();
+    guide.hidden = !offered;
+    if (!offered) {
+      if (guideLevel > 0 && track) {
+        resetGuide();
+        void showPlain(track.id);
+      }
+      return;
+    }
+    guideInput.disabled = phase !== "idle" || shifting !== undefined || pending !== undefined || transpose !== 0;
+    guideShifted.hidden = (pending ?? transpose) === 0;
+  }
+
+  /** Puts the guide at 0 and lets the song go. The player is left as it is: whoever calls this says what it plays. */
+  function resetGuide(): void {
+    guideToken++;
+    clearTimeout(guideTimer);
+    guideLevel = 0;
+    guideSong = undefined;
+    guideMessage.textContent = "";
+    guideLive.textContent = "";
+    drawGuideValue();
+  }
+
+  /** Puts the stored copy, with no guide, in the player, at the same place and playing or not as it was. */
+  function swapPlayer(source: Blob): void {
+    const at = audio.currentTime;
+    const wasPlaying = !audio.paused;
+    releaseAudio();
+    objectUrl = URL.createObjectURL(source);
+    audio.src = objectUrl;
+    audio.addEventListener(
+      "loadedmetadata",
+      () => {
+        audio.currentTime = at;
+        if (wasPlaying) void audio.play().catch(() => undefined);
+      },
+      { once: true },
+    );
+  }
+
+  async function showPlain(id: number): Promise<void> {
+    const mine = opening;
+    const loaded = await loadAudio(id).catch(() => undefined);
+    if (loaded && selected === id && opening === mine && guideLevel === 0) swapPlayer(loaded.blob);
+  }
+
+  /** The guide could not be made: it goes to 0, the song is let go, the singer is told, and the player is the copy alone. */
+  function failGuide(id: number): void {
+    guideLevel = 0;
+    guideSong = undefined;
+    drawGuideValue();
+    guideLive.textContent = "";
+    guideMessage.textContent = t("studioGuideFailed");
+    void showPlain(id);
+  }
+
+  /** The song `id` decoded in `ctx`: read the first time it is asked for, and held until the guide is reset or goes back to 0. */
+  function songFor(ctx: AudioContext, id: number): Promise<AudioBuffer> {
+    if (guideSong?.id === id) return guideSong.buffer;
+    const buffer = (async () => {
+      const loaded = await loadAudio(id);
+      if (!loaded) throw new RecorderError("backing");
+      return decode(ctx, loaded.blob);
+    })();
+    const held = { id, buffer };
+    guideSong = held;
+    buffer.catch(() => {
+      if (guideSong === held) guideSong = undefined;
+    });
+    return buffer;
+  }
+
+  /**
+   * The guide a take or a comparison over track `id`, sung at `semitones`, is played with: the song at the slider's level. Nothing when the
+   * slider is at 0, the track is not the selected copy or the take was sung at a shifted key (the song is not shifted). A song that cannot
+   * be read gives nothing too, and the page says so.
+   */
+  async function guideFor(ctx: AudioContext, id: number, semitones: number): Promise<Guide | undefined> {
+    const song = songOf(tracks.find((candidate) => candidate.id === selected));
+    const level = guideLevel;
+    if (level === 0 || id !== selected || semitones !== 0 || !song) return undefined;
+    try {
+      return { source: await songFor(ctx, song.id), level };
+    } catch {
+      failGuide(id);
+      return undefined;
+    }
+  }
+
+  /** Mixes the player's audio at the slider's level, or puts the copy back when it is at 0, once the slider has been still for GUIDE_DELAY. */
+  async function applyGuide(): Promise<void> {
+    const id = selected;
+    const song = songOf(tracks.find((candidate) => candidate.id === id));
+    if (id === undefined || !song) return;
+    if (phase !== "idle") {
+      guideTimer = setTimeout(() => void applyGuide(), GUIDE_DELAY);
+      return;
+    }
+    const mine = ++guideToken;
+    const opened = opening;
+    const level = guideLevel;
+    const stale = (): boolean => mine !== guideToken || selected !== id || opening !== opened;
+    guideMessage.textContent = "";
+    try {
+      if (level === 0) {
+        const loaded = await loadAudio(id);
+        if (!loaded) throw new RecorderError("backing");
+        if (stale()) return;
+        swapPlayer(loaded.blob);
+        guideLive.textContent = t("studioGuideStopped");
+        return;
+      }
+      const { ctx } = audioContext();
+      guideLive.textContent = t("studioGuidePreparing");
+      const [copy, source] = await Promise.all([originalFor(ctx, id), songFor(ctx, song.id)]);
+      if (stale()) return;
+      swapPlayer(wavOf(guideBuffer(copy, { source, level })));
+      guideLive.textContent = t("studioGuideLevel", { percent: Math.round(level * 100) });
+    } catch {
+      if (!stale()) failGuide(id);
+    }
+  }
+  guideInput.addEventListener("input", () => {
+    if (guideInput.disabled) return;
+    guideLevel = clampLevel(Number(guideInput.value) / 100);
+    // Back at 0 the song is let go at once, not after the mix is undone.
+    if (guideLevel === 0) guideSong = undefined;
+    drawGuideValue();
+    guideToken++;
+    clearTimeout(guideTimer);
+    guideTimer = setTimeout(() => void applyGuide(), GUIDE_DELAY);
+  });
+
   volumeInput.addEventListener("input", () => {
     if (gain) gain.gain.value = Number(volumeInput.value) / 100;
   });
@@ -999,6 +1179,7 @@ function start(page: HTMLElement): void {
     drawCompare(mine);
     drawStudy(track, mine);
     drawKaraoke();
+    drawGuide();
     orphans.hidden = lost.length === 0;
     orphanList.replaceChildren(...lost.map(takeRow));
     if (focused) page.querySelector<HTMLElement>(`[data-take="${focused.take}"][data-action="${focused.action}"]`)?.focus();
@@ -1135,6 +1316,7 @@ function start(page: HTMLElement): void {
       compareNotice = t("studioPlayUnsupported");
       return drawTakes();
     }
+    if (guideLevel > 0 && (takeNamed("a")?.transpose ?? 0) !== 0) compareNotice = t("studioGuideTakeShifted");
     const mine = playToken;
     comparing = {};
     drawTakes();
@@ -1155,9 +1337,11 @@ function start(page: HTMLElement): void {
       await ctx.resume();
       const [a, b] = await Promise.all([voice(ctx, "a"), voice(ctx, "b")]);
       // The two takes were sung at one shift, which drawCompare keeps; the track plays at it.
-      const over = await backingFor(ctx, id, takeNamed("a")?.transpose ?? 0, "player");
+      const shift = takeNamed("a")?.transpose ?? 0;
+      const over = await backingFor(ctx, id, shift, "player");
+      const guided = await guideFor(ctx, id, shift);
       if (mine !== playToken) return;
-      const playback = compareTogether(ctx, { a, b }, over, volume, audible);
+      const playback = compareTogether(ctx, { a, b }, over, volume, audible, guided);
       comparing = { playback };
       compareLive.textContent = t("studioComparePlaying", { side: sideLetter(audible), name: takeNamed(audible)?.name ?? "" });
       void playback.done.then(() => {
@@ -1249,8 +1433,11 @@ function start(page: HTMLElement): void {
       if (!loaded) throw new RecorderError("unplayable");
       const voice = await decode(ctx, loaded.blob);
       const over = tracks.some((candidate) => candidate.id === take.track) ? await backingFor(ctx, take.track, take.transpose, "player") : undefined;
+      // The guide is the song at the slider's level over the selected copy, for a take sung at the copy's own key.
+      const guided = over ? await guideFor(ctx, take.track, take.transpose) : undefined;
       if (mine !== playToken) return;
-      const playback = playTogether(ctx, voice, take.shift, over, volume);
+      if (over && guideLevel > 0 && take.track === selected && take.transpose !== 0) say(t("studioGuideTakeShifted"));
+      const playback = playTogether(ctx, voice, take.shift, over, volume, guided);
       playing = { id: take.id, playback };
       void playback.done.then(() => {
         if (playing?.playback === playback) stopPlayback();
@@ -1437,6 +1624,7 @@ function start(page: HTMLElement): void {
     stopPlayback();
     shifting?.render.cancel();
     shifter.drop();
+    resetGuide();
     if (copying) {
       copying.cancelled = true;
       copying.removal?.cancel();

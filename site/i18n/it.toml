@@ -2965,6 +2965,41 @@ other = "«{title}» ha già una copia karaoke, «{copy}». Ne creo un'altra?"
 [studioKaraokeQuotaWarn]
 other = "Una copia karaoke di «{name}» farebbe superare al sito la soglia di avviso ({percent}%) dello spazio concesso dal browser: sarebbero in uso {usage} su {quota}. Crearla comunque?"
 
+# La voce guida sopra una copia karaoke: il cursore, il suo aiuto e i suoi messaggi (site/assets/js/studio-page.ts, guide.ts; docs/shell.md#the-guide-vocal).
+
+[studioGuide]
+other = "Voce guida"
+
+[studioGuideHint]
+other = "Rimette nella copia karaoke, piano, la voce del brano originale, per cantare insieme a lei."
+
+[studioGuideHintMore]
+other = "A 0 senti la copia da sola; al 100% senti il brano intero. Si sente nel lettore, quando riascolti una registrazione e quando confronti due registrazioni. Una registrazione viene sempre fatta sulla sola copia, qualunque sia la posizione del cursore, quindi la voce guida non ci finisce mai dentro. Funziona solo con la trasposizione a 0, perché il brano non viene trasposto insieme alla copia. Alzarla fa rileggere il brano e lo tiene in memoria, quanto occupa circa la copia, finché non la riporti a 0, scegli un'altra base o lasci la pagina. Non viene inviato nulla da nessuna parte."
+
+[studioGuideOff]
+other = "Spenta"
+
+[studioGuideValue]
+other = "{percent}%"
+
+[studioGuideShifted]
+other = "La voce guida suona solo con la trasposizione a 0, perché il brano non viene trasposto insieme alla copia."
+
+[studioGuidePreparing]
+other = "Leggo il brano per la voce guida…"
+
+[studioGuideLevel]
+other = "Voce guida al {percent}%."
+
+[studioGuideStopped]
+other = "Voce guida spenta."
+
+[studioGuideFailed]
+other = "Il browser non è riuscito a leggere il brano da cui nasce questa copia, quindi non c'è la voce guida. La copia suona così com'è."
+
+[studioGuideTakeShifted]
+other = "Una registrazione cantata in una tonalità trasposta suona senza la voce guida."
+
 # Studiare un brano: la fase di ogni registrazione, la sua sezione e i progressi nel tempo (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
 
 [studioStageLearning]

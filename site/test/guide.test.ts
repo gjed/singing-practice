@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { compareTogether } from "../assets/js/compare";
 import { clampLevel, guideBuffer, guideGains, mixChannel, startBacking } from "../assets/js/guide";
 import type { Guide } from "../assets/js/guide";
+import { playTogether } from "../assets/js/recorder";
 
 class FakeNode {
   to: unknown;
@@ -154,5 +156,55 @@ describe("starting the backing", () => {
     const { context, copy, source, as, to } = setup();
     startBacking(as, copy, { source, level: 4 }, to, 4.1);
     expect(context.gains.map((gain) => gain.gain.value)).toEqual([0, 1]);
+  });
+});
+
+describe("a take played over the guide", () => {
+  const voice = buffer(30);
+
+  it("plays as it did with no guide", () => {
+    const { context, volume, copy, as, to } = setup();
+    playTogether(as, voice, 0.05, copy, to);
+    expect(context.sources).toHaveLength(2);
+    expect(context.gains).toHaveLength(0);
+    expect(context.sources[1]?.to).toBe(volume);
+  });
+
+  it("starts the song with the take and the copy, and ends when all have ended", async () => {
+    const { context, copy, source, as, to } = setup();
+    const playback = playTogether(as, voice, 0.05, copy, to, { source, level: 0.5 });
+    expect(context.sources).toHaveLength(3);
+    expect(context.sources.map((started) => started.started?.[0])).toEqual([4.1, 4.1, 4.1]);
+    let done = false;
+    void playback.done.then(() => (done = true));
+    playback.stop();
+    await Promise.resolve();
+    expect(done).toBe(true);
+  });
+
+  it("gets none when there is no backing", () => {
+    const { context, source, as } = setup();
+    playTogether(as, voice, 0.05, undefined, new FakeNode() as unknown as AudioNode, { source, level: 0.5 });
+    expect(context.sources).toHaveLength(1);
+  });
+});
+
+describe("a comparison over the guide", () => {
+  const takes = { a: { buffer: buffer(30), shift: 0.05 }, b: { buffer: buffer(30), shift: 0.05 } };
+
+  it("starts the two takes and the copy as it did with no guide", () => {
+    const { context, volume, copy, as, to } = setup();
+    compareTogether(as, takes, copy, to, "a");
+    expect(context.sources).toHaveLength(3);
+    expect(context.sources[2]?.to).toBe(volume);
+    expect(context.sources[2]?.started).toEqual([4.1, 0]);
+  });
+
+  it("adds the song at the level, from the same clock reading", () => {
+    const { context, copy, source, as, to } = setup();
+    compareTogether(as, takes, copy, to, "a", { source, level: 0.25 });
+    expect(context.sources).toHaveLength(4);
+    expect(context.sources.map((started) => started.started?.[0])).toEqual([4.1, 4.1, 4.1, 4.1]);
+    expect(context.gains.slice(-2).map((gain) => gain.gain.value)).toEqual([0.75, 0.25]);
   });
 });

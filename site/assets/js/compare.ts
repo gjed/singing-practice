@@ -1,3 +1,5 @@
+import { startBacking } from "./guide";
+import type { Guide } from "./guide";
 import { startOffset } from "./latency";
 
 /*
@@ -66,9 +68,10 @@ function stopSource(source: AudioBufferSourceNode): void {
 
 /**
  * Plays takes `a` and `b` over `backing`, from the same clock reading, with the take of `first` audible. The backing goes through
- * `volume`; the takes are heard as they are, through a gain each.
+ * `volume`; the takes are heard as they are, through a gain each. With a `guide`, the song the backing was made from is mixed into the
+ * backing at that level (guide.ts), from the same clock reading; with none, nothing changes.
  */
-export function compareTogether(context: AudioContext, voices: Record<Side, Voice>, backing: AudioBuffer, volume: AudioNode, first: Side): Comparison {
+export function compareTogether(context: AudioContext, voices: Record<Side, Voice>, backing: AudioBuffer, volume: AudioNode, first: Side, guide?: Guide): Comparison {
   const when = context.currentTime + LEAD_IN;
   let audible = first;
   let ended = false;
@@ -86,11 +89,7 @@ export function compareTogether(context: AudioContext, voices: Record<Side, Voic
     source.start(when, startOffset(voices[side].shift, voices[side].buffer.duration));
     sources.push(source);
   }
-  const track = context.createBufferSource();
-  track.buffer = backing;
-  track.connect(volume);
-  track.start(when, 0);
-  sources.push(track);
+  sources.push(...startBacking(context, backing, guide, volume, when));
 
   let remaining = sources.length;
   let finish: () => void = () => undefined;
