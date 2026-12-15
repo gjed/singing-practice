@@ -2782,6 +2782,62 @@ other = "The device ran out of memory. Close other tabs and apps, or try a short
 [vocalFailed]
 other = "The vocal remover stopped with an error. Nothing was kept; try again."
 
+# The karaoke copy of a track: its button, progress and messages (site/assets/js/studio-page.ts, karaoke.ts; docs/shell.md#taking-the-vocal-out).
+
+[studioKaraoke]
+other = "Karaoke copy"
+
+[studioKaraokeHint]
+other = "Makes a copy of this track without the lead vocal, on this device, to sing over."
+
+[studioKaraokeHintMore]
+other = "The first time, the browser downloads a model of about 67 MB from this site and keeps it. How long the copy takes depends on the device's graphics chip: about a minute for four minutes of music on a recent computer. The copy is a track of its own, about 42 MB for four minutes, kept on this device beside the song. The song is never sent anywhere. A very long track is refused, and a browser without WebGPU cannot make a copy."
+
+[studioKaraokeMake]
+other = "Make a karaoke copy"
+
+[studioKaraokeCancel]
+other = "Cancel"
+
+[studioStateCopying]
+other = "Making the copy…"
+
+[studioKaraokePreparing]
+other = "Reading the track…"
+
+[studioKaraokeStarted]
+other = "Making a karaoke copy of {title}."
+
+[studioKaraokeDownloading]
+other = "Downloading the model: {loaded} of {total}. It is kept on this device."
+
+[studioKaraokeDownloadingUnknown]
+other = "Downloading the model: {loaded}. It is kept on this device."
+
+[studioKaraokeStarting]
+other = "Starting the model…"
+
+[studioKaraokeSeparating]
+other = "Taking the vocal out: {percent}%"
+
+[studioKaraokeDone]
+other = "The karaoke copy is ready and chosen: {title}."
+
+[studioKaraokeCancelled]
+other = "Cancelled. Nothing went wrong, and nothing was kept."
+
+[studioKaraokeNotStored]
+other = "The copy was made, but the browser would not store it, so nothing was kept. Free some space and try again."
+
+[studioKaraokeTooLong]
+other = "“{title}” is {length} long. A karaoke copy is made only of tracks up to {max}, because a longer one could run this device out of memory. Nothing was downloaded."
+
+[studioKaraokeAgain]
+other = "“{title}” already has a karaoke copy, “{copy}”. Make another one?"
+
+[studioKaraokeQuotaWarn]
+other = "A karaoke copy of “{name}” would take the site past the warning level ({percent}%) of the space the browser allows: {usage} of {quota} would be in use. Make it anyway?"
+
 # Studying a song: the stage of each take, its section and the progress over time (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
 
 [studioStageLearning]

@@ -69,6 +69,21 @@
               <p class="visually-hidden" role="status" aria-live="polite" data-shift-live></p>
               <p class="studio-notice" role="alert" data-shift-message></p>
             </div>
+            {{- /* The karaoke copy (assets/js/studio-page.ts, karaoke.ts): shown only for a song, with the button where the browser has WebGPU and the reason where it has not. */}}
+            <div class="studio-karaoke" role="group" aria-labelledby="studio-karaoke-label" data-karaoke hidden>
+              <span class="studio-karaoke-label" id="studio-karaoke-label">{{ i18n "studioKaraoke" }}</span>
+              {{ partial "help.html" (dict "id" "studio-karaoke-hint" "key" "studioKaraokeHint" "more" "studioKaraokeHintMore") }}
+              <p class="hint" data-karaoke-why hidden></p>
+              <p class="controls"><button type="button" class="button-secondary" aria-describedby="studio-karaoke-hint" data-karaoke-make hidden>{{ i18n "studioKaraokeMake" }}</button></p>
+              <div class="studio-karaoke-render" data-karaoke-render hidden>
+                <label for="studio-karaoke-progress" data-karaoke-label></label>
+                <progress id="studio-karaoke-progress" max="100" value="0" data-karaoke-progress></progress>
+                <p class="controls"><button type="button" class="button-secondary" data-karaoke-cancel>{{ i18n "studioKaraokeCancel" }}</button></p>
+              </div>
+              <p class="visually-hidden" role="status" aria-live="polite" data-karaoke-live></p>
+              <p class="hint studio-karaoke-note" role="status" data-karaoke-note></p>
+              <p class="studio-notice" role="alert" data-karaoke-message></p>
+            </div>
             <p class="studio-notice" role="alert" data-rec-message></p>
             <p class="visually-hidden" role="status" aria-live="polite" data-rec-live></p>
             {{ partial "help.html" (dict "hook" "data-latency" "more" "studioLatencyMore") }}
