@@ -82,6 +82,8 @@ export interface Editor {
   fillSession(form: SessionForm): void;
   /** Fills the form with `content`, to be saved as a whole: the one that writes a plan of the singer's, which has nothing to be put back to. */
   fillContent(content: PlanContent): void;
+  /** Asks `offerDays` again, for when what the answer depends on changed while the form is open. */
+  refreshOffer(): void;
   /** Puts the focus on the first field. */
   focus(): void;
 }
@@ -460,6 +462,7 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
       showErrors([]);
       resetButton.hidden = !form.edited;
     },
+    refreshOffer: offerDays,
     focus() {
       if (mode === "session") (scopeOnly.checked ? scopeOnly : scopeLater).focus();
       else (ongoingInput.checked ? perWeekInput : weeksInput).focus();
