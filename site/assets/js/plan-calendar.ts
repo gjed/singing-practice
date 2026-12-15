@@ -11,7 +11,7 @@ import { HORIZON_DAYS, addDays, dayOf, parseDay } from "./schedule";
  * by month, like appointments. A session that was sung says so and how it was rated; one to come is where the projection puts it
  * (schedule.ts `project`), and opens to the exercises it asks for and their settings at its level, with Start only when it is the
  * instance's session for today, and to the controls that move it to another day, skip it to the next practice day or, when it was moved,
- * put it back (the page does it, plan-page.ts; the calendar only asks). Every session, one sung as well as one to come, also opens to the changes
+ * put it back (the page does it, plan-page.ts; the calendar only asks). Every session, one sung (while the instance has one to come) as well as one to come, also opens to the changes
  * from it on: easier, harder, and editing it (for this session only, or for it and the ones after, which the page's form asks), and, when it follows an
  * edit, removing that edit. A session with a time of day says it, and one that was moved or edited says so, in its entry and in its accessible name. The week is the first view, on a phone as well: a week has room for each session's name, which a
  * month at 390 px has not (it shows a marker for each session of a day, and the day opens to the same entries below the grid).
@@ -217,7 +217,7 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     return group;
   }
 
-  /** What a session that was sung opens to: the changes from it on, which reach the sessions still to come. */
+  /** What a session that was sung opens to (when the instance has a session to come): the changes from it on, which reach the sessions still to come. */
   function sungDetailOf(entry: CalendarEntry, id: string): HTMLElement {
     const panel = element("div", "plan-cal-detail");
     panel.id = id;
@@ -261,6 +261,16 @@ export function startCalendar(section: HTMLElement, options: CalendarActions): C
     item.dataset["kind"] = entry.kind;
     item.dataset["shape"] = String((entry.instance.marker - 1) % SHAPES);
     const name = element("b", "plan-cal-name", nameOf(entry.instance));
+    // A session sung of an instance with no session left to come has nothing to change from it on: it stays a plain row.
+    if (entry.kind === "sung" && entry.instance.projection.coming.length === 0) {
+      const row = element("div", "plan-cal-row");
+      const visible = element("span", "plan-cal-visible");
+      visible.setAttribute("aria-hidden", "true");
+      visible.append(marker(entry.instance), name, element("span", "plan-cal-meta", `${t("planCalSung")} · ${ratingText(entry.rating)}`));
+      row.append(visible, element("span", "visually-hidden", spokenOf(entry)));
+      item.append(row);
+      return item;
+    }
     made += 1;
     const id = `plan-cal-detail${made}`;
     const toggle = element("button", "plan-cal-toggle");

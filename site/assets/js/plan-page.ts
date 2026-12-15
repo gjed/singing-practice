@@ -182,9 +182,10 @@ function start(page: HTMLElement): void {
   /** Makes a session of the calendar, sung or to come, and every later one, one level easier or harder. The scheduler refuses a step that changes no session. */
   function stepFrom(entry: CalendarEntry, by: 1 | -1): void {
     const { plan, planned: instance } = entry.instance;
-    const next = stepSession(plan, instance, checkins, new Date(), entry.session, by);
+    const now = new Date();
+    const next = stepSession(plan, instance, checkins, now, entry.session, by);
     if (next === undefined) {
-      notify(t(by < 0 ? "planStepNoLower" : "planStepNoHigher"));
+      notify(t(project(plan, instance, checkins, now).coming.length === 0 ? "planAdjustNothing" : by < 0 ? "planStepNoLower" : "planStepNoHigher"));
       return;
     }
     change(next, () => {
@@ -198,9 +199,12 @@ function start(page: HTMLElement): void {
 
   /** Saves `items` as the items of a session of the calendar, for it only or for it and the ones after, and calls `after` once the page shows it. */
   function saveSessionEdit(view: ActivePlan, entry: CalendarEntry, items: ContentItem[], scope: "only" | "later", after: () => void): void {
-    const next = withSessionEdit(view.plan, view.planned, checkins, new Date(), entry.session, items, scope);
+    const now = new Date();
+    const next = withSessionEdit(view.plan, view.planned, checkins, now, entry.session, items, scope);
     if (next === undefined) {
-      notify(t("planSessionEditRefused"));
+      // Not the limits: nothing is left to change when no session is to come, or this one was sung meanwhile and the change was for it only.
+      const { past, coming } = project(view.plan, view.planned, checkins, now);
+      notify(t(coming.length === 0 || (scope === "only" && entry.session <= past.length) ? "planAdjustNothing" : "planSessionEditRefused"));
       return;
     }
     const day = dayOfSession(view, entry);
