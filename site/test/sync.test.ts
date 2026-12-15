@@ -7,6 +7,8 @@ import { addCheckin, loadCheckins } from "../assets/js/checkin";
 import type { CheckinRecord } from "../assets/js/checkin";
 import { toggleFavourite } from "../assets/js/favourites";
 import { savePlanned } from "../assets/js/plan-choice";
+import { MAX_MY_PLAN_BYTES, loadMyPlans, recordOf } from "../assets/js/my-plans";
+import type { MyPlan } from "../assets/js/my-plans";
 import { RANGE_CHANGED } from "../assets/js/range";
 import { createRoutine, updateRoutines } from "../assets/js/routines";
 import type { Planned } from "../assets/js/schedule";
@@ -408,7 +410,7 @@ describe("the first sign-in of a device", () => {
     expect(kindsOf(api)).toEqual(["favourites"]);
     expect(JSON.stringify(api.all("alice"))).not.toContain(secret);
     expect(WATCHED_KEYS).not.toContain(KEYS.mode);
-    expect([...WATCHED_KEYS].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.planned, KEYS.range, KEYS.routines].sort());
+    expect([...WATCHED_KEYS].sort()).toEqual([KEYS.favourites, KEYS.myExercises, KEYS.myPlans, KEYS.planned, KEYS.range, KEYS.routines].sort());
     expect(WATCHED_KEYS).not.toContain(KEYS.plan);
     expect(a.storage.gets).not.toContain(SESSION_KEY);
     expect(a.storage.gets).not.toContain("singing-practice-device.latency");
@@ -2086,6 +2088,204 @@ describe("planned instances", () => {
       write(a, KEYS.planned, [{ ...PLANNED[1], start: "2026-03-16" }]);
       await touch(a);
       expect(api.item("alice", "planned", "p1k2j3h4g5f")?.value).toMatchObject({ start: "2026-03-16" });
+    });
+  });
+});
+
+describe("plans of my own", () => {
+  const content = (changes: Record<string, unknown> = {}) => ({
+    weeks: 4,
+    sessionsPerWeek: 3,
+    session: [{ kind: "exercise", id: "warm-up/siren" }, { kind: "pause", seconds: 20 }, { kind: "exercise", id: "range/major-arpeggio", settings: { tempo: "88" }, progress: { end: 1, tempo: 4 } }],
+    rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] },
+    ...changes,
+  });
+  const mine = (id: string, title = "Morning", changes: Record<string, unknown> = {}): MyPlan => ({ id, title, content: content(changes) }) as unknown as MyPlan;
+  const instance = (id: string, plan: string) => ({ id, plan, start: "2026-03-09", days: [2, 6] });
+
+  it("syncs one item for each plan, with the plan's own id, to a second device that ends with the same list", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const plans = [mine("my-k1aaaaaa", "Morning"), { ...mine("my-k1bbbbbb", "Evening"), description: "After work." }];
+    write(a, KEYS.myPlans, plans);
+    expect((await a.sync.syncNow()).state).toBe("synced");
+    expect(api.all("alice").map((item) => `${item.kind}/${item.id}`).sort()).toEqual(["myPlans/my-k1aaaaaa", "myPlans/my-k1bbbbbb"]);
+    expect(api.item("alice", "myPlans", "my-k1bbbbbb")?.value).toEqual(plans[1]);
+    later();
+    expect((await b.sync.syncNow()).state).toBe("synced");
+    expect(read(b, KEYS.myPlans)).toEqual(plans);
+    expect(b.announced).toContain(KEYS.myPlans);
+  });
+
+  it("follows a plan created on one device, then edited, then deleted, on the other", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const first = mine("my-k1aaaaaa");
+    // Created on the phone, seen on the laptop.
+    write(a, KEYS.myPlans, [first]);
+    await touch(a);
+    expect(api.item("alice", "myPlans", first.id)?.value).toEqual(first);
+    later();
+    await b.sync.syncNow();
+    expect(loadMyPlans(b.storage)).toEqual([first]);
+    // Edited on the laptop: the title, the weeks and the session, seen on the phone.
+    later();
+    const edited = { ...first, title: "Morning, longer", description: "Eight weeks.", content: content({ weeks: 8, session: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "70" } }] }) } as unknown as MyPlan;
+    write(b, KEYS.myPlans, [edited]);
+    await b.sync.syncNow();
+    expect(api.item("alice", "myPlans", first.id)?.value).toEqual(edited);
+    later();
+    await a.sync.syncNow();
+    expect(loadMyPlans(a.storage)).toEqual([edited]);
+    // Deleted on the phone: a tombstone, and the laptop drops it.
+    later();
+    a.storage.removeItem(KEYS.myPlans);
+    await a.sync.syncNow();
+    expect(api.item("alice", "myPlans", first.id)).toMatchObject({ deleted: true });
+    later();
+    await b.sync.syncNow();
+    expect(loadMyPlans(b.storage)).toEqual([]);
+  });
+
+  it("merges the plans two devices wrote before they met, and keeps a plan the other deleted deleted", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    const [one, two, three] = [mine("my-k1aaaaaa", "Morning"), mine("my-k1bbbbbb", "Evening"), mine("my-k1cccccc", "Weekend")];
+    write(a, KEYS.myPlans, [one, two]);
+    write(b, KEYS.myPlans, [three]);
+    await a.sync.syncNow();
+    later();
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    const ids = (d: Device) => loadMyPlans(d.storage).map((plan) => plan.id).sort();
+    expect(ids(a)).toEqual(["my-k1aaaaaa", "my-k1bbbbbb", "my-k1cccccc"]);
+    expect(ids(b)).toEqual(ids(a));
+    later();
+    write(b, KEYS.myPlans, loadMyPlans(b.storage).filter((plan) => plan.id !== "my-k1bbbbbb"));
+    await b.sync.syncNow();
+    later();
+    await a.sync.syncNow();
+    expect(ids(a)).toEqual(["my-k1aaaaaa", "my-k1cccccc"]);
+  });
+
+  it("keeps a plan and the instances of it as two kinds of item, each on its own", async () => {
+    const api = new FakeApi();
+    const [a, b] = [device(api), device(api)];
+    write(a, KEYS.myPlans, [mine("my-k1aaaaaa")]);
+    write(a, KEYS.planned, [instance("p1k2j3h4g5f", "my-k1aaaaaa"), instance("p2", "range-builder")]);
+    await a.sync.syncNow();
+    expect(api.all("alice").map((item) => `${item.kind}/${item.id}`).sort()).toEqual(["myPlans/my-k1aaaaaa", "planned/p1k2j3h4g5f", "planned/p2"]);
+    later();
+    await b.sync.syncNow();
+    expect(read(b, KEYS.planned)).toEqual([instance("p1k2j3h4g5f", "my-k1aaaaaa"), instance("p2", "range-builder")]);
+    // The plan is deleted and its instance goes on: deleting one item does not touch the other.
+    later();
+    a.storage.removeItem(KEYS.myPlans);
+    await a.sync.syncNow();
+    expect(api.item("alice", "myPlans", "my-k1aaaaaa")).toMatchObject({ deleted: true });
+    expect(api.item("alice", "planned", "p1k2j3h4g5f")).toMatchObject({ deleted: false });
+    later();
+    await b.sync.syncNow();
+    expect(loadMyPlans(b.storage)).toEqual([]);
+    expect(read(b, KEYS.planned)).toHaveLength(2);
+  });
+
+  it("is checked when it comes from the account: a plan that is not valid is skipped and counted, never loaded", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    const good = mine("my-k1aaaaaa");
+    api.seed("alice", "myPlans", good.id, t, good);
+    api.seed("alice", "myPlans", "my-k1badtitle", t, mine("my-k1badtitle", "   "));
+    api.seed("alice", "myPlans", "my-k1badweeks", t, mine("my-k1badweeks", "Bad", { weeks: 0 }));
+    api.seed("alice", "myPlans", "my-k1empty", t, mine("my-k1empty", "Empty", { session: [] }));
+    api.seed("alice", "myPlans", "my-k1setting", t, mine("my-k1setting", "Setting", { session: [{ kind: "exercise", id: "warm-up/siren", settings: { start: "C3" } }] }));
+    api.seed("alice", "myPlans", "my-k1other", t, mine("my-k1elsewhere", "Id of another"));
+    api.seed("alice", "myPlans", "range-builder", t, mine("range-builder", "A library id"));
+    api.seed("alice", "myPlans", "my-k1text", t, "nonsense");
+    const item = { kind: "exercise", id: `${"a".repeat(38)}/${"b".repeat(38)}`, settings: Object.fromEntries(Array.from({ length: 16 }, (_, at) => [`s${at}-${"k".repeat(24)}`.slice(0, 24), "v".repeat(32)])) };
+    const big = mine("my-k1big", "Big", { session: Array.from({ length: 30 }, () => item) });
+    expect(JSON.stringify(recordOf(big)).length).toBeGreaterThan(MAX_MY_PLAN_BYTES);
+    api.seed("alice", "myPlans", big.id, t, big);
+    const status = await a.sync.syncNow();
+    expect(status.state).toBe("synced");
+    expect(status.skipped).toBe(8);
+    expect(read(a, KEYS.myPlans)).toEqual([good]);
+  });
+
+  it("is not loaded from a restore of the account's data that holds a bad plan, and the good ones are", async () => {
+    const api = new FakeApi();
+    const a = device(api);
+    const t = later();
+    api.seed("alice", "myPlans", "my-k1aaaaaa", t, mine("my-k1aaaaaa"));
+    api.seed("alice", "myPlans", "my-k1bad", t, mine("my-k1bad", ""));
+    write(a, KEYS.myPlans, [mine("my-k1local", "Local")]);
+    await a.sync.syncNow();
+    // "Replace with the account's data" reads the account again and writes only what the store holds.
+    expect(loadMyPlans(a.storage).map((plan) => plan.id).sort()).toEqual(["my-k1aaaaaa", "my-k1local"]);
+  });
+
+  describe("and an API that does not take the kind yet", () => {
+    it("keeps them on the device, syncs the rest, and sends them when Sync now is pressed once the API takes them", async () => {
+      const api = new FakeApi();
+      api.kinds.delete("myPlans");
+      const a = device(api);
+      write(a, KEYS.favourites, ["warm-up/siren"]);
+      write(a, KEYS.myPlans, [mine("my-k1aaaaaa"), mine("my-k1bbbbbb", "Evening")]);
+      write(a, KEYS.planned, [instance("p1k2j3h4g5f", "my-k1aaaaaa")]);
+      later();
+      const status = await a.sync.syncNow();
+      expect(status.state).toBe("synced");
+      expect(status.kept.refused).toBe(2);
+      expect(api.all("alice").map((item) => item.kind).sort()).toEqual(["favourites", "planned"]);
+      expect(loadMyPlans(a.storage)).toHaveLength(2);
+      later();
+      api.kinds.add("myPlans");
+      const again = await a.sync.syncNow();
+      expect(again.state).toBe("synced");
+      expect(again.kept.refused).toBe(0);
+      expect(api.item("alice", "myPlans", "my-k1bbbbbb")?.value).toMatchObject({ title: "Evening" });
+      const b = device(api);
+      later();
+      await b.sync.syncNow();
+      expect(loadMyPlans(b.storage).map((plan) => plan.id)).toEqual(["my-k1aaaaaa", "my-k1bbbbbb"]);
+    });
+  });
+
+  describe("and a device whose record was made by the version before them", () => {
+    const oldRecord = (cursor: number) => ({ version: 1, sub: "alice", cursor, items: {}, refused: {}, synced: true, planned: true });
+
+    it("reads the account again from the start, once, so the plans written while it was old reach it", async () => {
+      const api = new FakeApi();
+      const [a, b] = [device(api), device(api)];
+      write(a, KEYS.myPlans, [mine("my-k1aaaaaa")]);
+      await a.sync.syncNow();
+      // The old version of the device pulls the item, ignores it as a kind it does not know, and moves its cursor past it.
+      const cursor = Math.max(...api.all("alice").map((item) => item.cursor));
+      write(b, RECORD_KEY, oldRecord(cursor));
+      later();
+      expect((await b.sync.syncNow()).state).toBe("synced");
+      expect(loadMyPlans(b.storage).map((plan) => plan.id)).toEqual(["my-k1aaaaaa"]);
+      expect((read(b, RECORD_KEY) as { myPlans?: boolean }).myPlans).toBe(true);
+      // Done once: the next run starts from the cursor it has.
+      write(b, RECORD_KEY, { ...(read(b, RECORD_KEY) as object), cursor: 7 });
+      const calls = api.calls.length;
+      later();
+      await b.sync.syncNow();
+      expect(api.calls.slice(calls).find((call) => call.method === "GET")?.path).toBe("/items?since=7&limit=100");
+    });
+
+    it("does not send a plan it has not got, nor delete one: the kind is the account's, and an old device never wrote it", async () => {
+      const api = new FakeApi();
+      const [a, b] = [device(api), device(api)];
+      write(a, KEYS.myPlans, [mine("my-k1aaaaaa")]);
+      await a.sync.syncNow();
+      write(b, RECORD_KEY, oldRecord(0));
+      write(b, KEYS.favourites, ["warm-up/siren"]);
+      later();
+      await b.sync.syncNow();
+      expect(api.item("alice", "myPlans", "my-k1aaaaaa")).toMatchObject({ deleted: false });
     });
   });
 });

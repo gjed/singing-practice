@@ -12,7 +12,7 @@ import { parse } from "@singing-practice/engine";
  * accounts that hide, and the two allowances (`429 rate_limited` with `Retry-After`).
  */
 
-const KINDS = new Set(["language", "mode", "palette", "noteLabels", "range", "myExercises", "favourites", "routines", "plan", "planned", "pitchCheck", "checkins"]);
+const KINDS = new Set(["language", "mode", "palette", "noteLabels", "range", "myExercises", "favourites", "routines", "plan", "planned", "myPlans", "pitchCheck", "checkins"]);
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DAY = 24 * 60 * 60 * 1000;
 
