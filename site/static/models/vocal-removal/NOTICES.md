@@ -7,7 +7,7 @@ their own licences.
 
 ## ONNX Runtime Web
 
-`onnxruntime-web` 1.29.0 (<https://onnxruntime.ai/>), Copyright (c) Microsoft Corporation, MIT licence (text below).
+`onnxruntime-web` 1.31.1 (<https://onnxruntime.ai/>), Copyright (c) Microsoft Corporation, MIT licence (text below).
 Its WebGPU code includes parts under the Apache License 2.0, Copyright Google LLC, whose notices stay in the bundle.
 
 ## web-audio-separation
