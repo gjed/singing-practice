@@ -1918,6 +1918,15 @@ output { font-size: 14px; font-weight: 600; }
 .plan-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .plan-pick-facts, .plan-pick-description { color: var(--ink2); font-size: 14px; }
 .plan-pick-description { margin-top: 6px; }
+.plan-pick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+
+/* The plans the singer wrote (assets/js/plan-page.ts): the form is the one that changes a planned plan's content, and the plans are cards like the library's. An instance whose plan was deleted before it kept a copy is a row with Stop. */
+.plan-mine .plan-card-head { align-items: center; }
+.plan-mine .plan-card-head .controls { margin: 0; }
+.plan-mine > .plan-content { margin: 16px 0; }
+.plan-lost-list { gap: 12px; }
+.plan-lost-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.plan-lost-item span { flex: 1 1 260px; min-width: 0; }
 
 /* The calendar of the Plan page (assets/js/plan-calendar.ts). An instance is told apart by its name and a marker, which is its
    number in a shape that changes with it (a filled or an outlined circle or square) and by the style of its entry's edge, so that it

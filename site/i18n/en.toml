@@ -364,6 +364,9 @@ other = "More options"
 [planCalAssumeMore]
 other = "Change a day or sing a session and the calendar moves with it. Open a session to move it, make it easier or harder from there on, or edit it for that session only or for it and the ones after; a change stays with its session when a missed day moves the rest."
 
+[planMineMore]
+other = "A plan of your own is kept on this device, in your backup and, when you are signed in, in your account. It has a title, a length, a session and what each rating does, as a library plan has. A change to it reaches the plans you follow from it unless you changed those plans yourself. When you delete it, those plans keep their sessions and check-ins as their own copy, under the name “A plan you deleted”; you can still change or stop them."
+
 [studioLatencyMore]
 other = "Each take is shifted by the latency it was recorded with, so it lines up with the track."
 
@@ -1501,6 +1504,113 @@ other = "This browser cannot read your check-ins, so the Plan page cannot tell w
 
 [planGoneTitle]
 other = "A plan you deleted"
+
+# Plans the singer writes (site/assets/js/my-plans.ts, plan-page.ts, layouts/plan.html, layouts/_partials/plan-editor-form.html).
+
+[planMineTitle]
+other = "My plans"
+
+[planMineNew]
+other = "New plan"
+
+[planMineEdit]
+other = "Change {plan}"
+
+[planMineEditButton]
+other = "Edit"
+
+[planMineEditLabel]
+other = "Edit {plan}"
+
+[planMineDelete]
+other = "Delete"
+
+[planMineDeleteLabel]
+other = "Delete {plan}"
+
+[planMineDeleteConfirm]
+other = "Delete {plan}? This cannot be undone."
+
+[planMineDeleteConfirmOne]
+other = "Delete {plan}? The plan you are following from it stays, with its sessions and check-ins. This cannot be undone."
+
+[planMineDeleteConfirmMany]
+other = "Delete {plan}? The {n} plans you are following from it stay, with their sessions and check-ins. This cannot be undone."
+
+[planMineDeleted]
+other = "Deleted: {plan}."
+
+[planMineCreated]
+other = "Saved a new plan: {plan}. You can start it from its card."
+
+[planMineSaved]
+other = "Saved {plan}."
+
+[planMineTooMany]
+other = "You can keep at most {n} plans of your own. Delete one to write another."
+
+[planMineNone]
+other = "You have not written a plan yet."
+
+[planMineBody]
+other = "Write a plan of your own, or copy one and change it, then start it like the library's; deleting one leaves the plans you follow from it as they are."
+
+[planMineFormHint]
+other = "A plan you follow from this one changes with it, unless you changed that plan yourself."
+
+[planMineName]
+other = "Name"
+
+[planMineTitleLabel]
+other = "Title"
+
+[planMineDescriptionLabel]
+other = "Description (optional)"
+
+[planMineSave]
+other = "Save plan"
+
+[planMineCopyTitle]
+other = "Copy of {title}"
+
+[planCopyToMine]
+other = "Copy to my plans"
+
+[planCopyLabel]
+other = "Copy {plan} to my plans"
+
+[planCopyInstanceLabel]
+other = "Copy {plan} (start date {date}) to my plans"
+
+[planGoneNote]
+other = "The plan this was made from was deleted, so it keeps its own copy of it."
+
+[planLostTitle]
+other = "Plans without sessions"
+
+[planLostText]
+other = "{plan}, started {date}: its plan was deleted before it kept a copy, so there are no sessions to sing, and your check-ins stay in your history."
+
+[planMineProblemTitleEmpty]
+other = "Give the plan a title."
+
+[planMineProblemTitleLong]
+other = "The title is at most {maxTitle} characters."
+
+[planMineProblemTitleChars]
+other = "The title cannot hold tabs or other control characters."
+
+[planMineProblemDescriptionEmpty]
+other = "The description is empty: write something or leave it out."
+
+[planMineProblemDescriptionLong]
+other = "The description is at most {maxDescription} characters."
+
+[planMineProblemDescriptionChars]
+other = "The description cannot hold tabs or other control characters."
+
+[planMineProblemTooLarge]
+other = "This plan is too big to keep: at most {kb} KiB. Take out some exercises or settings."
 
 [planDays]
 other = "Practice days"

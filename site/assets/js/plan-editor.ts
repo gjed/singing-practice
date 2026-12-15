@@ -40,8 +40,13 @@ export interface EditorEnv {
 }
 
 export interface EditorHandlers {
-  /** The singer saved valid content. */
-  save(content: PlanContent): void;
+  /**
+   * The singer saved valid content. It may answer with what is wrong with what the form does not hold (the name of a plan of the singer's, how big it is): the form lists it and
+   * saves nothing, and the focus goes to the list as for any other mistake.
+   */
+  save(content: PlanContent): readonly string[] | void;
+  /** What is wrong with fields the form does not hold (the title of a plan of the singer's), listed with what is wrong with the content, before anything is saved. */
+  check?(): readonly string[];
   /** The singer put the plan back to the library's. */
   reset(): void;
   /** The singer saved valid items for the session the form was filled with (`fillSession`), for it only or for it and the ones after. */
@@ -70,6 +75,8 @@ export interface Editor {
   fill(plan: SitePlan, changed: boolean): void;
   /** Fills the form with the items of one session, to be saved for that session only or for it and the ones after. */
   fillSession(form: SessionForm): void;
+  /** Fills the form with `content`, to be saved as a whole: the one that writes a plan of the singer's, which has nothing to be put back to. */
+  fillContent(content: PlanContent): void;
   /** Puts the focus on the first field. */
   focus(): void;
 }
@@ -362,7 +369,8 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
       }),
     });
     const problems = problemsOf(candidate, library);
-    if (problems.length > 0) {
+    const own = handlers.check?.() ?? [];
+    if (problems.length > 0 || own.length > 0) {
       const subject = (item: number): string => {
         const one = state.items[item - 1];
         return one === undefined ? String(item) : `${item} (${one.kind === "pause" ? t("planEditPauseName") : env.titleOf(one.id)})`;
@@ -371,31 +379,43 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
         const one = state.items[item - 1];
         return one === undefined ? "" : settingHint(exerciseOf(one), key, t);
       };
-      showErrors(problems.map((problem) => problemText(t, problem, subject, hint, (name) => t(RATING_KEYS[name as Rating] ?? name).toLowerCase())));
+      showErrors([...own, ...problems.map((problem) => problemText(t, problem, subject, hint, (name) => t(RATING_KEYS[name as Rating] ?? name).toLowerCase()))]);
       errors.focus();
       return;
     }
     showErrors([]);
-    if (mode === "session") handlers.saveSession(canonical(candidate as PlanContent).session, scopeLater.checked ? "later" : "only");
-    else handlers.save(canonical(candidate as PlanContent));
+    if (mode === "session") return void handlers.saveSession(canonical(candidate as PlanContent).session, scopeLater.checked ? "later" : "only");
+    const refused = handlers.save(canonical(candidate as PlanContent));
+    if (refused !== undefined && refused.length > 0) {
+      showErrors(refused);
+      errors.focus();
+    }
   });
   resetButton.addEventListener("click", () => (mode === "session" ? handlers.resetSession() : handlers.reset()));
   closeButton.addEventListener("click", () => handlers.close());
 
+  /** Fills the form with `content` as a whole plan; `changed` shows the button that puts a planned instance back to the library's plan. */
+  function fillWhole(content: PlanContent, changed: boolean): void {
+    mode = "plan";
+    for (const part of wholeOnly) part.hidden = false;
+    scope.hidden = true;
+    resetButton.textContent = t("planEditReset");
+    state = formOf(content);
+    ongoingInput.checked = state.ongoing;
+    perWeekInput.value = state.sessionsPerWeek;
+    syncWeeks();
+    drawRules();
+    draw();
+    showErrors([]);
+    resetButton.hidden = !changed;
+  }
+
   return {
     fill(plan, changed) {
-      mode = "plan";
-      for (const part of wholeOnly) part.hidden = false;
-      scope.hidden = true;
-      resetButton.textContent = t("planEditReset");
-      state = formOf(contentOf(plan));
-      ongoingInput.checked = state.ongoing;
-      perWeekInput.value = state.sessionsPerWeek;
-      syncWeeks();
-      drawRules();
-      draw();
-      showErrors([]);
-      resetButton.hidden = !changed;
+      fillWhole(contentOf(plan), changed);
+    },
+    fillContent(content) {
+      fillWhole(content, false);
     },
     fillSession(form) {
       mode = "session";

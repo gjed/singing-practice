@@ -361,6 +361,9 @@ other = "Altre opzioni"
 [planCalAssumeMore]
 other = "Se cambi un giorno o canti una sessione, il calendario si aggiorna. Apri una sessione per spostarla, renderla più facile o più difficile da lì in poi, o modificarla solo per quella sessione o anche per quelle dopo; una modifica resta con la sua sessione quando un giorno saltato sposta le altre."
 
+[planMineMore]
+other = "Un allenamento tuo resta su questo dispositivo, nel tuo backup e, se hai un account, nel tuo account. Ha un titolo, una durata, una sessione e cosa fa ogni valutazione, come quelli della libreria. Una modifica arriva agli allenamenti che segui con quello, a meno che tu non li abbia modificati. Quando lo elimini, quegli allenamenti conservano le loro sessioni e i check-in come copia propria, con il nome «Un allenamento eliminato»; puoi ancora modificarli o interromperli."
+
 [studioLatencyMore]
 other = "Ogni registrazione viene spostata della latenza con cui è stata fatta, così resta a tempo con la base."
 
@@ -1494,6 +1497,113 @@ other = "Questo browser non riesce a leggere i tuoi check-in, quindi la pagina d
 
 [planGoneTitle]
 other = "Un allenamento eliminato"
+
+# Plans the singer writes (site/assets/js/my-plans.ts, plan-page.ts, layouts/plan.html, layouts/_partials/plan-editor-form.html).
+
+[planMineTitle]
+other = "I miei allenamenti"
+
+[planMineNew]
+other = "Nuovo allenamento"
+
+[planMineEdit]
+other = "Modifica {plan}"
+
+[planMineEditButton]
+other = "Modifica"
+
+[planMineEditLabel]
+other = "Modifica {plan}"
+
+[planMineDelete]
+other = "Elimina"
+
+[planMineDeleteLabel]
+other = "Elimina {plan}"
+
+[planMineDeleteConfirm]
+other = "Eliminare {plan}? L'operazione non si può annullare."
+
+[planMineDeleteConfirmOne]
+other = "Eliminare {plan}? L'allenamento che stai seguendo con questo resta, con le sue sessioni e i check-in. L'operazione non si può annullare."
+
+[planMineDeleteConfirmMany]
+other = "Eliminare {plan}? I {n} allenamenti che stai seguendo con questo restano, con le loro sessioni e i check-in. L'operazione non si può annullare."
+
+[planMineDeleted]
+other = "Eliminato: {plan}."
+
+[planMineCreated]
+other = "Nuovo allenamento salvato: {plan}. Puoi iniziarlo dalla sua scheda."
+
+[planMineSaved]
+other = "Salvato: {plan}."
+
+[planMineTooMany]
+other = "Puoi tenere al massimo {n} allenamenti tuoi. Eliminane uno per scriverne un altro."
+
+[planMineNone]
+other = "Non hai ancora scritto un allenamento."
+
+[planMineBody]
+other = "Scrivi un allenamento tuo, o copiane uno e modificalo, poi iniziane uno come quelli della libreria; eliminarlo lascia com'è l'allenamento che segui con quello."
+
+[planMineFormHint]
+other = "Un allenamento che segui con questo cambia insieme a lui, a meno che tu non l'abbia modificato."
+
+[planMineName]
+other = "Nome"
+
+[planMineTitleLabel]
+other = "Titolo"
+
+[planMineDescriptionLabel]
+other = "Descrizione (facoltativa)"
+
+[planMineSave]
+other = "Salva allenamento"
+
+[planMineCopyTitle]
+other = "Copia di {title}"
+
+[planCopyToMine]
+other = "Copia nei miei allenamenti"
+
+[planCopyLabel]
+other = "Copia {plan} nei miei allenamenti"
+
+[planCopyInstanceLabel]
+other = "Copia {plan} (inizio {date}) nei miei allenamenti"
+
+[planGoneNote]
+other = "L'allenamento da cui nasce è stato eliminato, quindi ne conserva una copia tutta sua."
+
+[planLostTitle]
+other = "Allenamenti senza sessioni"
+
+[planLostText]
+other = "{plan}, iniziato il {date}: il suo allenamento è stato eliminato prima che ne conservasse una copia, quindi non ci sono sessioni da cantare, e i tuoi check-in restano nella cronologia."
+
+[planMineProblemTitleEmpty]
+other = "Dai un titolo all'allenamento."
+
+[planMineProblemTitleLong]
+other = "Il titolo è lungo al massimo {maxTitle} caratteri."
+
+[planMineProblemTitleChars]
+other = "Il titolo non può contenere tabulazioni o altri caratteri di controllo."
+
+[planMineProblemDescriptionEmpty]
+other = "La descrizione è vuota: scrivi qualcosa oppure lasciala fuori."
+
+[planMineProblemDescriptionLong]
+other = "La descrizione è lunga al massimo {maxDescription} caratteri."
+
+[planMineProblemDescriptionChars]
+other = "La descrizione non può contenere tabulazioni o altri caratteri di controllo."
+
+[planMineProblemTooLarge]
+other = "Questo allenamento è troppo grande per essere conservato: al massimo {kb} KiB. Togli qualche esercizio o impostazione."
 
 [planDays]
 other = "Giorni di pratica"
