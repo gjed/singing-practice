@@ -9,7 +9,7 @@ import { createEditor } from "./plan-editor";
 import type { PickerEntry } from "./plan-editor";
 import { keepContent, resolvePlan, withContent, withoutContent } from "./plan-resolve";
 import type { Own } from "./plan-resolve";
-import { MAX_PLANNED, WEEK, followDays, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
+import { MAX_PLANNED, WEEK, afterPlanEdit, daysWouldFollow, followDays, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
 import { calendarOf, itemsMinutes, lostOf, viewOf } from "./plan-view";
 import type { ActivePlan, CalendarEntry, CalendarInstance, SessionRow } from "./plan-view";
@@ -56,7 +56,9 @@ import { KEYS } from "./store-keys";
  * have a Copy that opens the same form with their content: the plan the instance follows now (its own copy, or the library's plan), not its steps and edits of single sessions, which
  * belong to the sessions the singer has sung in that instance. Delete asks first, leaves every instance of the plan and its check-ins as they are, and gives each the content the
  * plan has as its own copy (`keepContent`), so it goes on under the title "A plan you deleted" and cannot be put back to a plan that is gone; one that kept no copy (its plan was deleted
- * on another device first) is listed apart, to be stopped (`lostOf`).
+ * on another device first) is listed apart, to be stopped (`lostOf`). Saving an edit that changes a plan's sessions a week offers, in the form, to move the practice days of the instances that follow it too
+ * (`afterPlanEdit`, plan-choice.ts: only those with no copy of their own and still the suggested days); either way the moves and level steps of sessions the plan no longer has go from those instances, and the
+ * plan and the instances are stored together or not at all.
  *
  * Above the instances is the calendar of their sessions (plan-calendar.ts), redrawn with everything else: when the page opens, after
  * any change to what is planned, and when the page is shown again from the back/forward cache after a session was sung.
@@ -139,6 +141,10 @@ function start(page: HTMLElement): void {
   const ratingText = (ratings: readonly string[]): string => list.format(ratings.map((rating) => t(ratingKeys[rating] ?? rating).toLowerCase()));
 
   const notify = (text: string): void => void (notice.textContent = text);
+
+  /** Practice days as a sentence, "Monday, Wednesday and Friday". */
+  const dayNames = (days: readonly Weekday[]): string =>
+    new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(days.map((day) => new Intl.DateTimeFormat(lang, { weekday: "long" }).format(new Date(2026, 11, 6 + day))));
 
   /** The singer's plans, which an instance may follow, and what an instance of one that was deleted is called. */
   const own = (): Own => ({ plans: mine, gone: t("planGoneTitle") });
@@ -252,8 +258,7 @@ function start(page: HTMLElement): void {
     const named = { plan: view.plan.title };
     const matched = next.days.join() !== view.planned.days.join();
     change(next, () => {
-      const names = new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(next.days.map((day) => new Intl.DateTimeFormat(lang, { weekday: "long" }).format(new Date(2026, 11, 6 + day))));
-      notify([t(next.content === undefined ? "planEditSavedSame" : "planEditSaved", named), matched ? t("planEditDaysMatched", { days: names }) : ""].filter(Boolean).join(" "));
+      notify([t(next.content === undefined ? "planEditSavedSame" : "planEditSaved", named), matched ? t("planEditDaysMatched", { days: dayNames(next.days) }) : ""].filter(Boolean).join(" "));
       after();
     });
   }
@@ -366,7 +371,11 @@ function start(page: HTMLElement): void {
         const { title: name, description } = typedName();
         return problemWords(nameProblems(name, description));
       },
-      save: (content) => saveMine(content),
+      save: (content, moveDays) => saveMine(content, moveDays),
+      offerDays: (perWeek) => {
+        const before = mine.find((one) => one.id === editing?.id)?.content.sessionsPerWeek;
+        return editing?.id !== undefined && before !== undefined && daysWouldFollow(planned, editing.id, before, perWeek);
+      },
       reset: () => undefined,
       saveSession: () => undefined,
       resetSession: () => undefined,
@@ -405,7 +414,7 @@ function start(page: HTMLElement): void {
   });
 
   /** Saves what the form holds as a plan of the singer's: refused, with what is wrong, when the record would be too big or the browser would not keep it. */
-  function saveMine(content: PlanContent): readonly string[] | void {
+  function saveMine(content: PlanContent, moveDays: boolean): readonly string[] | void {
     if (editing === undefined) return;
     const { title: name, description } = typedName();
     // The plan was deleted meanwhile (another tab, or a sync from another device): the form turns into a new plan, which the next Save keeps, so nothing is reported as saved that is kept nowhere.
@@ -420,13 +429,24 @@ function start(page: HTMLElement): void {
     const problems = problemsOfMyPlan(plan);
     if (problems.length > 0) return problemWords(problems);
     const next = editing.id === undefined ? [...mine, plan] : mine.map((one) => (one.id === id ? plan : one));
+    // The plans that follow this one: their days follow its sessions a week when the singer said so, and the moves and level steps of sessions it no longer has go either way.
+    const before = mine.find((one) => one.id === id)?.content.sessionsPerWeek;
+    const following = before === undefined ? planned : afterPlanEdit(planned, plan, before, moveDays, checkins);
+    const moved = following.filter((one, at) => one.days.join() !== planned[at]?.days.join());
     if (!saveMyPlans(next)) return [t("planSaveFailed")];
+    // The plan and the plans that follow it are kept together or not at all: if the instances will not be stored, the plan is put back as it was.
+    if (following.some((one, at) => one !== planned[at]) && !savePlanned(following)) {
+      saveMyPlans(mine);
+      return [t("planSaveFailed")];
+    }
     const created = editing.id === undefined;
     mine = next;
+    planned = following;
     closeMine(false);
     render();
     mineList.querySelector<HTMLElement>(`[data-plan="${id}"] .plan-pick-title`)?.focus();
-    notify(t(created ? "planMineCreated" : "planMineSaved", { plan: name }));
+    const days = moved[0] === undefined ? "" : t(moved.length === 1 ? "planMineDaysMovedOne" : "planMineDaysMovedMany", { n: moved.length, days: dayNames(moved[0].days) });
+    notify([t(created ? "planMineCreated" : "planMineSaved", { plan: name }), days].filter(Boolean).join(" "));
   }
 
   /** Deletes a plan of the singer's after asking. Its instances stay, with their check-ins, each keeping the content the plan has now as its own copy. */
