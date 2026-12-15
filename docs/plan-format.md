@@ -1,6 +1,6 @@
 # The plan format
 
-A plan is a session a singer follows for some weeks, a little harder each level. The library has plans in `plans/`, one YAML file each, and `vex lint` checks them like exercises and collections. The site has no editor for the files and no user-made plans yet. A plan is a template: the site plans it as an instance of its own, so a plan can be followed more than once at the same time ([player.md](player.md#planned-instances)), and the singer can change the content of an instance they planned ([below](#changing-a-planned-plan)).
+A plan is a session a singer follows for some weeks, a little harder each level. The library has plans in `plans/`, one YAML file each, and `vex lint` checks them like exercises and collections. The site has no editor for the files, but a singer can write plans of their own on the site ([below](#plans-of-your-own)). A plan is a template: the site plans it as an instance of its own, so a plan can be followed more than once at the same time ([player.md](player.md#planned-instances)), and the singer can change the content of an instance they planned ([below](#changing-a-planned-plan)).
 
 A plan is shaped like a collection in `collections/`. A collection is a list the singer plays once; a plan is a session that repeats and climbs.
 
@@ -28,7 +28,7 @@ rules:
 
 ## File and id
 
-`plans/<id>.yaml`, with a kebab-case `<id>`. The file name minus `.yaml` is the plan id. Any other file directly in `plans/`, such as a `.yml`, is an error, so a plan is never left out of the site by its extension. Plans are a separate namespace from collections, so a plan and a collection may share an id (`range-builder` is both).
+`plans/<id>.yaml`, with a kebab-case `<id>`. The file name minus `.yaml` is the plan id. Any other file directly in `plans/`, such as a `.yml`, is an error, so a plan is never left out of the site by its extension. Plans are a separate namespace from collections, so a plan and a collection may share an id (`range-builder` is both). An id that starts with `my-` is an error: the site gives the plans a singer writes ids that start with it ([below](#plans-of-your-own)), so a library plan can never have the id of one of theirs.
 
 ## Keys
 
@@ -141,6 +141,27 @@ The store and the sync, which never have the library, check the copy without it:
 ### Changing a session of a planned plan
 
 From a session on the calendar the singer can also step the level of that session and every later one (`steps`) and edit the session (`edits`), for that session only or for it and the ones after. An edit holds the items of a session, `ContentItem[]` as above, and replaces the plan's `session` for the sessions it is for; the weeks, the sessions a week and the rules stay the plan's. They are in the instance's record by the session's number ([player.md](player.md#planned-instances)), are checked by the same rules as the content's `session` (`sessionProblemsOf` in `site/assets/js/plan-content.ts`) and have limits of their own: at most 30 edited sessions and 20 KiB of JSON for all of them, at most 100 steps of at most 99 either way. Changing the whole plan keeps them, and Put back to the library's plan removes them.
+
+## Plans of your own
+
+A singer writes plans on the Plan page: from scratch, from a copy of a library plan, or from a copy of a planned instance they changed. A plan of their own is a plan with no file: it is kept on the device, backed up with the rest, synced to their account, and planned exactly as a library plan is, as an instance whose `plan` is its id ([player.md](player.md#planned-instances)). The record is the content of a plan with a name:
+
+```ts
+interface MyPlan {
+  id: string;                      // my-<base 36 time and random part>
+  title: string;
+  description?: string;
+  content: PlanContent;            // as for a planned plan, above
+}
+```
+
+It differs from a library file in four ways. It has no file and no translations: it is named as the singer wrote it, in one language, and the page does not translate it. It has no `title.<lang>` or `description.<lang>`. Its `seconds` are not kept: the site works them out from the library, as for a copy. And its id is the site's: `my-` and a base 36 number made of the time and a random part, lowercase words joined by hyphens and at most 64 characters, which is the API's item id and inside the rule an instance holds a plan id under (so a version of the site that does not know plans of this kind still reads the instance). The prefix is the whole of the separation from the library: `vex lint` refuses a plan file whose id starts with `my-`, `isMyPlan` refuses a record whose id does not, and a plan of the singer's and a library plan therefore never have the same id, which is why `resolvePlan` can look in both without caring about the order.
+
+`isMyPlan` in `site/assets/js/my-plans.ts` is the validator, and the store, the backup and the sync use it. It refuses a record with a key other than `id`, `title`, `description` and `content`, one with no `title` or `content`, an id of another kind, a `title` of no text or over 80 characters or with a control character, a `description` that is empty, over 500 characters or has a control character, content that `problemsOf` refuses (checked without the library, as for a copy, above), and a record whose JSON is over 32 KiB. A list is at most 30 plans with different ids. The limits keep one plan well under the 96 KiB the API takes for an item (the largest content the format allows is about 34 KB), and the whole list well under what a browser keeps for a site. The Plan page checks with the library when the singer saves, so an unknown exercise or a setting an exercise does not take is refused there with a message, together with the title and the size, and nothing is saved.
+
+A copy of a library plan has its content, its description, and a title that starts as "Copy of" and the title it was copied from, which the singer changes before saving. A copy of a planned instance has the content the instance follows now, the singer's own copy or the library's plan, with the exercises the library no longer has left out. It does not take the instance's `steps` and `edits`, nor its moves, time or start day: they are bound to the sessions that instance has sung, as numbers, and to the singer's progress in it, so they are not the plan.
+
+Deleting a plan of one's own asks first and leaves its planned instances and their check-ins as they are. Each instance that has no copy of its own is given the content the plan has as its copy, so it goes on, with the same sessions, under the title "A plan you deleted" and with nothing to be put back to; its steps and edits stay. An instance of a plan that is gone and has no copy (the plan was deleted on another device before the instance synced its copy) has no sessions: the Plan page lists it, with a way to stop it, and no other page shows it.
 
 ## Releases
 

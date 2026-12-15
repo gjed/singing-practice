@@ -197,8 +197,37 @@ singer changed and what its settings take.
   no instance has a session to come. What the file holds and how a calendar app
   updates it are in [player.md](player.md#exporting-to-a-calendar).
 
+- **My plans.** The plans the singer wrote, in a card of their own between the instances and
+  the library's plans: a New plan button, a sentence of help with the rest behind How it works,
+  and a card for each plan with its title, its length and sessions a week and its description.
+  A card has **Start this plan**, which plans it exactly as a library plan is planned (a new
+  instance starting today, with practice days spread through the week), **Edit**, **Copy to my
+  plans** and **Delete**, each with a name that says which plan. New plan and Edit open the
+  form of Change the plan (below), once for the whole section, with a title and a description
+  above the length (the title is 1 to 80 characters and the description, when there is one, up
+  to 500) and no Put back to the library's plan, since there is none; a new plan starts with
+  six weeks, three sessions a week, the ratings easy and comfortable moving it on, too hard
+  holding it and an empty session. Save checks the title, the content with the library and
+  the size of the record (32 KiB), lists what is wrong in one list ("Give the plan a title.",
+  "Item 1 (Siren): “fast” is not a value of tempo. A whole number, 20 to 300.") and saves nothing;
+  saved, the form closes, the card is listed and has the focus and the page says so. Copy
+  opens the same form filled, with the title "Copy of" the original's (so a copy is never saved by
+  a click): on a library plan it has the plan's content, and on an instance (a **Copy to my
+  plans** button beside Change the plan) it has the content the instance follows now, its own copy
+  or the library's plan, and not its steps and edits of single sessions, which belong to the
+  sessions it has sung. At most 30 plans; the page says so when a 31st is asked for. Delete
+  asks first, and says how many plans the singer follows from it: they stay, with their
+  sessions and check-ins, each keeping the content the plan had as a copy of its own under the
+  title "A plan you deleted" (Un allenamento eliminato in Italian), which the card says in one
+  sentence and which cannot be put back to the plan. An instance whose plan was deleted before
+  it kept a copy (on another device) is listed apart, under "Plans without sessions", with Stop
+  ([player.md](player.md#planned-instances), [plan-format.md](plan-format.md#plans-of-your-own)).
+  A plan of the singer's is kept on the device, in the backup and in the account
+  ([sync.md](sync.md)). Every control is native with a name, 44 px high, and Escape closes the form
+  and gives the focus back to its button.
+
 - **Plan another.** The library's plans, each with its length, its sessions a
-  week and its description, and a Plan it button, under the instances (or on its
+  week and its description, and a Start this plan button and a Copy to my plans button, under the instances (or on its
   own, headed "Pick a plan", when none is planned). A plan starts today as a new
   instance with practice days spread through the week for its sessions a week; both
   can be changed after. A plan can be planned again while it is planned, and

@@ -1,6 +1,6 @@
 # Sync across devices
 
-A visitor who is signed in ([auth.md](auth.md)) finds the same favourites, routines, saved exercises, planned plans, range and
+A visitor who is signed in ([auth.md](auth.md)) finds the same favourites, routines, saved exercises, plans they wrote, planned plans, range and
 check-ins on every device they use ([#31](https://github.com/gjed/singing-practice/issues/31)). The data goes through the
 items routes of the API ([api.md](api.md)). The code is `site/assets/js/sync.ts`; the Account section of the settings page
 (`account.ts`) shows its state. Everything is background work: a page never waits for it, and a page opened offline or
@@ -43,6 +43,7 @@ local server can sync with the real stack.
 | `myExercises`                                                       | `myExercises`           | one per saved exercise, its own id, the value as stored  | yes   |
 | `range`                                                             | `range`                 | one item, id `_`                                         | yes   |
 | `planned`                                                           | `planned`               | one per planned instance, its own id                     | yes   |
+| `myPlans`                                                           | `myPlans`               | one per plan the singer wrote, its own id                | yes   |
 | (the single plan of older versions)                                 | `plan`                  | one item, id `_`; no longer read or written              | no    |
 | check-ins (IndexedDB)                                               | `checkins`              | one per check-in, id from the record (below)             | yes   |
 | `language`, `mode`, `palette`, `noteLabels`                         | (the API has the kinds) | none                                                     | no    |
@@ -74,6 +75,12 @@ end up with both, and not with one overwriting the other:
   devices that each planned something before they met end up with both, and two instances of one plan are two items. An
   instance that arrives from the account is added at the end of the list, so the order the list has can differ from one
   device to the next. Stopping an instance deletes its item, as deleting a routine does.
+- **Plans the singer wrote.** The item's id is the plan's own `id`, `my-` and a base 36 number, at most 64 characters, which is inside the API's
+  alphabet ([plan-format.md](plan-format.md#plans-of-your-own)). The value is the plan as stored: `id`, `title`, `description` when there is one, and `content`. Two
+  devices that each wrote a plan before they met end up with both, a plan edited on one device is the same item changed on the other, and deleting a plan
+  deletes its item. A plan an item brings that is not valid (a title of no text, content `problemsOf` refuses, an id that is not the item's or is not a
+  `my-` id, a record over 32 KiB) is skipped and counted, never loaded, as for any bad value. The instances of a plan are items of the `planned` kind
+  and are not touched by deleting the plan: an instance of a plan that arrives before the plan does (and has no copy of it, below) is listed apart on the Plan page until the plan arrives.
 - **Range.** One value, one item with the id `_`.
 - **Check-ins.** A check-in has no id and is never changed, so the id is made from what names it: 22 characters from two
   hashes of its `at` and its `played`. The same record on two devices is therefore one item. Two sessions that ended in the
@@ -83,6 +90,23 @@ The value of an item is at most 96 KiB as JSON and a saved exercise's text at mo
 is kept on the device, counted in the Account section ("too large") and never sent. A saved exercise whose text the API
 cannot parse (a parser that has since changed) is refused with `422 invalid_vex`: it is kept on the device, counted
 ("refused") and not sent again until it changes or the visitor presses **Sync now**.
+
+### Plans the singer wrote, and a device that has not updated
+
+`myPlans` is a kind of its own, new with the plans a singer writes. What each side does:
+
+- **A device that has not updated** has no adapter for the kind. A pulled item of a kind it does not know is not applied, its cursor
+  moves past it, and it has no record of one, so it never sends a change or a delete for it: it does not fail its run, and cannot overwrite or delete a plan
+  of the account. The instances of such a plan are `planned` items, which it reads as it reads an instance of a plan the library no longer has: kept in the
+  list, not shown ([player.md](player.md#planned-instances)). Their check-ins, `plan/<instance id>`, are ordinary check-ins to it and sync.
+- **The first run of this version on a record the version before it made** reads the account again from cursor 0, once (the record's `myPlans` flag marks that
+  it has): the old version moved its cursor past the `myPlans` items it did not read, so without it a plan written on another device in the meantime would never
+  reach this one. What the record knows is a no-op in that read. Nothing waits for it, as the instances do: a plan's id is made on its device, and no two
+  devices ever make the same one.
+- **The release** applies the infrastructure before it builds the site, as for `planned` (below), so the API takes the kind before a site that sends it is served.
+  A browser that reaches an API that does not take it yet (a site kept by the service worker, an apply that was held back) gets `400 bad_request` for each plan:
+  they are refused, kept on the device, counted in the Account section and not sent again until they change or the visitor presses **Sync now**. Nothing else is
+  held up, and the instances of those plans are synced as before.
 
 ### Planned instances, and a device that has not updated
 
@@ -126,7 +150,7 @@ for the session. It holds:
   whether the change is still to be sent (1) or the account does not have the item yet (2);
 - the items the account refused, with the digest they were refused at and the `code`;
 - flags: the account is full, a different account is waiting for a choice, a replace is waiting to run, and `planned`: the record has read the
-  `planned` kind (below).
+  `planned` kind (below), and `myPlans`: the same for the plans the singer wrote.
 
 It is the answer to "what did this item look like when it last synced". It is not secret, and it is about 100 bytes an
 item.
@@ -393,6 +417,8 @@ and the 429, 503 (with `Retry-After`) and 409 answers, and a network that fails.
 the second device receiving everything, two devices that each added something before meeting, deletes, conflicts, what is
 skipped, the account limit, the retry rules, signed out and not configured making no call, a different account, the record
 not being in the backup, two tabs not interleaving, `suspend()` and `forget()`, an account deleted on another device (one refused
-write, no retry, signed out, data kept, no further request, the record dropped), the item ids, and the planned instances: two devices, one item for each instance, an instance changed and another stopped, the plan
-of older versions moved into the list and `plan/_` left alone on the account, and an API that does not take the kind yet. `account.test.ts` covers
+write, no retry, signed out, data kept, no further request, the record dropped), the item ids, the planned instances: two devices, one item for each instance, an instance changed and another stopped, the plan
+of older versions moved into the list and `plan/_` left alone on the account, and an API that does not take the kind yet, and the plans the singer wrote: one item for each plan,
+a plan created on one device and edited and deleted on the other, two devices that each wrote one, a plan from the account that is not valid, a device whose record is of the version
+before, and an API that does not take the kind yet. `account.test.ts` covers
 the line the Account section shows. The fake API refuses the writes of an account in its `deleted` set as the real one does.

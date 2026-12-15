@@ -288,10 +288,10 @@ describe("the Account card of Settings", () => {
       .filter((cells) => cells.length === 6 && cells[4] === "yes")
       .map((cells) => (cells[2] as string).replaceAll("`", ""))
       .sort();
-    expect(synced).toEqual(["checkins", "favourites", "myExercises", "planned", "range", "routines"]);
+    expect(synced).toEqual(["checkins", "favourites", "myExercises", "myPlans", "planned", "range", "routines"]);
     const words: Record<string, Record<string, string>> = {
-      en: { favourites: "favourites", routines: "routines", myExercises: "saved exercises", range: "range", planned: "plans", checkins: "check-ins" },
-      it: { favourites: "preferiti", routines: "routine", myExercises: "esercizi salvati", range: "estensione", planned: "allenamenti", checkins: "check-in" },
+      en: { favourites: "favourites", routines: "routines", myExercises: "saved exercises", range: "range", planned: "plans", myPlans: "plans", checkins: "check-ins" },
+      it: { favourites: "preferiti", routines: "routine", myExercises: "esercizi salvati", range: "estensione", planned: "allenamenti", myPlans: "allenamenti", checkins: "check-in" },
     };
     for (const lang of LANGUAGES) {
       const text = strings(lang)["accountBenefitSync"] as string;
