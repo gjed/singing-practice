@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { COPY_TYPE } from "../assets/js/encode";
 import { COPY_SUFFIX, MAX_COPY_SECONDS, MODEL_BYTES, MODEL_CACHE, copiesOf, copyPassesQuota, copyRecord, copyTitle, offersCopy, spaceNeeded, tooLong, wavBytes } from "../assets/js/karaoke";
 import { MAX_TITLE, QUOTA_WARNING, isTrack } from "../assets/js/track";
 import { wavOf } from "../assets/js/vocal-removal";
@@ -57,6 +58,7 @@ describe("the space of a copy", () => {
   });
 
   it("adds the model until this browser keeps it", () => {
+    // The WAV, though a browser that can encode keeps a tenth of it: the check is made before the copy is, and the WAV is what is kept where encoding fails.
     expect(spaceNeeded(240, true)).toBe(wavBytes(240));
     expect(spaceNeeded(240, false)).toBe(wavBytes(240) + MODEL_BYTES);
   });
@@ -110,6 +112,14 @@ describe("the record of a copy", () => {
     const record = copyRecord(source, wav, 240 * 44100, now);
     expect(isTrack(record)).toBe(true);
     expect(record).toEqual({ blob: wav, type: "audio/wav", title: "Autumn Leaves (instrumental)", key: "G minor", kind: "instrumental", from: 7, duration: 240, addedAt: "2026-12-15T10:00:00.000Z" });
+  });
+
+  it("takes the type of the audio it is given: an Opus copy is stored as Opus in Ogg, a WAV as a WAV", () => {
+    const ogg = new Blob([new Uint8Array(100)], { type: COPY_TYPE });
+    const record = copyRecord(source, ogg, 240 * 44100, now);
+    expect(record).toMatchObject({ blob: ogg, type: "audio/ogg;codecs=opus", kind: "instrumental", from: 7, duration: 240 });
+    expect(isTrack(record)).toBe(true);
+    expect(copyRecord(source, wav, 44100, now)?.type).toBe("audio/wav");
   });
 
   it("takes its length from the frames of the audio, so it is the source's length to the sample", () => {

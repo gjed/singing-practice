@@ -34,10 +34,14 @@ export const tooLong = (seconds: number): boolean => seconds > MAX_COPY_SECONDS;
 /** The copies made from track `id`, in the order of `tracks`. */
 export const copiesOf = <T extends { id: number; from?: number }>(tracks: readonly T[], id: number): T[] => tracks.filter((track) => track.from === id);
 
-/** The size of the 16-bit stereo WAV of a copy of a track of `seconds`: a 44-byte header and four bytes a frame. */
+/**
+ * The size of the 16-bit stereo WAV of a copy of a track of `seconds`: a 44-byte header and four bytes a frame. It is what the space check counts
+ * although a browser that can encode keeps the copy as Opus (encode.ts, a tenth of it): the WAV is what is kept where it cannot, or where the
+ * encoded copy does not line up, and the check is made before anyone knows which it will be.
+ */
 export const wavBytes = (seconds: number): number => 44 + Math.round(seconds * SAMPLE_RATE) * 2 * 2;
 
-/** The space a copy takes: its WAV, and the model too when this browser has not kept it yet. */
+/** The space a copy takes at most: its WAV, and the model too when this browser has not kept it yet. */
 export const spaceNeeded = (seconds: number, modelKept: boolean): number => wavBytes(seconds) + (modelKept ? 0 : MODEL_BYTES);
 
 /** Whether making the copy would take the site past the warning level of the space the browser allows (`QUOTA_WARNING`). False when the browser does not say. */
@@ -51,13 +55,13 @@ export function copyTitle(title: string): string {
 }
 
 /**
- * The record of the copy of `source` (a track as the page lists it) whose audio is `blob`, a WAV of `frames` frames at the model's rate, made
- * at `now`. It has the source's key (the musical one) and carries its id as `from`; `undefined` when the record would not be a valid track.
+ * The record of the copy of `source` (a track as the page lists it) whose audio is `blob`, of `frames` frames at the model's rate, made at `now`:
+ * a WAV, or Opus in Ogg where the browser could encode it (encode.ts), and its `type` is the blob's. It has the source's key (the musical one) and carries its id as `from`; `undefined` when the record would not be a valid track.
  */
 export function copyRecord(source: { id: number; title: string; key?: string }, blob: Blob, frames: number, now: Date): TrackRecord | undefined {
   const record: TrackRecord = {
     blob,
-    type: "audio/wav",
+    type: blob.type,
     title: copyTitle(source.title),
     ...(source.key === undefined ? {} : { key: source.key }),
     kind: "instrumental",

@@ -2922,7 +2922,7 @@ other = "Karaoke copy"
 other = "Makes a copy of this track without the lead vocal, on this device, to sing over."
 
 [studioKaraokeHintMore]
-other = "The first time, the browser downloads a model of about 67 MB from this site and keeps it. How long the copy takes depends on the device's graphics chip: about a minute for four minutes of music on a recent computer. The copy is a track of its own, about 42 MB for four minutes, kept on this device beside the song. The song is never sent anywhere. A very long track is refused, and a browser without WebGPU cannot make a copy."
+other = "The first time, the browser downloads a model of about 67 MB from this site and keeps it. How long the copy takes depends on the device's graphics chip: about a minute for four minutes of music on a recent computer. The copy is a track of its own, kept on this device beside the song: about 4 MB for four minutes where the browser can compress it, and about 42 MB where it cannot. The song is never sent anywhere. A very long track is refused, and a browser without WebGPU cannot make a copy."
 
 [studioKaraokeMake]
 other = "Make a karaoke copy"
@@ -2950,6 +2950,15 @@ other = "Starting the model…"
 
 [studioKaraokeSeparating]
 other = "Taking the vocal out: {percent}%"
+
+[studioKaraokeSaving]
+other = "Saving the copy: {percent}%"
+
+[studioKaraokeSavingLive]
+other = "Saving the copy."
+
+[studioKaraokeChecking]
+other = "Checking the saved copy…"
 
 [studioKaraokeDone]
 other = "The karaoke copy is ready and chosen: {title}."

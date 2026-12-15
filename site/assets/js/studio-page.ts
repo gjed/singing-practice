@@ -1,5 +1,6 @@
 import { compareTogether, sideForKey } from "./compare";
 import type { Comparison, Side, Voice } from "./compare";
+import { encodeCopy } from "./encode";
 import { clampLevel, guideBuffer } from "./guide";
 import type { Guide } from "./guide";
 import { t } from "./i18n";
@@ -134,6 +135,8 @@ interface Copying {
   id: number;
   cancelled: boolean;
   removal?: Removal;
+  /** Stops the encoding of the copy, while there is one. */
+  encoding?: AbortController;
 }
 
 /**
@@ -809,7 +812,17 @@ function start(page: HTMLElement): void {
       const result = await run.removal.result;
       if (!result || run.cancelled) throw new CopyCancelled();
       const frames = result.channels[0]?.length ?? 0;
-      const record = copyRecord(track, wavOfChannels(result.channels, SAMPLE_RATE), frames, new Date());
+      // Encoded where the browser can, and checked against the samples it came from; the WAV where it cannot, or where the copy would not line up.
+      drawCopy(t("studioKaraokeSaving", { percent: 0 }), 0);
+      karaokeLive.textContent = t("studioKaraokeSavingLive");
+      run.encoding = new AbortController();
+      const encoded = await encodeCopy(result.channels, {
+        signal: run.encoding.signal,
+        onProgress: (fraction) => drawCopy(t("studioKaraokeSaving", { percent: Math.round(fraction * 100) }), Math.round(fraction * 100)),
+        onChecking: () => drawCopy(t("studioKaraokeChecking")),
+      });
+      if (run.cancelled) throw new CopyCancelled();
+      const record = copyRecord(track, encoded?.blob ?? wavOfChannels(result.channels, SAMPLE_RATE), frames, new Date());
       if (!record) throw new VocalError("failed");
       try {
         stored = await addTrack(record);
@@ -842,6 +855,7 @@ function start(page: HTMLElement): void {
     if (!copying) return;
     copying.cancelled = true;
     copying.removal?.cancel();
+    copying.encoding?.abort();
   });
 
   // ── Guide vocal ───────────────────────────────────────────────────────────────
