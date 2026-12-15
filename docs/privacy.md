@@ -11,6 +11,8 @@ It is a page to read, with no script: short sections in plain words, in English 
 
 - Signing in is optional, and without it nothing leaves the device (the library, the player, recordings, plans and range are in
   the browser). There is no analytics, advertising or tracking code, and the site sets no cookies itself.
+- That the first karaoke copy downloads a model of about 67 MB from the site itself and keeps it, and that the song is processed
+  in the tab and never sent.
 - What an account holds: the email address (kept by the user pool, never by the API, never shown), the synced items, the display
   name (public), the published exercises (public), the reports the visitor made and the counters that limit use, and the short
   request logs.
@@ -40,6 +42,7 @@ Every claim comes from a file. When one of these changes, revise the page in the
 | Which items sync, which stay on the device                                     | `ADAPTERS` in `site/assets/js/sync.ts`; `syncLocalHint` in `site/i18n/en.toml`; [sync.md](sync.md) |
 | No analytics, advertising, tracking or cookies (_test_)                        | `site/layouts` and `site/assets/js`: nothing of the kind is in them                                |
 | Microphone audio is processed in the browser                                   | `pitchPrivacy` in `site/i18n/en.toml`                                                              |
+| Karaoke copy: model from this site, song never leaves the tab (_test_)         | `MODEL_URL` in `site/assets/js/vocal-worker.ts`; [shell.md](shell.md#taking-the-vocal-out)         |
 | The email address is kept by the user pool, never by the API                   | [api.md](api.md#profile); `username_attributes` in `infra/cognito.tf`                              |
 | Sign-in emails go out through SES                                              | `infra/ses.tf`, `email_configuration` in `infra/cognito.tf`                                        |
 | The display name and published exercises are public                            | [api.md](api.md#gallery)                                                                           |
