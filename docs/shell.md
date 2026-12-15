@@ -626,7 +626,9 @@ and the button, progress and messages are in `studio-page.ts`.
   rescales the stems by the mix's peak. The file is padded with one chunk (261,120
   samples) of silence and the result cut back, so it has the input's exact length: without
   it, a file of some lengths comes back with its last seconds silent. The result is the
-  instrumental as `[channel][sample]`; `wavOf` writes it as a 16-bit WAV. The page hears
+  instrumental as `[channel][sample]`; the page keeps it as Opus in Ogg where the browser can
+  encode it, and as the 16-bit WAV `wavOf` writes where it cannot
+  ([The karaoke copy](#the-karaoke-copy)). The page hears
   `download`, `stage` (`session`, `separating`) and `progress` (one step per 4.4 s of
   audio).
 - **Cancel.** `cancel()` terminates the worker, because the library has no abort, and
@@ -668,20 +670,25 @@ singer records over like any other.
   whether to make another; the old one is never replaced or deleted, because takes may be
   recorded over it. A copy that would take the site past 80% of the space the browser
   allows (the same level as an upload) asks first, counting the WAV (42.3 MB for 4 minutes,
-  `spaceNeeded`) and, until this browser has kept the model (`caches.has` on the worker's
+  `spaceNeeded`), though a browser that can encode keeps about a tenth of that: the question is
+  asked before anyone knows whether the copy will be encoded, and the WAV is what is kept when
+  it is not, so the larger figure is the one that is safe. Until this browser has kept the model (`caches.has` on the worker's
   cache), the model's 66.8 MB, which Cache Storage counts against the same space. A browser
   that does not say how much it allows is not asked.
 - **Progress and Cancel.** While it works the rest of the page is locked as it is for a
   take (the tracks, Record, the key shift, Upload and Delete are busy), the focus is on a
   Cancel button, and a bar and a line say where it is: reading the track, downloading the
   model (`Downloading the model: 9 MB of 67 MB`, a bar with no value if the server sent no
-  length), starting the model, and taking the vocal out as a percentage. A live region
-  announces the start, the separation, and each quarter. The decoded track the recorder holds
+  length), starting the model, taking the vocal out as a percentage, saving the copy as a
+  percentage and checking the saved copy. A live region announces the start, the separation,
+  each quarter and the saving. The decoded track the recorder holds
   and any shifted copy are dropped when it starts, so they do not add to the memory of the run.
   Cancel, or leaving the page, terminates the worker and keeps nothing: the message says
   that nothing went wrong, and the focus goes back to the button.
-- **The copy.** A 16-bit stereo WAV at 44.1 kHz, stored with `addTrack` as a track of kind
-  `instrumental` with `from` set to the id of its source (`copyRecord`). Its title is the
+- **The copy.** Opus in Ogg where the browser can encode it, a 16-bit stereo WAV at 44.1 kHz
+  where it cannot (see [How the copy is stored](#how-the-copy-is-stored)), stored with
+  `addTrack` as a track of kind `instrumental` with `from` set to the id of its source
+  (`copyRecord`, which takes the type of the audio it is given). Its title is the
   source's followed by " (instrumental)", the same words in every language because the
   title is stored text; a source title too long for 120 characters is shortened so the
   words after it stay. Its key is the source's, when it has one. Its `duration` is the
@@ -694,6 +701,53 @@ singer records over like any other.
   `download-failed`, `not-kept`, `out-of-memory`, `failed`) has its message in the group;
   so does a track the browser cannot decode again, and a copy it will not store
   (`studioKaraokeNotStored`). Nothing is kept after any of them.
+
+##### How the copy is stored
+
+`site/assets/js/encode.ts` (tested in `site/test/encode.test.ts`) turns the instrumental into a copy
+about a tenth the size of the WAV, with no dependency and nothing requested.
+
+- **Size.** Opus at 128 kbit/s in Ogg, type `audio/ogg;codecs=opus`: 3.9 MB for four minutes
+  (the WAV is 42.3 MB) and 7.7 MB for the longest copy that is made (8 minutes), against 10 MB.
+  Encoding takes about 2.3 s for four minutes in Chromium on a desktop, and the whole stage
+  (encoding, decoding the result, comparing) about 4.5 s there, 4.1 s in Firefox and 3.2 s in
+  WebKit; it is the last stage of the progress, and Cancel stops it.
+- **Which browsers.** The page asks `AudioEncoder.isConfigSupported` for Opus at 44.1 kHz,
+  stereo, and `canPlayType` for the result. Chromium, Firefox and WebKit all say yes where
+  they have WebCodecs (a secure context, so not over plain `http` off `localhost`). Chromium
+  and Firefox have no AAC encoder; WebKit has. AAC is not encoded all the same: it needs an MP4
+  container with an edit list to say how many samples of delay to drop, which Ogg Opus says
+  in its header. A rejected or missing `isConfigSupported`, no `AudioEncoder`, an encoder
+  that fails and a player that could not play Ogg Opus all give nothing, and the copy is the
+  WAV, as it was before.
+- **The container.** The encoder gives raw Opus packets, so the muxer writes the Ogg
+  stream itself (RFC 7845): an `OpusHead` page with the pre-skip, an `OpusTags` page, then
+  the packets in pages of about a second with the granule position of each, and the last
+  granule cut to the source's length so the encoder's padding is dropped by the decoder. A
+  little silence is encoded after the audio so that the encoder's look-ahead is flushed.
+- **Does it line up.** A decoder has to give back the source to the sample, because takes
+  are lined up with the measured latency and the guide vocal plays the copy against its
+  song. The copy is decoded as the page decodes any track (`decodeAudioData` at 44.1
+  kHz) and compared with the samples it came from (`linesUp`): the same length, and a lag of
+  0 samples, measured by cross-correlation over eight windows spread over the file, within
+  ±2048 samples, with the median at 0 and three in four of the windows within a sample of
+  it. The search is that wide because a copy that is late by a whole period of its loudest
+  note looks aligned to a shorter search. Chromium and Firefox resample 44.1 to 48 kHz inside
+  the encoder with a delay the header does not count, 32 samples (0.7 ms) late, and Firefox's decoder
+  gives a sample more; the spike's Opus in WebM was 24 samples short in the same way.
+  These offsets are measured and corrected by the container, not tolerated: the pre-skip is
+  raised by the lag (in samples at 48 kHz) and the end of the stream moved by the
+  difference in length, and the copy is decoded and compared again, up to three times. A copy
+  that does not line up then, or whose offset is 2048 samples or more, or that decodes to
+  another length by more than 64 samples, is not kept, and the WAV is.
+- **Copies made before** are WAVs and stay so; there is no migration. Anything that reads a
+  track decodes it, so a WAV and an Ogg copy are the same to the player, the recorder, the
+  key shift and the guide vocal.
+- **The zip** names the file by the type of the track: a copy is `tracks/t2-<title>.ogg`
+  (`extensionFor` already knew `audio/ogg`) and an import gives it back its type.
+- **Measured** in Chromium 160 on a desktop with a synthesised four-minute song: the copy
+  3,883,772 bytes, decoded to the source's 10,584,000 samples with 0 lag against the WAV
+  of the same run.
 
 #### The guide vocal
 
@@ -1030,7 +1084,7 @@ the key of its source on the device, and a track made from none has no such fiel
 the source in the index, added to version 1 the way `artist`, `album` and `transpose` were: no new `version`, and a zip
 made before it imports as it always did. The copy goes into the zip like any other
 track, with its own audio file, and the takes sung over it are under it. That makes a zip
-bigger (about 42 MB for four minutes as WAV) but self-contained, and it is the only way the takes over the copy keep
+bigger (about 4 MB for four minutes as Opus, 42 MB where the copy is a WAV) but self-contained, and it is the only way the takes over the copy keep
 the track they were sung over; a copy left out would turn them into takes without a track. An import stores the
 source before the copy, whatever order the index has, and gives the copy the key the device gave the source, or
 the key of the track already on the device that the source matched. It does not
