@@ -26,6 +26,33 @@ describe("PUT /items/{kind}/{id}", () => {
     expect(all.body.items.map((item: { kind: string; id: string }) => `${item.kind}/${item.id}`)).toEqual(["planned/p1k2j3h4g5f", "planned/range-builder", "plan/_"]);
   });
 
+  it("takes a plan of the singer's own under its id, as a kind of its own, and refuses an id the API cannot hold", async () => {
+    const api = setup();
+    const plan = { id: "my-k1j2h3g4f5", title: "Morning", content: { sessionsPerWeek: 3, session: [{ kind: "exercise", id: "warm-up/lip-trill" }], rules: { advance: ["easy"], hold: [] } } };
+    const stored = await putItem(api, ALICE, "myPlans", plan.id, plan, NOW);
+    expect(stored.status).toBe(200);
+    expect(stored.body).toMatchObject({ kind: "myPlans", id: "my-k1j2h3g4f5", applied: true, deleted: false, cursor: 1 });
+    const all = await api.call("GET /items", { sub: ALICE });
+    expect(all.body.items).toHaveLength(1);
+    expect(all.body.items[0]).toMatchObject({ kind: "myPlans", id: plan.id, value: plan });
+    const kind = await api.call("PUT /items/{kind}/{id}", { sub: ALICE, path: { kind: "myPlans", id: "my plan" }, body: { value: plan, updatedAt: NOW } });
+    expect(kind.status).toBe(400);
+    expect(kind.body.error.code).toBe("bad_request");
+    const long = await api.call("PUT /items/{kind}/{id}", { sub: ALICE, path: { kind: "myPlans", id: `my-${"a".repeat(62)}` }, body: { value: plan, updatedAt: NOW } });
+    expect(long.status).toBe(400);
+    const deleted = await api.call("DELETE /items/{kind}/{id}", { sub: ALICE, path: { kind: "myPlans", id: plan.id }, query: { updatedAt: String(NOW + 1) } });
+    expect(deleted.body).toMatchObject({ kind: "myPlans", id: plan.id, deleted: true });
+  });
+
+  it("takes a plan of the singer's own up to the size limit of an item and refuses more with 413", async () => {
+    const api = setup();
+    const ok = await putItem(api, ALICE, "myPlans", "my-big", { id: "my-big", title: "x".repeat(MAX_VALUE_BYTES - 100) }, NOW);
+    expect(ok.status).toBe(200);
+    const big = await putItem(api, ALICE, "myPlans", "my-bigger", { id: "my-bigger", title: "x".repeat(MAX_VALUE_BYTES) }, NOW);
+    expect(big.status).toBe(413);
+    expect(big.body.error.code).toBe("too_large");
+  });
+
   it("takes the next cursor for each winning change, across kinds", async () => {
     const api = setup();
     await putItem(api, ALICE, "range", "_", { low: "C3" }, NOW);
