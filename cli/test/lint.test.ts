@@ -165,6 +165,12 @@ describe("vex lint", () => {
     ]);
   });
 
+  it("keeps the ids that start with my- for the plans a singer writes", () => {
+    expect(vex(["lint", "plans/my-reserved.yaml"]).lines).toEqual([
+      'plans/my-reserved.yaml:1:1: error: a plan id does not start with "my-": the site gives the plans a singer writes ids that do',
+    ]);
+  });
+
   it("passes parse errors through with their line and column", () => {
     const result = vex(["lint", "exercises/range/05-parse-error.vex"]);
     expect(result.lines).toEqual(["exercises/range/05-parse-error.vex:4:7: error: a degree is 1 to 10 without leading zeros"]);
@@ -301,6 +307,7 @@ describe("vex lint", () => {
         "plans/bad-rules-missing.yaml",
         "plans/bad-rules.yaml",
         "plans/bad-settings.yaml",
+        "plans/my-reserved.yaml",
         "plans/no-italian.yaml",
         "plans/wrong-extension.yml",
       ]),
