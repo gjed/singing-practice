@@ -2891,6 +2891,62 @@ other = "Il dispositivo ha esaurito la memoria. Chiudi altre schede e app, oppur
 [vocalFailed]
 other = "Il rimuovi-voce si è fermato con un errore. Non è stato conservato nulla; riprova."
 
+# La copia karaoke di una base: il pulsante, l'avanzamento e i messaggi (site/assets/js/studio-page.ts, karaoke.ts; docs/shell.md#taking-the-vocal-out).
+
+[studioKaraoke]
+other = "Copia karaoke"
+
+[studioKaraokeHint]
+other = "Crea una copia di questa base senza la voce solista, su questo dispositivo, per cantarci sopra."
+
+[studioKaraokeHintMore]
+other = "La prima volta il browser scarica da questo sito un modello di circa 67 MB e lo conserva. Il tempo necessario dipende dalla scheda grafica del dispositivo: circa un minuto per quattro minuti di musica su un computer recente. La copia è una base a sé, di circa 42 MB per quattro minuti, conservata su questo dispositivo accanto al brano. Il brano non viene mai inviato da nessuna parte. Una base molto lunga viene rifiutata, e un browser senza WebGPU non può creare la copia."
+
+[studioKaraokeMake]
+other = "Crea una copia karaoke"
+
+[studioKaraokeCancel]
+other = "Annulla"
+
+[studioStateCopying]
+other = "Creo la copia…"
+
+[studioKaraokePreparing]
+other = "Leggo la base…"
+
+[studioKaraokeStarted]
+other = "Creo una copia karaoke di {title}."
+
+[studioKaraokeDownloading]
+other = "Scarico il modello: {loaded} di {total}. Viene conservato su questo dispositivo."
+
+[studioKaraokeDownloadingUnknown]
+other = "Scarico il modello: {loaded}. Viene conservato su questo dispositivo."
+
+[studioKaraokeStarting]
+other = "Avvio il modello…"
+
+[studioKaraokeSeparating]
+other = "Tolgo la voce: {percent}%"
+
+[studioKaraokeDone]
+other = "La copia karaoke è pronta e selezionata: {title}."
+
+[studioKaraokeCancelled]
+other = "Annullato. Non è andato storto nulla e non è stato conservato nulla."
+
+[studioKaraokeNotStored]
+other = "La copia è stata creata, ma il browser non l'ha voluta salvare, quindi non è stato conservato nulla. Libera spazio e riprova."
+
+[studioKaraokeTooLong]
+other = "«{title}» dura {length}. La copia karaoke si crea solo da basi fino a {max}, perché una più lunga potrebbe esaurire la memoria di questo dispositivo. Non è stato scaricato nulla."
+
+[studioKaraokeAgain]
+other = "«{title}» ha già una copia karaoke, «{copy}». Ne creo un'altra?"
+
+[studioKaraokeQuotaWarn]
+other = "Una copia karaoke di «{name}» farebbe superare al sito la soglia di avviso ({percent}%) dello spazio concesso dal browser: sarebbero in uso {usage} su {quota}. Crearla comunque?"
+
 # Studiare un brano: la fase di ogni registrazione, la sua sezione e i progressi nel tempo (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
 
 [studioStageLearning]

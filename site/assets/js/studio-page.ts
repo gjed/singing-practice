@@ -1,6 +1,7 @@
 import { compareTogether, sideForKey } from "./compare";
 import type { Comparison, Side, Voice } from "./compare";
 import { t } from "./i18n";
+import { MAX_COPY_SECONDS, MODEL_CACHE, copiesOf, copyPassesQuota, copyRecord, offersCopy, spaceNeeded, tooLong } from "./karaoke";
 import { readLatency, saveLatency } from "./latency";
 import { RecorderError, canPlay, canRecord, decode, measureLatency, newContext, openMic, playTogether, record, stopStream } from "./recorder";
 import type { Playback, Problem, Recording } from "./recorder";
@@ -11,6 +12,8 @@ import { MAX_TRANSPOSE, ShiftCancelled, createShifter, transposeText, wavOf } fr
 import type { Engine, Render } from "./transpose";
 import { QUOTA_WARNING, addTrack, deleteTrack, editTrack, estimateStorage, formatDuration, formatSize, isAudioType, isKind, listTracks, loadAudio, newTrack, passesThreshold, readDuration, trackLabel } from "./track";
 import type { FileTags, TrackInfo } from "./track";
+import { SAMPLE_RATE, VocalError, decode44, failureCode, failureMessage, providersFor, startRemoval, wavOf as wavOfChannels } from "./vocal-removal";
+import type { GpuFacts, Handlers, Removal } from "./vocal-removal";
 
 /*
  * The Studio page (studio/): the backing tracks (track.ts) and the takes sung over them (take.ts) on the device, read when the page
@@ -44,6 +47,10 @@ import type { FileTags, TrackInfo } from "./track";
  * Cancel button, and kept: the player, Record, playing a take and the comparison all use it, so nothing is shifted live and `shift`,
  * `playTogether` and `compareTogether` are as they were. A take records the shift it was sung at and plays over the track at that
  * shift, whatever the control says; two takes are compared only at the same shift. Choosing a track starts at 0 again.
+ * Karaoke copy (karaoke.ts, vocal-removal.ts): a song that is not itself a copy offers "Make a karaoke copy" in the Record section, but only where
+ * the browser has a real WebGPU adapter (otherwise the section says why). Pressing it checks the length and the space, decodes the track and
+ * starts the worker at `data-vocal-worker`, which loads nothing before that; the progress, then Cancel, which keeps nothing. The result is
+ * stored as a track of its own, linked to its source, and selected. While it runs the rest of the page is locked, as it is for a take.
  * Nothing here throws into the page: what the browser refuses is said in words. The page opens on a take given in the address as
  * `?take=<id>` (the Progress page's Recordings card links so).
  */
@@ -76,6 +83,9 @@ const countText = (count: number): string => t(count === 0 ? "studioTakeCountNon
 /** The shifter failed, as opposed to being cancelled: the engine did not load, or the track was too much for the device. */
 class ShiftFailed extends Error {}
 
+/** The singer pressed Cancel on a karaoke copy: not a failure, and nothing is kept. */
+class CopyCancelled extends Error {}
+
 /** How long after the last press of − or + the page waits before it renders, in milliseconds, so a shift of four semitones is one render and not four. */
 const SHIFT_DELAY = 600;
 
@@ -105,7 +115,14 @@ const newestFirst = (a: TakeInfo, b: TakeInfo): number => Date.parse(b.recordedA
 /** How long the tags of a file may take to read before the track is added without them, in milliseconds. */
 const TAGS_TIMEOUT = 5000;
 
-type Phase = "idle" | "preparing" | "recording" | "saving";
+type Phase = "idle" | "preparing" | "recording" | "saving" | "copying";
+
+/** A karaoke copy that is being made: of which track, whether the singer has pressed Cancel, and the removal once its worker is started. */
+interface Copying {
+  id: number;
+  cancelled: boolean;
+  removal?: Removal;
+}
 
 /**
  * A button that is busy is marked `aria-disabled`, not `disabled`: a disabled button that has the focus gives it up to the page,
@@ -161,6 +178,16 @@ function start(page: HTMLElement): void {
   const shiftCancel = must<HTMLButtonElement>(page, "[data-shift-cancel]");
   const shiftLive = must<HTMLElement>(page, "[data-shift-live]");
   const shiftMessage = must<HTMLElement>(page, "[data-shift-message]");
+  const karaoke = must<HTMLElement>(page, "[data-karaoke]");
+  const karaokeWhy = must<HTMLElement>(page, "[data-karaoke-why]");
+  const karaokeMake = must<HTMLButtonElement>(page, "[data-karaoke-make]");
+  const karaokeRender = must<HTMLElement>(page, "[data-karaoke-render]");
+  const karaokeLabel = must<HTMLElement>(page, "[data-karaoke-label]");
+  const karaokeProgress = must<HTMLProgressElement>(page, "[data-karaoke-progress]");
+  const karaokeCancel = must<HTMLButtonElement>(page, "[data-karaoke-cancel]");
+  const karaokeLive = must<HTMLElement>(page, "[data-karaoke-live]");
+  const karaokeNote = must<HTMLElement>(page, "[data-karaoke-note]");
+  const karaokeMessage = must<HTMLElement>(page, "[data-karaoke-message]");
   const latencyLine = must<HTMLElement>(page, "[data-latency]");
   const measureButton = must<HTMLButtonElement>(page, "[data-measure]");
   const takesTitle = must<HTMLElement>(page, "[data-takes-title]");
@@ -211,6 +238,11 @@ function start(page: HTMLElement): void {
   let pendingTimer: ReturnType<typeof setTimeout> | undefined;
   // The shifter, which imports its bundle the first time it is asked for a shift and never otherwise.
   const shifter = createShifter(() => import(page.dataset["transpose"] ?? "") as Promise<Engine>);
+  // The karaoke copy that is being made, and what the browser's graphics are: asked once, the first time a track offers a copy, and then
+  // either nothing (`gpuWhy` is undefined, the copy is offered) or why not, in words. Neither loads the worker, the model or the runtime.
+  let copying: Copying | undefined;
+  let gpuChecked = false;
+  let gpuWhy: string | undefined;
   let recording: Recording | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let playing: { id: number; playback?: Playback } | undefined;
@@ -257,6 +289,7 @@ function start(page: HTMLElement): void {
     stopPlayback();
     backing = undefined;
     resetShift();
+    resetKaraoke();
     releaseAudio();
     detail.hidden = true;
     formStatus.textContent = "";
@@ -360,7 +393,10 @@ function start(page: HTMLElement): void {
     }
     releaseAudio();
     resetShift();
-    if (selected !== id) resetCompare();
+    if (selected !== id) {
+      resetCompare();
+      resetKaraoke();
+    }
     selected = id;
     objectUrl = URL.createObjectURL(loaded.blob);
     audio.src = objectUrl;
@@ -532,7 +568,8 @@ function start(page: HTMLElement): void {
     setBusy(shiftDown, busy || shown <= -MAX_TRANSPOSE);
     setBusy(shiftUp, busy || shown >= MAX_TRANSPOSE);
     shiftRender.hidden = shifting === undefined;
-    setBusy(recordButton, phase === "preparing" || phase === "saving" || shifting !== undefined || pending !== undefined);
+    setBusy(recordButton, phase === "preparing" || phase === "saving" || phase === "copying" || shifting !== undefined || pending !== undefined);
+    drawKaraoke();
     const track = tracks.find((candidate) => candidate.id === selected);
     if (track) drawDetailHead(track);
   }
@@ -607,6 +644,155 @@ function start(page: HTMLElement): void {
   });
   shiftCancel.addEventListener("click", () => shifting?.render.cancel());
 
+  // ── Karaoke copy ──────────────────────────────────────────────────────────────
+
+  /** Asks the browser once whether it has a real WebGPU adapter, which is all the page asks of it; the worker is not started. */
+  async function checkGraphics(): Promise<void> {
+    if (gpuChecked) return;
+    gpuChecked = true;
+    try {
+      await providersFor((navigator as unknown as { gpu?: GpuFacts }).gpu);
+    } catch (error) {
+      gpuWhy = failureMessage(error instanceof VocalError ? error.code : "no-adapter");
+    }
+    drawKaraoke();
+  }
+
+  /**
+   * Draws the karaoke copy of the selected track: nothing for a track that does not offer one (an instrumental, a copy); else the button,
+   * busy while anything else is going on, or in its place the reason this browser cannot make one; and, while one is made, its progress and Cancel.
+   */
+  function drawKaraoke(): void {
+    const track = tracks.find((candidate) => candidate.id === selected);
+    const offered = track !== undefined && offersCopy(track);
+    karaoke.hidden = !offered;
+    if (!offered) return;
+    void checkGraphics();
+    karaokeWhy.hidden = gpuWhy === undefined;
+    karaokeWhy.textContent = gpuWhy ?? "";
+    karaokeMake.hidden = !gpuChecked || gpuWhy !== undefined;
+    setBusy(karaokeMake, phase !== "idle" || shifting !== undefined || pending !== undefined);
+    karaokeRender.hidden = copying === undefined;
+  }
+
+  function resetKaraoke(): void {
+    karaokeMessage.textContent = "";
+    karaokeNote.textContent = "";
+    karaokeLive.textContent = "";
+  }
+
+  /** Whether this browser has kept the model of an earlier copy, so the copy does not need the space of it again. */
+  async function modelKept(): Promise<boolean> {
+    try {
+      return typeof caches !== "undefined" && (await caches.has(MODEL_CACHE));
+    } catch {
+      return false;
+    }
+  }
+
+  /** What the progress line and bar say; no `percent` is a bar with no value, which the browser draws as under way. */
+  function drawCopy(label: string, percent?: number): void {
+    karaokeLabel.textContent = label;
+    if (percent === undefined) karaokeProgress.removeAttribute("value");
+    else karaokeProgress.value = percent;
+  }
+
+  /**
+   * Makes the karaoke copy of the selected track: checks it first (its length, a copy it already has, the space), then decodes it, hands it to
+   * the worker, and keeps the result as a track of its own, which it selects. Nothing is requested before this is pressed. Cancel, or a failure,
+   * keeps nothing, and the page is as it was; the singer is told which.
+   */
+  async function makeCopy(): Promise<void> {
+    const id = selected;
+    const track = tracks.find((candidate) => candidate.id === id);
+    if (id === undefined || !track || !offersCopy(track) || copying || phase !== "idle" || shifting || pending !== undefined || !gpuChecked || gpuWhy !== undefined) return;
+    resetKaraoke();
+    if (tooLong(track.duration)) {
+      karaokeMessage.textContent = t("studioKaraokeTooLong", { title: trackLabel(track), length: formatDuration(track.duration), max: formatDuration(MAX_COPY_SECONDS) });
+      return;
+    }
+    const earlier = copiesOf(tracks, id)[0];
+    if (earlier && !window.confirm(t("studioKaraokeAgain", { title: trackLabel(track), copy: trackLabel(earlier) }))) return;
+
+    const run: Copying = { id, cancelled: false };
+    copying = run;
+    // The decoded track the recorder holds is of no use while the copy is made, and is decoded again when a take is started.
+    backing = undefined;
+    shifter.drop();
+    setPhase("copying");
+    drawCopy(t("studioKaraokePreparing"));
+    karaokeLive.textContent = t("studioKaraokeStarted", { title: trackLabel(track) });
+    // The Cancel button takes the focus while it works, which is where a keyboard singer needs it, and gives it back.
+    karaokeCancel.focus();
+    let stored: TrackInfo | undefined;
+    try {
+      const kept = await modelKept();
+      const { usage, quota } = await estimateStorage();
+      if (
+        copyPassesQuota(usage, quota, track.duration, kept) &&
+        !window.confirm(t("studioKaraokeQuotaWarn", { name: trackLabel(track), percent: Math.round(QUOTA_WARNING * 100), usage: formatSize((usage ?? 0) + spaceNeeded(track.duration, kept), lang), quota: formatSize(quota ?? 0, lang) }))
+      ) {
+        return;
+      }
+      if (run.cancelled) throw new CopyCancelled();
+      const loaded = await loadAudio(id);
+      if (!loaded) throw new VocalError("failed");
+      const channels = await decode44(loaded.blob);
+      if (run.cancelled) throw new CopyCancelled();
+      let milestone = 0;
+      const handlers: Handlers = {
+        onDownload: (done, total) => drawCopy(t(total > 0 ? "studioKaraokeDownloading" : "studioKaraokeDownloadingUnknown", { loaded: formatSize(done, lang), total: formatSize(total, lang) }), total > 0 ? Math.round((done / total) * 100) : undefined),
+        onStage: (stage) => {
+          drawCopy(t(stage === "session" ? "studioKaraokeStarting" : "studioKaraokeSeparating", { percent: 0 }), stage === "session" ? undefined : 0);
+          if (stage === "separating") karaokeLive.textContent = t("studioKaraokeSeparating", { percent: 0 });
+        },
+        onProgress: (fraction) => {
+          const percent = Math.round(fraction * 100);
+          drawCopy(t("studioKaraokeSeparating", { percent }), percent);
+          if (percent >= milestone + 25) {
+            milestone = Math.floor(percent / 25) * 25;
+            karaokeLive.textContent = t("studioKaraokeSeparating", { percent: milestone });
+          }
+        },
+      };
+      run.removal = startRemoval(page.dataset["vocalWorker"] ?? "", channels, handlers);
+      const result = await run.removal.result;
+      if (!result || run.cancelled) throw new CopyCancelled();
+      const frames = result.channels[0]?.length ?? 0;
+      const record = copyRecord(track, wavOfChannels(result.channels, SAMPLE_RATE), frames, new Date());
+      if (!record) throw new VocalError("failed");
+      try {
+        stored = await addTrack(record);
+      } catch {
+        karaokeMessage.textContent = t("studioKaraokeNotStored");
+      }
+    } catch (error) {
+      if (error instanceof CopyCancelled) karaokeNote.textContent = t("studioKaraokeCancelled");
+      else karaokeMessage.textContent = failureMessage(failureCode(error));
+    } finally {
+      copying = undefined;
+      karaokeLive.textContent = "";
+      setPhase("idle");
+    }
+    if (!stored) {
+      if (document.activeElement === karaokeCancel || document.activeElement === document.body) karaokeMake.focus();
+      return;
+    }
+    // The copy is the track now: choosing it drops the decoded source and its key shift, and it takes the Record button's place for the singer.
+    await refresh();
+    await select(stored.id, false);
+    say(t("studioKaraokeDone", { title: stored.title }));
+    recordButton.focus();
+  }
+  karaokeMake.addEventListener("click", () => {
+    if (!isBusy(karaokeMake)) void makeCopy();
+  });
+  karaokeCancel.addEventListener("click", () => {
+    if (!copying) return;
+    copying.cancelled = true;
+    copying.removal?.cancel();
+  });
+
   volumeInput.addEventListener("input", () => {
     if (gain) gain.gain.value = Number(volumeInput.value) / 100;
   });
@@ -617,7 +803,9 @@ function start(page: HTMLElement): void {
     phase = next;
     recordButton.dataset["phase"] = next;
     recordLabel.textContent = t(next === "recording" ? "studioRecordStop" : "studioRecord");
-    recState.textContent = t(next === "recording" ? "studioStateRecording" : next === "preparing" ? "studioStatePreparing" : next === "saving" ? "studioStateSaving" : "studioStateReady");
+    recState.textContent = t(
+      next === "recording" ? "studioStateRecording" : next === "preparing" ? "studioStatePreparing" : next === "saving" ? "studioStateSaving" : next === "copying" ? "studioStateCopying" : "studioStateReady",
+    );
     if (next !== "recording") recTime.textContent = "";
     const locked = next !== "idle";
     setBusy(upload, locked || reading);
@@ -785,6 +973,7 @@ function start(page: HTMLElement): void {
     takeList.replaceChildren(...mine.map(takeRow));
     drawCompare(mine);
     drawStudy(track, mine);
+    drawKaraoke();
     orphans.hidden = lost.length === 0;
     orphanList.replaceChildren(...lost.map(takeRow));
     if (focused) page.querySelector<HTMLElement>(`[data-take="${focused.take}"][data-action="${focused.action}"]`)?.focus();
@@ -1223,6 +1412,10 @@ function start(page: HTMLElement): void {
     stopPlayback();
     shifting?.render.cancel();
     shifter.drop();
+    if (copying) {
+      copying.cancelled = true;
+      copying.removal?.cancel();
+    }
     recording?.stop();
     void context?.close().catch(() => undefined);
     context = gain = undefined;

@@ -2105,6 +2105,14 @@ output { font-size: 14px; font-weight: 600; }
 .studio-shift-render label { flex: 1 1 100%; font-weight: 600; }
 .studio-shift-render progress { flex: 1 1 200px; min-width: 0; height: 12px; accent-color: var(--accent-strong); }
 .studio-shift .studio-notice:empty { display: none; }
+/* Karaoke copy (assets/js/studio-page.ts): a labelled group in the Record section, its progress and Cancel drawn like the key shift's. */
+.studio-karaoke { display: flex; flex-direction: column; gap: 8px; }
+.studio-karaoke-label { color: var(--ink2); font-size: 14px; font-weight: 600; }
+.studio-karaoke .controls { margin: 0; }
+.studio-karaoke-render { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.studio-karaoke-render label { flex: 1 1 100%; font-weight: 600; }
+.studio-karaoke-render progress { flex: 1 1 200px; min-width: 0; height: 12px; accent-color: var(--accent-strong); }
+.studio-karaoke .studio-notice:empty, .studio-karaoke-note:empty { display: none; }
 .studio-take-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .studio-take { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .studio-take-info { display: flex; flex: 1 1 200px; flex-direction: column; min-width: 0; }
