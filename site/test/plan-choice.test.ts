@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_PLANNED,
   WEEK,
+  afterPlanEdit,
+  daysWouldFollow,
   defaultDays,
   followDays,
   isChoice,
@@ -22,7 +24,7 @@ import {
   withTime,
 } from "../assets/js/plan-choice";
 import { MAX_ITEMS } from "../assets/js/plan-content";
-import { MAX_EDITS, MAX_EDITS_BYTES, MAX_MOVES, MAX_STEP, MAX_STEPS } from "../assets/js/schedule";
+import { MAX_EDITS, MAX_EDITS_BYTES, MAX_MOVES, MAX_STEP, MAX_STEPS, planPlayed } from "../assets/js/schedule";
 import type { PlanContent, Planned } from "../assets/js/schedule";
 import { KEYS } from "../assets/js/store-keys";
 
@@ -476,5 +478,81 @@ describe("the practice days when the sessions a week change", () => {
   it("keep everything else of the instance", () => {
     const changed = followDays({ ...four, time: "19:30", moves: { "5": "2026-12-20" } }, 4, 3);
     expect(changed).toEqual({ ...four, days: [1, 3, 5], time: "19:30", moves: { "5": "2026-12-20" } });
+  });
+});
+
+describe("the instances that follow a plan of the singer's after an edit to it", () => {
+  const SIREN = { kind: "exercise", id: "warm-up/siren" } as const;
+  const RULES = { advance: ["easy", "comfortable"], hold: ["too-hard"] } as PlanContent["rules"];
+  const edited = (sessionsPerWeek: number, weeks = 2): { id: string; content: PlanContent } => ({ id: "my-abc", content: { weeks, sessionsPerWeek, session: [SIREN], rules: RULES } });
+  const base: Planned = { id: "p1", plan: "my-abc", start: "2026-12-07", days: [1, 3, 5] };
+  const copy: Planned = { ...base, id: "p2", days: [1, 3, 5], content: { weeks: 2, sessionsPerWeek: 3, session: [SIREN], rules: RULES } };
+  const picked: Planned = { ...base, id: "p3", days: [2, 4, 6] };
+  const other: Planned = { ...base, id: "p4", plan: "my-other" };
+  const all = [base, copy, picked, other];
+
+  it("moves the days an instance has by suggestion with the option on, and only those", () => {
+    const [a, b, c, d] = afterPlanEdit(all, edited(5), 3, true, []);
+    expect(a?.days).toEqual(defaultDays(5));
+    expect(b).toBe(copy);
+    expect(c).toBe(picked);
+    expect(d).toBe(other);
+    expect(a).toEqual({ ...base, days: defaultDays(5) });
+  });
+
+  it("leaves every instance's days as they are with the option off", () => {
+    const next = afterPlanEdit(all, edited(5), 3, false, []);
+    expect(next.map((one) => one.days)).toEqual(all.map((one) => one.days));
+    expect(next).toEqual(all);
+  });
+
+  it("never moves days the singer picked, a copy of the plan of its own or an instance of another plan, even with moves that no longer fit", () => {
+    const moves = { "6": "2026-12-30" };
+    const held = [{ ...picked, moves }, { ...copy, moves }, { ...other, moves }];
+    const next = afterPlanEdit(held, edited(1, 1), 3, true, []);
+    expect(next[0]).toEqual(picked);
+    expect(next[1]).toBe(held[1]);
+    expect(next[2]).toBe(held[2]);
+  });
+
+  it("leaves the days alone when the sessions a week stay the same", () => {
+    expect(afterPlanEdit([base], edited(3), 3, true, [])).toEqual([base]);
+    expect(daysWouldFollow(all, "my-abc", 3, 3)).toBe(false);
+  });
+
+  it("says whether an edit would move the days of an instance: one that follows the plan and has the suggested days", () => {
+    expect(daysWouldFollow(all, "my-abc", 3, 5)).toBe(true);
+    expect(daysWouldFollow([copy, picked, other], "my-abc", 3, 5)).toBe(false);
+    expect(daysWouldFollow([base], "my-other", 3, 5)).toBe(false);
+    expect(daysWouldFollow([], "my-abc", 3, 5)).toBe(false);
+    expect(daysWouldFollow([{ ...base, days: [1, 3, 5, 0] }], "my-abc", 3, 5)).toBe(false);
+  });
+
+  it("drops the moves and level steps of sessions the plan no longer has from every instance that follows it, with the option on or off", () => {
+    const worn: Planned = { ...base, moves: { "2": "2026-12-10", "6": "2026-12-30" }, steps: { "2": 1, "6": -1 } };
+    const mine = { ...worn, id: "p5", days: [2, 4, 6] as Planned["days"] };
+    for (const moveDays of [true, false]) {
+      const [a, b, c] = afterPlanEdit([worn, mine, { ...copy, moves: worn.moves, steps: worn.steps }], edited(5, 1), 3, moveDays, []);
+      expect(a?.moves).toEqual({ "2": "2026-12-10" });
+      expect(a?.steps).toEqual({ "2": 1 });
+      expect(b?.moves).toEqual({ "2": "2026-12-10" });
+      expect(b?.steps).toEqual({ "2": 1 });
+      expect(b?.days).toEqual([2, 4, 6]);
+      expect(a?.days).toEqual(moveDays ? defaultDays(5) : [1, 3, 5]);
+      expect(c?.moves).toEqual(worn.moves);
+      expect(c?.steps).toEqual(worn.steps);
+    }
+  });
+
+  it("drops the moves of sessions already sung and keeps those still to come", () => {
+    const sung = { at: new Date(2026, 11, 7, 18).toISOString(), played: planPlayed("p1"), rating: "comfortable" as const, items: [] };
+    const [a] = afterPlanEdit([{ ...base, moves: { "1": "2026-12-08", "3": "2026-12-12" }, steps: { "1": 1 } }], edited(3), 3, true, [sung]);
+    expect(a?.moves).toEqual({ "3": "2026-12-12" });
+    expect(a?.steps).toEqual({ "2": 1 });
+  });
+
+  it("returns the same instances when there is nothing to change", () => {
+    const next = afterPlanEdit(all, edited(3), 3, false, []);
+    next.forEach((one, at) => expect(one).toBe(all[at]));
   });
 });
