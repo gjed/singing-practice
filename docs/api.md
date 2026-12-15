@@ -105,9 +105,9 @@ for each account and limit, overwritten when the next window starts, and deleted
 ## Items: sync
 
 An item is one value of the site, named `(kind, id)`, for the account. The `kind` is one of `language`, `mode`, `palette`,
-`noteLabels`, `range`, `myExercises`, `favourites`, `routines`, `planned`, `plan`, `pitchCheck` and `checkins`: the stores of
+`noteLabels`, `range`, `myExercises`, `favourites`, `routines`, `planned`, `myPlans`, `plan`, `pitchCheck` and `checkins`: the stores of
 `site/assets/js/storage.ts` and the check-ins of the site's IndexedDB. `planned` is the planned instances of library plans, one item
-each, with the instance's id; `plan` is the single choice of plan, item `_`, that versions before the planned instances synced, and a
+each, with the instance's id; `myPlans` is the plans the singer wrote, one item each, with the plan's id; `plan` is the single choice of plan, item `_`, that versions before the planned instances synced, and a
 device still on one of them does. An `id` is 1 to 64 letters, numbers, hyphens or
 underscores. How the site cuts a store into items (one item per saved exercise, one item for a setting, with an id such as
 `_`) is the site's choice, in [#31](https://github.com/gjed/singing-practice/issues/31).
