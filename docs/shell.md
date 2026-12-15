@@ -695,6 +695,81 @@ singer records over like any other.
   so does a track the browser cannot decode again, and a copy it will not store
   (`studioKaraokeNotStored`). Nothing is kept after any of them.
 
+#### The guide vocal
+
+A singer who is learning a song can hear its voice again, quietly, over the copy. In the
+Record section, under the key shift, a **Guide vocal** slider goes from 0 (the copy alone,
+the default) to 100% (the whole song) in steps of 5%. It is the one gain maths of the
+spike, `guide(g) = g · mix + (1 − g) · instrumental`, which is the instrumental plus the
+voice at level `g`: the song plays at gain `g` and the copy at gain `1 − g`, so the two
+always add up to 1 (`guideGains` in `site/assets/js/guide.ts`, tested in
+`site/test/guide.test.ts`). A level outside 0 to 1, or one that is not a number, is kept to
+0 to 1.
+
+- **Who has it.** A track with a `from` whose source is still stored (`songOf`), in a
+  browser with Web Audio. A song, an instrumental that is not a copy and a copy whose song
+  was deleted show no slider, and the copy then plays as it always did: it is a track like
+  any other. Deleting the song while the copy is selected (from another tab, say) hides the
+  slider at the next redraw, puts the copy back in the player and lets the decoded song go.
+
+- **Where it is heard.** In three places, and only there:
+
+  - the page's player. It is an `<audio>` element, so the page makes the mix in memory
+    (`guideBuffer`, the same sum sample for sample) and puts its 16-bit WAV in the player
+    with `wavOf`, as the key shift does with a shifted copy. The player keeps its place and
+    whether it was playing. The slider is read once it has been still for 300 ms, so a drag
+    is one mix, not twenty. Routing the element through Web Audio would have needed the
+    song to follow the element's seeking and pausing, and the two would drift;
+  - a take played back (`playTogether`), and
+  - a comparison of two takes (`compareTogether`).
+
+  The last two take an optional `guide` (`{ source, level }`). With none, or one at 0, the
+  backing is the one source connected straight to the volume, as it was; with one,
+  `startBacking` starts the song through a gain of `g` and the copy through one of `1 − g`
+  at the same `when` and offset. The level is read when the playback starts and the volume
+  control still sets the loudness of the whole backing. The song is stopped where the copy
+  ends, and one that is shorter is silent after its end.
+
+- **Never in a take.** `record` plays the copy alone whatever the slider says, and a take
+  stores nothing about the guide: a take sung with the slider at 50% is the same as one sung
+  with it at 0. A take played back later hears the guide at the slider's level of that
+  moment.
+
+- **Key shift.** The guide works at key shift 0 only. The copy can be shifted
+  ([Key shift of a track](#key-shift-of-a-track)) and the song is not shifted along with it,
+  because that would be a second render, with its own progress and Cancel, and a second
+  decoded track the shifter cannot hold (it keeps one copy). While the shift is anything
+  but 0 the slider is off, with a line that says why, and a shift resets it to 0. A take
+  sung at a shifted key plays, and is compared, without the guide, and says so.
+
+- **Memory.** The song is decoded, in the page's audio context like the copy, the first
+  time the slider leaves 0 (reading the song and the copy again takes a moment, and a live
+  region says so). It is let go when the slider goes back to 0, another track is chosen (or
+  the same one chosen again), the key is shifted, the song is deleted or the page is left.
+  While it is held the page has the copy and the song decoded, about 85 MB each for four
+  minutes of stereo at 44.1 kHz (about 92 MB at 48 kHz), and the 42 MB WAV of the mix in
+  the player. This is a different moment from making a copy: that drops the decoded track
+  and the shifted copy before the model starts, and the guide cannot run while a copy is made
+  (the page is locked), so `MAX_COPY_SECONDS` and the reasoning of the limit are untouched.
+  A phone has not been tried (#280).
+
+- **The slider is not kept.** Its value is not stored: choosing a track, the key shift and
+  reloading all put it at 0, so a page never opens playing a voice the singer did not ask
+  for. It is off while a take is made, a copy is made or the key is being shifted.
+
+- **Alignment.** The song and the copy are decoded in the same context, and the graph and
+  the player's mix lay them on the same sample, so the voice has no lag against the
+  instrumental. Rendered in an `OfflineAudioContext` in Chromium, with a synthesised song
+  and its instrumental, the graph matched `g · mix + (1 − g) · instrumental` sample for
+  sample to within 6e-8 at several levels, and the player's mix matched the graph. The unit
+  tests run without Web Audio, so they check the gains, the sum and the calls on the nodes,
+  not the sound.
+
+- **Strings.** `studioGuide` and its siblings in `en.toml` and `it.toml`, next to the
+  `studioKaraoke` ones. The slider has its name and its value as text (`aria-valuetext`,
+  "30%" or "Off"), a live region announces what the guide became, and a song that cannot be
+  read puts the slider back at 0 and says so.
+
 ### Latency
 
 What the singer sings to reaches the ears `outputLatency` (and `baseLatency`) after
