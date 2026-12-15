@@ -700,6 +700,8 @@ function lintPlanFile(file: string, text: string, vocabulary: Vocabulary, ids: S
     add(1, 1, "error", "a plan lives at plans/<id>.yaml, with a kebab-case id");
     if (!file.endsWith(".yaml")) return;
   }
+  // The site gives the plans a singer writes ids that start with `my-` (site/assets/js/my-plans.ts), so no library plan may have one.
+  if (path.posix.basename(file).startsWith("my-")) add(1, 1, "error", 'a plan id does not start with "my-": the site gives the plans a singer writes ids that do');
   const parsed = parseYaml(text, add);
   if (!parsed) return;
   const { doc, lc } = parsed;
