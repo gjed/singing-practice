@@ -43,7 +43,10 @@ export class VocalError extends Error {
   }
 }
 
-const pageError = (code: VocalCode, cause?: unknown): VocalError => new VocalError(code, t(MESSAGES[code]), { cause });
+/** What a failure is called in the page language, for the page's own use (the Studio says it beside the button). */
+export const failureMessage = (code: VocalCode): string => t(MESSAGES[code]);
+
+const pageError = (code: VocalCode, cause?: unknown): VocalError => new VocalError(code, failureMessage(code), { cause });
 
 /** The part of a WebGPU adapter the gate reads: `info.isFallbackAdapter` today, `isFallbackAdapter` on older browsers. */
 export interface AdapterFacts {
