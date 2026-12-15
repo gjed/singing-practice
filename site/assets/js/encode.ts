@@ -210,7 +210,7 @@ const PAGE_PACKETS = 50;
 
 /**
  * An Ogg Opus stream (RFC 7845) of the Opus `packets`: the two header pages, then the audio in pages of about a second. The granule of
- * a page is the samples at 48 kHz, pre-skip included, up to the end of its last packet; the last one is cut to the source's length, so the
+ * a page is the samples at 48 kHz, pre-skip included, up to the end of its last packet; the last one is cut to the source's length, and no packet after the one that holds the end is written, so the
  * encoder's padding at the end is dropped by the decoder. Returns nothing when there are no packets or they hold less audio than the source and the pre-skip.
  */
 export function oggOpus(packets: readonly Uint8Array[], format: OggFormat, serial = 0x53505241): Uint8Array[] | undefined {
@@ -227,6 +227,8 @@ export function oggOpus(packets: readonly Uint8Array[], format: OggFormat, seria
     segments = 0;
   };
   for (const packet of packets) {
+    // Packets past the end are not written: a decoder trims the end only within the packets of the last page, and a page of padding before it is decoded.
+    if (counted >= format.preSkip + decoded) break;
     const laced = Math.floor(packet.length / 255) + 1;
     if (group.length >= PAGE_PACKETS || segments + laced > 255) flush(false);
     group.push(packet);
