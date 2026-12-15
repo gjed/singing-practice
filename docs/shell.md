@@ -557,7 +557,7 @@ progress line and the storing of the copy as a track are not part of it yet; the
   without it; fp32 runs on every adapter.
 - **Where the files are served from.** The site's own origin: the model at
   `models/vocal-removal/UVR-MDX-NET-Inst_HQ_3.onnx` and the runtime's WebAssembly
-  (`ort-wasm-simd-threaded.jsep.wasm`, 27.8 MB, and its `.mjs` loader) at
+  (`ort-wasm-simd-threaded.jsep.wasm`, 29.5 MB, and its `.mjs` loader) at
   `vendor/onnxruntime-web/`. The worker finds them from its own address (it is at `js/`),
   so the page carries no other setting. The library points onnxruntime at jsDelivr every
   time it loads a model; the worker fixes `env.wasm.wasmPaths` to the site's copy, and
@@ -571,7 +571,7 @@ progress line and the storing of the copy as a track are not part of it yet; the
   pull request and not at the release; the model is checked only by the release. Raising
   the model or the runtime means changing the pins, the checksum, the `MODEL_VERSION` in
   the worker (the cache key) and `ATTRIBUTION.md` together.
-- **First download.** The model, about 67 MB, once; the runtime, 27.8 MB (about 6.5 MB
+- **First download.** The model, about 67 MB, once; the runtime, 29.5 MB (about 6.9 MB
   gzipped); the worker, 142 kB gzipped. The worker reads the model with a reader so the
   page can show `loaded` of `total`, puts it in Cache Storage under `web-demix2-models`
   (the cache the library reads) and drops older models from it. The next run downloads no
