@@ -1569,6 +1569,21 @@ other = "Salva allenamento"
 [planMineCopyTitle]
 other = "Copia di {title}"
 
+[planMineDaysLegend]
+other = "Giorni di pratica"
+
+[planMineDaysOption]
+other = "Sposta anche i giorni di pratica degli allenamenti che segui con questo"
+
+[planMineDaysHint]
+other = "Si spostano solo i giorni che erano ancora quelli suggeriti per le vecchie sessioni a settimana; i giorni che hai scelto e gli allenamenti che hai modificato restano come sono."
+
+[planMineDaysMovedOne]
+other = "I giorni di pratica dell'allenamento che segui con questo ora corrispondono alle sessioni a settimana: {days}."
+
+[planMineDaysMovedMany]
+other = "I giorni di pratica dei {n} allenamenti che segui con questo ora corrispondono alle sessioni a settimana: {days}."
+
 [planCopyToMine]
 other = "Copia nei miei allenamenti"
 

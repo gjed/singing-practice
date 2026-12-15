@@ -44,7 +44,12 @@ export interface EditorHandlers {
    * The singer saved valid content. It may answer with what is wrong with what the form does not hold (the name of a plan of the singer's, how big it is): the form lists it and
    * saves nothing, and the focus goes to the list as for any other mistake.
    */
-  save(content: PlanContent): readonly string[] | void;
+  save(content: PlanContent, moveDays: boolean): readonly string[] | void;
+  /**
+   * Whether saving with `sessionsPerWeek` sessions a week would move the practice days of the plans followed from the plan being edited: the form of a plan of the singer's then offers `moveDays`, on to begin with.
+   * Asked whenever the number is a whole number from 1 to 7, as the form is filled and as it is typed.
+   */
+  offerDays?(sessionsPerWeek: number): boolean;
   /** What is wrong with fields the form does not hold (the title of a plan of the singer's), listed with what is wrong with the content, before anything is saved. */
   check?(): readonly string[];
   /** The singer put the plan back to the library's. */
@@ -130,6 +135,10 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
   const scopeLater = must<HTMLInputElement>("[data-scope-later]");
   const scopeHint = must<HTMLElement>("[data-scope-hint]");
   const closeButton = must<HTMLButtonElement>("[data-edit-close]");
+  // Only the form of a plan of the singer's has the option that moves the practice days of the plans followed from it.
+  const daysOffer = root.querySelector<HTMLElement>("[data-move-days]");
+  const daysMove = root.querySelector<HTMLInputElement>("[data-move-days-input]");
+  const daysHint = root.querySelector<HTMLElement>("[data-move-days-hint]");
 
   weeksInput.id = `${uid}-weeks`;
   weeksLabel.htmlFor = weeksInput.id;
@@ -142,6 +151,10 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
   must<HTMLLabelElement>("[data-ongoing-label]").htmlFor = ongoingId;
 
   scopeOnly.name = scopeLater.name = `${uid}-scope`;
+  if (daysHint !== null && daysMove !== null) {
+    daysHint.id = `${uid}-days-hint`;
+    daysMove.setAttribute("aria-describedby", daysHint.id);
+  }
   scopeHint.id = `${uid}-scope-hint`;
   scope.setAttribute("aria-describedby", scopeHint.id);
   let mode: "plan" | "session" = "plan";
@@ -345,7 +358,16 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
     weeksInput.value = ongoingInput.checked ? "" : state.weeks;
   };
   weeksInput.addEventListener("input", () => void (state.weeks = weeksInput.value));
-  perWeekInput.addEventListener("input", () => void (state.sessionsPerWeek = perWeekInput.value));
+  /** Shows the option that moves the practice days when the number of sessions a week typed would move some. */
+  function offerDays(): void {
+    if (daysOffer === null) return;
+    const perWeek = Number(state.sessionsPerWeek);
+    daysOffer.hidden = !(mode === "plan" && Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= 7 && handlers.offerDays?.(perWeek) === true);
+  }
+  perWeekInput.addEventListener("input", () => {
+    state.sessionsPerWeek = perWeekInput.value;
+    offerDays();
+  });
   ongoingInput.addEventListener("change", () => {
     state.ongoing = ongoingInput.checked;
     if (!state.ongoing && state.weeks === "") state.weeks = "6";
@@ -385,7 +407,7 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
     }
     showErrors([]);
     if (mode === "session") return void handlers.saveSession(canonical(candidate as PlanContent).session, scopeLater.checked ? "later" : "only");
-    const refused = handlers.save(canonical(candidate as PlanContent));
+    const refused = handlers.save(canonical(candidate as PlanContent), daysOffer !== null && !daysOffer.hidden && daysMove?.checked === true);
     if (refused !== undefined && refused.length > 0) {
       showErrors(refused);
       errors.focus();
@@ -408,6 +430,8 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
     draw();
     showErrors([]);
     resetButton.hidden = !changed;
+    if (daysMove !== null) daysMove.checked = true;
+    offerDays();
   }
 
   return {
@@ -419,6 +443,7 @@ export function createEditor(root: HTMLElement, uid: string, env: EditorEnv, han
     },
     fillSession(form) {
       mode = "session";
+      if (daysOffer !== null) daysOffer.hidden = true;
       for (const part of wholeOnly) part.hidden = true;
       scope.hidden = false;
       scopeOnlyLabel.hidden = form.sung;

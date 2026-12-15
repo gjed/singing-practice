@@ -1,4 +1,4 @@
-{{- /* The form that edits the content of a plan (assets/js/plan-editor.ts), a <section data-content>: the length, the session, the rules, Save and Close. On the Plan page it is in each planned instance (Change the plan, and the session of the calendar) and, with `own`, once for the plans a singer writes, where it also has the title and the description and no way to put a plan back to the library's. Takes `own` (boolean) and `id` (optional, the section's id). */ -}}
+{{- /* The form that edits the content of a plan (assets/js/plan-editor.ts), a <section data-content>: the length, the session, the rules, Save and Close. On the Plan page it is in each planned instance (Change the plan, and the session of the calendar) and, with `own`, once for the plans a singer writes, where it also has the title and the description and no way to put a plan back to the library's. With `own` it also holds the option that moves the practice days of the plans followed from the plan being edited (hidden until the page offers it). Takes `own` (boolean) and `id` (optional, the section's id). */ -}}
 <section class="plan-card plan-content" data-content{{ with .id }} id="{{ . }}"{{ end }} hidden>
   <h3 class="section-label" data-content-title>{{ i18n (cond .own "planMineNew" "planEditButton") }}</h3>
   {{- if .own }}
@@ -66,6 +66,13 @@
       <label class="plan-check"><input type="radio" value="later" data-scope-later> {{ i18n "planScopeLater" }}</label>
       <p class="hint" data-scope-hint></p>
     </fieldset>
+  {{- if .own }}
+    <fieldset class="plan-edit-group" data-move-days hidden>
+      <legend>{{ i18n "planMineDaysLegend" }}</legend>
+      <label class="plan-check"><input type="checkbox" data-move-days-input> {{ i18n "planMineDaysOption" }}</label>
+      <p class="hint" data-move-days-hint>{{ i18n "planMineDaysHint" }}</p>
+    </fieldset>
+  {{- end }}
     <ul class="plan-edit-errors" role="alert" tabindex="-1" data-edit-errors hidden></ul>
     <p class="plan-edit-buttons">
       <button type="submit">{{ i18n "planEditSave" }}</button>

@@ -1576,6 +1576,21 @@ other = "Save plan"
 [planMineCopyTitle]
 other = "Copy of {title}"
 
+[planMineDaysLegend]
+other = "Practice days"
+
+[planMineDaysOption]
+other = "Also move the practice days of the plans you follow from this one"
+
+[planMineDaysHint]
+other = "Only days that were still the ones suggested for the old sessions a week move; days you picked, and plans you changed yourself, stay as they are."
+
+[planMineDaysMovedOne]
+other = "The practice days of the plan you follow from it now match the sessions a week: {days}."
+
+[planMineDaysMovedMany]
+other = "The practice days of the {n} plans you follow from it now match the sessions a week: {days}."
+
 [planCopyToMine]
 other = "Copy to my plans"
 
