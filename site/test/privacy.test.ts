@@ -80,6 +80,19 @@ describe("what the privacy page says is true of the repository", () => {
     expect(read("infra/locals.tf")).toMatch(/region\s*=\s*"eu-central-1"/);
   });
 
+  it("has the karaoke copy download one model of the size the page names from the site's own origin, keep it, and decode and process the song in the tab without sending it", () => {
+    const bytes = Number(/Size and checksum of the served file:\*\* ([\d,]+) bytes/.exec(read("site/static/models/vocal-removal/ATTRIBUTION.md"))?.[1]?.replace(/,/g, ""));
+    for (const lang of LANGUAGES) expect(strings(lang)["privacyDevice"], lang).toContain(`${Math.round(bytes / 1e6)} MB`);
+    const worker = read("site/assets/js/vocal-worker.ts");
+    for (const line of worker.split("\n").filter((text) => /^const (MODEL_URL|RUNTIME_URL) =/.test(text))) expect(line).toMatch(/new URL\(.*import\.meta\.url\)\.href;$/);
+    expect(worker).toContain('const CACHE = "web-demix2-models";');
+    expect(worker.match(/\bfetch\(/g)).toEqual(["fetch("]);
+    expect(worker).toContain("fetch(MODEL_URL)");
+    const removal = read("site/assets/js/vocal-removal.ts");
+    expect(removal).toContain("decodeAudioData(");
+    expect(removal).not.toMatch(/\b(fetch|sendBeacon)\(|new (XMLHttpRequest|WebSocket|EventSource)\b/);
+  });
+
   it("has no analytics, advertising, tracking or cookies in the pages and scripts", () => {
     const files: string[] = [];
     const walk = (dir: string) => {
