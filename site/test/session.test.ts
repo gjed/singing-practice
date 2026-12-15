@@ -159,6 +159,13 @@ describe("ladderRows", () => {
     expect(ladderRows([55, 54, 53, 52], 1, 1).map((row) => row.upcoming)).toEqual([false, false, false, true, true]);
   });
 
+  it("marks only the side the next root lies on in a run that goes up and back down", () => {
+    const upDown = [50, 51, 52, 51, 50];
+    expect(ladderRows(upDown, 1, 1).map((row) => [row.root, row.upcoming])).toEqual([[undefined, false], [52, true], [51, false], [50, false], [undefined, false]]);
+    expect(ladderRows(upDown, 2, 1).map((row) => [row.root, row.upcoming])).toEqual([[undefined, false], [undefined, false], [52, false], [51, true], [50, true]]);
+    expect(ladderRows(upDown, 4, 1).map((row) => row.upcoming)).toEqual([false, false, false, false, false]);
+  });
+
   it("never marks an empty row", () => {
     expect(ladderRows(roots, 4, 1).map((row) => [row.root, row.upcoming])).toEqual([[undefined, false], [55, true], [54, false], [53, false], [52, false]]);
   });
