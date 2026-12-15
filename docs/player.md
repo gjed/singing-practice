@@ -451,8 +451,12 @@ which it was given.
     below level 0. The sum may go below the level reached so far, and a step moves at
     least one session: one that would change none (every session from there on is at
     level 0 already and the step is down) is not made. The level of a week on the chart
-    and in the coming weeks is that of its first session still to sing; a week whose
-    sessions are not all at one level says "Levels 1 to 2" instead of what a level adds.
+    and in the coming weeks is that of its first session still to sing, and a week that is
+    done is drawn at the level its weeks reached, as it was sung, so that a step does not
+    rewrite it and saving the instance does not change it. What a level adds to a week is
+    the first `progress` in the items of the session the week is drawn at, its edit's when
+    it follows one. A week whose sessions are not all at one level says "Levels 1 to 2"
+    instead of what a level adds.
   - *An edit* is the items a session plays instead of the plan's: exercises, pauses and
     settings, checked as the content's session is. It is for that session only, or "and
     later", for it and every later session. Of several edits a session follows the one

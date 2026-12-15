@@ -999,6 +999,18 @@ describe("level steps", () => {
     expect("levelTo" in (weeks[0] as object)).toBe(false);
   });
 
+  it("draw a week already done at the level its weeks reached, so that saving the instance does not rewrite it", () => {
+    const planned: Planned = { ...choice(), steps: { "3": -1 } };
+    const history = run(4);
+    const day = local(12, 11, 9);
+    const before = schedule(plan(), planned, history, day).climb.map((week) => [week.level, week.state]);
+    // Weeks 1 and 2 are done at 0 and 1, the current week 3 (session 5) at 2 minus the step that is now from session 5.
+    expect(before.slice(0, 3)).toEqual([[0, "done"], [1, "done"], [1, "current"]]);
+    const saved = pruneAdjust(planned, history);
+    expect(saved.steps).toEqual({ "5": -1 });
+    expect(schedule(plan(), saved, history, day).climb).toEqual(schedule(plan(), planned, history, day).climb);
+  });
+
   it("keep their session after a missed day, on its new day, and after a move", () => {
     const easier = stepSession(plan(), choice(), [], now, 3, -1) as Planned;
     const onTime = project(plan(), easier, [], now).coming;
@@ -1167,6 +1179,27 @@ describe("edited sessions", () => {
     expect(sessionItems(resolved, 2)).toBe(resolved.session);
     const base = plan();
     expect(sessionItems(base, 3)).toBe(base.session);
+  });
+});
+
+describe("what a level adds to a week", () => {
+  const now = local(12, 7, 9);
+  const edited = (items: ContentItem[]): Planned => editSession(plan(), choice(), [], now, 3, items, "later") as Planned;
+
+  it("is the first progress of the items of the session the week is drawn at: an edit's when it follows one", () => {
+    const planned = edited([{ kind: "exercise", id: "range/major-arpeggio", progress: { end: 2, tempo: 3 } }]);
+    const resolved = followed(plan(), planned);
+    const climb = schedule(resolved, planned, [], now).climb;
+    // Week 1 is the plan's (+1 semitone, +4 bpm a level); from session 3, week 2 on, the edit's (+2, +3): week 2 is at level 1.
+    expect(climb.slice(0, 3).map((week) => [week.level, week.end, week.tempo])).toEqual([[0, 0, 0], [1, 2, 3], [2, 4, 6]]);
+    expect(project(resolved, planned, [], now).weeks.slice(0, 3).map((week) => [week.level, week.end, week.tempo])).toEqual([[0, 0, 0], [1, 2, 3], [2, 4, 6]]);
+  });
+
+  it("is nothing when the edit drops the item that climbs", () => {
+    const planned = edited([{ kind: "exercise", id: "warm-up/siren" }]);
+    const resolved = followed(plan(), planned);
+    expect(schedule(resolved, planned, [], now).climb.slice(0, 3).map((week) => [week.level, week.end, week.tempo])).toEqual([[0, 0, 0], [1, 0, 0], [2, 0, 0]]);
+    expect(project(resolved, planned, [], now).weeks.slice(1, 3).map((week) => [week.end, week.tempo])).toEqual([[0, 0], [0, 0]]);
   });
 });
 

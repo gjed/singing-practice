@@ -442,6 +442,13 @@ describe("an instance with level steps and edited sessions", () => {
     expect(active(viewOf(plans, [choice()], [], now)).adjusted).toBe(false);
   });
 
+  it("draws a chart for a plan whose only climbing item is in an edit, and none when nothing climbs", () => {
+    const flat: SitePlan = { ...habit, id: "range-builder", weeks: 3, sessionsPerWeek: 2, edits: { "3": { items: [{ kind: "exercise", id: "range/major-arpeggio", progress: { end: 1 }, seconds: 60 }], later: true } } };
+    const next = schedule(flat, choice(), [], now);
+    expect(chartOf(next, flat)).toHaveLength(3);
+    expect(chartOf(next, { ...flat, edits: undefined })).toEqual([]);
+  });
+
   it("is the plan as it was when it has none of them", () => {
     const view = viewOf(plans, [choice()], [], now);
     const entries = calendarOf(view.instances, [], now).entries;

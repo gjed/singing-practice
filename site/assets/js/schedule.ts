@@ -37,7 +37,8 @@ import type { CheckinRecord, Rating } from "./checkin";
  * - A session may have its level stepped (`Planned.steps`, by session number): a step of -1 from session 5 plays session 5 and every later one one level
  *   lower than the weekly climb has them, a step of +1 one higher; steps from different sessions add up and the sum can go below the level the weeks
  *   reached, but a session is never played below level 0. The climb of clean weeks goes on as before underneath the steps. The level of a week of the
- *   chart is that of its first session still to sing, or of its first when it is done.
+ *   chart is that of its first session still to sing, and a week that is done is drawn at the level its weeks reached, as it was sung (a step does not rewrite it,
+ *   and saving the instance does not change it). What a level adds to a week is the first `progress` of the items the session it is drawn at plays.
  * - A session may have items of its own (`Planned.edits`, resolved into `SitePlan.edits` by plan-resolve.ts): they replace the plan's session for that one
  *   session or, when the edit says `later`, for it and every later session. Of several edits the one from the nearest session at or before a session
  *   wins: an edit for one session does not end an earlier "and later" edit for the sessions after it. The weeks, the sessions a week and the rules stay
@@ -396,19 +397,18 @@ export function schedule(plan: SitePlan, planned: Planned, checkins: readonly Ch
   const nextSession = sessions.length + 1;
   const level = levelOf(planned, layout.baseOf(week), nextSession);
 
-  const progress = progressOf(plan);
   const climb: ClimbWeek[] = [];
   for (let number = 1; number <= (weeks ?? week); number += 1) {
-    // The first session of the week that is still to sing, or its first when it is done: the one the week is drawn at.
-    const first =
-      finished || number < week
-        ? (run.starts[number - 1] as number) + 1
-        : nextSession + (number === week ? 0 : sessionsPerWeek - done + (number - week - 1) * sessionsPerWeek);
-    const at = levelOf(planned, layout.baseOf(number), first);
+    // A week that is done is drawn at the level its weeks reached, as it was sung, and the others at that of their first session still to sing, which the steps move.
+    const over = finished || number < week;
+    const first = over ? (run.starts[number - 1] as number) + 1 : nextSession + (number === week ? 0 : sessionsPerWeek - done + (number - week - 1) * sessionsPerWeek);
+    const at = over ? layout.baseOf(number) : levelOf(planned, layout.baseOf(number), first);
+    // What a level adds is that of the session the week is drawn at: the first `progress` in the items that session plays, its edit's when it follows one.
+    const progress = progressOf({ session: sessionItems(plan, first) });
     climb.push({
       week: number,
       level: at,
-      state: finished || number < week ? "done" : number === week ? "current" : "to-come",
+      state: over ? "done" : number === week ? "current" : "to-come",
       end: (progress?.end ?? 0) * at,
       tempo: (progress?.tempo ?? 0) * at,
     });
@@ -515,7 +515,6 @@ export function project(plan: SitePlan, planned: Planned, checkins: readonly Che
   const { from } = run;
   const layout = layoutOf(plan, past.length, run);
   const days = new Set<number>(planned.days);
-  const progress = progressOf(plan);
 
   const coming: ComingSession[] = [];
   let session = past.length + 1;
@@ -559,7 +558,10 @@ export function project(plan: SitePlan, planned: Planned, checkins: readonly Che
       last.days.push(session.day);
       if (session.level !== last.level) last.levelTo = session.level;
       else delete last.levelTo;
-    } else weeks.push({ week: session.week, level: session.level, current: session.week === state.week, days: session.week === state.week ? [...sung, session.day] : [session.day], end: (progress?.end ?? 0) * session.level, tempo: (progress?.tempo ?? 0) * session.level });
+    } else {
+      const progress = progressOf({ session: sessionItems(plan, session.session) });
+      weeks.push({ week: session.week, level: session.level, current: session.week === state.week, days: session.week === state.week ? [...sung, session.day] : [session.day], end: (progress?.end ?? 0) * session.level, tempo: (progress?.tempo ?? 0) * session.level });
+    }
   }
   return { past, coming, weeks, horizon };
 }
