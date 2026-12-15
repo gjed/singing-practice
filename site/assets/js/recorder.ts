@@ -1,3 +1,5 @@
+import { startBacking } from "./guide";
+import type { Guide } from "./guide";
 import { reportedBy, roundTrip, startOffset } from "./latency";
 import { pickRecorderType } from "./take";
 
@@ -119,7 +121,8 @@ export interface Recording {
 
 /**
  * Records `stream` while `backing` plays through `volume` to the speakers. The backing track starts once the recorder says it is
- * recording, and ends the take when it ends.
+ * recording, and ends the take when it ends. `backing` is played as it is and never with a guide (guide.ts): a take is sung over the
+ * track alone and stores nothing about one.
  */
 export async function record(context: AudioContext, stream: MediaStream, backing: AudioBuffer, volume: AudioNode): Promise<Recording> {
   const type = pickRecorderType((candidate) => MediaRecorder.isTypeSupported(candidate));
@@ -216,12 +219,13 @@ export interface Playback {
 
 /**
  * Plays `take` over `backing` (when there is one) from the same clock reading, the take `shift` seconds into its audio. The
- * backing goes through `volume`; the take is heard as it is.
+ * backing goes through `volume`; the take is heard as it is. With a `guide`, the song the backing was made from is mixed into the
+ * backing at that level (guide.ts), from the same clock reading; with none, nothing changes.
  */
-export function playTogether(context: AudioContext, take: AudioBuffer, shift: number, backing: AudioBuffer | undefined, volume: AudioNode): Playback {
+export function playTogether(context: AudioContext, take: AudioBuffer, shift: number, backing: AudioBuffer | undefined, volume: AudioNode, guide?: Guide): Playback {
   const when = context.currentTime + 0.1;
   const sources = [startSource(context, take, context.destination, when, startOffset(shift, take.duration))];
-  if (backing) sources.push(startSource(context, backing, volume, when, 0));
+  if (backing) sources.push(...startBacking(context, backing, guide, volume, when));
   let remaining = sources.length;
   let finish: () => void = () => undefined;
   const done = new Promise<void>((resolve) => {

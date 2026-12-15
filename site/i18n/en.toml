@@ -2972,6 +2972,41 @@ other = "“{title}” already has a karaoke copy, “{copy}”. Make another on
 [studioKaraokeQuotaWarn]
 other = "A karaoke copy of “{name}” would take the site past the warning level ({percent}%) of the space the browser allows: {usage} of {quota} would be in use. Make it anyway?"
 
+# The guide vocal over a karaoke copy: the slider, its help and its messages (site/assets/js/studio-page.ts, guide.ts; docs/shell.md#the-guide-vocal).
+
+[studioGuide]
+other = "Guide vocal"
+
+[studioGuideHint]
+other = "Mixes the voice of the original song back in, quietly, over the karaoke copy, to sing along with."
+
+[studioGuideHintMore]
+other = "At 0 you hear the copy alone; at 100% you hear the whole song. It is heard in the player, when you play a take back and when you compare takes. A take is always recorded over the copy alone, whatever the slider says, so the guide is never in it. It works at key shift 0 only, because the song is not shifted along with the copy. Turning it up reads the song again and holds it in memory, about as much as the copy takes, until you turn it back to 0, choose another track or leave the page. Nothing is sent anywhere."
+
+[studioGuideOff]
+other = "Off"
+
+[studioGuideValue]
+other = "{percent}%"
+
+[studioGuideShifted]
+other = "The guide vocal plays only at a key shift of 0, because the song is not shifted along with the copy."
+
+[studioGuidePreparing]
+other = "Reading the song for the guide…"
+
+[studioGuideLevel]
+other = "Guide vocal at {percent}%."
+
+[studioGuideStopped]
+other = "Guide vocal off."
+
+[studioGuideFailed]
+other = "The browser could not read the song this copy was made from, so there is no guide vocal. The copy plays as it is."
+
+[studioGuideTakeShifted]
+other = "A take sung at a shifted key plays without the guide vocal."
+
 # Studying a song: the stage of each take, its section and the progress over time (site/assets/js/studio-page.ts, study.ts, progress-page.ts).
 
 [studioStageLearning]

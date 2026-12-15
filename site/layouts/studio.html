@@ -84,6 +84,18 @@
               <p class="hint studio-karaoke-note" role="status" data-karaoke-note></p>
               <p class="studio-notice" role="alert" data-karaoke-message></p>
             </div>
+            {{- /* The guide vocal (assets/js/studio-page.ts, guide.ts): shown only for a karaoke copy whose song is still stored; the slider is the song's level over the copy, for playing and never for recording. */}}
+            <div class="studio-guide" data-guide hidden>
+              <div class="studio-guide-row">
+                <label for="studio-guide">{{ i18n "studioGuide" }}</label>
+                <input type="range" id="studio-guide" min="0" max="100" step="5" value="0" aria-valuetext="{{ i18n "studioGuideOff" }}" aria-describedby="studio-guide-hint" data-guide-level>
+                <output class="studio-guide-value" for="studio-guide" data-guide-value>{{ i18n "studioGuideOff" }}</output>
+              </div>
+              {{ partial "help.html" (dict "id" "studio-guide-hint" "key" "studioGuideHint" "more" "studioGuideHintMore") }}
+              <p class="hint" data-guide-shifted hidden>{{ i18n "studioGuideShifted" }}</p>
+              <p class="visually-hidden" role="status" aria-live="polite" data-guide-live></p>
+              <p class="studio-notice" role="alert" data-guide-message></p>
+            </div>
             <p class="studio-notice" role="alert" data-rec-message></p>
             <p class="visually-hidden" role="status" aria-live="polite" data-rec-live></p>
             {{ partial "help.html" (dict "hook" "data-latency" "more" "studioLatencyMore") }}
