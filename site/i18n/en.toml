@@ -1549,6 +1549,9 @@ other = "Saved {plan}."
 [planMineTooMany]
 other = "You can keep at most {n} plans of your own. Delete one to write another."
 
+[planMineGone]
+other = "This plan was deleted in the meantime, on another tab or device, so these changes were not saved. Save again to keep them as a new plan."
+
 [planMineNone]
 other = "You have not written a plan yet."
 
