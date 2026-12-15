@@ -1883,6 +1883,9 @@ other = "{plan}: la sessione del {date} e quelle dopo sono cambiate."
 [planSessionEditSame]
 other = "In questa sessione non è cambiato nulla."
 
+[planAdjustNothing]
+other = "Qui non resta nulla da cambiare: la sessione è già cantata o non ne restano da fare."
+
 [planSessionEditRefused]
 other = "Non posso salvare questa modifica: ci sono troppe sessioni modificate. Togli prima qualche modifica."
 

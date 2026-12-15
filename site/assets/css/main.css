@@ -1929,7 +1929,8 @@ output { font-size: 14px; font-weight: 600; }
 .plan-cal-entry[data-shape="2"] { border-left-style: dotted; }
 .plan-cal-entry[data-shape="3"] { border-left-style: double; border-left-width: 6px; }
 .plan-cal-entry[data-kind="sung"] { border-color: var(--line); border-left-color: var(--ink2); background: var(--surface-2); }
-.plan-cal-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; }
+.plan-cal-row, .plan-cal-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; }
+.plan-cal-visible { display: contents; }
 .plan-cal-toggle { position: relative; padding-right: 36px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
 .plan-cal-toggle::after { content: "▾" / ""; position: absolute; top: 50%; right: 14px; color: var(--ink2); transform: translateY(-50%); }
 .plan-cal-toggle[aria-expanded="true"]::after { content: "▴" / ""; }

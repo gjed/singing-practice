@@ -1890,6 +1890,9 @@ other = "{plan}: the session on {date} and the ones after it are changed."
 [planSessionEditSame]
 other = "Nothing changed in this session."
 
+[planAdjustNothing]
+other = "Nothing is left to change here: the session is already sung, or no session is left to come."
+
 [planSessionEditRefused]
 other = "That change cannot be saved: too many sessions are changed. Remove some edits first."
 
