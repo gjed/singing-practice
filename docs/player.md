@@ -395,21 +395,23 @@ history ([#115](https://github.com/gjed/singing-practice/issues/115)) to read.
 ## Plans
 
 A plan says what to sing each session and how it gets harder from week to week.
-A library plan is a template: the singer plans it as a **planned instance** (see
+A plan, the library's or one the singer wrote ([plan-format.md](plan-format.md#plans-of-your-own)),
+is a template: the singer plans it as a **planned instance** (see
 [Planned instances](#planned-instances)), and may follow several at once, from
 different plans or from the same one. The scheduler (`site/assets/js/schedule.ts`,
 tests in `site/test/schedule.test.ts`) works out which session is next and at what
-level from four things: a library plan, one planned instance of it (its id, the
+level from four things: a plan, one planned instance of it (its id, the
 plan, the day it started, the weekdays the singer practises, the sessions the
 singer moved and the level steps and edits the singer made to single sessions), the
 check-ins and the time now. It runs once for each instance, with the rules below, and an
 instance knows nothing of the others. It has no DOM, no storage and no clock of its
-own. The plan it is given is the one the instance follows: the library's plan, or the
-singer's own copy of its content when they changed it (see
+own. The plan it is given is the one the instance follows: the library's plan or a plan of
+the singer's, or the singer's own copy of its content when they changed it (see
 [Planned instances](#planned-instances)), which one resolver
 (`site/assets/js/plan-resolve.ts`) picks for every reader, so the scheduler, the
-calendar, the coming weeks, Today and the player agree. The scheduler does not know
-which it was given.
+calendar, the coming weeks, Today, the export to a calendar and the player agree. The scheduler does not know
+which it was given, and an instance of a plan of the singer's, with the same content, is scheduled, projected,
+exported and played as an instance of a library plan is (`site/test/plan-mine.test.ts`).
 
 - **A session of an instance** is a check-in whose `played` is `plan/<instance id>`
   (so `plan/range-builder` for the instance whose id is `range-builder`), made on
@@ -537,7 +539,7 @@ which it was given.
 
 A planned instance is `{ id, plan, start, days }` and, when the singer sets them,
 `time`, `moves`, `content`, `steps` and `edits`: the instance's own id, the id of the
-library plan, the start day as `YYYY-MM-DD`, the practice weekdays, the time of day, the
+plan (a library plan, or one the singer wrote, whose id starts with `my-`), the start day as `YYYY-MM-DD`, the practice weekdays, the time of day, the
 moved sessions, the plan the singer changed, and the level steps and edits of single
 sessions. The
 singer's instances are one list in `localStorage` under `singing-practice.planned`
@@ -549,7 +551,7 @@ them. Two instances may overlap on the same days and come from the same plan.
   also the API's item id ([sync.md](sync.md)) and `plan/<id>` is a valid `played`
   for every version of the site. A new instance gets a generated one, `p` and a
   base 36 number made of the time and a random part, that is none of the ids in
-  use and none of the library's plan ids.
+  use and none of the library's plan ids and none of the singer's.
 - **The time of day** is `"HH:MM"` on 24 hours, local time, such as `"19:30"`: the
   time the singer plans to sing. It is set in Change schedule and is left out of the
   record when there is none, so an instance that never had one needs no upgrade. The
@@ -658,6 +660,16 @@ them. Two instances may overlap on the same days and come from the same plan.
   an instance whose sessions were stepped or edited: it reads it as no plan until it loads this
   release, and its sync skips the item and keeps its own copy. Nothing in the validator is loosened
   for it: only that release could read it.
+  - *An instance of a plan of the singer's, in a version before the plans of the singer's.* Its
+    record is ordinary, so the list is read as before, but that version's resolver has no plan of
+    that id and treats the instance as one of a plan the library no longer has: it stays in the list,
+    counted among the 20, and is not shown, not on the Plan page, not on Today and not in the player,
+    where its link plays nothing. Nothing is lost, refused or rewritten: its check-ins, `plan/<id>`, are
+    ordinary check-ins that sync and that the new version counts again, and it shows again once the
+    device loads this release. That version's sync does not know the kind `myPlans`: it skips
+    the items, never sends a change or a delete for them and does not fail ([sync.md](sync.md#plans-the-singer-wrote-and-a-device-that-has-not-updated)),
+    and a backup with `myPlans` is refused whole by it as `unknown-key`, naming it, with nothing
+    changed. Nothing in the validators is loosened for it.
 - **The single plan of older versions** (`singing-practice.plan`, a plan id, a
   start and the weekdays) becomes one instance on the first read after the update:
   `{ id: <plan id>, plan: <plan id>, start, days }`. Its id is the plan's, so its
@@ -671,6 +683,28 @@ them. Two instances may overlap on the same days and come from the same plan.
   is a new instance with a new id, so it starts at its first session.
 - **An instance of a plan the library no longer has** stays in the list and is not
   shown, as the single choice did.
+- **An instance of a plan of the singer's** is an ordinary instance whose `plan` is the plan's
+  id (`my-` and a base 36 number: inside the rule every `plan` follows, so no version of the
+  site reads the record as anything but an instance). The resolver looks for the plan among the
+  library's and then the singer's, and the ids never meet, so the instance is read as one of a
+  library plan with that content is. Its title is the singer's, as the plan has it now: a
+  change to the plan reaches an instance that has no copy of its own, as a change to the library
+  does, and one that has keeps its copy under the plan's new title. The Progress page names its
+  check-ins by the plan's title while the plan is there.
+  - *When the plan is deleted.* The Plan page asks first, and leaves every instance of the plan and
+    its check-ins as they are, and gives each instance that has no copy of its own the content the plan
+    has as its `content` (the steps, the edits, the moves and the time stay). The instance then
+    resolves with no plan: it follows its copy, under the title "A plan you deleted" (the page
+    language's; the Progress page says it too), is scheduled, shown on the calendar, on Today and in the export, and is
+    played as before, with nothing to be put back to (its Put back to the library's plan is not
+    offered) and the card says in one sentence that the plan it was made from was deleted. It can be changed
+    and stopped like any other. An instance that has no copy and no plan, which happens when the plan
+    is deleted on one device before the instance, changed on another, has synced its copy, cannot be played: it is
+    not shown on the calendar, on Today or in the player, and the Plan page lists it apart under "Plans without
+    sessions", with a Stop button, so it does not sit in the list of 20 unseen. A restore of a backup
+    replaces the plans like every store, so a backup made before a plan was written clears it and leaves
+    its instances in that state, with or without a copy. An instance of a library plan the library no longer
+    has is not listed there: it is as it was.
 
 ### Exporting to a calendar
 
@@ -721,9 +755,9 @@ range from the next time it opens, because the page reads the range then.
 Start on the Plan page or on Today opens `routines/plan/?planned=<instance id>`, a
 player page made like the Favourites page: it carries the `.vex` text of the whole
 library and the library's plans, and the script reads the singer's instances
-(`singing-practice.planned`), the check-ins (IndexedDB) and the saved range when it
+(`singing-practice.planned`) and plans (`singing-practice.myPlans`), the check-ins (IndexedDB) and the saved range when it
 opens, resolves the plan the instance follows with the exercises it parsed (its own copy,
-without an exercise the library no longer has, or the library's plan) and plays the session
+without an exercise the library no longer has, or the library's plan, or the singer's) and plays the session
 of the instance the address names. A link with no
 `?planned=` plays the singer's one instance, and none when they have several. The queue is the items of
 the plan's next session (the singer's edit of it when it has one, at the level the steps make), exercises and pauses in order, played as a routine's
