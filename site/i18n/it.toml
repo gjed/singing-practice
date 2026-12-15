@@ -2822,6 +2822,9 @@ other = "Annullato. Non è andato storto nulla e non è stato conservato nulla."
 [studioKaraokeNotStored]
 other = "La copia è stata creata, ma il browser non l'ha voluta salvare, quindi non è stato conservato nulla. Libera spazio e riprova."
 
+[studioKaraokeUnreadable]
+other = "Il browser non è riuscito a leggere di nuovo questa base, quindi non è stata creata nessuna copia. Non è stato conservato nulla."
+
 [studioKaraokeTooLong]
 other = "«{title}» dura {length}. La copia karaoke si crea solo da basi fino a {max}, perché una più lunga potrebbe esaurire la memoria di questo dispositivo. Non è stato scaricato nulla."
 

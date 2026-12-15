@@ -86,6 +86,9 @@ class ShiftFailed extends Error {}
 /** The singer pressed Cancel on a karaoke copy: not a failure, and nothing is kept. */
 class CopyCancelled extends Error {}
 
+/** The track of a karaoke copy could not be read or decoded again: not the worker's failure, and trying again will not help. */
+class CopyUnreadable extends Error {}
+
 /** How long after the last press of − or + the page waits before it renders, in milliseconds, so a shift of four semitones is one render and not four. */
 const SHIFT_DELAY = 600;
 
@@ -749,9 +752,15 @@ function start(page: HTMLElement): void {
     karaokeCancel.focus();
     let stored: TrackInfo | undefined;
     try {
-      const loaded = await loadAudio(id);
-      if (!loaded) throw new VocalError("failed");
-      const channels = await decode44(loaded.blob);
+      let channels: Float32Array[];
+      try {
+        const loaded = await loadAudio(id);
+        if (!loaded) throw new CopyUnreadable();
+        channels = await decode44(loaded.blob);
+      } catch (error) {
+        // A track the browser cannot read or decode again gives the same result when tried again; running out of memory does not.
+        throw error instanceof CopyUnreadable || failureCode(error) !== "out-of-memory" ? new CopyUnreadable("the track could not be read", { cause: error }) : error;
+      }
       if (run.cancelled) throw new CopyCancelled();
       let milestone = 0;
       const handlers: Handlers = {
@@ -782,6 +791,7 @@ function start(page: HTMLElement): void {
       }
     } catch (error) {
       if (error instanceof CopyCancelled) karaokeNote.textContent = t("studioKaraokeCancelled");
+      else if (error instanceof CopyUnreadable) karaokeMessage.textContent = t("studioKaraokeUnreadable");
       else karaokeMessage.textContent = failureMessage(failureCode(error));
     } finally {
       copying = undefined;

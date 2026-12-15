@@ -2829,6 +2829,9 @@ other = "Cancelled. Nothing went wrong, and nothing was kept."
 [studioKaraokeNotStored]
 other = "The copy was made, but the browser would not store it, so nothing was kept. Free some space and try again."
 
+[studioKaraokeUnreadable]
+other = "The browser could not read this track again, so no copy was made. Nothing was kept."
+
 [studioKaraokeTooLong]
 other = "“{title}” is {length} long. A karaoke copy is made only of tracks up to {max}, because a longer one could run this device out of memory. Nothing was downloaded."
 
