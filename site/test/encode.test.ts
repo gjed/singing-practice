@@ -187,11 +187,25 @@ describe("the Ogg muxer", () => {
     expect(pages.at(-1)?.type).toBe(0x04);
   });
 
-  it("keeps every packet, whole and in order, in pages of at most about a second", () => {
+  it("keeps the packets up to the one that holds the end of the source, whole and in order, in pages of at most about a second", () => {
     const pages = pagesOf(join(oggOpus(packets, format) ?? []));
     const audio = pages.slice(2);
-    expect(audio.flatMap((p) => p.packets)).toEqual(packets);
+    // 3.9 s and a pre-skip of 312 samples is 187,512 samples at 48 kHz: 196 packets of 960. The other four are padding and are not written.
+    expect(audio.flatMap((p) => p.packets)).toEqual(packets.slice(0, 196));
     expect(audio.every((p) => p.packets.length <= 50)).toBe(true);
+  });
+
+  it("cuts the end inside the packets of the last page, however many are left on it", () => {
+    // 3 s is 144,000 samples and 151 packets with the pre-skip: three pages of 50 and one packet on the last, whose granule is below its end.
+    const pages = pagesOf(join(oggOpus(packets, { ...format, frames: 3 * RATE }) ?? [])).slice(2);
+    expect(pages.map((p) => p.packets.length)).toEqual([50, 50, 50, 1]);
+    expect(pages.at(-1)).toMatchObject({ type: 0x04, granule: 144312 });
+    expect(pages.at(-2)?.granule).toBe(144000);
+    // and two packets: 144,000 samples and a pre-skip of 1,000 is 151 packets as well, 144,960 samples hold it; 1,500 needs a 152nd.
+    const two = pagesOf(join(oggOpus(packets, { ...format, frames: 3 * RATE, preSkip: 1500 }) ?? [])).slice(2);
+    expect(two.map((p) => p.packets.length)).toEqual([50, 50, 50, 2]);
+    expect(two.at(-1)?.granule).toBe(145500);
+    expect(two.at(-2)?.granule).toBe(144000);
   });
 
   it("counts the granule of each page in samples at 48 kHz from the start, and cuts the last to the source", () => {
@@ -219,14 +233,14 @@ describe("the Ogg muxer", () => {
 
   it("laces a packet of 255 bytes with a segment of 0 after it, and one of 600 as 255, 255, 90", () => {
     const big = [new Uint8Array(255).fill(252), new Uint8Array(600).fill(252), packet(1)];
-    const pages = pagesOf(join(oggOpus(big, { ...format, frames: 1000 }) ?? []));
+    const pages = pagesOf(join(oggOpus(big, { ...format, frames: 2000 }) ?? []));
     expect(pages[2]?.segments).toEqual([255, 0, 255, 255, 90, 3]);
     expect(pages[2]?.packets.map((p) => p.length)).toEqual([255, 600, 3]);
   });
 
   it("starts a new page before a page would hold more than 255 segments", () => {
     const heavy = Array.from({ length: 60 }, () => new Uint8Array(1275).fill(252));
-    const pages = pagesOf(join(oggOpus(heavy, { ...format, frames: 40000 }) ?? [])).slice(2);
+    const pages = pagesOf(join(oggOpus(heavy, { ...format, frames: 52000 }) ?? [])).slice(2);
     expect(pages.length).toBeGreaterThan(1);
     expect(pages.every((p) => p.segments.length <= 255)).toBe(true);
     expect(pages.flatMap((p) => p.packets)).toHaveLength(60);
