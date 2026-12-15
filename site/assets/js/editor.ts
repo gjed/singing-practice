@@ -108,7 +108,7 @@ export function createEditor(page: HTMLElement): Editor {
   // The grid's rows are named from the preview's start note as the Note names setting says, so a change of it draws the rows again.
   const mode = startLabelMode(t("defaultNoteLabels"));
   const preview = createPreview(page, () => {
-    if (mode !== "degrees") renderGrid();
+    if (mode !== "degrees") redraw();
   });
   const shareMenu = must<HTMLElement>(page, "[data-share-menu]");
   const shareError = must<HTMLElement>(page, "[data-share-error]");

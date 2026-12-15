@@ -108,6 +108,8 @@ export function createPreview(page: HTMLElement, onTonic?: () => void): Preview 
 
   function renderPattern(): void {
     chips.clear();
+    // The box is made again for each repetition: the focus a keyboard user has put on it goes to the new one.
+    const cueHadFocus = cueBox !== undefined && document.activeElement === cueBox;
     cueBox = undefined;
     const plan = shown;
     if (!plan || plan.sung.length === 0) {
@@ -141,6 +143,7 @@ export function createPreview(page: HTMLElement, onTonic?: () => void): Preview 
       decoration.push(cueBox);
     }
     staffView.replaceChildren(...decoration, notesView);
+    if (cueHadFocus) cueBox?.focus({ preventScroll: true });
   }
 
   function renderPosition(): void {

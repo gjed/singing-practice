@@ -505,6 +505,8 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     notesView.setAttribute("aria-label", sungNow.length === 0 ? t("notes") : `${t("notes")}: ${contourText(contourOf(sungNow, exercise.facets.technique, shown.settings.params["articulation"]), t)}`);
     showProgress(chips, current);
 
+    // The box is made again for each repetition: the focus a keyboard user has put on it goes to the new one.
+    const cueHadFocus = cueBox !== undefined && document.activeElement === cueBox;
     cueBox = undefined;
     if (hasCue && exercise.cue) {
       cueBox = makeCueBox(t("cue"), `${exercise.cue.numeral}${exercise.cue.quality}`);
@@ -512,6 +514,7 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
       decoration.push(cueBox);
     }
     staffView.replaceChildren(...decoration, notesView);
+    if (cueHadFocus) cueBox?.focus({ preventScroll: true });
   }
 
   function renderProgress(): void {
@@ -746,6 +749,9 @@ function start(page: HTMLElement, planned?: PlanLoad): void {
     const saved = loadRange() !== undefined;
     useRangeButton.disabled = !saved;
     useRangeHint.hidden = saved;
+    // A hidden hint is still read as the description of what names it, so the button points at it only while it shows.
+    if (saved) useRangeButton.removeAttribute("aria-describedby");
+    else useRangeButton.setAttribute("aria-describedby", useRangeHint.id);
   };
   showUseRange();
   window.addEventListener("storage", (event) => {
