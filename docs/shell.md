@@ -460,7 +460,7 @@ and once for the take that was saved. The take ends when
 the singer stops it, when the track ends, or when the microphone goes away. The
 microphone stream is stopped as soon as it ends, so the browser's recording
 indicator goes off. While a take is being made the page's other buttons are
-disabled. The Record, Upload, Measure again and Delete track buttons are not
+disabled, and so they are while a [karaoke copy](#the-karaoke-copy) is made. The Record, Upload, Measure again and Delete track buttons are not
 `disabled` while they are busy but `aria-disabled`, and ignore a click: a disabled
 button gives up the focus, and a keyboard singer who started a take with Space could
 not stop it with Space. The focus stays on the button through the whole take. A refused microphone, a missing one, one another app holds, a browser
@@ -528,12 +528,13 @@ The page never names the new key: the key of a track is free text that nothing r
 ### Taking the vocal out
 
 A model that takes the lead vocal out of a track, so a singer can sing over the song
-itself, runs in the tab and sends nothing anywhere. This part of the Studio is the
-engine of that: `site/assets/js/vocal-removal.ts` (the page's side) and
-`site/assets/js/vocal-worker.ts` (the worker), tested in
-`site/test/vocal-removal.test.ts` and `site/test/vocal-assets.test.ts`. The button, the
-progress line and the storing of the copy as a track are not part of it yet; they call
-`startRemoval`, which hands back `{ cancel, result }`.
+itself, runs in the tab and sends nothing anywhere. The engine of it is
+`site/assets/js/vocal-removal.ts` (the page's side) and `site/assets/js/vocal-worker.ts`
+(the worker), tested in `site/test/vocal-removal.test.ts` and
+`site/test/vocal-assets.test.ts`. `startRemoval` hands back `{ cancel, result }`. What the
+singer sees and does is in [The karaoke copy](#the-karaoke-copy) below; its checks and the
+record it stores are in `site/assets/js/karaoke.ts`, tested in `site/test/karaoke.test.ts`,
+and the button, progress and messages are in `studio-page.ts`.
 
 - **Loaded on demand.** The worker is a module worker built by Hugo as a bundle of its
   own, the way the tag reader and the shifter are. Its URL is the `data-vocal-worker`
@@ -603,6 +604,56 @@ progress line and the storing of the copy as a track are not part of it yet; the
   coming from the site) and 240 s in about 68 s. Both results had the input's exact length
   and no silent tail. Memory and a phone have not been measured here: the spike saw 1.4 GB
   for the browser at four minutes, and did not try a phone.
+
+#### The karaoke copy
+
+In the Record section, under the key shift, a **Karaoke copy** group offers
+"Make a karaoke copy" for the selected track. The copy is a track of its own that the
+singer records over like any other.
+
+- **Who is offered it.** A song that is not itself a copy: a track whose kind is
+  `instrumental` has no vocal to take out, and a track with a `from` is already a copy,
+  even if its kind was changed back to song, so neither shows the group (`offersCopy`).
+- **Where the browser has no WebGPU.** The page asks `providersFor` once, the first time
+  a track offers a copy. That asks the browser for an adapter and loads nothing else. With
+  no adapter, or a software one, the group says why (`vocalNoAdapter`,
+  `vocalSoftwareAdapter`) in place of the button, and there is no other way to make a copy:
+  nothing falls back to WebAssembly.
+- **Before anything is downloaded.** A track longer than 8 minutes (`MAX_COPY_SECONDS`) is
+  refused with its length and the limit in the message. The spike measured the whole browser
+  at 1.42 GB for 4 minutes, 1.06 GB of it the model's session, so a minute of track costs
+  about 90 MB more, and the recorder decodes a track whole on its own besides; 8 minutes is
+  about 1.8 GB, twice the longest run measured. It is an extrapolation, not a measurement,
+  and the figure to move when a phone has been tried. A track that already has a copy asks
+  whether to make another; the old one is never replaced or deleted, because takes may be
+  recorded over it. A copy that would take the site past 80% of the space the browser
+  allows (the same level as an upload) asks first, counting the WAV (42.3 MB for 4 minutes,
+  `spaceNeeded`) and, until this browser has kept the model (`caches.has` on the worker's
+  cache), the model's 66.8 MB, which Cache Storage counts against the same space. A browser
+  that does not say how much it allows is not asked.
+- **Progress and Cancel.** While it works the rest of the page is locked as it is for a
+  take (the tracks, Record, the key shift, Upload and Delete are busy), the focus is on a
+  Cancel button, and a bar and a line say where it is: reading the track, downloading the
+  model (`Downloading the model: 9 MB of 67 MB`, a bar with no value if the server sent no
+  length), starting the model, and taking the vocal out as a percentage. A live region
+  announces the start, the separation, and each quarter. The decoded track the recorder holds
+  and any shifted copy are dropped when it starts, so they do not add to the memory of the run.
+  Cancel, or leaving the page, terminates the worker and keeps nothing: the message says
+  that nothing went wrong, and the focus goes back to the button.
+- **The copy.** A 16-bit stereo WAV at 44.1 kHz, stored with `addTrack` as a track of kind
+  `instrumental` with `from` set to the id of its source (`copyRecord`). Its title is the
+  source's followed by " (instrumental)", the same words in every language because the
+  title is stored text; a source title too long for 120 characters is shortened so the
+  words after it stay. Its key is the source's, when it has one. Its `duration` is the
+  frames of the audio over 44,100, which is the source's length to the sample. `track.ts`,
+  `take.ts` and `recordings-zip.ts` are as they were: a take over the copy names it as its
+  track, and the zip and the sync follow [Recordings as a zip](#recordings-as-a-zip). The
+  copy is then selected, which drops the decoded source and its shift, and the focus is on
+  Record.
+- **Failures.** Each `VocalCode` the worker reports (`no-adapter`, `software-adapter`,
+  `download-failed`, `not-kept`, `out-of-memory`, `failed`) has its message in the group;
+  so does a track the browser cannot decode again, and a copy it will not store
+  (`studioKaraokeNotStored`). Nothing is kept after any of them.
 
 ### Latency
 
