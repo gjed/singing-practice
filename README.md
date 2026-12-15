@@ -21,7 +21,8 @@ The `.dc.html` files need the Claude Design canvas runtime to render; use them a
 
 ## Licence
 
-The code is licensed under AGPL-3.0 (`LICENSE`). Files that come from others are not covered by it and keep their
-own terms: the piano samples (CC BY 3.0) and the font in `site/static/`, and the vocal-removal model
-UVR-MDX-NET Inst HQ 3, whose authors state no licence for its weights and which the maintainer decided to ship
-(`site/static/models/vocal-removal/ATTRIBUTION.md`). The model's weights are not covered by the AGPL.
+The code is licensed under AGPL-3.0 (`LICENSE`). The gjed branding under `brand/` is proprietary and not covered by it.
+Files that come from others are not covered by it either and keep their own terms: the piano samples (CC BY 3.0) and
+the font in `site/static/`, and the vocal-removal model UVR-MDX-NET Inst HQ 3, whose authors state no licence for its
+weights and which the maintainer decided to ship (`site/static/models/vocal-removal/ATTRIBUTION.md`). The model's
+weights are not covered by the AGPL.
