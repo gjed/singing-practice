@@ -241,6 +241,8 @@ function start(page: HTMLElement): void {
   // The karaoke copy that is being made, and what the browser's graphics are: asked once, the first time a track offers a copy, and then
   // either nothing (`gpuWhy` is undefined, the copy is offered) or why not, in words. Neither loads the worker, the model or the runtime.
   let copying: Copying | undefined;
+  // The space is being looked up for a copy that is about to start.
+  let checking = false;
   let gpuChecked = false;
   let gpuWhy: string | undefined;
   let recording: Recording | undefined;
@@ -684,7 +686,9 @@ function start(page: HTMLElement): void {
   /** Whether this browser has kept the model of an earlier copy, so the copy does not need the space of it again. */
   async function modelKept(): Promise<boolean> {
     try {
-      return typeof caches !== "undefined" && (await caches.has(MODEL_CACHE));
+      // The worker opens its cache before it fetches the model, so a run that stopped during the download leaves the cache there and empty.
+      if (typeof caches === "undefined" || !(await caches.has(MODEL_CACHE))) return false;
+      return (await (await caches.open(MODEL_CACHE)).keys()).length > 0;
     } catch {
       return false;
     }
@@ -705,7 +709,7 @@ function start(page: HTMLElement): void {
   async function makeCopy(): Promise<void> {
     const id = selected;
     const track = tracks.find((candidate) => candidate.id === id);
-    if (id === undefined || !track || !offersCopy(track) || copying || phase !== "idle" || shifting || pending !== undefined || !gpuChecked || gpuWhy !== undefined) return;
+    if (id === undefined || !track || !offersCopy(track) || copying || checking || phase !== "idle" || shifting || pending !== undefined || !gpuChecked || gpuWhy !== undefined) return;
     resetKaraoke();
     if (tooLong(track.duration)) {
       karaokeMessage.textContent = t("studioKaraokeTooLong", { title: trackLabel(track), length: formatDuration(track.duration), max: formatDuration(MAX_COPY_SECONDS) });
@@ -713,6 +717,25 @@ function start(page: HTMLElement): void {
     }
     const earlier = copiesOf(tracks, id)[0];
     if (earlier && !window.confirm(t("studioKaraokeAgain", { title: trackLabel(track), copy: trackLabel(earlier) }))) return;
+
+    // The space is asked about before anything starts, so declining leaves the page, the announcements and the decoded track as they were.
+    checking = true;
+    let kept: boolean;
+    let usage: number | undefined;
+    let quota: number | undefined;
+    try {
+      kept = await modelKept();
+      ({ usage, quota } = await estimateStorage());
+    } finally {
+      checking = false;
+    }
+    if (selected !== id || phase !== "idle") return;
+    if (
+      copyPassesQuota(usage, quota, track.duration, kept) &&
+      !window.confirm(t("studioKaraokeQuotaWarn", { name: trackLabel(track), percent: Math.round(QUOTA_WARNING * 100), usage: formatSize((usage ?? 0) + spaceNeeded(track.duration, kept), lang), quota: formatSize(quota ?? 0, lang) }))
+    ) {
+      return;
+    }
 
     const run: Copying = { id, cancelled: false };
     copying = run;
@@ -726,15 +749,6 @@ function start(page: HTMLElement): void {
     karaokeCancel.focus();
     let stored: TrackInfo | undefined;
     try {
-      const kept = await modelKept();
-      const { usage, quota } = await estimateStorage();
-      if (
-        copyPassesQuota(usage, quota, track.duration, kept) &&
-        !window.confirm(t("studioKaraokeQuotaWarn", { name: trackLabel(track), percent: Math.round(QUOTA_WARNING * 100), usage: formatSize((usage ?? 0) + spaceNeeded(track.duration, kept), lang), quota: formatSize(quota ?? 0, lang) }))
-      ) {
-        return;
-      }
-      if (run.cancelled) throw new CopyCancelled();
       const loaded = await loadAudio(id);
       if (!loaded) throw new VocalError("failed");
       const channels = await decode44(loaded.blob);
