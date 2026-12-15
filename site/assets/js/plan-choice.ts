@@ -1,7 +1,8 @@
 import { announceChange } from "./changed";
 import { canonical, canonicalSession, isContent, sessionProblemsOf } from "./plan-content";
-import { MAX_EDITS, MAX_EDITS_BYTES, MAX_MOVES, MAX_STEP, MAX_STEPS, parseDay } from "./schedule";
-import type { Planned, Weekday } from "./schedule";
+import type { CheckinRecord } from "./checkin";
+import { MAX_EDITS, MAX_EDITS_BYTES, MAX_MOVES, MAX_STEP, MAX_STEPS, parseDay, pruneAdjust, pruneMoves } from "./schedule";
+import type { PlanContent, Planned, Weekday } from "./schedule";
 import { KEYS } from "./store-keys";
 
 /*
@@ -210,6 +211,26 @@ export function followDays(planned: Planned, before: number, after: number): Pla
   const own = sorted(planned.days);
   if (before === after || own.length !== suggested.length || !own.every((day, index) => day === suggested[index])) return planned;
   return { ...planned, days: sorted(defaultDays(after)) };
+}
+
+/** Whether `planned` follows plan `plan` as it is written, with no copy of its own: an edit to the plan reaches it. */
+const followsPlan = (planned: Planned, plan: string): boolean => planned.plan === plan && planned.content === undefined;
+
+/** Whether an edit to plan `plan` that takes its sessions a week from `before` to `after` would move the practice days of an instance of `list` (`followDays`): one that follows the plan and still has the suggested days. */
+export const daysWouldFollow = (list: readonly Planned[], plan: string, before: number, after: number): boolean =>
+  list.some((one) => followsPlan(one, plan) && followDays(one, before, after).days.join() !== one.days.join());
+
+/**
+ * `list` after the singer saved an edit to plan `plan` of their own, `before` being its sessions a week until then. Every instance that follows the plan (no copy of its own) has the moves and
+ * level steps that no longer point at a session dropped against the new plan (`pruneMoves`, `pruneAdjust`), whatever `moveDays` says; with `moveDays` its practice days also follow the new sessions a
+ * week (`followDays`: days the singer picked stay). An instance of another plan, and one with a copy of its own, is returned as it is. Instances that change are new objects, the others the same ones.
+ */
+export function afterPlanEdit(list: readonly Planned[], plan: { id: string; content: PlanContent }, before: number, moveDays: boolean, checkins: readonly CheckinRecord[]): Planned[] {
+  return list.map((one) => {
+    if (!followsPlan(one, plan.id)) return one;
+    const followed = moveDays ? followDays(one, before, plan.content.sessionsPerWeek) : one;
+    return pruneAdjust(pruneMoves(followed, checkins, plan.content), checkins, plan.content);
+  });
 }
 
 /** `planned` at `time` of day, `HH:MM`; with no time, or one that is not, the instance has none and the key is left out. */
