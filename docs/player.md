@@ -159,7 +159,8 @@ The view follows the run through the player's `onEvent`:
   each end, labelled with its two notes, joined by a slope. The cue chord is its
   own dashed box at the left, shown when the cue is on, named "Starting chord" (the Roman
   numeral of the chord, `I` or `V7`, shows on hover and on focus: the box is a tab stop, and
-  a screen reader reads "Starting chord I"; the Exercise editor's preview is the same); it lights while the cue
+  a screen reader reads "Starting chord I", and the focus follows the box when the next
+  repetition draws a new one; the Exercise editor's preview is the same); it lights while the cue
   sounds, for 1.2 s for a `[I:2]` at any tempo, and goes out when the pause after it
   begins: during the pause nothing is lit and no note is marked. The note sounding is filled with the accent colour, drawn taller with a
   larger label; the notes already sung are a deeper tint of the category colour
@@ -175,8 +176,9 @@ The view follows the run through the player's `onEvent`:
   apart, highest first: two above, the current one large, two below, named as
   the note labels say (letters, solfège, or letters for degrees). A note the run
   does not sing is left empty, so the current one never moves. On a phone it is a
-  row of three, lowest first. A starting note the run has yet to sing (above the current
-  one in a run that goes up, below it in one that goes down) says "Next" beside it, one on
+  row of three, lowest first. A starting note the run has yet to sing, on the side its
+  next root lies (above the current one in a run that goes up, below it in one that goes
+  down, and the side it is heading to in an up-and-down run), says "Next" beside it, one on
   each of those rows. The ladder is for the eyes (`aria-hidden`); one
   polite live region under it says "Starting note F3, run 6 of 12" for each
   change, once. It is silent while no run plays, so changing the range or the

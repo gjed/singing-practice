@@ -118,6 +118,8 @@ describe("the player's Use my range and Advanced", () => {
     const script = read("assets/js/player.ts");
     expect(script).toContain("useRangeButton.disabled = !saved;");
     expect(script).toContain("useRangeHint.hidden = saved;");
+    expect(script).toContain('if (saved) useRangeButton.removeAttribute("aria-describedby");');
+    expect(script).toContain('else useRangeButton.setAttribute("aria-describedby", useRangeHint.id);');
     expect(script).toContain("event.key === SAVED_RANGE_KEY");
   });
 
@@ -138,7 +140,7 @@ describe("the Exercise editor's rows", () => {
   it("follows the setting the preview follows, from the preview's own start note, and draws the rows again when that changes", () => {
     const editor = read("assets/js/editor.ts");
     expect(editor).toContain('const mode = startLabelMode(t("defaultNoteLabels"));');
-    expect(editor).toContain('if (mode !== "degrees") renderGrid();');
+    expect(editor).toContain('if (mode !== "degrees") redraw();');
     expect(editor).toContain("stepName(step, tonic.root, tonic.scale, mode)");
     expect(editor).toMatch(/label\.append\(el\("b", "ed-row-name", name\), el\("span", "ed-row-degree", rowLabel\(step\)\)\)/);
     expect(editor).toContain('t("gridCellNamed", { name,');
