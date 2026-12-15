@@ -2,6 +2,7 @@ import { formatNote } from "@singing-practice/engine";
 import { loadCheckins } from "./checkin";
 import type { Rating } from "./checkin";
 import { t } from "./i18n";
+import { isMyPlanId, loadMyPlans } from "./my-plans";
 import { loadPlanned } from "./plan-choice";
 import { PERIODS, axisOf, minutesOf, offsetOf, playedKind, summarise } from "./progress";
 import type { Move, Period, Summary } from "./progress";
@@ -94,10 +95,11 @@ function start(page: HTMLElement): void {
         return loadRoutines().find((routine) => routine.id === id)?.title ?? t("progressDeletedRoutine");
       }
       case "plan": {
-        // `plan/<instance id>`: the title of the plan the instance was made from. An instance that was stopped is gone from the list, and so is
-        // the plan it came from, unless its id is the plan's (the one migrated from the single plan of older versions).
+        // `plan/<instance id>`: the title of the plan the instance was made from, the library's or one the singer wrote. An instance that was stopped is gone from the list, and so is
+        // the plan it came from, unless its id is the plan's (the one migrated from the single plan of older versions); a plan of the singer's that was deleted is no longer named either.
         const id = played.slice("plan/".length);
-        return titles.plans[loadPlanned().find((one) => one.id === id)?.plan ?? id] ?? t("progressDeletedPlan");
+        const plan = loadPlanned().find((one) => one.id === id)?.plan ?? id;
+        return titles.plans[plan] ?? loadMyPlans().find((mine) => mine.id === plan)?.title ?? t(isMyPlanId(plan) ? "planGoneTitle" : "progressDeletedPlan");
       }
       case "routine":
         return titles.routines[played] ?? played;

@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import { loadPlanned, plannedQuery } from "./plan-choice";
 import { libraryOf } from "./plan-content";
 import { planWords } from "./plan-text";
+import { ownOf } from "./plan-resolve";
 import { itemsMinutes, viewOf } from "./plan-view";
 import type { ActivePlan } from "./plan-view";
 import { offsetOf } from "./progress";
@@ -316,7 +317,7 @@ function start(page: HTMLElement): void {
   function render(): void {
     const now = new Date();
     hero.hidden = false;
-    const view = viewOf(data.plans, planned, checkins, now, library);
+    const view = viewOf(data.plans, planned, checkins, now, library, ownOf(t("planGoneTitle")));
     // Plans whose progress cannot be read are not drawn: the page would offer sessions it cannot place.
     const running = readable ? [...view.instances].sort((a, b) => RANK[a.status] - RANK[b.status]) : [];
     unsupported.hidden = readable;
@@ -378,7 +379,7 @@ function start(page: HTMLElement): void {
   void load().then(render);
 
   // Another tab changed what the page reads, or the range was saved or forgotten here.
-  const watched: readonly string[] = [KEYS.planned, KEYS.plan, KEYS.range, KEYS.routines, KEYS.favourites];
+  const watched: readonly string[] = [KEYS.planned, KEYS.myPlans, KEYS.plan, KEYS.range, KEYS.routines, KEYS.favourites];
   window.addEventListener("storage", (event) => {
     if (event.key !== null && !watched.includes(event.key)) return;
     planned = loadPlanned();

@@ -1492,6 +1492,9 @@ other = "Non è stato possibile salvare la modifica su questo dispositivo."
 [planUnsupported]
 other = "Questo browser non riesce a leggere i tuoi check-in, quindi la pagina dell'allenamento non sa a che punto sei. Prova con una versione recente di Firefox, Chrome, Safari o Edge, in una finestra normale e non privata."
 
+[planGoneTitle]
+other = "Un allenamento eliminato"
+
 [planDays]
 other = "Giorni di pratica"
 

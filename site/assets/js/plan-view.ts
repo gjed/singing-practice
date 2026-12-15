@@ -1,6 +1,8 @@
 import type { CheckinRecord, Rating } from "./checkin";
 import type { Library } from "./plan-content";
-import { resolvePlan } from "./plan-resolve";
+import { resolvePlan, templateOf } from "./plan-resolve";
+import type { Own } from "./plan-resolve";
+import { isMyPlanId } from "./my-plans";
 import { addDays, dayOf, parseDay, project, schedule } from "./schedule";
 import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan, SitePlanItem, WeekState } from "./schedule";
 
@@ -54,10 +56,12 @@ export interface ActivePlan {
   kind: "active";
   /** The plan the instance follows: the singer's own copy of the content over the template's name when they changed it, the template when not. Every reader takes its weeks, sessions and rules from here. */
   plan: SitePlan;
-  /** The library's plan the instance was made from. */
+  /** The plan the instance was made from, the library's or the singer's (for one whose plan was deleted, one made of the instance's own copy). */
   template: SitePlan;
   /** The singer changed the content, so the instance does not follow the template. */
   changed: boolean;
+  /** The plan it was made from, one of the singer's, was deleted: the instance follows its own copy, which it cannot be put back from. */
+  gone: boolean;
   /** The singer stepped the level of some sessions or edited some of them on their own (`Planned.steps`, `Planned.edits`). */
   adjusted: boolean;
   /** The exercises of the singer's copy that the library no longer has, which `plan` leaves out. */
@@ -78,7 +82,7 @@ export interface ActivePlan {
 }
 
 export interface PlanView {
-  /** The planned instances the library still has a template for, in the order they were planned. */
+  /** The planned instances that have a plan to follow, the library's, the singer's or a copy of their own, in the order they were planned. */
   instances: ActivePlan[];
   /** The library's plans: every one can be planned, again as well. */
   templates: SitePlan[];
@@ -112,7 +116,7 @@ function statusOf(next: Schedule): PlanStatus {
 }
 
 /** The view of one planned instance, which follows `plan`, as of `now`. `template` is the library's plan it was made from (`plan` itself when not given), and `dropped` the exercises of its own copy that the library no longer has. */
-export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date, template: SitePlan = plan, dropped: string[] = []): ActivePlan {
+export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly CheckinRecord[], now: Date, template: SitePlan = plan, dropped: string[] = [], gone = false): ActivePlan {
   const next = schedule(plan, planned, checkins, now);
   const status = statusOf(next);
   return {
@@ -120,6 +124,7 @@ export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly Ch
     plan,
     template,
     changed: planned.content !== undefined,
+    gone,
     adjusted: planned.steps !== undefined || planned.edits !== undefined,
     dropped,
     planned,
@@ -134,19 +139,25 @@ export function activeOf(plan: SitePlan, planned: Planned, checkins: readonly Ch
 }
 
 /**
- * The instances to show for `planned` as of `now`, and the templates to plan from. An instance of a plan the library does not have is not shown.
- * `library` is the library's exercises, to drop from an instance's own copy the ones that are gone and to work out the length of the others (plan-resolve.ts).
+ * The instances to show for `planned` as of `now`, and the templates to plan from. An instance of a plan neither the library nor `own` has is not shown (`lostOf` says which of them the
+ * Plan page lists). `library` is the library's exercises, to drop from an instance's own copy the ones that are gone and to work out the length of the others (plan-resolve.ts).
  */
-export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], checkins: readonly CheckinRecord[], now: Date, library?: Library): PlanView {
+export function viewOf(plans: readonly SitePlan[], planned: readonly Planned[], checkins: readonly CheckinRecord[], now: Date, library?: Library, own?: Own): PlanView {
   const instances: ActivePlan[] = [];
   for (const one of planned) {
-    const resolved = resolvePlan(plans, one, library);
+    const resolved = resolvePlan(plans, one, library, own);
     if (resolved === undefined) continue;
-    const template = plans.find((candidate) => candidate.id === one.plan) as SitePlan;
-    instances.push(activeOf(resolved.plan, one, checkins, now, template, resolved.dropped));
+    instances.push(activeOf(resolved.plan, one, checkins, now, templateOf(plans, one, library, own), resolved.dropped, resolved.gone === true));
   }
   return { instances, templates: [...plans] };
 }
+
+/**
+ * The instances of a plan of the singer's that is deleted and that kept no copy of it, which can happen when the plan is deleted on one device while the instance was
+ * changed on another: they cannot be played, and the Plan page lists them so that they can be stopped. An instance of a library plan the library no longer has is not one.
+ */
+export const lostOf = (plans: readonly SitePlan[], planned: readonly Planned[], own?: Own): Planned[] =>
+  planned.filter((one) => isMyPlanId(one.plan) && resolvePlan(plans, one, undefined, own) === undefined);
 
 /** About how long `items` last, in whole minutes and at least one. */
 export const itemsMinutes = (items: readonly { seconds: number }[]): number => Math.max(1, Math.round(items.reduce((total, item) => total + item.seconds, 0) / 60));

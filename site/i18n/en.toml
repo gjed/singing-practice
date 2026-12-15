@@ -1499,6 +1499,9 @@ other = "The change could not be saved on this device."
 [planUnsupported]
 other = "This browser cannot read your check-ins, so the Plan page cannot tell where you are in the plan. Try a current Firefox, Chrome, Safari or Edge, in a normal window rather than a private one."
 
+[planGoneTitle]
+other = "A plan you deleted"
+
 [planDays]
 other = "Practice days"
 
