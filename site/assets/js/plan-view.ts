@@ -2,7 +2,7 @@ import type { CheckinRecord, Rating } from "./checkin";
 import type { Library } from "./plan-content";
 import { resolvePlan } from "./plan-resolve";
 import { addDays, dayOf, parseDay, project, schedule } from "./schedule";
-import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan, WeekState } from "./schedule";
+import type { ClimbWeek, ComingSession, Planned, Projection, Schedule, SitePlan, SitePlanItem, WeekState } from "./schedule";
 
 /*
  * What the Plan page and the Today page show, decided with no DOM and with `now` passed in (plan-page.ts and today-page.ts draw
@@ -97,8 +97,9 @@ export function weekRows(next: Schedule): SessionRow[] {
 }
 
 /** The climb to draw: every week with how tall its bar is, or nothing when no week differs from the plan as written. */
-export function chartOf(next: Schedule, plan: Pick<SitePlan, "session">): ChartWeek[] {
-  if (!plan.session.some((item) => item.kind === "exercise" && item.progress !== undefined)) return [];
+export function chartOf(next: Schedule, plan: Pick<SitePlan, "session" | "edits">): ChartWeek[] {
+  const climbs = (items: readonly SitePlanItem[]): boolean => items.some((item) => item.kind === "exercise" && item.progress !== undefined);
+  if (!climbs(plan.session) && !Object.values(plan.edits ?? {}).some((edit) => climbs(edit.items))) return [];
   const top = Math.max(1, ...next.climb.map((week) => week.level));
   return next.climb.map((week) => ({ ...week, height: FLOOR + (1 - FLOOR) * (week.level / top) }));
 }
