@@ -414,6 +414,18 @@ describe("packRecordings and unpackRecordings", () => {
       expect(await (await archive.open("tracks/t2-autumn-leaves-instrumental.wav")).text()).toBe("audio of Autumn Leaves (instrumental)");
     });
 
+    it("writes a copy that was encoded to Opus in Ogg as an .ogg file, and gives it back with its type, its link and its audio", async () => {
+      const type = "audio/ogg;codecs=opus";
+      const tracks = keyed([track("Autumn Leaves"), track("Autumn Leaves (instrumental)", { kind: "instrumental", from: 10, type, blob: new Blob(["OggS"], { type }) })]);
+      const zip = await packRecordings(tracks, [], NOW);
+      expect((await indexOf(zip)).tracks[1]).toMatchObject({ kind: "instrumental", from: 1, type, file: "tracks/t2-autumn-leaves-instrumental.ogg" });
+      const [, copy] = (await unpackRecordings(zip)).tracks;
+      expect(copy?.record).toMatchObject({ kind: "instrumental", type });
+      expect(copy?.record.blob.type).toBe(type);
+      expect(await copy?.record.blob.text()).toBe("OggS");
+      expect(copy?.source).toBeDefined();
+    });
+
     it("writes no source for a copy whose source is not among the tracks, or is itself", async () => {
       const tracks = keyed([track("Copy", { kind: "instrumental", from: 99 }), track("Self", { from: 11 })]);
       const index = await indexOf(await packRecordings(tracks, [], NOW));

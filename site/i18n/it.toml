@@ -2915,7 +2915,7 @@ other = "Copia karaoke"
 other = "Crea una copia di questa base senza la voce solista, su questo dispositivo, per cantarci sopra."
 
 [studioKaraokeHintMore]
-other = "La prima volta il browser scarica da questo sito un modello di circa 67 MB e lo conserva. Il tempo necessario dipende dalla scheda grafica del dispositivo: circa un minuto per quattro minuti di musica su un computer recente. La copia è una base a sé, di circa 42 MB per quattro minuti, conservata su questo dispositivo accanto al brano. Il brano non viene mai inviato da nessuna parte. Una base molto lunga viene rifiutata, e un browser senza WebGPU non può creare la copia."
+other = "La prima volta il browser scarica da questo sito un modello di circa 67 MB e lo conserva. Il tempo necessario dipende dalla scheda grafica del dispositivo: circa un minuto per quattro minuti di musica su un computer recente. La copia è una base a sé, conservata su questo dispositivo accanto al brano: circa 4 MB per quattro minuti se il browser sa comprimerla, circa 42 MB se non ci riesce. Il brano non viene mai inviato da nessuna parte. Una base molto lunga viene rifiutata, e un browser senza WebGPU non può creare la copia."
 
 [studioKaraokeMake]
 other = "Crea una copia karaoke"
@@ -2943,6 +2943,15 @@ other = "Avvio il modello…"
 
 [studioKaraokeSeparating]
 other = "Tolgo la voce: {percent}%"
+
+[studioKaraokeSaving]
+other = "Salvo la copia: {percent}%"
+
+[studioKaraokeSavingLive]
+other = "Salvo la copia."
+
+[studioKaraokeChecking]
+other = "Controllo la copia salvata…"
 
 [studioKaraokeDone]
 other = "La copia karaoke è pronta e selezionata: {title}."
