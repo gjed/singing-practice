@@ -89,16 +89,18 @@ export interface LadderRow {
 /**
  * The starting notes around the current one, highest first: `span` steps above it to `span` below. A step is the
  * Step setting, because that is the distance between the roots of a run. A note the run does not sing, past its first
- * or last root, is left empty, so the current note keeps its place in the middle. The ones the run has yet to sing (above
- * the current note in a run that goes up, below it in one that goes down) are `upcoming`, which the ladder labels "Next".
+ * or last root, is left empty, so the current note keeps its place in the middle. The ones the run has yet to sing, on the
+ * side its next root lies (above the current note in a run going up, below it in one going down), are `upcoming`, which the ladder labels "Next".
  */
 export function ladderRows(roots: readonly number[], repetition: number, step: number, span = 2): LadderRow[] {
   const current = roots[repetition];
+  // Which way the next root lies from this one, so a run that goes up and back down marks only the side it is heading to.
+  const ahead = Math.sign((roots[repetition + 1] ?? current ?? 0) - (current ?? 0));
   return Array.from({ length: 2 * span + 1 }, (_, index) => {
     const offset = span - index;
     const wanted = current === undefined ? undefined : current + offset * step;
     const root = wanted !== undefined && roots.includes(wanted) ? wanted : undefined;
-    return { offset, root, upcoming: offset !== 0 && root !== undefined && roots.slice(repetition + 1).includes(root) };
+    return { offset, root, upcoming: root !== undefined && ahead !== 0 && Math.sign(offset) === ahead && roots.slice(repetition + 1).includes(root) };
   });
 }
 
