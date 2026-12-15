@@ -408,6 +408,13 @@ function start(page: HTMLElement): void {
   function saveMine(content: PlanContent): readonly string[] | void {
     if (editing === undefined) return;
     const { title: name, description } = typedName();
+    // The plan was deleted meanwhile (another tab, or a sync from another device): the form turns into a new plan, which the next Save keeps, so nothing is reported as saved that is kept nowhere.
+    if (editing.id !== undefined && !mine.some((one) => one.id === editing?.id)) {
+      editing = { id: undefined, opener: editing.opener };
+      mineFormTitle.textContent = t("planMineNew");
+      return [t("planMineGone")];
+    }
+    if (editing.id === undefined && mine.length >= MAX_MY_PLANS) return [t("planMineTooMany", { n: MAX_MY_PLANS })];
     const id = editing.id ?? newMyPlanId(mine.map((one) => one.id));
     const plan: MyPlan = { id, title: name, ...(description === undefined ? {} : { description }), content };
     const problems = problemsOfMyPlan(plan);

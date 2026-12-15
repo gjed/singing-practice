@@ -1542,6 +1542,9 @@ other = "Salvato: {plan}."
 [planMineTooMany]
 other = "Puoi tenere al massimo {n} allenamenti tuoi. Eliminane uno per scriverne un altro."
 
+[planMineGone]
+other = "Questo allenamento è stato eliminato nel frattempo, su un'altra scheda o un altro dispositivo, quindi queste modifiche non sono state salvate. Salva di nuovo per tenerle come nuovo allenamento."
+
 [planMineNone]
 other = "Non hai ancora scritto un allenamento."
 
