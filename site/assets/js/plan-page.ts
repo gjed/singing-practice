@@ -2,13 +2,16 @@ import { readCheckins } from "./checkin";
 import type { CheckinRecord } from "./checkin";
 import { t } from "./i18n";
 import { startCalendar } from "./plan-calendar";
-import { libraryOf } from "./plan-content";
+import { MAX_DESCRIPTION, MAX_MY_PLANS, MAX_MY_PLAN_BYTES, MAX_TITLE, loadMyPlans, newMyPlanId, nameProblems, problemsOfMyPlan, saveMyPlans } from "./my-plans";
+import type { MyPlan, MyPlanProblem } from "./my-plans";
+import { contentOf, libraryOf } from "./plan-content";
 import { createEditor } from "./plan-editor";
 import type { PickerEntry } from "./plan-editor";
-import { ownOf, resolvePlan, withContent, withoutContent } from "./plan-resolve";
+import { keepContent, resolvePlan, withContent, withoutContent } from "./plan-resolve";
+import type { Own } from "./plan-resolve";
 import { MAX_PLANNED, WEEK, followDays, loadPlanned, newPlannedId, planFrom, plannedQuery, savePlanned, withDay, withStart, withTime } from "./plan-choice";
 import { signed, planWords } from "./plan-text";
-import { calendarOf, itemsMinutes, viewOf } from "./plan-view";
+import { calendarOf, itemsMinutes, lostOf, viewOf } from "./plan-view";
 import type { ActivePlan, CalendarEntry, CalendarInstance, SessionRow } from "./plan-view";
 import { dayOf, editSession as withSessionEdit, moveSession, parseDay, project, pruneAdjust, pruneMoves, sessionItems, skipSession, stepSession, unmoveSession, unsetEdit, withoutAdjust } from "./schedule";
 import type { ContentItem, PlanContent, Planned, Projection, SitePlan, Weekday } from "./schedule";
@@ -46,6 +49,14 @@ import { KEYS } from "./store-keys";
  *
  * Each instance also lists the weeks still to come, with their dates, level and what they add (from the projection, schedule.ts `project`), next to the climb chart and not instead of it: the chart
  * shows the whole climb at a glance, bars and past weeks included, and the list adds the dates.
+ *
+ * The plans the singer wrote (my-plans.ts) are listed next to the library's, in a section of their own: New plan, and for each plan Start (it is planned exactly as a library plan is,
+ * `planFrom`), Edit, Copy and Delete. The form is plan-editor.ts's, the one that changes a planned instance's content, with a title and a description; what is typed is checked with
+ * `problemsOf` (with the library) and the rules of the title and the size (my-plans.ts), and what is wrong is listed before anything is saved. A library plan and a planned instance
+ * have a Copy that opens the same form with their content: the plan the instance follows now (its own copy, or the library's plan), not its steps and edits of single sessions, which
+ * belong to the sessions the singer has sung in that instance. Delete asks first, leaves every instance of the plan and its check-ins as they are, and gives each the content the
+ * plan has as its own copy (`keepContent`), so it goes on under the title "A plan you deleted" and cannot be put back to a plan that is gone; one that kept no copy (its plan was deleted
+ * on another device first) is listed apart, to be stopped (`lostOf`).
  *
  * Above the instances is the calendar of their sessions (plan-calendar.ts), redrawn with everything else: when the page opens, after
  * any change to what is planned, and when the page is shown again from the back/forward cache after a session was sung.
@@ -129,7 +140,11 @@ function start(page: HTMLElement): void {
 
   const notify = (text: string): void => void (notice.textContent = text);
 
+  /** The singer's plans, which an instance may follow, and what an instance of one that was deleted is called. */
+  const own = (): Own => ({ plans: mine, gone: t("planGoneTitle") });
+
   let planned: Planned[] = loadPlanned();
+  let mine: MyPlan[] = loadMyPlans();
   let checkins: CheckinRecord[] = [];
   const cards = new Map<string, Card>();
   let made = 0;
@@ -150,7 +165,7 @@ function start(page: HTMLElement): void {
     apply(
       planned.map((one) => {
         if (one.id !== next.id) return one;
-        const followed = resolvePlan(data.plans, next, library, ownOf(t("planGoneTitle")))?.plan;
+        const followed = resolvePlan(data.plans, next, library, own())?.plan;
         return pruneAdjust(pruneMoves(next, checkins, followed), checkins, followed);
       }),
       after,
@@ -232,7 +247,8 @@ function start(page: HTMLElement): void {
    * sessions a week when they were still the suggested ones. `after` runs once the page shows it.
    */
   function saveContent(view: ActivePlan, content: PlanContent, after: () => void): void {
-    const next = followDays(withContent(view.planned, content, view.template), view.plan.sessionsPerWeek, content.sessionsPerWeek);
+    // An instance of a plan that is gone always keeps its copy: there is no plan for it to say what it says.
+    const next = followDays(view.gone ? keepContent(view.planned, content) : withContent(view.planned, content, view.template), view.plan.sessionsPerWeek, content.sessionsPerWeek);
     const named = { plan: view.plan.title };
     const matched = next.days.join() !== view.planned.days.join();
     change(next, () => {
@@ -252,24 +268,24 @@ function start(page: HTMLElement): void {
     });
   }
 
-  /** A template planned as one more instance, starting today. */
-  function planTemplate(source: SitePlan): void {
+  /** A template, the library's or the singer's, planned as one more instance, starting today. */
+  function planTemplate(source: Pick<SitePlan, "id" | "title" | "sessionsPerWeek">): void {
     if (planned.length >= MAX_PLANNED) {
       notify(t("planTooMany", { n: MAX_PLANNED }));
       return;
     }
-    const id = newPlannedId([...planned.map((one) => one.id), ...data.plans.map((one) => one.id)]);
+    const id = newPlannedId([...planned.map((one) => one.id), ...data.plans.map((one) => one.id), ...mine.map((one) => one.id)]);
     apply([...planned, planFrom(source, dayOf(new Date()), id)], () => {
       cards.get(id)?.title.focus();
       notify(t("planPlanned", { plan: source.title }));
     });
   }
 
-  function stop(view: ActivePlan): void {
-    const named = { plan: view.plan.title, date: dayText(view.planned.start) };
+  function stopInstance(instance: Planned, plan: string): void {
+    const named = { plan, date: dayText(instance.start) };
     if (!window.confirm(t("planStopConfirm", named))) return;
     apply(
-      planned.filter((one) => one.id !== view.planned.id),
+      planned.filter((one) => one.id !== instance.id),
       () => {
         title.focus();
         notify(t("planStopped", named));
@@ -277,18 +293,198 @@ function start(page: HTMLElement): void {
     );
   }
 
+  const stop = (view: ActivePlan): void => stopInstance(view.planned, view.plan.title);
+
   function planCard(source: SitePlan): HTMLElement {
     const item = element("li", "plan-pick");
     const text = element("div", "plan-pick-text");
     text.append(element("b", "plan-pick-title", source.title), element("span", "plan-pick-facts", factsText(source)));
     if (source.description) text.append(element("span", "plan-pick-description", source.description));
+    const actions = element("p", "plan-pick-actions");
     const button = element("button", "band-link", t("planChoose"));
     button.type = "button";
     button.setAttribute("aria-label", t("planChooseLabel", { plan: source.title }));
     button.addEventListener("click", () => planTemplate(source));
-    item.append(text, button);
+    const copy = element("button", "band-link", t("planCopyToMine"));
+    copy.type = "button";
+    copy.setAttribute("aria-label", t("planCopyLabel", { plan: source.title }));
+    copy.addEventListener("click", () => openMine(undefined, { title: copyTitle(source.title), description: source.description, content: contentOf(source) }, copy));
+    actions.append(button, copy);
+    item.append(text, actions);
     return item;
   }
+
+  // ---- the plans of my own ----
+  const mineSection = must<HTMLElement>(page, "[data-mine-section]");
+  const mineHeading = must<HTMLElement>(mineSection, "[data-mine-heading]");
+  const mineNew = must<HTMLButtonElement>(mineSection, "[data-mine-new]");
+  const mineList = must<HTMLElement>(mineSection, "[data-mine-list]");
+  const mineNone = must<HTMLElement>(mineSection, "[data-mine-none]");
+  const mineForm = must<HTMLElement>(mineSection, "[data-content]");
+  const mineFormTitle = must<HTMLElement>(mineForm, "[data-content-title]");
+  const nameInput = must<HTMLInputElement>(mineForm, "[data-mine-title-input]");
+  const descriptionInput = must<HTMLInputElement>(mineForm, "[data-mine-description-input]");
+  const lostSection = must<HTMLElement>(page, "[data-lost-section]");
+  const lostList = must<HTMLElement>(page, "[data-lost]");
+  must<HTMLLabelElement>(mineForm, "[data-mine-title-label]").htmlFor = nameInput.id = "plan-mine-title-input";
+  must<HTMLLabelElement>(mineForm, "[data-mine-description-label]").htmlFor = descriptionInput.id = "plan-mine-description-input";
+  mineForm.setAttribute("aria-labelledby", (mineFormTitle.id = "plan-mine-form-title"));
+  must<HTMLButtonElement>(mineForm, "[data-edit-form] button[type=submit]").textContent = t("planMineSave");
+  mineNew.setAttribute("aria-controls", mineForm.id);
+
+  /** The plan the form is open for: its id when it is an edit, none when it is a new plan; and what to give the focus back to when it closes. */
+  let editing: { id: string | undefined; opener: HTMLElement } | undefined;
+
+  const copyTitle = (name: string): string => t("planMineCopyTitle", { title: name }).slice(0, MAX_TITLE);
+
+  const PROBLEMS: Readonly<Record<MyPlanProblem, string>> = {
+    "title-empty": "planMineProblemTitleEmpty",
+    "title-long": "planMineProblemTitleLong",
+    "title-chars": "planMineProblemTitleChars",
+    "description-empty": "planMineProblemDescriptionEmpty",
+    "description-long": "planMineProblemDescriptionLong",
+    "description-chars": "planMineProblemDescriptionChars",
+    "too-large": "planMineProblemTooLarge",
+  };
+  const problemWords = (problems: readonly MyPlanProblem[]): string[] => problems.map((problem) => t(PROBLEMS[problem], { maxTitle: MAX_TITLE, maxDescription: MAX_DESCRIPTION, kb: MAX_MY_PLAN_BYTES / 1024 }));
+  const typedName = (): { title: string; description: string | undefined } => ({ title: nameInput.value.trim(), description: descriptionInput.value.trim() === "" ? undefined : descriptionInput.value.trim() });
+
+  const closeMine = (focus: boolean): void => {
+    mineForm.hidden = true;
+    mineNew.setAttribute("aria-expanded", "false");
+    const opener = editing?.opener;
+    editing = undefined;
+    if (focus) (opener?.isConnected === true ? opener : mineNew).focus();
+  };
+
+  const mineEditor = createEditor(
+    mineForm,
+    "plan-mine",
+    { t, library, picker: data.picker, titleOf, ratingText: (rating) => t(ratingKeys[rating] ?? rating) },
+    {
+      check: () => {
+        const { title: name, description } = typedName();
+        return problemWords(nameProblems(name, description));
+      },
+      save: (content) => saveMine(content),
+      reset: () => undefined,
+      saveSession: () => undefined,
+      resetSession: () => undefined,
+      close: () => closeMine(true),
+    },
+  );
+  mineForm.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || mineForm.hidden) return;
+    event.preventDefault();
+    closeMine(true);
+  });
+
+  /** Opens the form for a new plan (`id` undefined) or for the plan `id`, filled with `fill`; `opener` gets the focus back when it closes. */
+  function openMine(id: string | undefined, fill: { title: string; description?: string | undefined; content: PlanContent }, opener: HTMLElement): void {
+    if (id === undefined && mine.length >= MAX_MY_PLANS) {
+      notify(t("planMineTooMany", { n: MAX_MY_PLANS }));
+      return;
+    }
+    editing = { id, opener };
+    mineFormTitle.textContent = id === undefined ? t("planMineNew") : t("planMineEdit", { plan: fill.title });
+    nameInput.value = fill.title;
+    descriptionInput.value = fill.description ?? "";
+    mineEditor.fillContent(fill.content);
+    mineForm.hidden = false;
+    mineNew.setAttribute("aria-expanded", "true");
+    mineForm.scrollIntoView({ block: "nearest" });
+    nameInput.focus();
+  }
+
+  /** A plan with nothing in its session yet: three sessions a week for six weeks, the plan moves on when a session is easy or comfortable and holds when it is too hard. */
+  const BLANK: PlanContent = { weeks: 6, sessionsPerWeek: 3, session: [], rules: { advance: ["easy", "comfortable"], hold: ["too-hard"] } };
+
+  mineNew.addEventListener("click", () => {
+    if (!mineForm.hidden && editing?.id === undefined) return closeMine(true);
+    openMine(undefined, { title: "", content: BLANK }, mineNew);
+  });
+
+  /** Saves what the form holds as a plan of the singer's: refused, with what is wrong, when the record would be too big or the browser would not keep it. */
+  function saveMine(content: PlanContent): readonly string[] | void {
+    if (editing === undefined) return;
+    const { title: name, description } = typedName();
+    const id = editing.id ?? newMyPlanId(mine.map((one) => one.id));
+    const plan: MyPlan = { id, title: name, ...(description === undefined ? {} : { description }), content };
+    const problems = problemsOfMyPlan(plan);
+    if (problems.length > 0) return problemWords(problems);
+    const next = editing.id === undefined ? [...mine, plan] : mine.map((one) => (one.id === id ? plan : one));
+    if (!saveMyPlans(next)) return [t("planSaveFailed")];
+    const created = editing.id === undefined;
+    mine = next;
+    closeMine(false);
+    render();
+    mineList.querySelector<HTMLElement>(`[data-plan="${id}"] .plan-pick-title`)?.focus();
+    notify(t(created ? "planMineCreated" : "planMineSaved", { plan: name }));
+  }
+
+  /** Deletes a plan of the singer's after asking. Its instances stay, with their check-ins, each keeping the content the plan has now as its own copy. */
+  function deleteMine(plan: MyPlan): void {
+    const users = planned.filter((one) => one.plan === plan.id);
+    const key = users.length === 0 ? "planMineDeleteConfirm" : users.length === 1 ? "planMineDeleteConfirmOne" : "planMineDeleteConfirmMany";
+    if (!window.confirm(t(key, { plan: plan.title, n: users.length }))) return;
+    const kept = planned.map((one) => (one.plan === plan.id && one.content === undefined ? keepContent(one, plan.content) : one));
+    if (users.length > 0 && !savePlanned(kept)) {
+      notify(t("planSaveFailed"));
+      return;
+    }
+    const next = mine.filter((one) => one.id !== plan.id);
+    if (!saveMyPlans(next)) {
+      notify(t("planSaveFailed"));
+      return;
+    }
+    planned = kept;
+    mine = next;
+    if (editing?.id === plan.id) closeMine(false);
+    render();
+    mineHeading.focus();
+    notify(t("planMineDeleted", { plan: plan.title }));
+  }
+
+  function mineCard(plan: MyPlan): HTMLElement {
+    const item = element("li", "plan-pick");
+    item.dataset["plan"] = plan.id;
+    const text = element("div", "plan-pick-text");
+    const name = element("b", "plan-pick-title", plan.title);
+    name.tabIndex = -1;
+    text.append(name, element("span", "plan-pick-facts", factsText(plan.content)));
+    if (plan.description !== undefined) text.append(element("span", "plan-pick-description", plan.description));
+    const actions = element("p", "plan-pick-actions");
+    const make = (label: string, aria: string, on: (button: HTMLButtonElement) => void): HTMLButtonElement => {
+      const button = element("button", "band-link", label);
+      button.type = "button";
+      button.setAttribute("aria-label", aria);
+      button.addEventListener("click", () => on(button));
+      return button;
+    };
+    actions.append(
+      make(t("planChoose"), t("planChooseLabel", { plan: plan.title }), () => planTemplate({ id: plan.id, title: plan.title, sessionsPerWeek: plan.content.sessionsPerWeek })),
+      make(t("planMineEditButton"), t("planMineEditLabel", { plan: plan.title }), (button) => openMine(plan.id, plan, button)),
+      make(t("planCopyToMine"), t("planCopyLabel", { plan: plan.title }), (button) => openMine(undefined, { title: copyTitle(plan.title), description: plan.description, content: plan.content }, button)),
+      make(t("planMineDelete"), t("planMineDeleteLabel", { plan: plan.title }), () => deleteMine(plan)),
+    );
+    item.append(text, actions);
+    return item;
+  }
+
+  /** The instances of a plan of the singer's that was deleted before they kept a copy of it: no sessions, and a way to stop them. */
+  function lostRow(instance: Planned): HTMLElement {
+    const item = element("li", "plan-lost-item");
+    item.append(element("span", undefined, t("planLostText", { plan: t("planGoneTitle"), date: dayText(instance.start) })));
+    const button = element("button", "band-link", t("planStop"));
+    button.type = "button";
+    button.setAttribute("aria-label", t("planStopLabel", { plan: t("planGoneTitle"), date: dayText(instance.start) }));
+    button.addEventListener("click", () => stopInstance(instance, t("planGoneTitle")));
+    item.append(button);
+    return item;
+  }
+
+  /** Whether there is a plan or changes to put the instance back from: not for one whose plan is gone, which has only its own copy. */
+  const canReset = (view: ActivePlan): boolean => !view.gone && (view.changed || view.adjusted);
 
   // ---- one instance ----
   function createCard(): Card {
@@ -300,6 +496,7 @@ function start(page: HTMLElement): void {
     const changeButton = must<HTMLButtonElement>(root, "[data-change]");
     const stopButton = must<HTMLButtonElement>(root, "[data-stop]");
     const changePlanButton = must<HTMLButtonElement>(root, "[data-change-plan]");
+    const copyButton = must<HTMLButtonElement>(root, "[data-copy]");
     const contentPanel = must<HTMLElement>(root, "[data-content]");
     const contentTitle = must<HTMLElement>(root, "[data-content-title]");
     const changedNote = must<HTMLElement>(root, "[data-changed]");
@@ -395,8 +592,8 @@ function start(page: HTMLElement): void {
       uid,
       { t, library, picker: data.picker, titleOf, ratingText: (rating) => t(ratingKeys[rating] ?? rating) },
       {
-        save: (content) => view !== undefined && saveContent(view, content, () => view !== undefined && editor.fill(view.plan, view.changed || view.adjusted)),
-        reset: () => view !== undefined && resetContent(view, () => view !== undefined && editor.fill(view.plan, view.changed || view.adjusted)),
+        save: (content) => void (view !== undefined && saveContent(view, content, () => view !== undefined && editor.fill(view.plan, canReset(view)))),
+        reset: () => view !== undefined && resetContent(view, () => view !== undefined && editor.fill(view.plan, canReset(view))),
         saveSession: (items, scope) => view !== undefined && sessionEntry !== undefined && saveSessionEdit(view, sessionEntry, items, scope, () => closeContent(false)),
         resetSession: () => view !== undefined && sessionEntry !== undefined && removeEdit(sessionEntry, view.planned, () => closeContent(false)),
         close: () => closeContent(true),
@@ -407,7 +604,7 @@ function start(page: HTMLElement): void {
       if (!contentPanel.hidden) return closeContent(true);
       sessionEntry = undefined;
       contentTitle.textContent = t("planEditButton");
-      editor.fill(view.plan, view.changed || view.adjusted);
+      editor.fill(view.plan, canReset(view));
       contentPanel.hidden = false;
       changePlanButton.setAttribute("aria-expanded", "true");
       editor.focus();
@@ -437,6 +634,11 @@ function start(page: HTMLElement): void {
       if (!schedulePanel.hidden) startInput.focus();
     });
     stopButton.addEventListener("click", () => view !== undefined && stop(view));
+    // Copy: the plan the instance follows now, as a plan of the singer's to be named and saved; its steps and edits of single sessions are not part of it.
+    copyButton.addEventListener("click", () => {
+      if (view === undefined) return;
+      openMine(undefined, { title: view.gone ? "" : copyTitle(view.plan.title), description: view.plan.description, content: contentOf(view.plan) }, copyButton);
+    });
 
     // Escape closes the schedule and gives the focus back to the button that opened it.
     schedulePanel.addEventListener("keydown", (event) => {
@@ -566,7 +768,8 @@ function start(page: HTMLElement): void {
       changeButton.setAttribute("aria-label", t("planChangeScheduleLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
       changePlanButton.setAttribute("aria-label", t("planEditButtonLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
       changedNote.hidden = !now.changed;
-      changedNote.textContent = now.changed ? t("planEditChanged", { plan: now.template.title }) : "";
+      changedNote.textContent = now.gone ? t("planGoneNote") : now.changed ? t("planEditChanged", { plan: now.template.title }) : "";
+      copyButton.setAttribute("aria-label", t("planCopyInstanceLabel", { plan: now.plan.title, date: dayText(now.planned.start) }));
       droppedNote.hidden = now.dropped.length === 0;
       droppedNote.textContent = now.dropped.length === 0 ? "" : t("planEditDropped", { exercises: list.format(now.dropped.map(titleOf)) });
       status.textContent = statusText(now);
@@ -592,7 +795,7 @@ function start(page: HTMLElement): void {
   // ---- the draw ----
   function render(): void {
     const now = new Date();
-    const view = viewOf(data.plans, planned, checkins, now, library, ownOf(t("planGoneTitle")));
+    const view = viewOf(data.plans, planned, checkins, now, library, own());
     const calendarModel = calendarOf(view.instances, checkins, now);
     const shown = new Set(view.instances.map((one) => one.planned.id));
     for (const [id, card] of cards) {
@@ -623,12 +826,20 @@ function start(page: HTMLElement): void {
     templatesBody.textContent = t(count === 0 ? "planPickBody" : "planPlanAnotherBody");
     noPlans.hidden = view.templates.length > 0;
     templates.replaceChildren(...view.templates.map(planCard));
+
+    const lost = lostOf(data.plans, planned, own());
+    lostSection.hidden = lost.length === 0;
+    lostList.replaceChildren(...lost.map(lostRow));
+    mineSection.hidden = false;
+    mineNone.hidden = mine.length > 0;
+    mineList.replaceChildren(...mine.map(mineCard));
   }
 
   // Another tab changed what was planned, or an old version of the site wrote the single plan it kept.
   window.addEventListener("storage", (event) => {
     if (event.key !== null && event.key !== KEYS.planned && event.key !== KEYS.myPlans && event.key !== KEYS.plan) return;
     planned = loadPlanned();
+    mine = loadMyPlans();
     render();
   });
 
@@ -653,6 +864,7 @@ function start(page: HTMLElement): void {
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     planned = loadPlanned();
+    mine = loadMyPlans();
     void load().then((ok) => ok && render());
   });
 }
