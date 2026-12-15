@@ -85,6 +85,9 @@ const ADJUSTED = {
   edits: { "4": { items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "80" } }, { kind: "pause", seconds: 20 }] }, "6": { items: [{ kind: "exercise", id: "range/major-arpeggio" }], later: true } },
 };
 
+/** A plan the singer wrote. */
+const MY_PLAN = { id: "my-k3j2h4g5abcde", title: "Morning", description: "Warm up, then climb.", content: CONTENT };
+
 const storeOf = (name: string): Store => STORES.find((store) => store.name === name) as Store;
 
 /** A device with every store set, the check-ins in its IndexedDB. */
@@ -110,6 +113,7 @@ const full = () => {
   storage.setItem(KEYS.favourites, JSON.stringify(["warm-up/siren", "range/major-arpeggio"]));
   storage.setItem(KEYS.routines, JSON.stringify([{ id: "r1", title: "Morning", items: [{ kind: "exercise", id: "warm-up/siren", settings: { tempo: "90" } }, { kind: "pause", seconds: 20 }] }]));
   storage.setItem(KEYS.planned, JSON.stringify(PLANNED));
+  storage.setItem(KEYS.myPlans, JSON.stringify([MY_PLAN]));
   storage.setItem(KEYS.pitchCheck, "true");
   storage.setItem(KEYS.accountNudge, "true");
   return storage;
@@ -182,6 +186,8 @@ describe("the validators", () => {
     expect(accepts("planned", [TIMED, { ...MIGRATED, id: "p2", time: "07:05" }])).toBe(true);
     expect(accepts("planned", [CHANGED, { ...MIGRATED, id: "p2", content: CONTENT }])).toBe(true);
     expect(accepts("planned", [ADJUSTED, { ...CHANGED, id: "p2", steps: { "5": 1 } }])).toBe(true);
+    expect(accepts("myPlans", [])).toBe(true);
+    expect(accepts("myPlans", [MY_PLAN, { id: "my-2", title: "Evening", content: CONTENT }])).toBe(true);
   });
 
   it("refuse anything else", () => {
@@ -683,6 +689,14 @@ describe("a restore", () => {
   it("refuses a plan choice that is malformed, in the single plan of older versions and in the instances", async () => {
     await refused(file({}, { mode: "dark", plan: { ...CHOICE, days: [9] } }), "invalid", "plan", { plans: ["range-builder"] });
     await refused(file({}, { plan: "range-builder" }), "invalid", "plan");
+    await refused(file({}, { mode: "dark", myPlans: [{ ...MY_PLAN, title: " " }] }), "invalid", "myPlans");
+    await refused(file({}, { myPlans: [{ ...MY_PLAN, content: { ...CONTENT, weeks: 0 } }] }), "invalid", "myPlans");
+    await refused(file({}, { myPlans: [MY_PLAN, MY_PLAN] }), "invalid", "myPlans");
+    await refused(file({}, { myPlans: [{ ...MY_PLAN, id: "range-builder" }] }), "invalid", "myPlans");
+    await refused(file({}, { myPlans: MY_PLAN }), "invalid", "myPlans");
+    // Thirty items of sixteen settings: valid content, and a record over the 32 KiB one plan may take.
+    const item = { kind: "exercise", id: `${"a".repeat(38)}/${"b".repeat(38)}`, settings: Object.fromEntries(Array.from({ length: 16 }, (_, at) => [`s${at}-${"k".repeat(24)}`.slice(0, 24), "v".repeat(32)])) };
+    await refused(file({}, { myPlans: [{ ...MY_PLAN, content: { ...CONTENT, session: Array.from({ length: 30 }, () => item) } }] }), "invalid", "myPlans");
     await refused(file({}, { mode: "dark", planned: [{ ...MIGRATED, days: [9] }] }), "invalid", "planned");
     await refused(file({}, { planned: CHOICE }), "invalid", "planned");
     await refused(file({}, { planned: [MIGRATED, MIGRATED] }), "invalid", "planned");

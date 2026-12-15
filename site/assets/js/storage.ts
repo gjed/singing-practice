@@ -6,6 +6,7 @@ import type { Factory } from "./db";
 import { isFavourites } from "./favourites";
 import { isMyExercises, loadMyExercises, MAX_TEXT } from "./my-exercises";
 import type { MyExercise } from "./my-exercises";
+import { isMyPlans } from "./my-plans";
 import { isNudgeDismissed } from "./nudge-dismissed";
 import { isCheckWanted } from "./pitch-setting";
 import { isChoice, isChoiceShape, isPlannedList, isPlannedListShape, migrateChoice, migratePlan } from "./plan-choice";
@@ -117,6 +118,8 @@ export const STORES: readonly Store[] = [
     jsonStore("planned", KEYS.planned, (value) => isPlannedList(value)),
     isPlannedListShape,
   ),
+  // The plans the singer wrote, one list: a list with a plan that is not valid is refused like one with a saved exercise that is not, so a restore never overwrites what is stored with part of a file.
+  jsonStore("myPlans", KEYS.myPlans, isMyPlans),
   // One switch: a value that is not a boolean is dropped from a backup, never a reason to refuse the file.
   withShape(jsonStore("pitchCheck", KEYS.pitchCheck, isCheckWanted), () => true),
   // Whether the suggestion of an account is over on this device (nudge-dismissed.ts): backed up, never synced.

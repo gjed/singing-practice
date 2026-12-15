@@ -13,14 +13,14 @@ import { LIBRARY_ID } from "./submit";
 
 /*
  * Sync across devices (docs/sync.md). When the site is built with the sign-in values and the API's address, and a visitor is signed in,
- * their favourites, routines, saved exercises, planned plans, range and check-ins follow them from one device to the next, through the items API
+ * their favourites, routines, saved exercises, plans they wrote, planned plans, range and check-ins follow them from one device to the next, through the items API
  * (docs/api.md). Everything else stays where it is: the other stores, the sign-in session and recordings never leave the device.
  *
  * No DOM, and nothing the stores do not already import. `createSync(env)` is the whole thing over a fake `fetch`, token source, clock,
  * storage and IndexedDB, the way `createAuth(env)` is; the page's own instance is at the bottom. Off (no configuration, no API address)
  * it reads nothing, calls nothing and starts nothing. Signed out it does nothing either.
  *
- * How it works, in one paragraph. Each store is cut into items (`ADAPTERS`): one per favourite, routine and saved exercise, one for the
+ * How it works, in one paragraph. Each store is cut into items (`ADAPTERS`): one per favourite, routine, saved exercise and plan the singer wrote, one for the
  * range, one for each planned instance, one per check-in. A device-only record (`singing-practice-device.sync`, never in a backup) holds, for each
  * item, when it was last changed and a digest of its value, and the cursor of the last pull. A run compares the stores with the record:
  * what differs is a local change, stamped with the time of the run, and an element that is gone is a delete. It sends those changes in
@@ -145,7 +145,7 @@ export function subOf(token: string): string | undefined {
 
 // ---- what is cut into items -------------------------------------------------------------------------------
 
-export type Kind = "myExercises" | "favourites" | "routines" | "planned" | "range" | "checkins";
+export type Kind = "myExercises" | "favourites" | "routines" | "planned" | "myPlans" | "range" | "checkins";
 
 // The kinds that sync are these and no others. The other kinds the API has (`language`, `mode`, `palette`, `noteLabels`, `pitchCheck`) are per device on purpose.
 // `plan` is another the API has, and no longer synced: it was the one choice of plan of versions before the planned instances, one item with the id `_`. This
@@ -175,8 +175,8 @@ const storeNamed = (name: string): Store => STORES.find((store) => store.name ==
 const listOf = (current: unknown): unknown[] => (Array.isArray(current) ? current : []);
 const idOf = (element: unknown): string | undefined => (isObject(element) && typeof element["id"] === "string" ? element["id"] : undefined);
 
-/** A list of objects with an `id` of their own (routines, saved exercises, planned instances): one item each, with that id, which the API's alphabet already allows. */
-const keyed = (kind: "myExercises" | "routines" | "planned"): Adapter => ({
+/** A list of objects with an `id` of their own (routines, saved exercises, planned instances, the singer's plans): one item each, with that id, which the API's alphabet already allows. */
+const keyed = (kind: "myExercises" | "routines" | "planned" | "myPlans"): Adapter => ({
   kind,
   store: storeNamed(kind),
   elements: (value) => listOf(value).map((element) => ({ id: ITEM_ID.test(idOf(element) ?? "") ? idOf(element) : undefined, value: element })),
@@ -209,6 +209,7 @@ const ADAPTERS: readonly Adapter[] = [
   },
   keyed("routines"),
   keyed("planned"),
+  keyed("myPlans"),
   single("range"),
 ];
 
@@ -247,9 +248,11 @@ interface SyncRecord {
    * version reads the account again from the start.
    */
   planned?: true;
+  /** The same for the `myPlans` kind, which a version before it never read: a record without it has its cursor taken back to 0 once. */
+  myPlans?: true;
 }
 
-const freshRecord = (sub: string): SyncRecord => ({ version: 1, sub, cursor: 0, items: {}, refused: {}, planned: true });
+const freshRecord = (sub: string): SyncRecord => ({ version: 1, sub, cursor: 0, items: {}, refused: {}, planned: true, myPlans: true });
 
 const isEntry = (value: unknown): value is Entry =>
   Array.isArray(value) &&
@@ -1015,8 +1018,10 @@ export function createSync(env: SyncEnv) {
       // A record of an older version: its cursor is past `planned` items that it never read, so what other devices planned or changed
       // meanwhile would never reach this one. Read the account again from the start, once; what the record knows is a no-op under `wins`.
       const upgraded = record.planned !== true;
-      if (upgraded) {
+      // The same for the singer's plans (`myPlans`): the ids of those are their own, so nothing of theirs has to wait for the account on the first run.
+      if (upgraded || record.myPlans !== true) {
         record.planned = true;
+        record.myPlans = true;
         record.cursor = 0;
       }
       if (record.replace) {
