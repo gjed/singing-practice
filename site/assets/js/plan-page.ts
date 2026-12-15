@@ -860,6 +860,8 @@ function start(page: HTMLElement): void {
     mineSection.hidden = false;
     mineNone.hidden = mine.length > 0;
     mineList.replaceChildren(...mine.map(mineCard));
+    // What was planned may have changed under the open form (Start on its own card, another tab): the option that moves the days is decided again.
+    if (!mineForm.hidden) mineEditor.refreshOffer();
   }
 
   // Another tab changed what was planned, or an old version of the site wrote the single plan it kept.
