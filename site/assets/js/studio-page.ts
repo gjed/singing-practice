@@ -669,15 +669,16 @@ function start(page: HTMLElement): void {
    */
   function drawKaraoke(): void {
     const track = tracks.find((candidate) => candidate.id === selected);
-    const offered = track !== undefined && offersCopy(track);
+    // A copy that is being made keeps its group, Cancel included, whatever the details form saves meanwhile.
+    const offered = copying !== undefined || (track !== undefined && offersCopy(track));
     karaoke.hidden = !offered;
+    karaokeRender.hidden = copying === undefined;
     if (!offered) return;
     void checkGraphics();
     karaokeWhy.hidden = gpuWhy === undefined;
     karaokeWhy.textContent = gpuWhy ?? "";
     karaokeMake.hidden = !gpuChecked || gpuWhy !== undefined;
     setBusy(karaokeMake, phase !== "idle" || shifting !== undefined || pending !== undefined);
-    karaokeRender.hidden = copying === undefined;
   }
 
   function resetKaraoke(): void {
