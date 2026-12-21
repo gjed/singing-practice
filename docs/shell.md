@@ -1628,21 +1628,27 @@ singer changes or forces the mode (`theme-init.html` and `theme.ts`).
 The icon is the gjed mark on a Vellum (`#F4F1EA`) tile, following the gjed brand
 kit's Favicon and Palette rules. The icons are gjed's branding and not under the
 AGPL, so they are in `brand/`, which Hugo mounts into its assets, and not in
-`site/static/`. From the kit, imported as they are:
+`site/static/`. From the kit:
 
-- `favicon.svg`, `favicon-32.png` and `apple-touch-icon-180.png`, linked from
-  every page in the kit's order (`site/layouts/_partials/icons.html`).
-- `avatar-app.svg`, the mark on Vellum, laid out for a circular crop: the source
-  of the three PNGs the manifest names.
+- `favicon.svg`, the small mark with no tile, imported as it is, and
+  `avatar-app.svg`, the mark on Vellum laid out for a circular crop, imported as it
+  is. Every PNG is made from one of these two.
+- The kit's own `favicon-32.png` and `apple-touch-icon-180.png` are not used: they
+  show an older bird on a navy tile, not the faceted mark on Vellum.
 
-`icon-192.png`, `icon-512.png` and `icon-maskable-512.png` were rendered from
-`avatar-app.svg` in Chromium at 192 and 512 px, at its own proportions, so the
-mark is not stretched, recoloured or cropped. The mark in that file already sits
-inside the central 80% circle that a maskable icon must keep clear (at most 89% of
-that radius), so the maskable icon is the 512 px one without extra margin. The
-PNGs are committed; there is no build step for them. The small mark
-(`gjed-mark-small.svg`) is not imported, because nothing on the site shows the mark
-between 16 and 23 px: a browser picks the favicon's size itself.
+`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and
+`apple-touch-icon-180.png` were rendered from `avatar-app.svg` in Chromium at 192,
+512, 512 and 180 px, at its own proportions, so the mark is not stretched,
+recoloured or cropped. `favicon-32.png` was rendered from `favicon.svg` at 24 px,
+centered on a 32 px Vellum tile with 22% rounded corners (the kit's tile radius).
+The mark in `avatar-app.svg` already sits inside the central 80% circle that a
+maskable icon must keep clear (at most 89% of that radius), so the maskable icon
+is the 512 px one without extra margin. The PNGs are committed; there is no build
+step for them. The head links `favicon.svg`, `favicon-32.png` and the touch icon in
+the kit's order (`site/layouts/_partials/icons.html`), and the manifest names the
+other three. The small mark (`gjed-mark-small.svg`) is not imported, because
+nothing on the site shows the mark between 16 and 23 px: a browser picks the
+favicon's size itself.
 
 The worker saves the manifest and its icons, and the Apple touch icon, at
 install, so a launch from the home screen with the network off opens the saved
