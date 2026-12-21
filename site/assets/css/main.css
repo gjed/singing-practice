@@ -1513,7 +1513,7 @@ output { font-size: 14px; font-weight: 600; }
 
 /* The gjed mark: 28px tall (the minimum is 24px), never stretched, alone with no typed wordmark, with clear space
    of a quarter of its height (7px) on every side. See brand/gjed-logo-usage.md. It is in the sidebar and on the
-   settings page. The link around it has 8px of padding all round, which is the clear space and makes it 44px. */
+   settings page, and it is also the site's icon (partials/icons.html), which the browser draws, not this rule. The link around it has 8px of padding all round, which is the clear space and makes it 44px. */
 .made-by { display: inline-flex; align-items: center; gap: 7px; }
 .made-by a { display: block; padding: 8px; }
 .made-by img { display: block; width: auto; height: 28px; }
