@@ -16,6 +16,17 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
   isPlainText = true
   notAlternative = true
 
+# The web app manifest is /manifest.webmanifest at the site root, made from layouts/home.manifest.webmanifest, and like the worker
+# only the default language's home page outputs it: one manifest serves both languages, because a launch from the home screen opens
+# the root and the root sends it to the stored or the browser language (docs/languages.md).
+[mediaTypes."application/manifest+json"]
+  suffixes = ["webmanifest"]
+[outputFormats.manifest]
+  mediaType = "application/manifest+json"
+  baseName = "manifest"
+  isPlainText = true
+  notAlternative = true
+
 # Italian is the default and lives at the site root; English lives under /en/. The root URLs are the ones
 # that existed before the site had a second language, so existing links keep working.
 [languages.it]
@@ -23,7 +34,7 @@ disableKinds = ["rss", "sitemap", "section", "taxonomy", "term"]
   locale = "it"
   weight = 1
   [languages.it.outputs]
-    home = ["html", "sw"]
+    home = ["html", "sw", "manifest"]
 [languages.en]
   label = "English"
   locale = "en"

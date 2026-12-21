@@ -1,4 +1,4 @@
-{{- /* The gjed credit, in the sidebar footer and on the settings page; the mark is also the site's icon (partials/icons.html), and it is nowhere else. The mark is on its own with no typed wordmark (brand/gjed-logo-usage.md); the light mark (gjed-mark.svg) is for a light ground and the dark one (gjed-mark-dark.svg) for a dark ground, so both are rendered and the CSS shows the one that matches :root[data-theme]. */ -}}
+{{- /* The gjed credit, in the sidebar footer and on the settings page; the mark is also the site's icon (partials/icons.html, layouts/home.manifest.webmanifest), and it is nowhere else. The mark is on its own with no typed wordmark (brand/gjed-logo-usage.md); the light mark (gjed-mark.svg) is for a light ground and the dark one (gjed-mark-dark.svg) for a dark ground, so both are rendered and the CSS shows the one that matches :root[data-theme]. */ -}}
 {{ $light := resources.Get "brand/gjed-mark.svg" }}
 {{ $dark := resources.Get "brand/gjed-mark-dark.svg" }}
 {{ if and $light $dark }}

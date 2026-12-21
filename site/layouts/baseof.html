@@ -8,6 +8,8 @@
   {{- /* The language script tells a visit that follows a link inside the site from one that does not, by the referrer. */}}
   <meta name="referrer" content="same-origin">
   {{ partial "icons.html" . }}
+  {{- /* The web app manifest (layouts/home.manifest.webmanifest): the home page of the default language makes it for the whole site. */}}
+  <link rel="manifest" href="{{ "manifest.webmanifest" | relURL }}">
   {{- $site := i18n "siteTitle" }}
   <title>{{ if .IsHome }}{{ i18n "today" }} · {{ $site }}{{ else }}{{ with .Params.titleKey }}{{ i18n . }}{{ else }}{{ .Title }}{{ end }} · {{ $site }}{{ end }}</title>
   {{ partial "language-init.html" . }}
