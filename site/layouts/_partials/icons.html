@@ -1,0 +1,11 @@
+{{- /* The site's icon, made by gjed (the kit's Favicon card, in its order): favicon.svg adapts to the tab bar's theme, favicon-32.png is the fallback for a browser that does not take an SVG icon, and apple-touch-icon-180.png is what "Add to Home Screen" on an iPhone shows. All three are read from brand/ (the one copy, mounted under assets/) and are gjed's, not the site's licence. */ -}}
+{{ $svg := resources.Get "brand/favicon.svg" }}
+{{ $png := resources.Get "brand/favicon-32.png" }}
+{{ $touch := resources.Get "brand/apple-touch-icon-180.png" }}
+{{ if and $svg $png $touch -}}
+<link rel="icon" href="{{ $svg.RelPermalink }}" type="image/svg+xml">
+<link rel="icon" href="{{ $png.RelPermalink }}" sizes="32x32">
+<link rel="apple-touch-icon" href="{{ $touch.RelPermalink }}">
+{{- else -}}
+{{ errorf "brand/favicon.svg, brand/favicon-32.png and brand/apple-touch-icon-180.png are all needed: they are the site's icon" }}
+{{- end }}

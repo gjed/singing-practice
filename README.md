@@ -5,7 +5,7 @@
 | `plan/vocal-exercises-site-plan.md` | The full plan: `.vex` format, engine, UX, languages and appearance, facets, collections, favourites, AWS accounts, design and themes, repo layout, CI/CD, library, roadmap |
 | `design/artboards/*.dc.html`        | Design canvas sources: Library, Player, Editor, Player on a phone (night), and the orange/red palette options                                                              |
 | `design/canvas.json`                | Canvas layout                                                                                                                                                              |
-| `brand/`                            | gjed mark (light and dark) and logo-usage notes, for the "made by gjed" credit                                                                                             |
+| `brand/`                            | gjed mark (light and dark) and logo-usage notes, for the "made by gjed" credit, and the site's icons                                                                       |
 | `exercises/`                        | Four sample `.vex` files with facets, in the repo layout                                                                                                                   |
 | `collections/`                      | The library collections: Daily warm-up, Choir warm-up and Range builder                                                                                                    |
 | `plans/`                            | The library plans: Range builder, Agility starter and Daily warm-up habit                                                                                                  |
