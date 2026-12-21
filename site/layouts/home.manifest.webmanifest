@@ -1,0 +1,21 @@
+{{- /* The web app manifest, at the site root (/manifest.webmanifest, /singing-practice/manifest.webmanifest on Pages), made only for the default language's home page (hugo.toml), like the service worker. It lets Chrome offer "Install app" and gives an iPhone's "Add to Home Screen" a name and standalone display. Every path goes through relURL, so the base path of the deployment is in it. `start_url` is the bare root: a launch has no same-site referrer, so the root sends it to the stored or the browser language (docs/languages.md). `id` is fixed, so a change to the start URL does not make the browser treat the app as a new one. The colours are the page ground (data/themes.yaml neutrals), the splash screen and the title bar the app opens on; a manifest has one value, so it is the light one, and the page's own theme-color follows the mode once it is open (partials/theme-init.html). The icons are the kit's (brand/, docs/shell.md#installing); the maskable one keeps the mark inside the central 80% circle. See docs/shell.md#installing. */ -}}
+{{- $ground := hugo.Data.themes.neutrals.light.ground -}}
+{{- $icons := slice -}}
+{{- range (slice (dict "file" "icon-192.png" "sizes" "192x192") (dict "file" "icon-512.png" "sizes" "512x512") (dict "file" "icon-maskable-512.png" "sizes" "512x512" "purpose" "maskable")) -}}
+  {{- $image := resources.Get (printf "brand/%s" .file) -}}
+  {{- if not $image }}{{ errorf "brand/%s is needed: it is one of the app's icons" .file }}{{ end -}}
+  {{- $icon := dict "src" $image.RelPermalink "sizes" .sizes "type" "image/png" -}}
+  {{- with .purpose }}{{ $icon = merge $icon (dict "purpose" .) }}{{ end -}}
+  {{- $icons = $icons | append $icon -}}
+{{- end -}}
+{{- dict
+  "id" "singing-practice"
+  "name" "Singing Practice"
+  "short_name" "Singing Practice"
+  "start_url" ("" | relURL)
+  "scope" ("" | relURL)
+  "display" "standalone"
+  "background_color" $ground
+  "theme_color" $ground
+  "icons" $icons
+  | jsonify (dict "indent" "  ") -}}

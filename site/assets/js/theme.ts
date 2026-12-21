@@ -58,6 +58,13 @@ export function save(key: string, value: string, storage?: Store): boolean {
   }
 }
 
+/** The browser's bar follows the page ground: the meta tag of `_partials/theme-init.html` holds the color of each mode. */
+function applyThemeColor(resolved: Resolved): void {
+  const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const color = bar?.dataset[resolved];
+  if (bar && color) bar.content = color;
+}
+
 function start(): void {
   const root = document.documentElement;
   const group = document.querySelector<HTMLElement>("[data-appearance]");
@@ -73,6 +80,7 @@ function start(): void {
   const apply = (): void => {
     const resolved = resolveMode(mode, dark.matches);
     root.setAttribute("data-theme", resolved);
+    applyThemeColor(resolved);
     for (const radio of radios) radio.checked = radio.value === mode;
     toggle?.setAttribute("aria-label", t(resolved === "dark" ? "modeToLight" : "modeToDark"));
   };

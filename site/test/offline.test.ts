@@ -19,6 +19,7 @@ import {
   respond,
   storable,
   styleAssets,
+  webManifestAssets,
 } from "../assets/js/offline";
 
 const ORIGIN = "https://example.test";
@@ -226,6 +227,25 @@ describe("what a page names", () => {
     );
   });
 
+  it("finds the icons, the Apple touch icon and the manifest a page links", () => {
+    const html = page(
+      [
+        `<link rel="icon" href="${SCOPE}brand/favicon.svg" type="image/svg+xml">`,
+        `<link rel="icon" href="${SCOPE}brand/favicon-32.png" sizes="32x32">`,
+        `<link rel="apple-touch-icon" href="${SCOPE}brand/apple-touch-icon-180.png">`,
+        `<link rel="manifest" href="${SCOPE}manifest.webmanifest">`,
+      ].join("\n"),
+    );
+    expect(pageAssets(html, base).sort()).toEqual(
+      [
+        at(`${SCOPE}brand/favicon.svg`),
+        at(`${SCOPE}brand/favicon-32.png`),
+        at(`${SCOPE}brand/apple-touch-icon-180.png`),
+        at(`${SCOPE}manifest.webmanifest`),
+      ].sort(),
+    );
+  });
+
   it("resolves a relative reference against the page", () => {
     expect(pageAssets(`<script src="../app.js"></script>`, base)).toEqual([at(`${SCOPE}en/range/app.js`)]);
   });
@@ -247,9 +267,30 @@ describe("what a page names", () => {
   });
 });
 
+describe("webManifestAssets", () => {
+  const manifest = at(`${SCOPE}manifest.webmanifest`);
+
+  it("finds the icons of a web app manifest, relative to it, and leaves other origins out", () => {
+    expect(
+      webManifestAssets(
+        { icons: [{ src: `${SCOPE}brand/icon-192.png` }, { src: "brand/icon-512.png" }, { src: "https://elsewhere.test/x.png" }, { sizes: "1x1" }] },
+        manifest,
+      ),
+    ).toEqual([at(`${SCOPE}brand/icon-192.png`), at(`${SCOPE}brand/icon-512.png`)]);
+  });
+
+  it("finds nothing in a manifest with no icons, or in one that is not an object", () => {
+    expect(webManifestAssets({ name: "x" }, manifest)).toEqual([]);
+    expect(webManifestAssets({ icons: "x" }, manifest)).toEqual([]);
+    expect(webManifestAssets(null, manifest)).toEqual([]);
+  });
+});
+
 describe("precache", () => {
   const files = {
-    [at(SCOPE)]: page(`<script src="${SCOPE}js/nav.1.js"></script><link rel="stylesheet" href="${SCOPE}css/main.1.css">`),
+    [at(SCOPE)]: page(
+      `<script src="${SCOPE}js/nav.1.js"></script><link rel="stylesheet" href="${SCOPE}css/main.1.css"><link rel="apple-touch-icon" href="${SCOPE}brand/touch.png"><link rel="manifest" href="${SCOPE}manifest.webmanifest">`,
+    ),
     [at(`${SCOPE}en/`)]: page(`<script src="${SCOPE}js/nav.1.js"></script>`),
     [at(`${SCOPE}library/`)]: page(`<script src="${SCOPE}js/library.1.js"></script>`),
     [at(`${SCOPE}range/major-arpeggio/`)]: page(`<article data-runtime="${SCOPE}js/runtime.1.js"></article>`),
@@ -261,9 +302,12 @@ describe("precache", () => {
     [at(config.manifest)]: JSON.stringify({ piano: { c4: "piano/C4.mp3", a4: "piano/A4.mp3" } }),
     [at(`${SCOPE}samples/piano/C4.mp3`)]: "c4",
     [at(`${SCOPE}samples/piano/A4.mp3`)]: "a4",
+    [at(`${SCOPE}brand/touch.png`)]: "touch",
+    [at(`${SCOPE}manifest.webmanifest`)]: JSON.stringify({ icons: [{ src: `${SCOPE}brand/icon-192.png` }] }),
+    [at(`${SCOPE}brand/icon-192.png`)]: "icon",
   };
 
-  it("saves every page and everything the pages, the stylesheet and the manifest name, in this release's cache", async () => {
+  it("saves every page and everything the pages, the stylesheet and the manifests name, in this release's cache", async () => {
     const caches = fakeCaches();
     const network = fakeNetwork(files);
     await precache(env({ caches: caches.store, fetch: network.fetcher }).env);

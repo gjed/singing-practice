@@ -124,12 +124,20 @@ export function pageAssets(html: string, base: string): string[] {
   const found: string[] = [];
   for (const match of html.matchAll(/<(?:script|img|source|audio|video)\b[^>]*?\bsrc=(["'])(.*?)\1/g)) found.push(match[2] ?? "");
   for (const tag of html.matchAll(/<link\b[^>]*>/g)) {
-    if (!/\brel=(["'])(?:stylesheet|modulepreload|preload|icon|manifest)\1/.test(tag[0])) continue;
+    if (!/\brel=(["'])(?:stylesheet|modulepreload|preload|icon|apple-touch-icon|manifest)\1/.test(tag[0])) continue;
     const href = /\bhref=(["'])(.*?)\1/.exec(tag[0]);
     if (href) found.push(href[2] ?? "");
   }
   for (const match of html.matchAll(/\bdata-runtime=(["'])(.*?)\1/g)) found.push(match[2] ?? "");
   return resolveAll(found.map(decodeAttribute), base);
+}
+
+/** The icons of a web app manifest (`{ "icons": [{ "src": "icon-192.png" }] }`), resolved against the manifest. The page names only the favicons; the home screen's icons are named here. */
+export function webManifestAssets(manifest: unknown, base: string): string[] {
+  const icons = (manifest as { icons?: unknown } | null)?.icons;
+  if (!Array.isArray(icons)) return [];
+  const found = icons.map((icon: unknown) => (icon as { src?: unknown } | null)?.src).filter((src): src is string => typeof src === "string");
+  return resolveAll(found, base);
 }
 
 /** The files a stylesheet loads (`url(...)`: the font), as absolute URLs. */
@@ -205,7 +213,7 @@ export async function precache(env: Env): Promise<void> {
   });
 
   const manifest = new URL(config.manifest, origin).href;
-  // Stylesheets and the manifest name more files, so those are read as they arrive and what they name joins the queue.
+  // Stylesheets and the manifests name more files, so those are read as they arrive and what they name joins the queue.
   const queue = [...assets];
   await inPool(queue, async function fetchAsset(asset): Promise<void> {
     if (done.has(asset)) return;
@@ -214,6 +222,7 @@ export async function precache(env: Env): Promise<void> {
     const path = new URL(asset).pathname;
     let more: string[] = [];
     if (asset === manifest) more = manifestAssets(await response.clone().json(), asset);
+    else if (path.endsWith(".webmanifest")) more = webManifestAssets(await response.clone().json(), asset);
     else if (path.endsWith(".css")) more = styleAssets(await response.clone().text(), asset);
     await cache.put(asset, response);
     await Promise.all(more.map(fetchAsset));
