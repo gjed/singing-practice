@@ -1542,9 +1542,9 @@ register never reaches the page.
 ### What is saved
 
 - **At install**, the worker fetches every page of the site in both languages,
-  then the scripts, stylesheets, font and images those pages name (it reads the
-  fingerprinted addresses from the pages, so a layout needs no list), and the
-  piano samples that `samples/strudel.json` names. If any one fails, the new
+  then the scripts, stylesheets, font, images and icons those pages name (it reads the
+  fingerprinted addresses from the pages, so a layout needs no list), the
+  [app's manifest](#installing) with the icons it names, and the piano samples that `samples/strudel.json` names. If any one fails, the new
   release does not install and the singer keeps the last whole one. It is a few
   MiB, mostly the samples.
 - **A page** is fetched from the network first, so an online singer always has
@@ -1592,3 +1592,58 @@ copy of `site/public` named `singing-practice` on port 1433. To start over in th
 browser, open the Application panel and use **Unregister** under Service
 Workers and **Clear storage**. A service worker needs a secure context, which
 `localhost` is.
+
+## Installing
+
+The site can be installed as an app, so it opens in its own window with no
+address bar and has an icon on the home screen. It is the same site and works
+offline the same way ([Offline](#offline)): the browser's menu does the install,
+and the site has no install button or prompt of its own.
+
+- **Android, in Chrome**: open the site, then the menu, then **Install app**.
+- **iPhone, in Safari**: open the site, then **Share**, then **Add to Home Screen**.
+
+On an iPhone the installed app does not share storage with Safari. The
+recordings, check-ins, range and settings made in Safari are not in the app, and
+the other way round. To move them, use
+[Back up and restore](#back-up-and-restore) or sign in and sync
+([sync.md](sync.md)).
+
+Hugo builds the manifest, `manifest.webmanifest` at the site root
+(`/singing-practice/manifest.webmanifest` on Pages), from
+`site/layouts/home.manifest.webmanifest`, only for the Italian home page like the
+worker, so there is one manifest for both languages. A launch from the home screen
+opens the bare root, which sends it to the stored or the browser language
+([languages.md](languages.md#which-language-a-visitor-gets)), so one manifest is
+enough. Every path in it goes through `relURL` and carries the base path. Its `id`
+is fixed (`singing-practice`), so a change to the start URL does not make the
+browser treat the app as a new one. `background_color` and `theme_color` are the
+light page ground from `site/data/themes.yaml`: a manifest has one value, so it
+cannot follow the dark mode. Every page has its own `theme-color`, one value for
+each mode from the same neutrals, set before the first paint and again when the
+singer changes or forces the mode (`theme-init.html` and `theme.ts`).
+
+### The icons
+
+The icon is the gjed mark on a Vellum (`#F4F1EA`) tile, following the gjed brand
+kit's Favicon and Palette rules. The icons are gjed's branding and not under the
+AGPL, so they are in `brand/`, which Hugo mounts into its assets, and not in
+`site/static/`. From the kit, imported as they are:
+
+- `favicon.svg`, `favicon-32.png` and `apple-touch-icon-180.png`, linked from
+  every page in the kit's order (`site/layouts/_partials/icons.html`).
+- `avatar-app.svg`, the mark on Vellum, laid out for a circular crop: the source
+  of the three PNGs the manifest names.
+
+`icon-192.png`, `icon-512.png` and `icon-maskable-512.png` were rendered from
+`avatar-app.svg` in Chromium at 192 and 512 px, at its own proportions, so the
+mark is not stretched, recoloured or cropped. The mark in that file already sits
+inside the central 80% circle that a maskable icon must keep clear (at most 89% of
+that radius), so the maskable icon is the 512 px one without extra margin. The
+PNGs are committed; there is no build step for them. The small mark
+(`gjed-mark-small.svg`) is not imported, because nothing on the site shows the mark
+between 16 and 23 px: a browser picks the favicon's size itself.
+
+The worker saves the manifest and its icons, and the Apple touch icon, at
+install, so a launch from the home screen with the network off opens the saved
+Today page.
